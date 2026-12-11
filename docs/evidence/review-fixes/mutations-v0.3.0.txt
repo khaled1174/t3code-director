@@ -1,0 +1,23 @@
+P1 the relay messages the manager even while it is in its own turn
+  KILLED by 2
+    not ok 15 - the relay starts by itself, wakes only a sleeping manager, and exits when the plan is done
+    not ok 25 - with whenIdle, an event waits while the manager is in its turn and is sent once it is idle
+P2 approval accepted from a non-terminal without the owner's words
+  KILLED by 1
+    not ok 14 - approval is given in the chat: the manager records the owner's words, and cannot approve without them
+P3 no command ever starts the relay
+  KILLED by 2
+    not ok 15 - the relay starts by itself, wakes only a sleeping manager, and exits when the plan is done
+    not ok 16 - the relay comes back with the manager's next command if it died, and can be stopped
+P4 a second relay is started while one is alive
+  KILLED by 1
+    not ok 15 - the relay starts by itself, wakes only a sleeping manager, and exits when the plan is done
+P5 the detached relay never exits when the plan is done
+  KILLED by 1
+    not ok 15 - the relay starts by itself, wakes only a sleeping manager, and exits when the plan is done
+P6 with several manager sessions adopt silently takes the first
+  KILLED by 1
+    not ok 12 - the manager finds its own session; a launch reference is named for what it is
+P7 the owner's words are not written to the record
+  KILLED by 1
+    not ok 14 - approval is given in the chat: the manager records the owner's words, and cannot approve without them

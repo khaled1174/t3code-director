@@ -1,0 +1,110 @@
+[
+  {
+    "type": "dynamic_tool",
+    "title": null,
+    "status": "completed",
+    "input": {
+      "threadId": "mcp:45965de0-4704-46fe-ac1d-b3cce3bdba83",
+      "runId": "run:thread:mcp%3A45965de0-4704-46fe-ac1d-b3cce3bdba83:ordinal:2",
+      "timeoutMs": 8000
+    },
+    "output": {
+      "content": "{\"threadId\":\"mcp:45965de0-4704-46fe-ac1d-b3cce3bdba83\",\"runId\":\"run:thread:mcp%3A45965de0-4704-46fe-ac1d-b3cce3bdba83:ordinal:2\",\"status\":\"running\",\"timedOut\":true}",
+      "_meta": {
+        "io.modelcontextprotocol/serverInfo": {
+          "name": "T3 Code",
+          "version": "0.1.13"
+        }
+      },
+      "structuredContent": {
+        "threadId": "mcp:45965de0-4704-46fe-ac1d-b3cce3bdba83",
+        "runId": "run:thread:mcp%3A45965de0-4704-46fe-ac1d-b3cce3bdba83:ordinal:2",
+        "status": "running",
+        "timedOut": true
+      }
+    },
+    "startedAt": "2026-12-02T16:12:40.401Z",
+    "completedAt": "2026-12-02T16:12:48.429Z"
+  },
+  {
+    "type": "dynamic_tool",
+    "title": null,
+    "status": "completed",
+    "input": {
+      "threadId": "mcp:45965de0-4704-46fe-ac1d-b3cce3bdba83",
+      "runId": "run:thread:mcp%3A45965de0-4704-46fe-ac1d-b3cce3bdba83:ordinal:2",
+      "timeoutMs": 8000
+    },
+    "output": {
+      "content": "{\"threadId\":\"mcp:45965de0-4704-46fe-ac1d-b3cce3bdba83\",\"runId\":\"run:thread:mcp%3A45965de0-4704-46fe-ac1d-b3cce3bdba83:ordinal:2\",\"status\":\"running\",\"timedOut\":true}",
+      "_meta": {
+        "io.modelcontextprotocol/serverInfo": {
+          "name": "T3 Code",
+          "version": "0.1.13"
+        }
+      },
+      "structuredContent": {
+        "threadId": "mcp:45965de0-4704-46fe-ac1d-b3cce3bdba83",
+        "runId": "run:thread:mcp%3A45965de0-4704-46fe-ac1d-b3cce3bdba83:ordinal:2",
+        "status": "running",
+        "timedOut": true
+      }
+    },
+    "startedAt": "2026-12-02T16:12:53.224Z",
+    "completedAt": "2026-12-02T16:13:01.254Z"
+  },
+  {
+    "type": "dynamic_tool",
+    "title": null,
+    "status": "completed",
+    "input": {
+      "threadId": "mcp:45965de0-4704-46fe-ac1d-b3cce3bdba83",
+      "runId": "run:thread:mcp%3A45965de0-4704-46fe-ac1d-b3cce3bdba83:ordinal:2",
+      "timeoutMs": 30000
+    },
+    "output": {
+      "content": "{\"threadId\":\"mcp:45965de0-4704-46fe-ac1d-b3cce3bdba83\",\"runId\":\"run:thread:mcp%3A45965de0-4704-46fe-ac1d-b3cce3bdba83:ordinal:2\",\"status\":\"running\",\"timedOut\":true}",
+      "_meta": {
+        "io.modelcontextprotocol/serverInfo": {
+          "name": "T3 Code",
+          "version": "0.1.13"
+        }
+      },
+      "structuredContent": {
+        "threadId": "mcp:45965de0-4704-46fe-ac1d-b3cce3bdba83",
+        "runId": "run:thread:mcp%3A45965de0-4704-46fe-ac1d-b3cce3bdba83:ordinal:2",
+        "status": "running",
+        "timedOut": true
+      }
+    },
+    "startedAt": "2026-12-02T16:13:05.963Z",
+    "completedAt": "2026-12-02T16:13:35.983Z"
+  },
+  {
+    "type": "dynamic_tool",
+    "title": null,
+    "status": "completed",
+    "input": {
+      "threadId": "mcp:45965de0-4704-46fe-ac1d-b3cce3bdba83",
+      "runId": "run:thread:mcp%3A45965de0-4704-46fe-ac1d-b3cce3bdba83:ordinal:2",
+      "timeoutMs": 30000
+    },
+    "output": {
+      "content": "{\"threadId\":\"mcp:45965de0-4704-46fe-ac1d-b3cce3bdba83\",\"runId\":\"run:thread:mcp%3A45965de0-4704-46fe-ac1d-b3cce3bdba83:ordinal:2\",\"status\":\"running\",\"timedOut\":true}",
+      "_meta": {
+        "io.modelcontextprotocol/serverInfo": {
+          "name": "T3 Code",
+          "version": "0.1.13"
+        }
+      },
+      "structuredContent": {
+        "threadId": "mcp:45965de0-4704-46fe-ac1d-b3cce3bdba83",
+        "runId": "run:thread:mcp%3A45965de0-4704-46fe-ac1d-b3cce3bdba83:ordinal:2",
+        "status": "running",
+        "timedOut": true
+      }
+    },
+    "startedAt": "2026-12-02T16:13:43.971Z",
+    "completedAt": "2026-12-02T16:14:13.997Z"
+  }
+]

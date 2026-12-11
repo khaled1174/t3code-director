@@ -1,0 +1,45 @@
+TAP version 13
+# Subtest: S3: an amendment keeps the approved texts of the tasks already in the plan; only the tasks it adds carry the file as it is now
+not ok 1 - S3: an amendment keeps the approved texts of the tasks already in the plan; only the tasks it adds carry the file as it is now
+  ---
+  duration_ms: 75.325059
+  type: 'test'
+  location: '/home/claude/scratch/v0121-work/base0120/tests/v0.12.1.test.ts:208:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'fix-tests'
+    -   {
+    -     name: 'fix-tests',
+    -     sha256: 'f1fbe6d54512113b17558c6194dc41a48ae281950f21136567c69c0c6f08a78b'
+    -   }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      name: 'fix-tests'
+      sha256: 'f1fbe6d54512113b17558c6194dc41a48ae281950f21136567c69c0c6f08a78b'
+  actual:
+    0: 'fix-tests'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0121-work/base0120/tests/v0.12.1.test.ts:215:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 390.01887

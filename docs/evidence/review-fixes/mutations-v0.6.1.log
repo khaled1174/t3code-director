@@ -1,0 +1,51 @@
+R1 a pass with a bare blocking finding verifies: killed
+R2 a pass with an evidenced blocking finding verifies: killed
+R3 an unknown status is treated as a fail: killed
+R4 a fail about another source counts a repair: killed
+R5 the reason a verdict was refused is not recorded: killed
+R6 the send does not notice the task changed during the session check: SURVIVED
+R7 eligibility is not asked again in the transaction: SURVIVED
+R8 only eight named sub-agents are looked at: killed
+R9 an unreadable sub-agent says nothing: killed
+R10 a failed read of a sub-agent is cached: killed
+R11 sub-agents past the cap are skipped in silence: killed
+R12 the connector does not report unread sub-agents: killed
+R13 the engine starts the checks while a sub-agent is unread: killed
+R14 an unread sub-agent is waited for without ever asking the owner: killed
+R15 "none" for a task is ignored: killed
+R16 --no-subagents clears instead of saying none: killed
+R17 "none" for the plan leaves the plan team: killed
+R18 a stale "none" override is kept when the plan has no team: killed
+R19 per-task choices carry over to another plan: killed
+R20 a new draft drops the choices of the draft it replaces: killed
+R21 dropping per-task choices leaves no event: killed
+R22 the engine-led path ignores the chosen session: killed
+R23 a retired chosen session is replaced by another: killed
+R24 a second question raises no alert: killed
+R25 every poll of the same wait is a new alert: killed
+R26 notices do not carry their plan: killed
+R27 an old plan's notice is sent into the new plan: killed
+R28 a superseded notice leaves no event: killed
+R29 the owner is paged about a replaced plan: killed
+R30 owed notices are left behind by an amendment: killed
+R31 the relay leaves by cycles times interval: killed
+R32 a stopped review counts two runs: killed
+R33 a review in flight is counted again: SURVIVED
+R34 a stopped task that must be redone counts one: killed
+R35 a failed read keeps the task unavailable: killed
+R36 a look at a run clears an owner stop: SURVIVED
+R37 T3 output is decoded chunk by chunk: killed
+R38 check output is decoded chunk by chunk: killed
+R39 only the beginning of check output is kept: killed
+R40 the cut in the middle is not marked: killed
+R41 init --binding does not record the folder: killed
+R42 rehome leaves the manager session folder behind: killed
+R43 rehome moves the manager folder even when it is elsewhere: killed
+R44 a stop request waits for the end of the interval: killed
+40/44 killed
+exit 0
+R6 the send does not notice the task changed during the session check: SURVIVED
+R7 eligibility is not asked again in the transaction: killed
+R33 a review in flight is counted again: killed
+R36 a look at a run clears an owner stop: killed
+3/4 killed

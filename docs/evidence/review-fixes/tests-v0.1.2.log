@@ -1,0 +1,199 @@
+# (node:21458) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a worker result is found after prose, inside a fence, and the final one wins; an echoed contract is not a result
+ok 1 - a worker result is found after prose, inside a fence, and the final one wins; an echoed contract is not a result
+# Subtest: observe parses a result that follows a sentence, and the last message of the run wins
+ok 2 - observe parses a result that follows a sentence, and the last message of the run wins
+# Subtest: a thread the engine itself treats as idle is never observed as running
+ok 3 - a thread the engine itself treats as idle is never observed as running
+# Subtest: an unrecognized platform status keeps the run observed but is recorded once for the owner to see
+ok 4 - an unrecognized platform status keeps the run observed but is recorded once for the owner to see
+# Subtest: base-workspace proof is cached briefly instead of spawning three CLI processes per read
+ok 5 - base-workspace proof is cached briefly instead of spawning three CLI processes per read
+# Subtest: a T3 binary that cannot be started is a provable not-sent, and adapter pre-checks are too
+ok 6 - a T3 binary that cannot be started is a provable not-sent, and adapter pre-checks are too
+# (node:21466) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: plan prints only the hash on stdout and shows the owner the exact commands and warnings on stderr
+ok 7 - plan prints only the hash on stdout and shows the owner the exact commands and warnings on stderr
+# Subtest: a stuck delivery is visible in the report with its exit, and resolve refuses to act without a reason
+ok 8 - a stuck delivery is visible in the report with its exit, and resolve refuses to act without a reason
+# (node:21539) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: status has no creation side effect and a fresh process reads the stored plan
+ok 9 - status has no creation side effect and a fresh process reads the stored plan
+# (node:21560) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one project accepts replacement sessions and persists the authoritative roster
+ok 10 - one project accepts replacement sessions and persists the authoritative roster
+# Subtest: source fingerprint includes new code but excludes cache and build output
+ok 11 - source fingerprint includes new code but excludes cache and build output
+# Subtest: source symlink escaping the approved root is refused
+ok 12 - source symlink escaping the approved root is refused
+# Subtest: mechanical verification captures actual output and nonzero exits
+ok 13 - mechanical verification captures actual output and nonzero exits
+# Subtest: mechanical verification kills its own timed-out process
+ok 14 - mechanical verification kills its own timed-out process
+# (node:21606) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: approval binds the exact plan and dependencies cannot be bypassed
+ok 15 - approval binds the exact plan and dependencies cannot be bypassed
+# Subtest: a lost receipt survives reopening and reconciles without sending the task twice
+ok 16 - a lost receipt survives reopening and reconciles without sending the task twice
+# Subtest: pause and revocation are rechecked after live inspection before any send
+ok 17 - pause and revocation are rechecked after live inspection before any send
+# Subtest: only independent checks and a different reviewer can complete work
+ok 18 - only independent checks and a different reviewer can complete work
+# Subtest: retiring a session keeps pending work and forbids an overlapping replacement writer
+ok 19 - retiring a session keeps pending work and forbids an overlapping replacement writer
+# Subtest: a completed turn with live or unknown descendants is not completed work
+ok 20 - a completed turn with live or unknown descendants is not completed work
+# Subtest: quota blocks externally without consuming repair attempts or inventing retry time
+ok 21 - quota blocks externally without consuming repair attempts or inventing retry time
+# Subtest: source drift invalidates mechanical evidence instead of accepting a stale review
+ok 22 - source drift invalidates mechanical evidence instead of accepting a stale review
+# Subtest: the process lease refuses a second tick even within the same process
+ok 23 - the process lease refuses a second tick even within the same process
+# (node:21658) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: check completion also removes a TERM-resistant descendant after its parent exits
+ok 24 - check completion also removes a TERM-resistant descendant after its parent exits
+# Subtest: crashing the relay leaves a bounded check, and restart blocks a writer until quiescent
+ok 25 - crashing the relay leaves a bounded check, and restart blocks a writer until quiescent
+# Subtest: a missing check executable records environmental evidence without spending a repair
+ok 26 - a missing check executable records environmental evidence without spending a repair
+# Subtest: fingerprints detect execution mode and explicitly approved ignored build inputs
+ok 27 - fingerprints detect execution mode and explicitly approved ignored build inputs
+# Subtest: invalid session registration cannot leave an approved worktree behind
+ok 28 - invalid session registration cannot leave an approved worktree behind
+# Subtest: failed live initialization leaves no database, so corrected initialization can succeed
+ok 29 - failed live initialization leaves no database, so corrected initialization can succeed
+# Subtest: changing manager preserves delivered events and reconciles unknown delivery at its original destination
+ok 30 - changing manager preserves delivered events and reconciles unknown delivery at its original destination
+# Subtest: known provider or worker quota reset times survive in durable task state
+ok 31 - known provider or worker quota reset times survive in durable task state
+# Subtest: a dense dependency graph validates in linear graph work, rather than enumerating paths
+ok 32 - a dense dependency graph validates in linear graph work, rather than enumerating paths
+# Subtest: an unavailable first executor does not hide another approved active session
+ok 33 - an unavailable first executor does not hide another approved active session
+# Subtest: null worktree metadata requires native project membership and an exact base, never a subdirectory
+ok 34 - null worktree metadata requires native project membership and an exact base, never a subdirectory
+# Subtest: an allowed replacement model still requires updating the selected session registration
+ok 35 - an allowed replacement model still requires updating the selected session registration
+# Subtest: a pause after preparing the outbox but before calling transport is known not sent
+ok 36 - a pause after preparing the outbox but before calling transport is known not sent
+# (node:21815) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: three tasks continue through independent review, one repair, restart and an executor replacement
+ok 37 - three tasks continue through independent review, one repair, restart and an executor replacement
+# Subtest: a second director database does not gain another project memory or sessions
+ok 38 - a second director database does not gain another project memory or sessions
+# Subtest: a verifier on a different checkout cannot approve the executor source
+ok 39 - a verifier on a different checkout cannot approve the executor source
+# (node:21920) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a transport failure that provably sent nothing is not_sent, visible, retryable and costs no run
+ok 40 - a transport failure that provably sent nothing is not_sent, visible, retryable and costs no run
+# Subtest: unknown delivery alerts the owner once after the stall threshold and resolves as not-delivered only with live proof
+ok 41 - unknown delivery alerts the owner once after the stall threshold and resolves as not-delivered only with live proof
+# Subtest: not-delivered is refused when the marker is actually in the thread
+ok 42 - not-delivered is refused when the marker is actually in the thread
+# Subtest: a superseded run resolved as finished goes to independent checks and review, never to trusted completion
+ok 43 - a superseded run resolved as finished goes to independent checks and review, never to trusted completion
+# Subtest: a lost review run is resolved as stopped and reviewed again; a verdict can never be asserted by the owner
+ok 44 - a lost review run is resolved as stopped and reviewed again; a verdict can never be asserted by the owner
+# Subtest: source drift names the changed files and the owner can accept it with a reason; checks and review run again
+ok 45 - source drift names the changed files and the owner can accept it with a reason; checks and review run again
+# Subtest: a stuck plan can be abandoned with a reason once nothing is in flight, and a new plan continues in the same database
+ok 46 - a stuck plan can be abandoned with a reason once nothing is in flight, and a new plan continues in the same database
+# Subtest: no eligible session is reported with per-session reasons after the stall threshold, not silently forever
+ok 47 - no eligible session is reported with per-session reasons after the stall threshold, not silently forever
+# Subtest: an unconfirmed manager notification is resent once after the threshold, then recorded as undelivered
+ok 48 - an unconfirmed manager notification is resent once after the threshold, then recorded as undelivered
+# Subtest: exceptions-only notification suppresses routine progress but always reports plan completion
+ok 49 - exceptions-only notification suppresses routine progress but always reports plan completion
+# Subtest: an idle thread without a result is waited on for the stall threshold, then becomes a resolvable owner question
+ok 50 - an idle thread without a result is waited on for the stall threshold, then becomes a resolvable owner question
+# (node:22114) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# \# property outcomes: {"verified":18,"abandoned":2}
+# Subtest: property: under random faults no step breaks safety, and the owner can always get out (20 sequences)
+ok 51 - property: under random faults no step breaks safety, and the owner can always get out (20 sequences)
+# (node:22760) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: pausing before a review result arrives prevents acceptance until explicit resume
+ok 52 - pausing before a review result arrives prevents acceptance until explicit resume
+# Subtest: quota during review retries the review phase without implementing the task again
+ok 53 - quota during review retries the review phase without implementing the task again
+# Subtest: invalid model authorization cannot be accepted as a substring allowlist
+ok 54 - invalid model authorization cannot be accepted as a substring allowlist
+# Subtest: repair exhaustion requests owner attention without launching another provider run
+ok 55 - repair exhaustion requests owner attention without launching another provider run
+# Subtest: a completed plan hash cannot reset its tasks or run them again
+ok 56 - a completed plan hash cannot reset its tasks or run them again
+# Subtest: explicit review rejects a byte-identical different authorized checkout
+ok 57 - explicit review rejects a byte-identical different authorized checkout
+# Subtest: an independent later task already in progress is verified before an earlier ready task
+ok 58 - an independent later task already in progress is verified before an earlier ready task
+# Subtest: pausing in manager inspection prevents an obsolete notification send
+ok 59 - pausing in manager inspection prevents an obsolete notification send
+# Subtest: superseded or unavailable remote run becomes visible unresolved work, not guessed completion
+ok 60 - superseded or unavailable remote run becomes visible unresolved work, not guessed completion
+# (node:22887) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every review request carries the protocol and a structured findings format; a first execution carries no repair protocol
+ok 61 - every review request carries the protocol and a structured findings format; a first execution carries no repair protocol
+# Subtest: a pass with non-blocking findings is a pass: they are recorded for the owner and never sent back for repair
+ok 62 - a pass with non-blocking findings is a pass: they are recorded for the owner and never sent back for repair
+# Subtest: a fail that names no blocking finding with evidence costs no repair and no re-implementation
+ok 63 - a fail that names no blocking finding with evidence costs no repair and no re-implementation
+# Subtest: a pass that itself lists a surviving blocking finding is not a pass
+ok 64 - a pass that itself lists a surviving blocking finding is not a pass
+# Subtest: a real blocking finding goes to the executor with its evidence; nits stay with the owner, and the executor gets the repair protocol
+ok 65 - a real blocking finding goes to the executor with its evidence; nits stay with the owner, and the executor gets the repair protocol
+# Subtest: the executor may reject a finding with evidence; the next reviewer sees both sides and decides on the code
+ok 66 - the executor may reject a finding with evidence; the next reviewer sees both sides and decides on the code
+# Subtest: a free-text fail from a reviewer that ignored the format still works, and is recorded as unstructured
+ok 67 - a free-text fail from a reviewer that ignored the format still works, and is recorded as unstructured
+# Subtest: an executor response is bounded and sanitized before it reaches a reviewer
+ok 68 - an executor response is bounded and sanitized before it reaches a reviewer
+# (node:23138) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CLI observations use the exact run and never an unrelated newer result
+ok 69 - CLI observations use the exact run and never an unrelated newer result
+# Subtest: missing child metadata stays unknown and foreign live project is rejected
+ok 70 - missing child metadata stays unknown and foreign live project is rejected
+# Subtest: lost sends reconcile only an exact user marker, not a quoted assistant marker
+ok 71 - lost sends reconcile only an exact user marker, not a quoted assistant marker
+# Subtest: CLI sends prompts through stdin and refuses commands to an unregistered thread
+ok 72 - CLI sends prompts through stdin and refuses commands to an unregistered thread
+# (node:23145) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an executor that rewrites a protected check is stopped before the check can vouch for it
+ok 73 - an executor that rewrites a protected check is stopped before the check can vouch for it
+# Subtest: honest work under protected paths verifies clean, and a repair cannot reset the protected baseline
+ok 74 - honest work under protected paths verifies clean, and a repair cannot reset the protected baseline
+# Subtest: a task may be allowed to change a protected path, and the owner can accept a flagged change with a reason
+ok 75 - a task may be allowed to change a protected path, and the owner can accept a flagged change with a reason
+# Subtest: observe mode records what enforce would have blocked and stamps the task, without blocking
+ok 76 - observe mode records what enforce would have blocked and stamps the task, without blocking
+# Subtest: a reviewer who returns the handed format unchanged has not passed anything
+ok 77 - a reviewer who returns the handed format unchanged has not passed anything
+# Subtest: an inconclusive review costs no repair and no re-implementation; the second one asks the owner
+ok 78 - an inconclusive review costs no repair and no re-implementation; the second one asks the owner
+# Subtest: source changed while the reviewer worked is drift for the owner, not a repair charged to the executor
+ok 79 - source changed while the reviewer worked is drift for the owner, not a repair charged to the executor
+# Subtest: every verified task says how it was verified, and the plan summary warns before approval
+ok 80 - every verified task says how it was verified, and the plan summary warns before approval
+# Subtest: the executor is told which check failed and what it printed
+ok 81 - the executor is told which check failed and what it printed
+# Subtest: one check timeout is environment; a second timeout on the same task is a defect returned for repair
+ok 82 - one check timeout is environment; a second timeout on the same task is a defect returned for repair
+# tests 82
+# suites 0
+# pass 82
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32612.91058

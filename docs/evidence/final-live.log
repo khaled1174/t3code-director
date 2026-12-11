@@ -1,0 +1,12 @@
+(node:67031) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"tick":0,"state":"running","reason":null}
+{"tick":1,"state":"running","reason":null}
+{"tick":2,"state":"running","reason":null}
+{"tick":3,"state":"reported_done","reason":null}
+{"tick":4,"state":"verifying","reason":null}
+{"tick":5,"state":"verifying","reason":null}
+{"tick":6,"state":"verifying","reason":null}
+{"tick":7,"state":"verifying","reason":null}
+{"tick":8,"state":"verified_done","reason":null}
+{"result":"verified_done","foreignRejected":true,"workerRunsAcrossBothPlans":9}

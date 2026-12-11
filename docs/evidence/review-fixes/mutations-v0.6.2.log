@@ -1,0 +1,45 @@
+S1 a legacy notice is taken to be about the plan in force: killed
+S2 an amended plan's older notices are taken for another plan: SURVIVED
+S3 a notice nothing places is sent: killed
+S4 a notice with one plan on record is called unplaceable: SURVIVED
+S5 "complete" is told while tasks are open: killed
+S6 the notice is not rechecked after the manager session check: killed
+S7 the notice is not checked before the manager session check: SURVIVED
+S8 marking a notice stale leaves no event: killed
+S9 the owner is told a plan is complete while it has open tasks: SURVIVED
+S10 the owner is paged about a superseded notice: SURVIVED
+S11 adding tasks moves the completion notice with the plan: killed
+S12 two questions are merged as one stop: killed
+S13 the two records of one stop are two notifications: killed
+S14 a grown thread is not a new wait: killed
+S15 a grown thread alerts on every look: killed
+S16 the mark is forgotten when rate-limited: killed
+S17 the connector gives no mark: killed
+S18 a finished plan with an unsettled notice starts no relay: killed
+S19 a finished plan always starts a relay: killed
+S20 a record with no home is accepted anywhere: killed
+S21 a record with no home is refused in its manager folder: killed
+S22 the inferred home is not recorded: killed
+S23 stderr hides stdout in the repair prompt: killed
+S24 stderr hides stdout in the brief: SURVIVED
+S25 one stream gets headings: killed
+S26 the plan-wide team is carried into another plan: killed
+S27 a team chosen for the next plan is dropped: killed
+S28 a team chosen before the first plan is dropped: killed
+S29 dropping the team leaves no event: killed
+S30 a choice made mid-plan counts as made for the next: killed
+S31 a new draft forgets the team: killed
+S32 plan does not say what team was left behind: killed
+26/32 killed
+exit 0
+S2 an amended plan's older notices are taken for another plan: killed
+S4 a notice with one plan on record is called unplaceable: killed
+S7 the notice is not checked before the manager session check: killed
+S9 the owner is told a plan is complete while it has open tasks: killed
+S10 the owner is paged about a superseded notice: killed
+S24 stderr hides stdout in the brief: killed
+6/6 killed
+S23 stderr hides stdout in the repair prompt: killed
+S24 stderr hides stdout in the brief: killed
+S25 one stream gets headings: killed
+3/3 killed

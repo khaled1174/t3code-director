@@ -1,0 +1,105 @@
+[
+ {
+  "case": "short-0.13.1-waiting",
+  "root": "/tmp/pd-fixture-short-BthuT7",
+  "node": "/opt/node22/bin/node",
+  "made": [
+   "0.13.1/bin/director new --dir <manager>",
+   "./director adopt --project /tmp/pd-fixture-short-BthuT7/my-app --executor W --reviewer R --manager M",
+   "./director plan --file /tmp/pd-fixture-short-BthuT7/plan.json",
+   "./director approve --hash ada671a06a119cf33a2da06e9c026ad4525def404f93c33ec7031da7b90f7c06 --owner-said approved",
+   "./director notify --on --command [\"/opt/node22/bin/node\",\"/tmp/pd-fixture-short-BthuT7/tell.cjs\"] --owner-said tell me outside T3",
+   "./director dispatch --task T1 --direction-file /tmp/pd-fixture-short-BthuT7/first.txt",
+   "./director collect --task T1",
+   "FAKE_T3_REVIEW_FAIL=… ./director verify --task T1 --direction-file <review>",
+   "./director collect --task T1",
+   "./director tick --advance"
+  ],
+  "version": "0.13.1",
+  "state": "manager-my-app/instance/state.sqlite"
+ },
+ {
+  "case": "short-0.13.1-sent",
+  "root": "/tmp/pd-fixture-short-PQJOvF",
+  "node": "/opt/node22/bin/node",
+  "made": [
+   "0.13.1/bin/director new --dir <manager>",
+   "./director adopt --project /tmp/pd-fixture-short-PQJOvF/my-app --executor W --reviewer R --manager M",
+   "./director plan --file /tmp/pd-fixture-short-PQJOvF/plan.json",
+   "./director approve --hash ada671a06a119cf33a2da06e9c026ad4525def404f93c33ec7031da7b90f7c06 --owner-said approved",
+   "./director notify --on --command [\"/opt/node22/bin/node\",\"/tmp/pd-fixture-short-PQJOvF/tell.cjs\"] --owner-said tell me outside T3",
+   "./director dispatch --task T1 --direction-file /tmp/pd-fixture-short-PQJOvF/first.txt",
+   "./director collect --task T1",
+   "FAKE_T3_REVIEW_FAIL=… ./director verify --task T1 --direction-file <review>",
+   "./director collect --task T1",
+   "./director watch --lead engine --ticks 1 --interval 1"
+  ],
+  "version": "0.13.1",
+  "state": "manager-my-app/instance/state.sqlite"
+ },
+ {
+  "case": "short-0.13.2-waiting",
+  "root": "/tmp/pd-fixture-short-5SZnwN",
+  "node": "/opt/node22/bin/node",
+  "made": [
+   "0.13.2/bin/director new --dir <manager>",
+   "./director adopt --project /tmp/pd-fixture-short-5SZnwN/my-app --executor W --reviewer R --manager M",
+   "./director plan --file /tmp/pd-fixture-short-5SZnwN/plan.json",
+   "./director approve --hash ada671a06a119cf33a2da06e9c026ad4525def404f93c33ec7031da7b90f7c06 --owner-said approved",
+   "./director notify --on --command [\"/opt/node22/bin/node\",\"/tmp/pd-fixture-short-5SZnwN/tell.cjs\"] --owner-said tell me outside T3",
+   "./director dispatch --task T1 --direction-file /tmp/pd-fixture-short-5SZnwN/first.txt",
+   "./director collect --task T1",
+   "FAKE_T3_REVIEW_FAIL=… ./director verify --task T1 --direction-file <review>",
+   "./director collect --task T1",
+   "./director tick --advance"
+  ],
+  "version": "0.13.2",
+  "state": "manager-my-app/instance/state.sqlite"
+ },
+ {
+  "case": "short-0.13.2-sent",
+  "root": "/tmp/pd-fixture-short-NWmyZU",
+  "node": "/opt/node22/bin/node",
+  "made": [
+   "0.13.2/bin/director new --dir <manager>",
+   "./director adopt --project /tmp/pd-fixture-short-NWmyZU/my-app --executor W --reviewer R --manager M",
+   "./director plan --file /tmp/pd-fixture-short-NWmyZU/plan.json",
+   "./director approve --hash ada671a06a119cf33a2da06e9c026ad4525def404f93c33ec7031da7b90f7c06 --owner-said approved",
+   "./director notify --on --command [\"/opt/node22/bin/node\",\"/tmp/pd-fixture-short-NWmyZU/tell.cjs\"] --owner-said tell me outside T3",
+   "./director dispatch --task T1 --direction-file /tmp/pd-fixture-short-NWmyZU/first.txt",
+   "./director collect --task T1",
+   "FAKE_T3_REVIEW_FAIL=… ./director verify --task T1 --direction-file <review>",
+   "./director collect --task T1",
+   "./director watch --lead engine --ticks 1 --interval 1"
+  ],
+  "version": "0.13.2",
+  "state": "manager-my-app/instance/state.sqlite"
+ },
+ {
+  "case": "stop-0.13.2-waiting",
+  "root": "/tmp/pd-fixture-stop-yzJruk",
+  "node": "/opt/node22/bin/node",
+  "made": [
+   "setOwnerNotify (the owner's notify program)",
+   "a pull-request plan of T1, approved",
+   "T1 sent, reviewed, verified; the request #1 opened to main",
+   "the request retargeted to staging; deliver (pr_base)"
+  ],
+  "version": "0.13.2",
+  "state": "state.sqlite"
+ },
+ {
+  "case": "stop-0.13.2-sent",
+  "root": "/tmp/pd-fixture-stop-bCLOHa",
+  "node": "/opt/node22/bin/node",
+  "made": [
+   "setOwnerNotify (the owner's notify program)",
+   "a pull-request plan of T1, approved",
+   "T1 sent, reviewed, verified; the request #1 opened to main",
+   "the request retargeted to staging; deliver (pr_base)",
+   "0.13.2 watch --ticks 1 (its notify pass)"
+  ],
+  "version": "0.13.2",
+  "state": "state.sqlite"
+ }
+]

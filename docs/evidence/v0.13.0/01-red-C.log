@@ -1,0 +1,152 @@
+# red run: the engine of 0.12.5 (src identical to the 0.12.5 package) with the 0.13.0 texts (templates/manager/AGENTS.md, templates/manager/guides/, skills/director-run/SKILL.md) and tests/v0.13.0.test.ts copied in
+# cwd: /home/claude/scratch/v0130-work/red2/project-director
+# command: node --experimental-strip-types --test --test-name-pattern '^C[0-9]' tests/v0.13.0.test.ts
+TAP version 13
+# (node:8181) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: C0: every guide name in the engine's source is a file of the template, and GUIDES names the six
+not ok 1 - C0: every guide name in the engine's source is a file of the template, and GUIDES names the six
+  ---
+  duration_ms: 2.567261
+  type: 'test'
+  location: '/home/claude/scratch/v0130-work/red2/project-director/tests/v0.13.0.test.ts:122:1'
+  failureType: 'testCodeFailure'
+  error: 'Cannot convert undefined or null to object'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    Function.keys (<anonymous>)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0130-work/red2/project-director/tests/v0.13.0.test.ts:124:27)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: C1: brief's `next` names the guide of each move: a send, a review, a repair, a stop, the run limit, a finished plan
+not ok 2 - C1: brief's `next` names the guide of each move: a send, a review, a repair, a stop, the run limit, a finished plan
+  ---
+  duration_ms: 15.707881
+  type: 'test'
+  location: '/home/claude/scratch/v0130-work/red2/project-director/tests/v0.13.0.test.ts:132:1'
+  failureType: 'testCodeFailure'
+  error: 'a send'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'Your move: read `./director brief --task T1`, then start the next task with what you learned, written on the form in prompts/direction-first.md to a file: `./director dispatch --task T1 --direction-file <file>`.'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0130-work/red2/project-director/tests/v0.13.0.test.ts:136:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: C2: the relay's wake-up message ends its "Your move:" with the guide of that move
+not ok 3 - C2: the relay's wake-up message ends its "Your move:" with the guide of that move
+  ---
+  duration_ms: 274.823447
+  type: 'test'
+  location: '/home/claude/scratch/v0130-work/red2/project-director/tests/v0.13.0.test.ts:157:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Guide: \.claude\/skills\/director-verify\/SKILL\.md\.$/. Input:
+    
+    '[DIRECTOR-EVENT:evidence:83f6999b-2e77-4a86-a882-3df247e97b17]\n' +
+      'Project director event: {"taskId":"T1","type":"evidence_ready","reason":null,"detail":{"machineChecks":1}}. State database: "/tmp/director-flow-tLysId/state.sqlite". Read director status for this instance before acting; this is evidence availability, not new authorization. Do not edit target project files or duplicate a dispatched task. Your move: read `./director brief --task T1`, judge the evidence against the goal, then request the independent review with `./director verify --task T1`. The director attaches the check results to it; a direction, if you write one, is on the form in prompts/direction-review.md.'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    [DIRECTOR-EVENT:evidence:83f6999b-2e77-4a86-a882-3df247e97b17]
+    Project director event: {"taskId":"T1","type":"evidence_ready","reason":null,"detail":{"machineChecks":1}}. State database: "/tmp/director-flow-tLysId/state.sqlite". Read director status for this instance before acting; this is evidence availability, not new authorization. Do not edit target project files or duplicate a dispatched task. Your move: read `./director brief --task T1`, judge the evidence against the goal, then request the independent review with `./director verify --task T1`. The director attaches the check results to it; a direction, if you write one, is on the form in prompts/direction-review.md.
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0130-work/red2/project-director/tests/v0.13.0.test.ts:166:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C3: the command line names the guide: plan (its NOTE and its closing line), dispatch, collect (needsOwner, a brief), report under a stop
+not ok 4 - C3: the command line names the guide: plan (its NOTE and its closing line), dispatch, collect (needsOwner, a brief), report under a stop
+  ---
+  duration_ms: 776.656072
+  type: 'test'
+  location: '/home/claude/scratch/v0130-work/red2/project-director/tests/v0.13.0.test.ts:170:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression / Guide: guides\/start\.md\.$/. Input:
+    
+    'submit the plan with plan --file, show the owner the summary, and approve with --owner-said once they say yes in the chat'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'submit the plan with plan --file, show the owner the summary, and approve with --owner-said once they say yes in the chat'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0130-work/red2/project-director/tests/v0.13.0.test.ts:175:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C4: collect names the guide when the run waits for the owner, and when a brief is ready
+not ok 5 - C4: collect names the guide when the run waits for the owner, and when a brief is ready
+  ---
+  duration_ms: 1841.692211
+  type: 'test'
+  location: '/home/claude/scratch/v0130-work/red2/project-director/tests/v0.13.0.test.ts:193:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression / Guide: guides\/stops\.md\.$/. Input:
+    
+    'Stop waiting and tell the owner now: the agent in session W asked a question and is waiting for their answer inside that session in T3. If the plan already answers the question (CONSTRAINTS.md, point 10), give the owner that answer with the session, so they only have to put it in; a request opened in T3 is answered there by the owner. Do not answer in T3 for them and do not send the task again. After they answer: t3_thread_wait runId=run:thread:W:ordinal:1, then ./director collect --task T1'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'Stop waiting and tell the owner now: the agent in session W asked a question and is waiting for their answer inside that session in T3. If the plan already answers the question (CONSTRAINTS.md, point 10), give the owner that answer with the session, so they only have to put it in; a request opened in T3 is answered there by the owner. Do not answer in T3 for them and do not send the task again. After they answer: t3_thread_wait runId=run:thread:W:ordinal:1, then ./director collect --task T1'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0130-work/red2/project-director/tests/v0.13.0.test.ts:203:47)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C5: the report names the guide under the run line it cannot cover, under team_unavailable (the team guide), and with an amendment that waits; amend's closing line names its step
+not ok 6 - C5: the report names the guide under the run line it cannot cover, under team_unavailable (the team guide), and with an amendment that waits; amend's closing line names its step
+  ---
+  duration_ms: 1309.515135
+  type: 'test'
+  location: '/home/claude/scratch/v0130-work/red2/project-director/tests/v0.13.0.test.ts:213:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^Next: show the owner this summary; when they say yes, record it with approve --hash and their words\. Guide: guides\/start\.md\.$/. Input:
+    
+    'WARNING: the rule question has no recorded answer for T3; "none" is an answer'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'WARNING: the rule question has no recorded answer for T3; "none" is an answer'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0130-work/red2/project-director/tests/v0.13.0.test.ts:224:104)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 0
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4404.751447

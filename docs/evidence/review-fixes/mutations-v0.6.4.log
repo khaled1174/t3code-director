@@ -1,0 +1,42 @@
+# first run, 32 mutants on a separate copy of the tree
+V1 the sub-agents a report lists are not looked at: killed
+V2 the sub-agents a report lists are not kept: killed
+V3 a report with no list is taken as "used none": killed
+V4 no deeper read for a report with no list: killed
+V5 the deeper read is made every cycle: killed
+V6 an empty list is not believed: killed
+V7 a run with no team is asked for its sub-agents: SURVIVED
+V8 a run sent before the upgrade is stopped for the missing list: killed
+V9 a send does not record that it asked for the list: killed
+V10 the report format does not ask for the list: killed
+V11 a report that is not "done" hides its working sub-agent: killed
+V12 no deeper look for a turn that ended in silence: killed
+V13 the silent turn's deeper look spends the report's: killed
+V14 a deeper read that failed counts as made: killed
+V15 the engine never asks the connector for the deeper read: killed
+V16 the connector ignores the deeper read: killed
+V17 the connector does not fall back to a smaller deeper read: SURVIVED
+V18 an added task is sent with the next plan's team: SURVIVED
+V19 a choice made after the plan finished overwrites the plan's own: killed
+V20 a choice made while the plan works is kept for the next plan: killed
+V21 the next plan does not start with what was chosen for it: killed
+V22 the choice for the next plan is used twice: killed
+V23 `team` shows the next plan's team while the plan has open work: killed
+V24 `team` never shows what was chosen for the next plan: killed
+V25 the older record shape is not read as the next plan's choice: killed
+V26 an amendment does not settle the older record shape: killed
+V27 the coordinator's item count is in a sub-agent's mark: killed
+V28 a sub-agent's question carries no mark: killed
+V29 a sub-agent's question takes the coordinator's mark: killed
+V30 the record is switched to WAL before any wait is set: killed
+V31 a first choice for the next plan leaves no event about the old team: killed
+V32 the protocol does not tell the coordinator about the list: killed
+29/32 killed
+
+# the three survivors (and V5, whose test changed) after one assertion was added for each
+V5 the deeper read is made every cycle: killed
+V17 the connector does not fall back to a smaller deeper read: killed
+V18 an added task is sent with the next plan's team: killed
+3/3 killed
+V7 a run with no team is asked for its sub-agents: killed
+1/1 killed

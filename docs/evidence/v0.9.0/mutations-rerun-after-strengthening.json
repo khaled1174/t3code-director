@@ -1,0 +1,31 @@
+[
+ [
+  "name-only quiet ignores $( )",
+  "killed",
+  [
+   "not ok 1 - 12 (automatic part): the template guard refuses and allows as every sample says, run as Claude Code runs it",
+   "not ok 3 - 11: the setup task's checks fail before the guard is installed, fail on an edited copy or weakened settings, and pass on a clean install"
+  ]
+ ],
+ [
+  "real paths ignored",
+  "killed",
+  [
+   "not ok 8 - 11: a project reached through a link (/Volumes/...) and a temporary folder that is a link (/tmp on macOS) are judged by where they really are"
+  ]
+ ],
+ [
+  "node by name accepted",
+  "killed",
+  [
+   "not ok 3 - 11: the setup task's checks fail before the guard is installed, fail on an edited copy or weakened settings, and pass on a clean install"
+  ]
+ ],
+ [
+  "coordinator not told to leave refusals alone",
+  "killed",
+  [
+   "not ok 52 - 11: the coordinator is told that a refusal by the project's guard is not to be worked around"
+  ]
+ ]
+]

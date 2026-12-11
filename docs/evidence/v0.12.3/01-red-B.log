@@ -1,0 +1,165 @@
+# red run on an untouched 0.12.2 copy (/home/claude/scratch/v0123-work/red/project-director; src identical to /home/claude/work/pkg36/project-director/src), with tests/v0.12.3.test.ts and the extended tests/delivery-lab.ts copied in
+# node --experimental-strip-types --test --test-name-pattern='^B' tests/v0.12.3.test.ts
+Tue Dec  8 12:42:12 UTC 2026
+TAP version 13
+# (node:3926) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: B: an adopt that waited for T3 while the install marked the package and held the records exits 3 and creates no record
+not ok 1 - B: an adopt that waited for T3 while the install marked the package and held the records exits 3 and creates no record
+  ---
+  duration_ms: 840.623158
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:257:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    (node:3941) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    
+    
+    0 !== 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:267:34)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: B: an approve that started before the mark and writes after it is refused with exit 3 and records nothing
+not ok 2 - B: an approve that started before the mark and writes after it is refused with exit 3 and records nothing
+  ---
+  duration_ms: 1394.962286
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:281:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Plan: one
+    Hash: 5a2c53d5f54a59c86b4eefa7a074e55225c009fbef650331a2f0aeb045e7c4e5
+    Limits: maxRuns=6 maxRepairs=2; models: claude-opus-5-5, gpt-6.2-sol
+    Protected paths (enforce): none
+    Readiness: nothing needed
+    - T1: g
+        runs: nothing
+    Delivery: pr; branch director/one-5a2c53d5, from origin/main; remote origin
+    WARNING: T1 is reviewer-only: no machine check will run
+    WARNING: the rule question has no recorded answer for T1; "none" is an answer
+    WARNING: DECISION for the owner: the director creates branch director/one-5a2c53d5 from origin/main and commits each task's work there once it is verified or accepted, one commit per task. The base branch is never moved, and no agent runs Git
+    WARNING: DECISION for the owner: when the plan is complete the director pushes director/one-5a2c53d5 to origin and opens a pull request against main: the work leaves this machine. Its description is the director's report (per task: commit, checks, review, the reviewer's advisories). Merging stays the owner's
+    (node:4195) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    
+    
+    0 !== 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:293:34)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B (guard): a dispatch that holds the record when the mark appears finishes and records its send
+ok 3 - B (guard): a dispatch that holds the record when the mark appears finishes and records its send
+  ---
+  duration_ms: 1592.242615
+  type: 'test'
+  ...
+# Subtest: B: a command waiting for a busy record is refused at the taking of it, for the mark and for the version, exit 3, nothing recorded
+not ok 4 - B: a command waiting for a busy record is refused at the taking of it, for the mark and for the version, exit 3, nothing recorded
+  ---
+  duration_ms: 2770.191531
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:316:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    mark: (node:4521) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    
+    
+    0 !== 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:329:36)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B: the first write of a command outside the lease is checked; later writes of the same command are not cut off by the mark
+not ok 5 - B: the first write of a command outside the lease is checked; later writes of the same command are not cut off by the mark
+  ---
+  duration_ms: 18.190707
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:337:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:342:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B: lease() refuses while the package is marked; nothing is taken, written or sent
+not ok 6 - B: lease() refuses while the package is marked; nothing is taken, written or sent
+  ---
+  duration_ms: 26.801827
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:357:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:362:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B: once the package is marked the relay sends the owner no notice, and ends with exit 3
+not ok 7 - B: once the package is marked the relay sends the owner no notice, and ends with exit 3
+  ---
+  duration_ms: 2154.37769
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:371:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    (node:4749) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    
+    
+    0 !== 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:383:34)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 1
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8953.248276

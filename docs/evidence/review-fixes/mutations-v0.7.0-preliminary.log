@@ -1,0 +1,48 @@
+# Mutation run v0.7.0: 2026-12-04T16:08:12Z, node v22.23.5, tree copied to /home/claude/work/opus/scratch/mut070 from the finished working copy
+# Each mutant is applied alone to the copy, the test files below are run, the file is restored. killed = at least one test failed.
+# Tests: review-0.6.5 team review-0.6.0 review-0.6.2 review-0.6.3 review-0.6.4 live-0.4.2 live-0.1.13 owner-exits
+G1 a read without the thread counts as finished: killed  <- review 5, additional cases: each sub-agent is read at the decision, background work is wor
+G2 another thread coming back is believed: SURVIVED
+G3 a sub-agent shown in another project is believed: SURVIVED
+G4 a sub-agent with no parent, or another, is believed: killed  <- review 5, additional cases: each sub-agent is read at the decision, background work is wor
+G5 a missing parent is taken for this coordinator: killed  <- review 5, additional cases: each sub-agent is read at the decision, background work is wor
+G6 a finished status no longer wins over a stale request count: killed  <- an active coordinator whose sub-agent session waits for the owner is read as waiting, and 
+G7 an open request on a sub-agent is not asking: killed  <- cut from the live capture: after the DELEGATED-THREAD line and before the wake, the named 
+G8 an active run id alone is not work: SURVIVED
+G9 background work of a sub-agent is ignored: killed  <- review 5, additional cases: each sub-agent is read at the decision, background work is wor
+G10 a status not known as finished is taken for finished: SURVIVED
+G11 a decision uses the few seconds of memory: killed  <- review 5, 1: a known sub-agent does not excuse looking for the others; the set must be com
+G12 a sub-agent that could not be read counts as finished: killed  <- 4: the ninth named sub-agent is looked at like the first eight, and one that cannot be rea
+G13 the history counts as read whole always: killed  <- tests/live-0.1.13.test.ts
+G14 a failed long read is taken as truncated (spent): killed  <- review 5, 2: a whole-history read ends complete, failed or truncated; only complete proves
+G15 a long read that does not reach the start counts as whole: killed  <- review 5, 2: a whole-history read ends complete, failed or truncated; only complete proves
+G16 an earlier proof is reused although the thread changed: SURVIVED
+G17 the proof is not kept with an answer that a sub-agent works: killed  <- review 5, 1: a known sub-agent does not excuse looking for the others; the set must be com
+G18 a sub-agent seen only in T3's list is not kept: killed  <- review 5, 5, command line: the owner is sent to the sub-agent session that asks, and one T
+G19 who asks is not said: killed  <- review 5, 5, command line: the owner is sent to the sub-agent session that asks, and one T
+E1 background work on the coordinator is ignored: killed  <- review 5, additional cases: each sub-agent is read at the decision, background work is wor
+E2 a running coordinator is not "working" for the gate: killed  <- every send asks the gate: a run the owner settled without T3's proof is looked at again, a
+E3 a coordinator that does not say about background work is quiet: killed  <- review 5, additional cases: each sub-agent is read at the decision, background work is wor
+E4 unread sub-agents do not count: killed  <- 4: the engine does not start the checks while a named sub-agent is unread, and after the s
+E5 a malformed list is "none": killed  <- review 5, 2: a whole-history read ends complete, failed or truncated; only complete proves
+E6 a known sub-agent is enough: no whole-history proof: killed  <- 1: a sub-agent named before the record first looked is still found: from the report, or fr
+E7 every run must prove its whole history, team or not: killed  <- the ordinary run stays silent: a sub-agent seen early, finished, and listed: taken at the 
+E8 objects in the list give no id: killed  <- review 5, 2: a whole-history read ends complete, failed or truncated; only complete proves
+E9 a list that is not an array is "not said": killed  <- review 5, 2: a whole-history read ends complete, failed or truncated; only complete proves
+E10 a bad entry is skipped, so the list may become "none": killed  <- review 5, 2: a whole-history read ends complete, failed or truncated; only complete proves
+E11 ids named in the report are not looked at before judging: killed  <- 1, neighbours: a turn that ended with no report gets one deeper look before the owner is a
+E12 no whole-history read is ever asked for: killed  <- 1: a sub-agent named before the record first looked is still found: from the report, or fr
+E13 the whole-history proof is not kept: killed  <- 1, neighbours: a turn that ended with no report gets one deeper look before the owner is a
+E14 step: background work on a finished coordinator does not hold: killed  <- review 5, additional cases: each sub-agent is read at the decision, background work is wor
+E15 step: "not known" does not hold the report: killed  <- 4: the engine does not start the checks while a named sub-agent is unread, and after the s
+E16 step: a run proven quiet is not stamped: killed  <- the ordinary run stays silent: a sub-agent seen early, finished, and listed: taken at the 
+E17 send: a writer seen at work does not keep the send out: killed  <- every send asks the gate: a run the owner settled without T3's proof is looked at again, a
+E18 send: stamped runs are read again (cost): killed  <- the ordinary run stays silent: a sub-agent seen early, finished, and listed: taken at the 
+E19 send: the re-check is not made at all: killed  <- every send asks the gate: a run the owner settled without T3's proof is looked at again, a
+E20 resolve: a writer at work does not refuse: killed  <- review 5, 4: resolve asks the same gate: refused while a sub-agent works; the owner's word
+E21 resolve: "not known" is recorded as T3's proof: killed  <- 7: when the owner settles a run whose sub-agent could not be read, the record says the own
+E22 resolve: a team run with no run id is called quiet: killed  <- review 5, 4: resolve asks the same gate: refused while a sub-agent works; the owner's word
+E23 step: where a question is open is not recorded: killed  <- review 5, 5, command line: the owner is sent to the sub-agent session that asks, and one T
+C1 resolve label follows the flag, not the record: killed  <- review 5, 4, command line: resolve prints what the record says, also when it is the owner'
+C2 collect sends the owner to the coordinator always: killed  <- review 5, 5, command line: the owner is sent to the sub-agent session that asks, and one T
+39/44 killed

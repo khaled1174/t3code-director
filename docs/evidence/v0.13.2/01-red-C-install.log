@@ -1,0 +1,26 @@
+# red: the install of 0.13.1 (docs/install/install-0.13.1.sh of the untouched 0.13.1) decides from "$RC:$OUT" with 2>&1 and runs ./director; 2026-12-10T06:10:26Z
+# a manager made by 0.13.1 (new --dir), already current; node on PATH is a wrapper that prints a Node warning on stderr first, as a Node with a deprecation or NODE_OPTIONS does
+(node:2805) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+# the lines of install-0.13.1.sh used (step 6, lines 185 and 186):
+    set +e; OUT="$(cd "$M" && ./director refresh --check 2>&1)"; RC=$?; set -e
+    case "$RC:$OUT" in "0:refresh has nothing to write"*) say "$M: whole";; *) say "$M: not whole:"; printf '%s\n' "$OUT" | sed 's/^/  /'; NOTWHOLE="$NOTWHOLE $M";; esac
+# RC=0 OUT:
+(node:4242) [DEP0040] DeprecationWarning: The punycode module is deprecated.
+refresh has nothing to write: this folder holds what this version places.
+(node:2822) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RESULT: /home/claude/scratch/v0132-work/redC/m: not whole (the manager is current: only the warning came first)
+
+# the same manager, its ./director without the execute bit: step 6 of install-0.13.1.sh runs (cd "$M" && ./director refresh)
+/bin/bash: line 26: ./director: Permission denied
+RESULT: exit 126 (the package cannot run the command it would repair)
+
+# a read-only instruction file that must change: refresh --check of 0.13.1 says nothing is in the way (as root a mode without write bits is the only mark of it)
+(node:4242) [DEP0040] DeprecationWarning: The punycode module is deprecated.
+refresh would change 2 paths:
+- keep the manager's AGENTS.md as AGENTS.md.before-refresh
+- replace AGENTS.md (the index, read at the start of every session)
+(node:2836) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+RESULT: exit 0

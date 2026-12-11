@@ -1,0 +1,94 @@
+# red run of tests/v0.13.2.test.ts on an untouched 0.13.1 (/home/claude/scratch/v0132-work/red0131: a copy of /home/claude/work/pkg41/project-director, src identical, node_modules linked; the new test file copied in), 2026-12-10T06:09:51Z
+# node --experimental-strip-types --test --test-name-pattern="^D" tests/v0.13.2.test.ts
+TAP version 13
+# (node:2751) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: D1: seven unreadable sub-sessions: the report names five and points to brief, and brief names all seven
+not ok 1 - D1: seven unreadable sub-sessions: the report names five and points to brief, and brief names all seven
+  ---
+  duration_ms: 341.631621
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:362:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    sub-agent session kid-6 could not be read in brief: sub-agent session kid-1 could not be read
+    sub-agent session kid-2 could not be read
+    sub-agent session kid-3 could not be read
+    sub-agent session kid-4 could not be read
+    sub-agent session kid-5 could not be read
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:371:34)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: D2: the verify skill and the run skill say a task verified by its checks alone is verified when its checks pass and no review is asked for it
+not ok 2 - D2: the verify skill and the run skill say a task verified by its checks alone is verified when its checks pass and no review is asked for it
+  ---
+  duration_ms: 0.455839
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:378:1'
+  failureType: 'testCodeFailure'
+  error: 'verify: names the case'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ---
+    name: director-verify
+    description: Verify source-bound worker results independently and report actual plan progress.
+    ---
+    
+    Every worker completion is reported_done. Run the plan's approved checks through `director checks`, which captures real exits and output. Do not let a model-authored log replace process evidence. A distinct reviewer session must inspect the same workspace and source hash, map every criterion and return pass/fail/inconclusive. The reviewer never repairs project code during review. The reviewer sets each criterion itself; a returned template is not a pass. `inconclusive` means it could not verify: the review is repeated once at no repair cost, then the owner is asked.
+    
+    Use independent evidence and a different model family when justified and allowed, but model diversity alone proves nothing. Git ignored status alone does not define relevant build inputs; include needed nonsecret configuration deliberately. Cache/build outputs do not invalidate the source manifest. Source drift or wrong worktree means no acceptance. A changed protected path stops the task before any check runs; do not treat the check as evidence until the owner has reviewed the diff and accepted it.
+    
+    Return defects to an authorized executor, then verify again. When a second review fails on the same criterion with a different finding than the first, another repair of the same kind will not close it: change the approach (narrow the claim or remove it). At the repair limit keep the task incomplete and escalate; never mark parked failures complete. You decide when a task goes to review: after `collect` shows the machine checks passed, read the coordinator's summary and the check output, and ask whether this is the work the owner wanted, not only whether the criteria hold. Work that passes its checks but drifts from the goal goes to the reviewer with a direction that names the drift, so it is judged against the goal. Use `verify --direction-file`, on the form in `prompts/direction-review.md`, to point the reviewer at the risk you see; the director attaches the check results itself.
+    
+    A review is also shown the notes the coordinator offered for the project map and the notes it was sent, each with an id. The reviewer names a note in `mapWrong` only when the files show it to be false; an empty list is the usual answer, and `mapWrong` never changes the verdict. An offer it names is not learned; a note it names leaves the map. A task verified by its checks alone teaches notes no reviewer read: they are sent marked `unreviewed`. A task the owner accepted teaches nothing. Do not count the map as evidence for a criterion: a note says where to look, the files and the checks say what is true.
+    
+    Use `director report` for owner updates: verified tasks/approved tasks, remaining, source/evidence and unknowns. Report how each task was verified as stamped (machine checks + review, or review-only); never present a review-only task as machine-verified. When a result rests on a check that explores cases (a property test, a sweep, a model), say in the owner update which of three it was: exhaustive, every case of a finite set, and name the set; bounded, the search stopped at a limit, which is not a proof and decides nothing about what happens in the end; sampled, a stated number of generated cases. Never write "proved" or "all cases" for sampled or bounded evidence, and say what was not covered when it is known. Non-blocking review findings are stored as advisories on the task, not sent for repair: include them in the owner update and let the owner choose fix now, later or never. A review the engine rejected (`review_rejected` in the event log) was a reviewer defect, not the executor's. Do not claim production, real-device or real-provider verification from a local boundary test.
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:381:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: D2: every sentence this version adds or changes in a skill or guide is listed in sentences.md, and its present wording is in the file named (and the replaced wording is not)
+not ok 3 - D2: every sentence this version adds or changes in a skill or guide is listed in sentences.md, and its present wording is in the file named (and the replaced wording is not)
+  ---
+  duration_ms: 0.468653
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:387:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/home/claude/scratch/v0132-work/red0131/docs/evidence/v0.13.2/sentences.md'"
+  code: 'ENOENT'
+  stack: |-
+    readFileSync (node:fs:440:20)
+    text (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:21:29)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:388:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 511.06665

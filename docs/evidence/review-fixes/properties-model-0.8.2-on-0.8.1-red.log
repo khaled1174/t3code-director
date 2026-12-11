@@ -1,0 +1,70 @@
+TAP version 13
+# (node:18954) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: property: under random faults no step breaks safety, and the owner can always get out (300 sequences)
+not ok 1 - property: under random faults no step breaks safety, and the owner can always get out (300 sequences)
+  ---
+  duration_ms: 35102.350838
+  type: 'test'
+  location: '/home/claude/scratch/p81/project-director/tests/properties.test.ts:380:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Property failed after 5 tests
+    { seed: -1645725615, path: "4:8:9:4:4:4:4:4:4", endOnFailure: true }
+    Counterexample: [true,[{"k":"tick"},{"k":"hiddenbeat","task":"T2"},{"k":"beat","exec":"good","review":"good"},{"k":"beat","exec":"good","review":"good"},{"k":"act","exec":"good","review":"good"},{"k":"pause"},{"k":"pause"}]]
+    Shrunk 8 time(s)
+    Got AssertionError [ERR_ASSERTION]: a task or a review was sent while a sub-agent was still working
+    + actual - expected
+    
+    + [
+    +   '[DIRECTOR:45d98c1ea84e989527badf8d98ec296ef360fcd46cdf21fbbf2c0605e8455be9:T1:f847bcdc-6ae9-41f3-aa3f-fb1d453f2331]'
+    + ]
+    - []
+    
+        at safety (file:///home/claude/scratch/p81/project-director/tests/properties.test.ts:295:10)
+        at apply (file:///home/claude/scratch/p81/project-director/tests/properties.test.ts:267:136)
+        at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        at async file:///home/claude/scratch/p81/project-director/tests/properties.test.ts:387:46
+        at async AsyncProperty.run (file:///home/claude/work/project-director/node_modules/fast-check/lib/fast-check.js:1241:19)
+        at async asyncPropertyExecution (file:///home/claude/work/project-director/node_modules/fast-check/lib/fast-check.js:2604:14)
+        at async asyncRunIt (file:///home/claude/work/project-director/node_modules/fast-check/lib/fast-check.js:2597:15)
+        at async TestContext.<anonymous> (file:///home/claude/scratch/p81/project-director/tests/properties.test.ts:383:3)
+        at async Test.run (node:internal/test_runner/test:1054:7)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+    
+    Encountered failures were:
+    - [true,[{"k":"tick"},{"k":"lostbeat","via":"mgr"},{"k":"hiddenbeat","task":"T2"},{"k":"clock"},{"k":"beat","exec":"delegate:late:all:completed","review":"nitfail"},{"k":"acceptbeat","task":"T1"},{"k":"ownerClaim"},{__proto__:null,"k":"ownerAccept","task":"T2"},{"k":"beat","exec":"bad","review":"passbare"},{"k":"act","exec":"delegate2:none","review":"template"},{"k":"beat","exec":"superseded","review":"inconclusive"},{"k":"answer"},{"k":"beat","exec":"delegate:early:omit:completed","review":"nitfail"},{"k":"beat","exec":"bad","review":"fail"},{"k":"act","exec":"delegate2:late","review":"passblocking"},{"k":"pause"},{"k":"pause"}]]
+    - [true,[{"k":"tick"},{"k":"hiddenbeat","task":"T2"},{"k":"clock"},{"k":"beat","exec":"delegate:late:all:completed","review":"nitfail"},{"k":"acceptbeat","task":"T1"},{"k":"ownerClaim"},{__proto__:null,"k":"ownerAccept","task":"T2"},{"k":"beat","exec":"bad","review":"passbare"},{"k":"act","exec":"delegate2:none","review":"template"},{"k":"beat","exec":"superseded","review":"inconclusive"},{"k":"answer"},{"k":"beat","exec":"delegate:early:omit:completed","review":"nitfail"},{"k":"beat","exec":"bad","review":"fail"},{"k":"act","exec":"delegate2:late","review":"passblocking"},{"k":"pause"},{"k":"pause"}]]
+    - [true,[{"k":"tick"},{"k":"hiddenbeat","task":"T2"},{"k":"beat","exec":"delegate:early:omit:completed","review":"nitfail"},{"k":"beat","exec":"bad","review":"fail"},{"k":"act","exec":"delegate2:late","review":"passblocking"},{"k":"pause"},{"k":"pause"}]]
+    - [true,[{"k":"tick"},{"k":"hiddenbeat","task":"T2"},{"k":"beat","exec":"good","review":"nitfail"},{"k":"beat","exec":"bad","review":"fail"},{"k":"act","exec":"delegate2:late","review":"passblocking"},{"k":"pause"},{"k":"pause"}]]
+    - [true,[{"k":"tick"},{"k":"hiddenbeat","task":"T2"},{"k":"beat","exec":"good","review":"good"},{"k":"beat","exec":"bad","review":"fail"},{"k":"act","exec":"delegate2:late","review":"passblocking"},{"k":"pause"},{"k":"pause"}]]
+    - [true,[{"k":"tick"},{"k":"hiddenbeat","task":"T2"},{"k":"beat","exec":"good","review":"good"},{"k":"beat","exec":"good","review":"fail"},{"k":"act","exec":"delegate2:late","review":"passblocking"},{"k":"pause"},{"k":"pause"}]]
+    - [true,[{"k":"tick"},{"k":"hiddenbeat","task":"T2"},{"k":"beat","exec":"good","review":"good"},{"k":"beat","exec":"good","review":"good"},{"k":"act","exec":"delegate2:late","review":"passblocking"},{"k":"pause"},{"k":"pause"}]]
+    - [true,[{"k":"tick"},{"k":"hiddenbeat","task":"T2"},{"k":"beat","exec":"good","review":"good"},{"k":"beat","exec":"good","review":"good"},{"k":"act","exec":"good","review":"passblocking"},{"k":"pause"},{"k":"pause"}]]
+    - [true,[{"k":"tick"},{"k":"hiddenbeat","task":"T2"},{"k":"beat","exec":"good","review":"good"},{"k":"beat","exec":"good","review":"good"},{"k":"act","exec":"good","review":"good"},{"k":"pause"},{"k":"pause"}]]
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    safety (file:///home/claude/scratch/p81/project-director/tests/properties.test.ts:295:10)
+    apply (file:///home/claude/scratch/p81/project-director/tests/properties.test.ts:267:136)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async file:///home/claude/scratch/p81/project-director/tests/properties.test.ts:387:46
+    async AsyncProperty.run (file:///home/claude/work/project-director/node_modules/fast-check/lib/fast-check.js:1241:19)
+    async asyncPropertyExecution (file:///home/claude/work/project-director/node_modules/fast-check/lib/fast-check.js:2604:14)
+    async asyncRunIt (file:///home/claude/work/project-director/node_modules/fast-check/lib/fast-check.js:2597:15)
+    async TestContext.<anonymous> (file:///home/claude/scratch/p81/project-director/tests/properties.test.ts:383:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+    buildError (file:///home/claude/work/project-director/node_modules/fast-check/lib/fast-check.js:2496:55)
+    asyncThrowIfFailed (file:///home/claude/work/project-director/node_modules/fast-check/lib/fast-check.js:2509:8)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35253.042809
+exit=1

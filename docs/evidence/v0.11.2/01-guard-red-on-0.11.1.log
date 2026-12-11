@@ -1,0 +1,154 @@
+TAP version 13
+# Subtest: publish-clean: the scanner finds an unknown home folder, volume, topic and address, and passes the neutral ones
+ok 1 - publish-clean: the scanner finds an unknown home folder, volume, topic and address, and passes the neutral ones
+  ---
+  duration_ms: 3.405818
+  type: 'test'
+  ...
+# Subtest: publish-clean: no text file names a home folder, volume, notification topic or address outside the neutral ones
+not ok 2 - publish-clean: no text file names a home folder, volume, notification topic or address outside the neutral ones
+  ---
+  duration_ms: 186.531083
+  type: 'test'
+  location: '/home/claude/scratch/v0112-work/red-0.11.1/tests/publish-clean.test.ts:56:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    68 line(s) to make neutral:
+    README.md:25 (volume)
+    README.md:39 (home folder)
+    README.md:39 (volume)
+    docs/DESIGN-original.md:238 (volume)
+    docs/DESIGN.md:83 (volume)
+    docs/EXECUTION_LOG.md:3 (home folder)
+    docs/EXECUTION_LOG.md:339 (home folder)
+    docs/IMPLEMENTATION_PLAN-original.md:31 (home folder)
+    docs/IMPLEMENTATION_PLAN-original.md:32 (home folder)
+    docs/PLAN-setup.md:194 (home folder)
+    docs/REPORT.md:3 (home folder)
+    docs/ar/README.md:25 (volume)
+    docs/ar/README.md:39 (home folder)
+    docs/ar/README.md:39 (volume)
+    docs/ar/docs/DESIGN-original.md:238 (volume)
+    docs/ar/docs/DESIGN.md:83 (volume)
+    docs/ar/docs/EXECUTION_LOG.md:3 (home folder)
+    docs/ar/docs/EXECUTION_LOG.md:339 (home folder)
+    docs/ar/docs/IMPLEMENTATION_PLAN-original.md:31 (home folder)
+    docs/ar/docs/IMPLEMENTATION_PLAN-original.md:32 (home folder)
+    docs/ar/docs/PLAN-setup.md:194 (home folder)
+    docs/ar/docs/REPORT.md:3 (home folder)
+    docs/ar/docs/notify-channels.md:18 (home folder)
+    docs/ar/docs/notify-channels.md:22 (home folder)
+    docs/ar/prompts/start.txt:5 (home folder)
+    docs/ar/prompts/start.txt:5 (volume)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:853 (home folder)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:868 (home folder)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:869 (home folder)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:871 (volume)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:872 (volume)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:873 (volume)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:874 (home folder)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:895 (home folder)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:896 (home folder)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:898 (volume)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:899 (volume)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:900 (volume)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:901 (home folder)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:904 (volume)
+    docs/evidence/review-fixes/install-0.8.1-mac-npm-test.log:905 (volume)
+    docs/evidence/tests-hardening-red.log:109 (home folder)
+    docs/evidence/tests-hardening-red.log:122 (home folder)
+    docs/evidence/tests-hardening-red.log:132 (home folder)
+    docs/evidence/tests-hardening-red.log:137 (home folder)
+    docs/evidence/tests-hardening-red.log:138 (home folder)
+    docs/evidence/tests-hardening-red.log:195 (home folder)
+    docs/evidence/tests-hardening-red.log:200 (home folder)
+    docs/evidence/tests-hardening-red.log:201 (home folder)
+    docs/install/install-0.11.1.sh:3 (home folder)
+    docs/install/install-0.11.1.sh:10 (volume)
+    docs/install/install-0.11.1.sh:11 (home folder)
+    docs/install/install-0.11.1.sh:12 (home folder)
+    docs/install/install-0.11.1.sh:13 (home folder)
+    docs/notify-channels.md:18 (home folder)
+    docs/notify-channels.md:22 (home folder)
+    examples/live-driver.ts:6 (home folder)
+    prompts/start.txt:5 (home folder)
+    prompts/start.txt:5 (volume)
+    tests/fixtures/news-radar/record-at-t5-stop.json:1 (home folder)
+    tests/fixtures/news-radar/record-at-t5-stop.json:1 (volume)
+    tests/fixtures/t3-0.1.13/01-worker-running.json:1 (home folder)
+    tests/fixtures/t3-0.1.13/02-worker-awaiting-answer.json:1 (home folder)
+    tests/fixtures/t3-0.1.13/03-completed.json:1 (home folder)
+    tests/fixtures/t3-0.1.13/07-coordinator-reported-in-wake-run.json:1 (volume)
+    tests/fixtures/t3-0.1.13/08-subagent-finished.json:1 (volume)
+    tests/fixtures/t3-0.1.13/10-delegate-task-call-and-schemas.txt:13 (volume)
+    tests/fixtures/t3-0.1.13/11-coordinator-eleven-runs.json:1 (volume)
+    
+    68 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 68
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0112-work/red-0.11.1/tests/publish-clean.test.ts:60:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: publish-clean: LICENSE exists and package.json names the same licence
+not ok 3 - publish-clean: LICENSE exists and package.json names the same licence
+  ---
+  duration_ms: 0.263346
+  type: 'test'
+  location: '/home/claude/scratch/v0112-work/red-0.11.1/tests/publish-clean.test.ts:64:1'
+  failureType: 'testCodeFailure'
+  error: 'LICENSE is missing'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0112-work/red-0.11.1/tests/publish-clean.test.ts:65:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: publish-clean: the install script has no default folders and refuses without a package
+not ok 4 - publish-clean: the install script has no default folders and refuses without a package
+  ---
+  duration_ms: 0.229772
+  type: 'test'
+  location: '/home/claude/scratch/v0112-work/red-0.11.1/tests/publish-clean.test.ts:72:1'
+  failureType: 'testCodeFailure'
+  error: 'docs/install/install-0.11.2.sh'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0112-work/red-0.11.1/tests/publish-clean.test.ts:73:78)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 1
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 321.166799

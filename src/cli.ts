@@ -1,0 +1,489 @@
+import { readFileSync, existsSync, realpathSync, mkdirSync, readdirSync, writeFileSync, copyFileSync, chmodSync, openSync, closeSync, unlinkSync, renameSync, rmSync, rmdirSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { resolve, dirname, basename, join, relative, isAbsolute } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Director, describePlan, describeAmendment, worstCaseRuns, SETTLED, CLOSED, skillProblems, readSkill, isSkillName, managerFolder, upgradingMark, upgradeSentence, checkUpgrade, taskDetail, unreadSaid, createRecord, GUIDES, guideSaid } from './director.ts';
+import { sourcePolicy } from './evidence.ts';
+import type { Resolution, Notify } from './director.ts';
+import { CliAdapter } from './t3.ts';
+import { guardState, guardTask, guardReadiness } from './guard.ts';
+import { furnish as placeAll, decide, pending } from './furnish.ts';
+// v0.13.3 (A.5): the notify pass and its texts, moved unchanged to src/tell.ts so that the tests run the very pass `watch` runs.
+import { tellOwner, ownerCommand, prSaid, PR_STATE } from './tell.ts';
+
+const args=process.argv.slice(2),command=args.shift();
+const flag=(name:string)=>{const i=args.indexOf('--'+name);if(i<0)return undefined;return args[i+1]};
+const has=(name:string)=>args.includes('--'+name);
+function file(name:string){const p=flag(name);if(!p)throw new Error(`--${name} file is required`);return JSON.parse(readFileSync(p,'utf8'));}
+function required(name:string){const v=flag(name);if(!v)throw new Error(`--${name} is required`);return v;}
+const PACKAGE=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const list=(name:string)=>(flag(name)??'').split(',').map(x=>x.trim()).filter(Boolean);
+/** The manager's own words for a run: inline, or from a file when the prompt is long. */
+function direction(){
+ const f=flag('direction-file'),inline=flag('direction');
+ if(f&&has('direction'))throw new Error('pass --direction-file or --direction, not both');
+ const v=f?readFileSync(f,'utf8'):inline;
+ // An empty direction is almost always a shell that ate it (backticks or $(...) inside double quotes run as commands).
+ if((f||has('direction'))&&(typeof v!=='string'||!v.trim()||(!f&&v.startsWith('--'))))throw new Error('the direction is empty: write it to a file and pass --direction-file (inside double quotes the shell runs backticks and $(...) as commands and drops the words)');
+ return v;}
+/** A manager's office for one project: instructions, skills, an empty record, and a command pinned to that record. */
+function scaffold(dir:string):string{
+ if(existsSync(dir)&&readdirSync(dir).length)throw new Error('directory exists and is not empty; a manager folder starts clean');
+ mkdirSync(join(dir,'instance'),{recursive:true,mode:0o700});mkdirSync(join(dir,'plans'),{recursive:true});
+ writeFileSync(join(dir,'.gitignore'),'instance/\n');
+ return furnish(dir).dir;
+}
+// v0.13.1 (A): what new and refresh place, and the order, are decided whole in src/furnish.ts before anything is written.
+const furnish=(dir:string)=>placeAll(dir,PACKAGE);
+const relayFile=(state:string)=>join(dirname(state),'relay.json');
+/** D3 at submission: what stands in the way of delivery is shown with the summary, as warnings; approval refuses it. No network here. */
+function deliveryWarnings(d:Director,out:(s:string)=>void=console.error){const pf=d.deliveryPreflight({fetch:false});if(!pf)return;
+ for(const x of pf.problems)out(`WARNING: delivery: ${x}. Approval is refused until this is fixed`);for(const x of pf.warnings)out(`WARNING: delivery: ${x}`);}
+// Said with an amendment when the plan's own team is no longer on record (see Director.teamLost).
+const TEAM_LOST=(added:string[])=>`NOTE: who worked on this plan is no longer on record: a choice made for the next plan was written over it by an earlier version. ${added.join(', ')} will be sent with no sub-agents unless the owner says who works on ${added.length>1?'them':'it'}. Ask the owner, and after the approval record the answer per task: ./director team --task <id> --subagents "..." --owner-said "..."${guideSaid('team')}`;
+// Written whole or not at all: a reader that caught the file half-written saw "no relay" while one was starting.
+const writeRelay=(state:string,pid:number)=>{const tmp=`${relayFile(state)}.${process.pid}.tmp`;writeFileSync(tmp,JSON.stringify({pid,startedAt:new Date().toISOString()}));renameSync(tmp,relayFile(state));};
+function relayPid(state:string):number|null{try{const r=JSON.parse(readFileSync(relayFile(state),'utf8'));process.kill(r.pid,0);return r.pid}catch{return null}}
+// A finished plan whose notice to the manager is still not settled (not confirmed, to be resent). The relay is the only thing that settles it.
+// The same when it is the owner who has not been told (their notification outside T3 is sent by the relay too), even if the manager already knows.
+const owes=(d:Director)=>{const c=d.get('control'),hash=d.get('plan')?.hash;return !!c?.approved&&!c.paused&&c.approved===hash&&(d.all('inbox').some((e:any)=>['pending','unknown'].includes(e.notification)&&d.planOf(e)===hash)||d.owedToOwner().length>0);};
+const unfinished=(d:Director)=>{const c=d.get('control'),tasks=d.currentTasks();return !!c?.approved&&!c.paused&&c.approved===d.get('plan')?.hash&&tasks.length>0&&!tasks.every((t:any)=>CLOSED.includes(t.state));};
+/**
+ * The relay wakes a manager that has ended its turn. Nobody should have to remember to start it or keep a terminal open for it:
+ * every command the manager runs on an approved, unfinished plan makes sure one is alive. It uses no model and exits when the plan is done.
+ */
+function ensureRelay(state:string,d:Director){
+ if(process.env.DIRECTOR_NO_RELAY||!(unfinished(d)||owes(d))||relayPid(state))return;
+ const log=openSync(join(dirname(state),'relay.log'),'a');
+ try{const child=spawn(process.execPath,['--experimental-strip-types','--no-warnings',fileURLToPath(import.meta.url),'watch','--relay','--state',state],{detached:true,stdio:['ignore',log,log],cwd:dirname(state)});
+  child.unref();if(child.pid)writeRelay(state,child.pid);}finally{closeSync(log)}
+}
+// What the owner can do next for each reason. A state with no listed exit is a bug.
+const EXIT:Record<string,string>={
+ delivery_unknown:'اقرأ الجلسة في T3 أولًا: إن وصلت المهمة → resolve --task ID --as stopped|finished --reason "…"؛ إن لم تصل → --as not-delivered (يُقبل فقط إذا أثبت T3 الغياب، وإلا أضف --unverified فيُسجَّل قرارك أنت)',
+ newer_or_missing_run:'resolve --task ID --as finished|stopped --reason "…"',
+ run_unknown:'resolve --task ID --as finished|stopped --reason "…"',
+ idle_without_result:'resolve --task ID --as finished|stopped --reason "…"',
+ subagents_unknown:'لم يستطع السجل أن يثبت أن أحدًا لم يعد يكتب في المشروع لهذه المهمة، والسبب في التفاصيل: جلسة وكيل فرعي لم تُقرأ، أو سجل جلسة المنسّق أطول مما يُقرأ أو لم يُجب T3 عند قراءته، أو قائمة الوكلاء في التقرير ليست قائمة جلسات. يُعاد النظر تلقائيًا في كل دورة. افتح جلسة المنسّق وجلسات وكلائه في T3: إن كان وكيل يعمل أو يسأل فانتظر، والمتابعة تكمل وحدها؛ إن انتهى الجميع → resolve --task ID --as finished --reason "..." (يُقرأ التقرير وتبدأ الفحوص)، أو --as stopped إن توقف العمل. يُسجَّل ذلك قرارك أنت لا تحققًا من T3، ويُرفض ما دام T3 يُظهر أحدًا يعمل',
+ ended_without_result:'انتهى دور المنسّق بلا تقرير ولم يوقظه T3 بعد. افتح جلسته وجلسات وكلائه الفرعيين في T3: إن كان وكيل فرعي ما زال يعمل فانتظر، والمتابعة تكمل تلقائيًا حين يصل التقرير؛ إن انتهى العمل ولم يُكتب تقرير → resolve --task ID --as finished|stopped --reason "…"',
+ team_unavailable:'وكيل أو موديل أو مستوى جهد اخترته غير متاح للمنسّق. قل للمدير ماذا يستخدم بدله (يسجّله بـteam)، ثم retry --task ID',
+ input_required:'الوكيل توقف ينتظر إجابتك داخل جلسته في T3. افتح الجلسة وأجب؛ المتابعة تكمل تلقائيًا بعدها',
+ unrecognized_status:'T3 يعرض حالة لا يعرفها المحرك (في التفاصيل) وقد طال بقاؤها. افتح الجلسة: إن كانت تعمل فانتظر؛ إن توقفت → resolve --task ID --as stopped|finished --reason "…"',
+ run_unavailable:'T3 غير مقروء الآن؛ يُعاد تلقائيًا، وإن طال: resolve',
+ receipt_unavailable:'T3 غير مقروء الآن؛ يُعاد تلقائيًا، وإن طال: resolve',
+ transport_unavailable:'retry --task ID بعد عودة T3',
+ source_drift:'accept --task ID --reason "…" بعد مراجعة الملفات المذكورة، أو abandon',
+ protected_changed:'accept --task ID --reason "…" بعد مراجعة الفرق، أو abandon',
+ git_changed:'المنفّذ غيّر Git (commit أو فرع) والمطلوب ألا يمسّه. راجع ما في التفاصيل: accept --task ID --reason "…" إن قبلته (تُعاد الفحوص والمراجعة)، أو أعِد Git كما كان بيدك ثم accept، أو abandon',
+ review_inconclusive:'retry --task ID بعد تمكين المراجع من التحقق',
+ repair_limit:'abandon --reason "…" ثم خطة جديدة بحدود أو مهمة أضيق',
+ repair_limit_acceptable:'إن قبل المالك العمل كما هو وملاحظة المراجع مسجّلة: accept --task ID --reason "…" (الفحوص الآلية ناجحة)؛ أو abandon --reason "…" ثم خطة جديدة بحدود أو مهمة أضيق',
+ run_limit:'abandon --reason "…" ثم خطة جديدة',
+ run_limit_acceptable:'إن قبل المالك العمل كما هو وملاحظة المراجع مسجّلة: accept --task ID --reason "…" (الفحوص الآلية ناجحة)؛ أو abandon --reason "…" ثم خطة جديدة',
+ delivery_blocked:'التسليم (Git) متوقف للسبب المذكور، ولم يضِع عمل ولم تتغير حالة أي مهمة بسببه. يصلح المالك السبب بيده (المحرّك لا يرمي عملًا ولا يعيد كتابة التاريخ)، ثم: ./director deliver — يثبّت أو يدفع ما بقي ويعيد المهمة إلى ما كانت عليه',
+ quota:'retry --task ID بعد توفر الحصة',external:'retry --task ID بعد زوال العائق الخارجي',check_environment:'retry --task ID بعد إصلاح بيئة الفحص',check_interrupted:'retry --task ID',
+ check_process_unresolved:'انتظر سكون عملية الفحص ثم tick',cancelled:'retry --task ID',invalid_or_failed_result:'retry --task ID',invalid_result:'retry --task ID',provider_error:'retry --task ID',
+};
+// Every blocked task gets its exit printed. A reason the table does not know (a worker's own words) is still retryable once quiescent.
+function exit(t:any,d?:Director){if(t.state==='abandoned')return '';
+ // v0.13.3 (B.2): whether accept is offered is one answer (acceptOffer), the same the run line gives.
+ const hint=(t.reason==='repair_limit'&&d?.acceptOffer(t)?EXIT.repair_limit_acceptable:t.reason==='run_limit'&&d?.acceptOffer(t)?EXIT.run_limit_acceptable:undefined)??EXIT[t.reason]??(t.state==='delivery_unknown'?EXIT.delivery_unknown+' (إن لم تُحسم تلقائيًا)':['blocked_external','awaiting_owner'].includes(t.state)?(t.quiescent?'retry --task ID':'ينتظر سكون عمل جارٍ؛ إن طال: resolve --task ID'):'');
+ return hint?`\n   ← ${hint.replace('ID',t.id)}${guideLine(t.reason==='team_unavailable'?'team':'stops')}`:'';}
+/** v0.13.0: the guide of a move the report prints, on a line of its own under it. */
+const guideLine=(k:keyof typeof GUIDES)=>`\n   ← الدليل: ${GUIDES[k]}`;
+function stamp(t:any){const v=t.verification;if(!v)return '';
+ const how=v.kind==='owner-accepted'?`قبلها المالك وملاحظة المراجع الحاجبة قائمة؛ فحوص آلية: ${v.machineChecks}${v.uncheckedCriteria?.length?`؛ معايير بلا فحص آلي: ${v.uncheckedCriteria.length}`:''}`:v.kind==='review-only'?'مراجع فقط، بلا فحص آلي':v.kind==='checks-only'?`فحوص آلية فقط: ${v.machineChecks}، بلا مراجع (قرار المالك)`:`فحوص آلية: ${v.machineChecks} + مراجع${v.uncheckedCriteria?.length?`؛ معايير بلا فحص آلي: ${v.uncheckedCriteria.length}`:''}`;
+ const notes=v.advisories?`؛ ملاحظات غير حاجبة: ${v.advisories}`:'';
+ const guard=({clean:'',['none-declared']:'؛ بلا مسارات محمية',['observed-changes']:'؛ تغيّرت مسارات محمية (observe)',['owner-accepted']:'؛ تغيير محمي قبله المالك'} as any)[v.protected]??'';
+ return ` [${how}${guard}${notes}]`;}
+function teamLines(t:any):string[]{
+ const sub=(x:any)=>x?x.text:'لا أحد؛ المنسّق ينفّذ بنفسه',own=Object.entries(t.tasks??{}) as [string,any][];
+ return [`الفريق (قرار المالك): الوكلاء الفرعيون: ${sub(t.subagents)}${t.coordinator?`؛ المنسّق: ${t.coordinator}`:''}${t.reviewer?`؛ المراجع: ${t.reviewer}`:''}`,
+  ...own.map(([id,x])=>`   ${id}: ${[x.subagents?`وكلاء فرعيون: ${x.subagents.text}`:x.subagents===false?'بلا وكلاء فرعيين (المنسّق ينفّذ هذه المهمة بنفسه)':'',x.session?`جلسة: ${x.session}`:''].filter(Boolean).join('؛ ')}`)];
+}
+/** The run account, and the owner's exits when the limit cannot cover what is left. Printed before anything is spent, not after the limit is hit. */
+// v0.13.1 (B): until the owner chooses, nothing spends a run; their choice is recorded with their words (spend) and shown here with them.
+// v0.13.3 (B.2): the task offered to accept is the engine's acceptChoice (the same as the task's own line and runsSaid), with what stays short after it.
+function runLines(d:Director,s:any):string[]{
+ const r=d.runs();if(!r||!s.tasks.length||s.tasks.every((t:any)=>CLOSED.includes(t.state)))return [];
+ const worst=worstCaseRuns(s.tasks.length,s.plan.spec.maxRepairs),lines=[`التشغيلات: ${r.used} من ${r.max}${r.max<worst?` (الحد أقل من أسوأ حالة: ${worst})`:''}`],chose=d.spent();
+ // v0.13.2 (B.2): with no run left, a step that spends none comes first.
+ const step=r.short&&r.left===0?d.freeStep():null;if(step)lines.push(`   ← خطوة لا تصرف تشغيلًا ما زالت ممكنة: ${step.cmd} (${step.id}: تُشغَّل فحوصه الآلية فقط، ولا يُطلب تشغيل من أي وكيل). نفّذها أولًا، ثم يُقرأ حساب التشغيلات من جديد.`);
+ if(r.short&&chose&&r.left>0)lines.push(`   ← الباقي (${r.left}) لا يكفي لإتمام الخطة (يلزم ${r.needed} على الأقل)؛ اختار المالك صرف الباقي: «${chose.ownerSaid}» (${chose.at.slice(0,16).replace('T',' ')} UTC). يمضي العمل حتى الحد نفسه، وعنده تتوقف المهمة بمخارجها`);
+ else if(r.short)lines.push(`   ← ${step?'وإن بقي لا يكفي: ':''}الباقي (${r.left}) لا يكفي لإتمام الخطة حتى بلا أي إصلاح جديد (يلزم ${r.needed} على الأقل). ${r.left>0?'لا يُصرف أي تشغيل حتى يقرر المالك. ':''}القرار للمالك، والمخارج المتاحة هي: ${r.left>0?'(1) صرف الباقي بالترتيب: تُسجَّل كلماته بـ ./director spend --owner-said "…"، وعند الحد abandon --reason "…" وخطة جديدة لما بقي؛ (2) ':''}abandon --reason "…" الآن ثم خطة جديدة.${(()=>{const c=d.acceptChoice(r);return c?` (3) إن قبل المالك ${c.id} كما هي وملاحظة المراجع مسجّلة: accept --task ${c.id} --reason "…"، وبعدها يبدأ ما يعتمد عليها.${c.rest>r.left?` قبول ${c.id} مسموح ولا ينهي النقص: بعد قبول ${c.id} يبقى للمهام الأخرى ${c.rest} تشغيلات على الأقل، والباقي ${r.left}.`:''}`:' لا يوجد accept بملاحظة المراجع لهذه الحالة.'})()}${guideLine('stops')}`);
+ return lines;}
+/** Which fingerprint policy the project runs under, because the two treat files the app writes at run time differently. */
+function policyLines(s:any):string[]{
+ const ws=s.sessions.find((x:any)=>x.active&&x.role==='executor')?.workspace??s.binding?.workspaceRoots?.[0];if(!ws)return [];
+ const p=sourcePolicy(ws);
+ return [p==='git'?'البصمة: وضع Git؛ ما تستثنيه .gitignore لا يُحسب تغيّرًا في المصدر.'
+  :p==='filesystem'?'البصمة: بلا Git؛ كل ملف داخل المشروع يُحسب (عدا node_modules وdist وbuild وcoverage ومجلدات الكاش)، فأي ملف يكتبه التطبيق أو الفحوص داخل المشروع يظهر source_drift. .gitignore لا أثر لها في هذا الوضع.'
+  :'البصمة: مجلد المشروع غير مقروء الآن.'];}
+// v0.12.5 (A2): "pushed" is said as last read, with its time: the report reads nothing from GitHub.
+function deliveryLines(d:Director):string[]{const s=d.deliveryStatus();if(!s||s.delivery===null)return [];const relay=!!relayPid(d.file);
+ const lines=[`التسليم (قرار المالك): ${s.mode==='pr'?'فرع وطلب دمج':'فرع'} ${s.branch??''}${s.base?` من ${s.mode==='pr'?`${s.remote}/`:''}${s.base}`:''}؛ ${s.state==='active'?`تثبيتات: ${s.commits}${s.mode==='pr'?`؛ دُفع: ${s.pushed?'نعم':'لا'}${s.pushedReadAt?` (عند آخر قراءة ${String(s.pushedReadAt).slice(0,16).replace('T',' ')} UTC)`:''}${s.pr?`؛ طلب الدمج: ${prSaid(s)}`:s.compareUrl?`؛ رابط المقارنة: ${s.compareUrl}`:''}`:''}`:'لم يُنشأ الفرع بعد (يُنشأ عند أول إرسال)'}`];
+ // v0.12.3 (A): a request that took the place of a closed or merged one says so; the old one is never shown as the plan's.
+ for(const r of s.prReplaced??[])lines.push(`   ← طلب الدمج الحالي، المفتوح من الفرع نفسه إلى ${s.base}، حلّ محلّ ${r.url} (${PR_STATE[String(r.state).toLowerCase()]??r.state})`);
+ if(s.prUnread&&!s.owed?.unread&&!s.blocked)lines.push(`   ← تعذّرت قراءة طلب الدمج من gh في ${String(s.prUnread.at).slice(0,16).replace('T',' ')} UTC؛ لم يُكتب إليه شيء ← ./director deliver`);
+ // v0.12.4 (A): a block stays when the request could not be read again; the line says when.
+ // v0.12.5 (second verification by the lead): the stop's sentence is shown whole (the build cut it at 300 characters, in the middle of a
+ // word), and each further line of the stop (the owner's command, the link) on a line of its own below it: with every task settled no
+ // task line carried them, so the report did not show the way out at all.
+ if(s.blocked)lines.push(`   ← التسليم متوقف (${s.blocked.cause}): ${String(s.blocked.detail?.[0]??'')}${s.blocked.unreadAt?`؛ وتعذّرت قراءة gh مجددًا في ${String(s.blocked.unreadAt).slice(0,16).replace('T',' ')} UTC فبقي التوقف كما هو`:''} ← بعد الإصلاح: ./director deliver`);
+ if(s.blocked)for(const l of (s.blocked.detail??[]).slice(1))lines.push(`      ${String(l)}`);
+ if(s.blocked)lines.push(guideLine('stops').slice(1));
+ // v0.12.2 (D): the pull request's description is behind its text. A next try is promised only when a relay runs to make it, and only
+ // while fewer than six tries of this text were refused; after that, nothing tries by itself.
+ // v0.12.4 (A): what is owed is said whatever the request's last state; a request not yet opened because gh could not be read, too. A
+ // standing block says it all, so nothing is promised beside it.
+ const pb=s.blocked?null:s.prBodyBehind??(s.owed?.request&&s.owed.tries?{head:s.head,editFailed:true,unread:s.owed.unread,tries:s.owed.tries,nextTry:s.owed.nextTry,request:true}:null),at=(iso:string)=>iso.slice(0,16).replace('T',' ')+' UTC';
+ if(pb)lines.push(pb.editFailed?`   ← ${pb.request?'طلب الدمج لم يُفتح ولم يُدفع شيء':'وصف طلب الدمج لم يُحدَّث'} للتثبيت ${String(pb.head).slice(0,12)} (${pb.unread?'تعذّرت قراءة طلب الدمج قبل الكتابة إليه، فلم يُكتب شيء':'فشل gh pr edit'})؛ `+(pb.tries>=6?`رُفض ${pb.tries} مرات، ولن تُعاد المحاولة تلقائيًا ← ./director deliver`
+   :!pb.nextTry?`المحاولة ${pb.tries} من 6؛ لا شيء يعيد المحاولة تلقائيًا الآن (مهمة مفتوحة، أو توقف قائم) ← ./director deliver`
+   :relay?`المحاولة ${pb.tries} من 6؛ تُعاد المحاولة تلقائيًا بعد ${at(pb.nextTry)} ما دامت المتابعة التلقائية تعمل، أو الآن: ./director deliver`:`لا متابعة تلقائية تعمل الآن لتعيد المحاولة ← ./director deliver`)
+  // v0.13.3 (second verification by the lead): described for this very commit by a version that kept no hash of the text (before 0.12.2):
+  // the line said "describes commit X, not the last commit X" (seen on a copy of the owner's own record of 0.10.2). It says what is so.
+  :pb.describes&&pb.describes===pb.head?`   ← وصف طلب الدمج كُتب لهذا التثبيت (${String(pb.head).slice(0,12)}) بإصدار سابق لم يحفظ نصّه، فلا يُعرف هل هو النص الحالي؛ خطوة التسليم التالية تقرأ الطلب وتكتب الوصف من جديد (المتابعة التلقائية، أو الآن: ./director deliver)`
+  :`   ← وصف طلب الدمج يصف التثبيت ${String(pb.describes??'').slice(0,12)||'الأول'}، لا آخر تثبيت ${String(pb.head).slice(0,12)}؛ يُحدَّث بعد دفع آخر تثبيت`);
+ return lines;}
+/** v0.12.0: the project map in one line: how many notes, and how many of their paths are gone or their files changed, as of now. */
+// v0.12.2 (C3): a file the engine could not compare is counted apart from one that changed.
+function mapLines(c:{entries:number;gone:number;changed:number;unknown?:number}|undefined):string[]{return c?.entries?[`خريطة المشروع: ${c.entries} ملاحظة من مهام مثبتة${c.gone?`؛ اختفى مسار ${c.gone}`:''}${c.changed?`؛ تغيّر ملف ${c.changed} منذ حفظها`:''}${c.unknown?`؛ تعذّرت مقارنة ملف ${c.unknown} بما حُفظ`:''} ← ./director map`]:[];}
+/** v0.12.1: a skill named by a task still to be sent whose file changed or is gone since the plan was approved: what is sent, and the remedy. */
+// v0.12.2 (F): an amendment adds new tasks, which carry the new text; a task already approved keeps the text approved with it.
+function skillLines(x:any[]|undefined):string[]{return (x??[]).map((s:any)=>`مهارة ${s.name}: ${s.now==='gone'?'حُذف ملفها':'تغيّر نصها'} في prompts/skills بعد اعتماد الخطة، ويُرسل إلى ${s.tasks.join('، ')} النص المعتمد كما هو؛ المهمة المعتمدة تبقى على النص الذي اعتُمد معها ← أعِد الملف كما اعتُمد، أو أضف بـ ./director amend مهام جديدة تحمل النص الجديد${guideLine('map')}`);}
+function checkTime(d:Director,tasks:any[]):string[]{const ms=tasks.map((t:any)=>d.checkMs(t.id)),total=ms.reduce((a,b)=>a+b,0);return total?[`زمن الفحوص الآلية في الخطة: ${(total/1000).toFixed(1)} ث (${tasks.map((t:any,i:number)=>ms[i]?`${t.id} ${(ms[i]/1000).toFixed(1)} ث`:'').filter(Boolean).join('، ')})`]:[];}
+function notifyLines(d:Director):string[]{const c=d.ownerNotify();return c.on?[`تنبيه المالك خارج T3: مفعّل (${c.argv?.length?'أمر المالك: '+c.argv[0]:process.platform==='darwin'?'إشعار النظام':'لا أمر على هذا النظام؛ حدّد واحدًا بـ notify --on --command'})`]:[];}
+/**
+ * v0.12.4 (D): five details by name, and the count of the others taken from the whole list (a list cut earlier says how many it left out),
+ * with the command that shows them: all of them where the record keeps the whole list (protected files), else the twenty it keeps.
+ */
+// v0.12.5 (B2): the names and the count are read from their own fields (taskDetail), never parsed from an item.
+function detailSaid(t:any):string{const {names,more}=taskDetail(t),rest=Math.max(0,names.length-5)+more;
+ return ` (${names.slice(0,5).join(', ')}${rest?`، و${rest} أخرى ← ${t.protectedChanged?'كلها في ./director status --json (protectedChanged)':`./director brief --task ${t.id}`}`:''})`;}
+function report(d:Director){const s=d.status(),live=s.tasks.filter((t:any)=>t.state!=='abandoned'),done=live.filter((t:any)=>t.state==='verified_done'),taken=live.filter((t:any)=>t.state==='accepted'),
+  weak=done.filter((t:any)=>t.verification?.kind==='review-only').length,dropped=s.tasks.length-live.length,
+  open=s.attempts.filter((a:any)=>['prepared','unknown','running'].includes(a.state)&&a.planHash===s.plan?.hash),
+  undelivered=s.inbox.filter((e:any)=>e.notification==='undelivered').length,odd=[...new Set(s.events.filter((e:any)=>e.type==='unrecognized_status').map((e:any)=>e.status))];
+ return [`مدير مشروع واحد — ${s.binding?.projectId??'غير مربوط'}`,
+  `الحالة: ${s.control?.paused?'متوقف مؤقتًا':'نشط'}؛ الخطة: ${s.control?.approved?'معتمدة':'غير معتمدة'}`,
+  `تقدم الخطة المثبت: ${done.length}/${live.length}${weak?` (منها بمراجع فقط: ${weak})`:''}${taken.length?`؛ قبلها المالك بملاحظة قائمة: ${taken.length}`:''}${dropped?`؛ ملغاة: ${dropped}`:''}`,
+  ...(d.amendment()?[`إضافة مهام تنتظر موافقة المالك: ${d.amendment()!.added.join(', ')} ← approve --hash ${d.amendment()!.hash} --owner-said "…"${guideLine('start')}`]:[]),
+  ...runLines(d,s),
+  ...s.tasks.map((t:any)=>`${t.id}: ${t.state}${stamp(t)}${t.reason&&t.state!=='abandoned'?' — '+t.reason:''}${Array.isArray(t.detail)&&t.detail.length?detailSaid(t):''}${exit(t,d)}`),
+  ...(open.length?[`محاولات غير محسومة: ${open.map((a:any)=>`${a.id} (${a.taskId}/${a.kind}/${a.state})`).join(', ')}`]:[]),
+  ...(undelivered?[`إشعارات لم يثبت وصولها للمدير: ${undelivered}`]:[]),
+  ...(odd.length?[`حالات T3 غير معروفة للموصل (عوملت كتشغيل جارٍ): ${odd.join(', ')}`]:[]),
+  `الجلسات النشطة: ${s.sessions.filter((x:any)=>x.active).map((x:any)=>`${x.threadId} (${x.role}${x.model?'، '+x.model:''})`).join(', ')}`,
+  ...teamLines(d.team()),
+  ...deliveryLines(d),
+  ...checkTime(d,s.tasks),
+  ...mapLines(s.map),
+  ...skillLines(s.skills),
+  ...policyLines(s),
+  ...d.notCovered().map(g=>`حماية لا تلزم كل الفريق: ${g.need}${g.task?` (${g.task})`:''} تلزم جلسات Claude فقط؛ لا تلزم: ${g.notBound.join('؛ ')}`),
+  ...notifyLines(d),
+  'المستوى: محروس، وليس عزلًا مفروضًا ضد مستخدم الجهاز نفسه.'].join('\n');
+}
+async function main(){
+ if(!command||command==='help'){console.log(`Project Director v0.13.3 (guarded) — a manager leads one project
+Inside a manager folder use ./director (pinned to that folder). Otherwise pass --state /absolute/state.sqlite.
+
+Set up
+  new --dir FOLDER                       create a clean manager folder for one project
+  refresh [--check [--json]]             update an existing manager folder's instructions, skills and command (its notes.md is never touched);
+                                         refused before any write when a path is in the way; a file already as this version ships it is not touched. --check writes nothing:
+                                         the paths in the way (a read-only file it must change included), or what it would write; --json for a program
+  adopt --project FOLDER --executor THREAD[,..] --reviewer THREAD[,..] [--manager THREAD] [--allow-worktree]
+                                         run by the manager session: binds the real project, environment and models from T3
+  session-add --thread ID --role executor|reviewer | session-retire --thread ID | session-sync --thread ID | manager --thread ID
+Team: who works. The owner's decision, in their words; changes at any time and applies from the next send
+  team                                   show it
+  team [--task ID] [--subagents TEXT [--target JSON] | --no-subagents] [--session THREAD] [--coordinator TEXT] [--reviewer TEXT]
+       [--clear FIELD[,FIELD]] --owner-said "WORDS"     --no-subagents: the coordinator does the work itself (never write "none" as TEXT)
+Plan (owner approves once)
+  plan --file plan.json (summary on stderr, hash on stdout) | plan-show
+  skill list | skill check NAME          skills for the agents (prompts/skills/NAME.md, on the form in prompts/skill.md): each one's state,
+                                         or every problem of one. A task names up to 3 ("skills": ["NAME"]); the plan stores their texts
+  guard-task [--id SG]                   the setup task that installs the project's guard for Claude sessions (or: it is installed)
+  amend --file tasks.json                 add tasks to the approved plan: {"tasks":[...]}. Prints what is added and a hash; nothing changes
+                                         until the owner approves that hash. Additions only; applied between runs
+  approve --hash SHA256 [--owner-said "WORDS"]   in a terminal by the owner, or by the manager with the owner's words from the chat
+Manager loop
+  dispatch --task ID [--thread ID] [--direction-file PATH | --direction TEXT]   send a task or a repair (prefer the file: a shell alters quoted text)
+  verify   --task ID [--thread ID] [--direction-file PATH | --direction TEXT]   request the independent review
+                                         a direction fills the form of its send (prompts/direction-first|repair|answer|review.md),
+                                         or it is refused and nothing is sent; the director attaches the check results to a review
+  collect [--task ID]                    gather the finished run, run the machine checks, print the evidence
+  brief --task ID                        everything recorded about one task
+  retry --task ID | checks --task ID
+  map [--json]                           the project map: notes that verified tasks left about the code, sent to later tasks as memory,
+                                         each with whether its path is gone or its file changed as of now
+  map --forget ID --reason WHY           remove a wrong note (recorded). Nothing is ever added by hand
+Relay: wakes a manager that ended its turn. Started automatically by the manager's commands; exits when the plan is done
+  watch --stop | watch [--lead manager|engine] [--interval SECONDS] [--ticks N] [--notify decisions|exceptions|all]
+  tick [--collect | --advance] [--notify ...]
+Owner
+  status [--json] | report | pause | resume | revoke
+  notify [--on [--command JSON-ARRAY] | --off] --owner-said "WORDS" | notify --test | notify
+                                         tell the owner outside T3 when they are needed (macOS: a system notification). Off by default
+  resolve --task ID|--attempt ID --as not-delivered|stopped|finished --reason WHY [--unverified]
+  accept --task ID --reason WHY          source drift or a protected-path change (verified again), or a reviewer's blocking finding on work
+                                         whose machine checks pass (the task becomes "accepted", with the finding on record)
+  abandon --reason WHY | rehome --reason WHY [--manager-dir FOLDER]
+  spend --owner-said "WORDS"             the owner chose to spend the runs left when they cannot cover the plan; until then nothing spends a run
+Delivery (only when the approved plan names "delivery"; the manager may run it: it retries what the owner approved with the plan)
+  deliver [--status]                     commit verified work, and at completion push and open the pull request, now; prints where delivery
+                                         stands and exits 1 while it is blocked. --status only prints (changes nothing)
+No service is installed and nothing is written into the target project's files. Git is changed only by ./director itself, and only when the
+approved plan names delivery: one branch, one commit per verified task, and (pr) a push and a pull request. Agents never run Git.`);return;}
+ // v0.12.2 (B): no command begins while the package is being replaced; checked before any record is opened. v0.12.3 (B): the reading
+ // of the mark lives in the engine (upgradingMark), which checks it again before the first write of a command that writes without taking
+ // the record for work, and at every taking of the record.
+ const up=upgradingMark();if(up){console.error(`director: ${upgradeSentence(up)}`);process.exitCode=3;return;}
+ // v0.12.3 (B): new and refresh write the manager folder, not a record: checked again right before they write.
+ if(command==='new'){const target=resolve(required('dir'));checkUpgrade();const dir=scaffold(target);
+  console.log(`Manager folder created: ${dir}\nNext: make it a T3 project, open a session there (the manager), and give it the goal. It will run ./director adopt.\nThe target project is not touched.`);return;}
+ const state=resolve(required('state'));
+ if(command==='refresh'){const home=dirname(state),dir=basename(home)==='instance'?dirname(home):home;
+  if(!existsSync(join(dir,'director')))throw new Error('not a manager folder: run this as ./director refresh inside one');
+  // v0.13.1 (A3): --check writes nothing and says what a refresh would do: the conflicts (exit 1), else what it would write (none after one that succeeded).
+  // v0.13.2 (C.4): --json, for a program (the install): {"conflicts":[…],"changes":[…]} on standard output, exit 1 with a conflict.
+  if(has('check')&&has('json')){const v=decide(dir,PACKAGE);console.log(JSON.stringify({conflicts:v.conflicts,changes:v.conflicts.length?[]:pending(dir,v)}));if(v.conflicts.length)process.exitCode=1;return;}
+  if(has('check')){const v=decide(dir,PACKAGE);if(v.conflicts.length){console.log(`refresh would write nothing: ${v.conflicts.length>1?'these paths cannot':'this path cannot'} take what it places:\n${v.conflicts.map(c=>'- '+c).join('\n')}\nMove each of them to another name, then run ./director refresh.`);process.exitCode=1;return;}
+   const w=pending(dir,v);console.log(w.length?`refresh would change ${w.length} path${w.length>1?'s':''}:\n${w.map(x=>'- '+x).join('\n')}`:'refresh has nothing to write: this folder holds what this version places.');return;}
+  checkUpgrade();const {kept,changed}=furnish(dir);console.log(`${changed?`Instructions, skills and command refreshed from ${PACKAGE} (${changed} path${changed>1?'s':''} written; a file already as this version ships it was not touched).`:`Nothing to write: this folder already holds what ${PACKAGE} places, and no file was touched.`} The record and the plans were not touched.${kept?' CONSTRAINTS.md is the owner\'s and differs from this version\'s text, so it was left as it is; this version\'s text is in CONSTRAINTS.md.new.':''} Tell the manager session to re-read CONSTRAINTS.md and AGENTS.md.`);return;}
+ // v0.12.1: skills are read from the manager folder; neither command opens the record or needs one.
+ if(command==='skill'){const dir=join(managerFolder(state),'prompts','skills'),sub=args[0];
+  if(sub==='list'){const names=existsSync(dir)?readdirSync(dir).filter(n=>n.endsWith('.md')).sort():[];
+   if(!names.length){console.log('No skills in prompts/skills/. A skill is written on the form in prompts/skill.md.');return;}
+   for(const f of names){const n=f.slice(0,-3);let p:string[];try{p=skillProblems(readFileSync(join(dir,f),'utf8'),n);}catch(e:any){p=[`cannot be read (${e.code??e.message})`];}console.log(`${n}  ${p.length?`out of form: ${p[0]}`:'in form'}`);}return;}
+  if(sub==='check'){const n=args[1];if(!n||n.startsWith('--'))throw new Error('name the skill: skill check NAME');
+   if(!isSkillName(n))throw new Error(skillProblems('',n)[0]);
+   const t=readSkill(dir,n);if(t===null)throw new Error(`prompts/skills/${n}.md does not exist`);
+   const p=skillProblems(t,n);if(p.length){console.log(`${n} is out of form:\n${p.map(x=>'- '+x).join('\n')}`);process.exitCode=1;return;}
+   console.log(`${n} is in form. A plan whose task names it stores this text, and the plan's hash covers it.`);return;}
+  throw new Error('skill list | skill check NAME');}
+ const creating=command==='init'||command==='adopt';
+ if(!creating&&!existsSync(state))throw new Error('this manager has no record yet; adopt a project first');
+ if(creating&&existsSync(state))throw new Error('this manager already has a project; another project gets its own manager folder (director new)');
+ if(command==='adopt'){
+  // The manager walks into the project once: what it binds comes from T3 itself, not from identifiers typed by hand.
+  const root=realpathSync(required('project')),home=dirname(state),managerDir=realpathSync(flag('manager-dir')??(basename(home)==='instance'?dirname(home):home));
+  const probe=new Director(':memory:'),t3=new CliAdapter(probe);
+  try{
+   const see=async(id:string)=>{try{return await t3.describe(id)}catch(e:any){throw new Error(/^mcp:launch:/.test(id)?`${id} is a launch reference, not a thread id (${e.message}). List the project's threads and use the id shown there`:e.message)}};
+   let managerId=flag('manager');
+   if(!managerId){let mine:any[]=[];try{mine=(await t3.threadsIn(managerDir)).filter((x:any)=>!x.archived)}catch{}
+    if(mine.length!==1)throw new Error(mine.length?`this manager folder has ${mine.length} sessions; pass --manager with your own thread id (${mine.map((x:any)=>x.threadId).join(', ')})`:`T3 lists no session for ${managerDir}: make this folder a T3 project and open a session in it; that session is the manager`);
+    managerId=mine[0].threadId as string;}
+   const manager=await see(managerId),workers:any[]=[];
+   for(const [role,ids] of [['executor',list('executor')],['reviewer',list('reviewer')]] as const){if(!ids.length)throw new Error(`--${role} is required`);for(const id of ids)workers.push({role,...await see(id)});}
+   const target=workers[0];
+   for(const w of workers){
+    if(w.projectId!==target.projectId)throw new Error(`session ${w.threadId} belongs to another project; a manager has exactly one`);
+    if(w.environmentId!==target.environmentId||manager.environmentId!==target.environmentId)throw new Error('sessions are in different T3 environments');
+    if(w.archived)throw new Error(`session ${w.threadId} is archived`);
+    w.workspace=realpathSync(w.worktreePath??root);
+    if(w.workspace!==root&&!has('allow-worktree'))throw new Error(`session ${w.threadId} works in ${w.workspace}, not in the project folder. The reviewer must see the files the executor writes: put both on the project folder, or pass --allow-worktree when they share this worktree`);
+   }
+   if(manager.projectId===target.projectId)throw new Error('the manager session is inside the target project; it needs its own project folder');
+   const executors=workers.filter(w=>w.role==='executor'),stray=workers.find(w=>w.role==='reviewer'&&!executors.some(e=>e.workspace===w.workspace));
+   if(stray)throw new Error(`reviewer ${stray.threadId} works in ${stray.workspace}; no executor writes there, so it would review other files`);
+   const binding={environmentId:target.environmentId,projectId:target.projectId,root,manager:{threadId:manager.threadId,projectId:manager.projectId,workspace:managerDir},
+    workspaceRoots:[...new Set(workers.map(w=>w.workspace).filter(w=>w!==root))],sessions:workers.map(w=>({threadId:w.threadId,projectId:w.projectId,workspace:w.workspace,role:w.role,model:w.model}))};
+   probe.bind(binding as any);await t3.inspect(manager.threadId);for(const w of workers)await t3.inspect(w.threadId);
+   // v0.12.3 (B): adopt waited for T3 while an install may have begun: the record is created only if no upgrade is marked now (checked
+   // here before its folder is made, and again by the engine before the file exists).
+   // v0.12.4 (B): the binding and the home are one transaction, checked once it holds the write lock; refused, the empty file just made is
+   // removed (with the folder, when this command made it), so the manager is left as it was: adopt can be run again.
+   checkUpgrade();const madeHome=!existsSync(home);mkdirSync(home,{recursive:true,mode:0o700});createRecord(state,binding,home,madeHome);
+   const sameModel=workers.filter(w=>w.role==='reviewer').some(r=>executors.some(e=>e.model&&e.model===r.model));
+   if(sameModel)console.error('WARNING: a reviewer runs the same model as an executor. A different model family shares fewer blind spots.');
+   console.log(JSON.stringify({adopted:root,projectId:target.projectId,manager:manager.threadId,sessions:workers.map(w=>({thread:w.threadId,role:w.role,model:w.model??null,folder:w.workspace})),paused:true,next:'submit the plan with plan --file, show the owner the summary, and approve with --owner-said once they say yes in the chat.'+guideSaid('start')},null,2));
+  }finally{probe.close()}
+  return;
+ }
+ if(command==='init'){
+  const b=file('binding'),probe=new Director(':memory:');
+  try{probe.bind(b);if(!has('offline')){const transport=new CliAdapter(probe);await transport.inspect(b.manager.threadId);for(const s of b.sessions)await transport.inspect(s.threadId)}}finally{probe.close()}
+  // The record knows the folder it was made in, as with `adopt`: a copy of it elsewhere is then refused like any other copied manager.
+  createRecord(state,b,dirname(state),false);
+  console.log(JSON.stringify({bound:b.projectId,paused:true,liveChecked:!has('offline')}));return;
+ }
+ // `deliver --status` only reads, like these.
+ const readOnly=['status','report','plan-show','brief','guard-task'].includes(command)||(command==='deliver'&&has('status'))||(command==='map'&&!has('forget'));
+ const d=new Director(state,{readOnly}),a=new CliAdapter(d);
+ // The relay holds the record for a moment every few seconds. A command that meets it waits instead of failing; the relay itself tries again next cycle.
+ if(command!=='watch')d.leaseWaitMs=15000;
+ try{
+  // A copied manager folder would be a second driver of the same project. It is refused until the owner says the move was deliberate.
+  let born=d.home();
+  // A record made by `init` before 0.6.1 has no home on file, so it could not be told from a copy of itself. Its binding says where the
+  // manager session's folder is: a record kept in that folder, or right around it, is where it was made. Any other needs the owner's word.
+  if(!born&&command!=='rehome'&&d.get('binding')){const here=realpathSync(dirname(state)),mw=d.get('binding').manager?.workspace,known=!!mw&&(here===mw||here===join(mw,'instance'));
+    // Only the two places a manager's record is ever kept: the folder itself, or its `instance/`. A backup folder inside it is a copy.
+    // v0.12.4 (B): the engine's own migration of an older record, one transaction (checked like any other).
+    if(known){born=here;if(!readOnly)d.tx(()=>{d.setHome(here);d.event('home_recorded',{dir:here,inferredFrom:'the manager session folder in the binding'});});}
+    else throw new Error(`this record has no home folder on record (it was made by \`init\` before v0.6.1) and it is not where a manager keeps its record (${mw}, or instance/ inside it), so it cannot be told from a copy. If this folder is where it belongs, say so once: rehome --reason "...". If it is a copy, it is not a new manager: create one with \`director new\``);}
+  if(born&&command!=='rehome'&&born!==realpathSync(dirname(state)))throw new Error(`this record was created in ${born}. A copied manager folder is not a new manager: create one with \`director new\`. If you moved the folder on purpose, run rehome --reason`);
+    // v0.13.2 (C.5): what starts it again, by name: report and brief read only and do not.
+  const relayNote=()=>!unfinished(d)||process.env.DIRECTOR_NO_RELAY?'':`\nالمتابعة التلقائية: ${relayPid(state)?'تعمل':'متوقفة (تبدأ من جديد مع أمر المدير التالي: collect أو dispatch أو verify أو retry أو resume أو accept أو resolve أو checks أو spend أو approve؛ report وbrief لا تبدآنها)'}`;
+  const sent=(x:any)=>console.log(JSON.stringify({attemptId:x.id,taskId:x.taskId,kind:x.kind,session:x.threadId,state:x.state,runId:x.runId,next:x.runId?`wait for this run to finish (t3_thread_wait runId=${x.runId}), then ./director collect --task ${x.taskId}.${guideSaid('run')}`:`delivery not confirmed; ./director report`},null,2));
+  switch(command){
+   case 'rehome':{const r=d.rehome(dirname(state),required('reason'),flag('manager-dir'));console.log('Record now belongs to this folder'+(r.managerWorkspaceMoved?'; the manager session\'s folder was updated with it':''));break;}
+   case 'brief':console.log(JSON.stringify(d.brief(required('task')),null,2));break;
+   case 'collect':{
+    // The manager is awake and waiting in its own turn: gather the result, run the machine checks, print the evidence. No wake-up message is sent.
+    for(let i=0;i<3;i++){await d.tick(a,{collect:true,notify:'none'});if(!d.currentTasks().some((t:any)=>t.state==='reported_done'&&!t.checkEvidence))break;}
+    const tasks=d.currentTasks(),open=d.all('attempt').find((x:any)=>['prepared','unknown','running'].includes(x.state)&&x.planHash===d.get('plan')?.hash);
+    const id=flag('task')??open?.taskId??tasks.find((t:any)=>!SETTLED.includes(t.state)&&(t.executionId||t.reviewId))?.id??tasks.filter((t:any)=>t.executionId).pop()?.id;
+    // A manager whose wait timed out asks here what to do. "Wait again" is the wrong answer when the run is waiting for the owner:
+    // the manager would wait forever, and a wake-up message would only queue behind its own turn. So this output is the alert.
+    const held=open?d.task(open.taskId):null,transient=['run_unavailable','receipt_unavailable'].includes(held?.reason);
+    // Questions may be open in the coordinator's session, in sub-agent sessions, or in both at once: the owner is sent to every one of them.
+    const where=(Array.isArray(held?.askingIn)&&held.askingIn.length?held.askingIn:[open?.threadId]).map((x:string)=>x===open?.threadId?`the agent in session ${x}`:`the sub-agent in session ${x} (working for the coordinator in session ${open?.threadId})`);
+    if(open&&held.state==='blocked_external'&&held.reason&&!transient)console.log(JSON.stringify({needsOwner:{taskId:open.taskId,kind:open.kind,session:open.threadId,runId:open.runId,reason:held.reason,...(held.askingIn?.some((x:string)=>x!==open.threadId)?{askingIn:held.askingIn}:{}),...(held.detail?(()=>{const m=taskDetail(held);return Array.isArray(held.detail)?{detail:m.names,...(m.more?{detailMore:m.more}:{})}:{detail:held.detail};})():{})},
+      next:held.reason==='input_required'?`Stop waiting and tell the owner now: ${where.join(' and ')} ${where.length>1?'each asked a question and wait':'asked a question and is waiting'} for their answer inside ${where.length>1?'each of those sessions':'that session'} in T3. If the plan already answers the question (CONSTRAINTS.md, point 10), give the owner that answer with the session, so they only have to put it in; a request opened in T3 is answered there by the owner. Do not answer in T3 for them and do not send the task again. After they answer: t3_thread_wait runId=${open.runId}, then ./director collect --task ${open.taskId}.${guideSaid('stops')}`
+        :`Stop waiting and tell the owner now: ${open.kind} of ${open.taskId} in session ${open.threadId} needs them (${held.reason}); ./director report names the exit. Do not send the task again.${guideSaid('stops')}`},null,2));
+    else if(open)console.log(JSON.stringify({stillRunning:{attemptId:open.id,taskId:open.taskId,kind:open.kind,session:open.threadId,runId:open.runId,state:open.state},next:!open.runId?'delivery not confirmed yet; ./director report':open.team?`the coordinator ends its turn while a sub-agent works and T3 wakes it when the sub-agent finishes; wait with t3_thread_wait threadId=${open.threadId} untilDelegatedWorkSettled=true (no runId), then ./director collect.${guideSaid('run')}`:`wait again (t3_thread_wait runId=${open.runId}), then ./director collect.${guideSaid('run')}`},null,2));
+    else if(id)console.log(JSON.stringify(d.brief(id),null,2));else console.log(JSON.stringify({next:d.nextStep(undefined)},null,2));
+    break;}
+   case 'session-sync':{const id=required('thread'),live=await a.inspect(id),was=d.get('session',id)?.model;d.syncSessionModel(id,live.model);console.log(`Session ${id}: model ${was??'unrecorded'} -> ${live.model??'unreported'}`);break;}
+   case 'team':{
+    // Who works is the owner's decision. Shown to anyone; changed only with the owner's words, at any time, without touching the plan.
+    const change:any={},task=flag('task');if(task)change.task=task;
+    if(has('subagents')){let target:any;if(has('target')){try{target=JSON.parse(required('target'))}catch{throw new Error('--target must be JSON: the object your delegation tool takes, for example {"providerInstanceId":"...","model":"...","options":{"effort":"high"}}')}}
+     change.subagents={text:required('subagents'),...(target!==undefined?{target}:{})};}
+    else if(has('target'))throw new Error('--target goes with --subagents');
+    if(has('no-subagents')){if(has('subagents'))throw new Error('pass --subagents or --no-subagents, not both');change.subagents=false;}
+    for(const k of ['coordinator','reviewer','session'])if(has(k))change[k]=required(k);
+    for(const k of list('clear')){if(!['subagents','coordinator','reviewer','session'].includes(k))throw new Error('--clear takes subagents, coordinator, reviewer or session');change[k]=null;}
+    const changed=Object.keys(change).some(k=>k!=='task');
+    if(changed)d.setTeam(change,flag('owner-said')??'');else if(task)throw new Error('say what to change for this task: --subagents, --no-subagents, --session or --clear');
+    const gap=d.notCovered();
+    console.log(JSON.stringify({team:d.team(),...(changed?{applies:'from the next send; a run in flight is not changed, and the plan and its approval are untouched'}:{}),...(gap.length?{notCovered:gap,tellTheOwner:'these protections of the plan are enforced for Claude sessions only; the members listed are not bound by them (an instruction line still asks them, and is followed, not enforced)'}:{})},null,2));break;}
+   case 'session-add':{
+    if(has('thread')){
+     // Read from T3, as adopt does: the manager gives a thread and a role, never a hand-written record.
+     const id=required('thread'),role=required('role'),b=d.binding();if(!['executor','reviewer'].includes(role))throw new Error('--role is executor or reviewer');
+     const info=await a.describe(id);if(info.projectId!==b.projectId)throw new Error(`session ${id} belongs to another project; a manager has exactly one`);
+     if(info.environmentId!==b.environmentId)throw new Error('session is in a different T3 environment');if(info.archived)throw new Error(`session ${id} is archived`);
+     const workspace=realpathSync(info.worktreePath??b.root);
+     if(workspace!==b.root&&!has('allow-worktree'))throw new Error(`session ${id} works in ${workspace}, not in the project folder. Put it on the project folder, or pass --allow-worktree when the reviewer shares that worktree`);
+     const s:any={threadId:id,projectId:info.projectId,workspace,role,model:info.model};await a.readExpected(id,{...s,environmentId:b.environmentId},0);
+     d.registerSession(s,{authorizeWorkspace:workspace!==b.root});console.log(JSON.stringify({registered:id,role,model:info.model??null,folder:workspace}));break;}
+    const s=file('file'),b=d.binding();if(s.projectId!==b.projectId)throw new Error('foreign project');s.workspace=realpathSync(s.workspace);const live=await a.readExpected(s.threadId,{...s,environmentId:b.environmentId},0);if(has('allow-worktree')&&!live.thread.worktreePath)throw new Error('T3 did not attest an exact worktree path');d.registerSession(s,{authorizeWorkspace:has('allow-worktree')});console.log('Session registered');break;}
+   case 'session-retire':d.retireSession(required('thread'));console.log('Session retired; active remote work is not canceled');break;
+   case 'manager':{const b=d.binding(),id=required('thread');await a.readExpected(id,{...b.manager,threadId:id,environmentId:b.environmentId},0);d.setManager(id);console.log('Manager destination changed');break;}
+   // The owner approves a hash; show what that hash will run before it is approved. Summary on stderr keeps stdout = hash.
+   case 'plan':{const input=file('file');
+    // The owner approves the plan and what the project was found to need together. A plan that does not say is not ready to show them.
+    if(input?.readiness===undefined)throw new Error('the plan has no "readiness": run the director-setup skill on the draft and record its result in the plan file, {"summary":"...","items":[{"need":"...","saw":"...","task":"S1","binds":"any agent"}]}. "nothing needed" with an empty items list is a valid assessment');
+    const h=d.setPlan(input);console.error(describePlan(d.get('plan').spec,h));deliveryWarnings(d);
+    // Choices the owner made for single tasks of the plan before this one do not carry over. Say so, so they are asked again and not assumed.
+    const dropped=d.all('event').find((e:any)=>e.type==='team_task_choices_dropped'&&e.by===h);
+    if(dropped)console.error(`NOTE: the owner's per-task team choices of the previous plan (${dropped.tasks.join(', ')}) do not apply to this plan; ask the owner before recording any per-task choice again.${guideSaid('team')}`);
+    const left=d.all('event').find((e:any)=>e.type==='team_not_carried_over'&&e.by===h);
+    if(left)console.error(`NOTE: the team the owner chose for the previous plan does not apply to this one (${[left.team.subagents?`sub-agents: ${left.team.subagents.text}`:'',left.team.coordinator?`coordinator: ${left.team.coordinator}`:'',left.team.reviewer?`reviewer: ${left.team.reviewer}`:''].filter(Boolean).join('; ')}). Nothing is recorded for this plan yet: ask the owner who works on this plan in the same summary you show them, and record their words with ./director team before the first send.${guideSaid('team')}`);
+    // v0.13.0: the summary's closing line names the guide of the step it is at.
+    console.error(`Next: show the owner this summary together with the team and the readiness assessment; when they say yes, record it with approve --hash and their words.${guideSaid('start')}`);
+    console.log(h);break;}
+   case 'guard-task':{const root=d.binding()?.root;if(!root)throw new Error('no project is bound yet: adopt it first');const id=flag('id')??'SG',g=await guardState(root,PACKAGE);
+    const said=g.installed?'this project already has this guard (the package\'s hook, and settings that carry it): no setup task is needed for it':
+      `the project's guard: hook ${g.hook}; settings ${Array.isArray(g.settings)?'missing parts ('+g.settings.join('; ')+')':g.settings}. Add the task below as a setup task (it comes first, the first work task depends on it), its readiness item to readiness.items, and both paths to protectedPaths. It binds Claude sessions only.`;
+    console.error(said);if(!g.installed)console.log(JSON.stringify({task:guardTask(PACKAGE,id),readiness:guardReadiness(id),protectedPaths:['.claude/settings.json','.claude/hooks']},null,2));break;}
+   case 'plan-show':{const p=d.get('plan');if(!p)throw new Error('no plan');console.log(describePlan(p.spec,p.hash));deliveryWarnings(d,console.log);break;}
+   case 'deliver':{
+    // v0.10.0: the reconcile step, now. Read-only with --status. Retries only what the approved plan already names; it takes nothing that changes it.
+    const st=has('status')?d.deliveryStatus():await d.deliver();
+    console.log(JSON.stringify(st.delivery===null?{delivery:null,note:'the plan in the record names no delivery: nothing is committed or pushed by ./director'}:st,null,2));
+    if(st.blocked)process.exitCode=1;break;}
+   case 'approve':{const h=required('hash'),said=flag('owner-said')?.trim(),p=d.get('plan');
+    // Approval is the owner's. They can give it in the chat; then their words go on the record next to the plan they approved.
+    if(!process.stdin.isTTY&&!said)throw new Error('approval is the owner\'s. Manager: show the owner the plan summary; when they approve in the chat, run this with --owner-said "<their exact words>". Owner: or run it yourself in a terminal');
+    const am=d.amendment();if(am?.hash===h){console.error(describeAmendment(am,p.spec,d.currentTasks().filter((t:any)=>t.reason==='run_limit').map((t:any)=>t.id)));if(d.teamLost())console.error(TEAM_LOST(am.added));d.approve(h,said?{via:'chat',said}:{via:'terminal'});console.log(`Additions approved: ${am.added.join(', ')} are in the plan`);break;}
+    if(p?.hash===h)console.error(describePlan(p.spec,h));d.approve(h,said?{via:'chat',said}:{via:'terminal'});console.log('Plan approved');break;}
+   case 'amend':{
+    // Tasks added to the plan the owner already approved. This only prepares them: the owner approves the printed hash like a plan.
+    const h=d.prepareAmendment(file('file'));console.error(describeAmendment(d.amendment()!,d.get('plan').spec,d.currentTasks().filter((t:any)=>t.reason==='run_limit').map((t:any)=>t.id)));if(d.teamLost())console.error(TEAM_LOST(d.amendment()!.added));
+    // v0.13.0: like the plan's summary, the amendment's ends with the guide of its step.
+    console.error(`Next: show the owner this summary; when they say yes, record it with approve --hash and their words.${guideSaid('start')}`);console.log(h);break;}
+   case 'resolve':{const as=required('as') as Resolution,reason=required('reason');let id=flag('attempt');
+    if(!id){const task=required('task'),open=d.all('attempt').filter((x:any)=>x.taskId===task&&x.planHash===d.get('plan')?.hash&&['prepared','unknown','running'].includes(x.state));if(open.length!==1)throw new Error(open.length?'several unsettled attempts; pass --attempt':'no unsettled attempt for this task');id=open[0].id;}
+    // Said from the record, never from the flags: a resolve the gate could not prove is the owner's decision even without --unverified.
+    const r=await d.resolveAttempt(id!,as,reason,a,{unverified:has('unverified')}),how=r.resolution?.basis==='platform'?'verified by T3':`YOUR DECISION, not verified by T3${unreadSaid(r.resolution,r.taskId)}`;
+    console.log(`Attempt ${r.id} resolved as ${as} (${how}); task ${r.taskId} is now ${d.task(r.taskId).state}`);break;}
+   case 'spend':{const r=d.spend(required('owner-said'));console.log(`Recorded: the owner chose to spend the ${r.left} runs left (at least ${r.needed} needed), in their words: «${r.ownerSaid}». The work goes on to the limit itself, where a task stops with its exits.`);break;}
+   case 'accept':console.log(d.accept(required('task'),required('reason'))==='findings'?'Accepted by the owner with the reviewer\'s blocking finding kept on record. The task is `accepted`, not verified; tasks that depend on it can start':'Accepted; independent checks and review will run again on the accepted source');break;
+   case 'abandon':d.abandon(required('reason'));console.log('Plan abandoned and paused; history kept. Submit and approve a new plan to continue');break;
+   case 'pause':d.pause();console.log('Paused: no new worker or reviewer runs');break;
+   case 'resume':d.resume();console.log('Resumed; existing runs reconcile before new dispatch');break;
+   case 'revoke':d.revoke();console.log('Authorization revoked; remote jobs are not claimed stopped');break;
+   case 'retry':d.retry(required('task'));console.log('Quiescent task ready for retry');break;
+   case 'dispatch':sent(await d.dispatch(required('task'),flag('thread')??null,a,{direction:direction()}));break;
+   case 'verify':sent(await d.dispatchReview(required('task'),flag('thread')??null,a,{direction:direction()}));break;
+   case 'checks':console.log(JSON.stringify(await d.runChecks(required('task'),a)));break;
+   case 'tick':{const notify=(flag('notify')??'all') as Notify;if(!['all','exceptions','decisions','none'].includes(notify))throw new Error('invalid notify');await d.tick(a,{advance:has('advance'),collect:has('collect'),notify});console.log(report(d));break;}
+   case 'watch':{
+    if(has('stop')){const pid=relayPid(state);if(pid){process.kill(pid,'SIGTERM');console.log(`Relay ${pid} stopped`)}else console.log('No relay is running');break;}
+    const relay=has('relay'),other=relayPid(state);
+    if(other&&other!==process.pid){if(relay)break;throw new Error(`a relay is already running for this manager (pid ${other}); it was started automatically. Stop it with ./director watch --stop`);}
+    const max=flag('ticks')?Number(flag('ticks')):Infinity;if(!(max>0))throw new Error('invalid ticks');
+    const interval=flag('interval')?Number(flag('interval')):Number(process.env.DIRECTOR_RELAY_INTERVAL??5);if(!(interval>=1&&interval<=600))throw new Error('invalid interval (1-600 seconds)');
+    // The manager leads by default: the relay gathers evidence and wakes it at each decision. --lead engine restores automatic sequencing.
+    const lead=flag('lead')??'manager';if(!['manager','engine'].includes(lead))throw new Error('invalid lead (manager or engine)');
+    const notify=(flag('notify')??(lead==='manager'?'decisions':'exceptions')) as Notify;if(!['all','exceptions','decisions'].includes(notify))throw new Error('invalid notify');
+    // A stop request ends the wait between two cycles at once: with a long interval the relay used to notice it only when the wait was over.
+    let stopped=false,last='',lingerSince=0,busy=0,wake:(()=>void)|null=null;const stop=()=>{stopped=true;wake?.()};process.on('SIGINT',stop);process.on('SIGTERM',stop);
+    const pause=()=>new Promise<void>(r=>{const t=setTimeout(()=>{wake=null;r()},interval*1000);wake=()=>{clearTimeout(t);wake=null;r()};});
+    writeRelay(state,process.pid);
+    try{for(let i=0;i<max&&!stopped;i++){
+      // A manager in its own turn collects for itself; a wake-up then would queue behind that turn and arrive stale. Wake only a sleeping one.
+      try{await d.tick(a,lead==='engine'?{advance:true,notify}:{collect:true,notify,whenIdle:true});}catch(e:any){
+        // v0.12.2 (B): the package was replaced under this process. It ends without writing; the next command starts a relay of the new code.
+        // v0.12.3 (B): exit 3, as every refusal for an upgrade.
+        if(e?.upgraded){console.error(`director: ${e.message}`);process.exitCode=3;break;}
+        // The manager ran a command at the same moment: not an error. Try again next cycle; say so once if it lasts.
+        if(String(e.message)==='instance busy'){if(++busy===12)d.event('relay_error',{error:'instance busy for 12 cycles in a row'});}
+        else{busy=0;d.event('relay_error',{error:String(e.message).slice(0,300)});console.error(e.message);}
+        if(String(e.message)==='instance busy'){if(i+1<max&&!stopped)await pause();continue;}}
+      busy=0;try{tellOwner(d)}catch(e:any){if(e?.upgraded){console.error(`director: ${e.message}`);process.exitCode=3;break;}d.event('owner_notify_failed',{result:'error',error:String(e.message).slice(0,200)});}
+      const now=report(d);if(!relay||now!==last){console.log(now);last=now;}
+      // Done when the plan is done and its last event has reached the manager. A notice whose delivery is not confirmed is settled by the
+      // record's own policy (confirm, resend once after the stall threshold, then record it as undelivered): the relay stays for that long,
+      // measured in time passed and not in cycles, whatever the interval.
+      const tasks=d.currentTasks(),over=tasks.length>0&&tasks.every((t:any)=>CLOSED.includes(t.state)),owed=d.all('inbox').some((e:any)=>['pending','unknown'].includes(e.notification));
+      if(over&&owed&&!lingerSince)lingerSince=Date.now();
+      // v0.12.2 (D): a description refused by gh is tried again by this loop's delivery steps (at most six tries of the same text): stay for them.
+      let body=false;if(over)try{body=d.bodyRetryPending();}catch{}
+      if(over&&!body&&(!owed||!relay||Date.now()-lingerSince>=2*d.stallMs+2*interval*1000+5000))break;
+      if(relay&&!over&&!unfinished(d))break;
+      if(i+1<max&&!stopped)await pause();
+    }}finally{process.off('SIGINT',stop);process.off('SIGTERM',stop);try{if(JSON.parse(readFileSync(relayFile(state),'utf8')).pid===process.pid)unlinkSync(relayFile(state))}catch{}}break;
+   }
+   case 'notify':{
+    // Whether the owner is told outside T3 is theirs to say. Shown to anyone; changed only with their words.
+    if(has('on')&&has('off'))throw new Error('pass --on or --off, not both');
+    if(has('on')||has('off')){let argv:any;if(has('command')){try{argv=JSON.parse(required('command'))}catch{throw new Error('--command must be a JSON array, for example \'["say","Project Director needs you"]\'; the text and the title are added as the last two arguments')}}
+     const c=d.setOwnerNotify({on:has('on'),...(argv!==undefined?{argv}:{})},flag('owner-said')??'');
+     if(c.on&&!ownerCommand(c))console.error('No default notification on this system: pass --command with the program to run.');}
+    else if(has('test')){const c=d.ownerNotify(),base=ownerCommand(c);if(!c.on)throw new Error('notifications are off: notify --on --owner-said "..." first');if(!base)throw new Error('no command to run on this system: notify --on --command \'[...]\' --owner-said "..."');
+     const r=spawnSync(base[0],[...base.slice(1),'اختبار: هكذا يصلك التنبيه حين يحتاجك المدير.','Project Director'],{timeout:10000,stdio:'ignore'});if(r.error||r.status!==0)throw new Error(`the notification command failed (${r.error?.message??'exit '+r.status})`);}
+    console.log(JSON.stringify({notify:d.ownerNotify(),tells:'a task that needs the owner, a finished plan, and a plan standing still with nothing running; once per event, from the relay'},null,2));break;}
+   case 'status':console.log(has('json')?JSON.stringify(d.status(),null,2):report(d)+relayNote());break;
+   case 'report':console.log(report(d)+relayNote());break;
+   case 'map':{
+    // v0.12.0: the map can be read and corrected; it is never written by hand. Forgetting is the manager's to do, with a reason.
+    if(has('forget')){const id=flag('forget');if(!id||id.startsWith('--'))throw new Error('--forget needs the id of an entry; ./director map lists them');
+     d.forgetMap(id,required('reason'));console.log(`Forgotten: ${id}. It is no longer sent to any task; the record keeps it and the reason.`);break;}
+    const m=d.mapNow();if(has('json')){console.log(JSON.stringify(m,null,2));break;}
+    console.log(m.length?m.map((e:any)=>`${e.id}  ${e.about}  (${e.task}, ${e.verified}${e.now==='same'?'':', '+e.now+' now'}${e.count>1?`, confirmed ${e.count} times`:''}${e.learnedIn?`, learned in ${e.learnedIn}`:''})\n    ${e.note}`).join('\n')
+     :'The project map is empty: nothing has been learned from verified work yet.');break;}
+   default:throw new Error('unknown command; run help');
+  }
+  // Any command the manager runs on a live plan keeps the relay alive. No one starts it by hand.
+  if(['approve','dispatch','verify','collect','retry','resume','accept','resolve','checks','spend'].includes(command!))ensureRelay(state,d);
+ }finally{d.close()}
+}
+// v0.12.3 (B): a refusal for an upgrade exits 3 with its one sentence, whether it came at the start, at the first write or at the taking of the record.
+main().catch(e=>{console.error(`director: ${e.message}`);process.exitCode=e?.upgraded?3:1;});

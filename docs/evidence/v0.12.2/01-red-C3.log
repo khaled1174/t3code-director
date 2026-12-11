@@ -1,0 +1,35 @@
+TAP version 13
+# (node:19733) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: C3: a file that grew past the hashing limit is changed; one that cannot be compared is unknown, shown and counted as such
+not ok 1 - C3: a file that grew past the hashing limit is changed; one that cannot be compared is unknown, shown and counted as such
+  ---
+  duration_ms: 316.317669
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:302:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    grew past the limit: changed
+    
+    'same' !== 'changed'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'changed'
+  actual: 'same'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:312:116)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 492.509942

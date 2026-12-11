@@ -1,0 +1,42 @@
+# red run of tests/v0.13.1.test.ts on an untouched 0.13.0 (/home/claude/scratch/v0131-work/red-0130: src identical to the packaged 0.13.0, node_modules linked; the new test file copied in), 2026-12-09T16:48:10Z
+# node --experimental-strip-types --test --test-name-pattern="^F" tests/v0.13.1.test.ts
+TAP version 13
+# Subtest: F: the install stops idle relays and any watch, names per manager what it stopped and what brings it back, and starts nothing itself
+not ok 1 - F: the install stops idle relays and any watch, names per manager what it stopped and what brings it back, and starts nothing itself
+  ---
+  duration_ms: 2.389517
+  type: 'test'
+  location: '/home/claude/scratch/v0131-work/red-0130/tests/v0.13.1.test.ts:501:1'
+  failureType: 'testCodeFailure'
+  error: 'which it is: the relay, or a watch someone started'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ed. No manager was refreshed. Send the log: $LOG"
+    fi
+    
+    say ""; say "== 4. The managers again (minutes have passed), stop relays that are idle, then hold the managers' records"
+    if [ "$#" -gt 0 ]; then
+      set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP-b.txt" 2>&1; RC=$?; set -e
+      cat "$HERE/preinstall-$STAMP-b.txt"
+      [ "$RC" = "0" ] || stop "work started in a manager while the tests ran. The installed package is still $CUR. Let it finish, then run this again."
+      for M in "$@"; do
+        if grep -qxF "RELAY $M" "$HERE/preinstall-$STAMP-b.txt"; then (cd "$M" && 
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0131-work/red-0130/tests/v0.13.1.test.ts:505:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 238.777398

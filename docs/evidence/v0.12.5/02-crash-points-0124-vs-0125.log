@@ -1,0 +1,42 @@
+Crash points of each scenario run with no stop, 0.12.4 (an untouched copy of the package, its own tests) against 0.12.5; written by a probe appended to a scratch copy of each tree's tests/delivery-crash.test.ts (/home/claude/scratch/v0125-work/probe). A line "-" is a point only 0.12.4 reaches, "+" only 0.12.5 (occurrence numbers stripped). The deliver path's probe did not run in this way (its fixture needs the C4 setup); its counts are from the sweep itself (27 and 28).
+
+== a: 0.12.4 107 points, 0.12.5 108 points; problems: [] / []
+  @@ -100,0 +101 @@
+  +git remote
+
+== b: 0.12.4 81 points, 0.12.5 81 points; problems: [] / []
+
+== c: 0.12.4 103 points, 0.12.5 103 points; problems: [] / []
+
+== d: 0.12.4 119 points, 0.12.5 121 points; problems: [] / []
+  @@ -71,0 +72 @@
+  +git remote
+  @@ -112,0 +114 @@
+  +git remote
+
+== e: 0.12.4 104 points, 0.12.5 104 points; problems: [] / []
+
+== f: 0.12.4 68 points, 0.12.5 68 points; problems: [] / []
+
+== g: 0.12.4 132 points, 0.12.5 134 points; problems: [] / []
+  @@ -71,0 +72 @@
+  +git remote
+  @@ -112,0 +114 @@
+  +git remote
+
+== h: 0.12.4 122 points, 0.12.5 124 points; problems: [] / []
+  @@ -71,0 +72 @@
+  +git remote
+  @@ -113,0 +115 @@
+  +git remote
+
+== i: 0.12.4 141 points, 0.12.5 143 points; problems: [] / []
+  @@ -71,0 +72 @@
+  +git remote
+  @@ -114,0 +116 @@
+  +git remote
+
+== j: 0.12.4 117 points, 0.12.5 118 points; problems: [] / []
+  @@ -106,0 +107 @@
+  +git remote
+

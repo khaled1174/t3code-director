@@ -1,0 +1,363 @@
+# red run on an untouched 0.12.2 copy (/home/claude/scratch/v0123-work/red/project-director; src identical to /home/claude/work/pkg36/project-director/src), with tests/v0.12.3.test.ts and the extended tests/delivery-lab.ts copied in
+# node --experimental-strip-types --test --test-name-pattern='^A' tests/v0.12.3.test.ts
+Tue Dec  8 12:42:05 UTC 2026
+TAP version 13
+# (node:2263) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: A (a): a request retargeted after it was recorded is not written to; pr_base at a relay step and at deliver
+not ok 1 - A (a): a request retargeted after it was recorded is not written to; pr_base at a relay step and at deliver
+  ---
+  duration_ms: 925.039091
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:39:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    no gh pr edit
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:44:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: A (b): a record in the 0.12.1 shape whose request targets another base: the first relay step writes nothing and blocks
+not ok 2 - A (b): a record in the 0.12.1 shape whose request targets another base: the first relay step writes nothing and blocks
+  ---
+  duration_ms: 538.51611
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:58:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    nothing was written to it
+    + actual - expected
+    ... Skipped lines
+    
+      'Plan: to main\n' +
+        'Plan hash: 21b578dfbbfdee4455ecb5684da997983f13749b2004e2c085689b2b8fcac373\n' +
+        '\n' +
+        '### T1: work T1\n' +
+        '- Commit: 91d83bcac9cb\n' +
+    ...
+        '\n' +
+    +   "This work was produced by AI agents under Project Director: each task passed its machine checks and an independent review (or the owner accepted it, where said above) before the director committed it. Merging is the owner's decision."
+    -   "This work was produced by AI agents under Project Director: each task passed its machine checks and an independent review (or the owner accepted it, where said above) before the director committed it. Merging is the owner's decision.edited by hand\n"
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    Plan: to main
+    Plan hash: 21b578dfbbfdee4455ecb5684da997983f13749b2004e2c085689b2b8fcac373
+    
+    ### T1: work T1
+    - Commit: 91d83bcac9cb
+    - Machine checks passed: 0
+    - Review: review-only
+    - Reviewer advisory (non-blocking): a name could be clearer
+    
+    Total machine-check time: 0.0 s
+    
+    This work was produced by AI agents under Project Director: each task passed its machine checks and an independent review (or the owner accepted it, where said above) before the director committed it. Merging is the owner's decision.edited by hand
+    
+  actual: |-
+    Plan: to main
+    Plan hash: 21b578dfbbfdee4455ecb5684da997983f13749b2004e2c085689b2b8fcac373
+    
+    ### T1: work T1
+    - Commit: 91d83bcac9cb
+    - Machine checks passed: 0
+    - Review: review-only
+    - Reviewer advisory (non-blocking): a name could be clearer
+    
+    Total machine-check time: 0.0 s
+    
+    This work was produced by AI agents under Project Director: each task passed its machine checks and an independent review (or the owner accepted it, where said above) before the director committed it. Merging is the owner's decision.
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:64:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (c): a closed request with an open replacement: the replacement is adopted, described, and shown; the closed one is not written to
+not ok 3 - A (c): a closed request with an open replacement: the replacement is adopted, described, and shown; the closed one is not written to
+  ---
+  duration_ms: 707.144078
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:71:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a later task: the replacement is the plan's request
+    + actual - expected
+    
+    + 'https://github.com/acme/demo/pull/1'
+    - 'https://github.com/acme/demo/pull/2'
+                                         ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'https://github.com/acme/demo/pull/2'
+  actual: 'https://github.com/acme/demo/pull/1'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:79:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (c): a closed request with none to replace it: pr_closed, nothing written or created; reopened, delivery continues on it
+not ok 4 - A (c): a closed request with none to replace it: pr_closed, nothing written or created; reopened, delivery continues on it
+  ---
+  duration_ms: 731.991822
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:92:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'pr_closed'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'pr_closed'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:97:43)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (c): a closed request and an open one to another base: neither is written to, pr_base names the open one
+not ok 5 - A (c): a closed request and an open one to another base: neither is written to, pr_base names the open one
+  ---
+  duration_ms: 740.205547
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:109:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'pr_base'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'pr_base'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:114:45)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A: no request on record and one open from the branch to another base: nothing is pushed into it
+not ok 6 - A: no request on record and one open from the branch to another base: nothing is pushed into it
+  ---
+  duration_ms: 467.124443
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:121:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the branch was not pushed
+    + actual - expected
+    
+    + 'f2452b83617a263ac7a16ca0b820fa4479164cf8'
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'f2452b83617a263ac7a16ca0b820fa4479164cf8'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:127:74)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (d): a merged request: nothing new, no block and the report says merged; later work, pr_merged or an open replacement adopted
+not ok 7 - A (d): a merged request: nothing new, no block and the report says merged; later work, pr_merged or an open replacement adopted
+  ---
+  duration_ms: 568.219665
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:133:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    not written to
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:139:98)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (d): a gh without the merged head: later work stays pr_merged at every reading, and an open replacement is adopted
+not ok 8 - A (d): a gh without the merged head: later work stays pr_merged at every reading, and an open replacement is adopted
+  ---
+  duration_ms: 490.587419
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:161:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'merged'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'merged'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:164:160)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (e): a gh that does not give baseRefName: nothing adopted, nothing written, pr_unverified
+not ok 9 - A (e): a gh that does not give baseRefName: nothing adopted, nothing written, pr_unverified
+  ---
+  duration_ms: 464.651365
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:173:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    not adopted
+    + actual - expected
+    
+    + 'https://github.com/acme/demo/pull/1'
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'https://github.com/acme/demo/pull/1'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:179:45)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (f): a reading that fails writes nothing, is counted with the description's tries and bound, and the report says so
+not ok 10 - A (f): a reading that fails writes nothing, is counted with the description's tries and bound, and the report says so
+  ---
+  duration_ms: 691.436153
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:192:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+      'Plan: to main\n' +
+    +   'Plan hash: 67883158d3a3af33bf9ea7e94c779cf27f8f4aba3b2f38713a36cfd3b2526387 (first approved as 21b578dfbbfdee4455ecb5684da997983f13749b2004e2c085689b2b8fcac373)\n' +
+    -   'Plan hash: 21b578dfbbfdee4455ecb5684da997983f13749b2004e2c085689b2b8fcac373\n' +
+        '\n' +
+        '### T1: work T1\n' +
+        '- Commit: 6e4e2d9b9d4c\n' +
+        '- Machine checks passed: 0\n' +
+        '- Review: review-only\n' +
+        '- Reviewer advisory (non-blocking): a name could be clearer\n' +
+        '\n' +
+    +   '### T2: work T2\n' +
+    +   '- Commit: 575ce9bef572\n' +
+    +   '- Machine checks passed: 0\n' +
+    +   '- Review: review-only\n' +
+    +   '- Reviewer advisory (non-blocking): a name could be clearer\n' +
+    +   '\n' +
+        'Total machine-check time: 0.0 s\n' +
+        '\n' +
+        "This work was produced by AI agents under Project Director: each task passed its machine checks and an independent review (or the owner accepted it, where said above) before the director committed it. Merging is the owner's decision."
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    Plan: to main
+    Plan hash: 21b578dfbbfdee4455ecb5684da997983f13749b2004e2c085689b2b8fcac373
+    
+    ### T1: work T1
+    - Commit: 6e4e2d9b9d4c
+    - Machine checks passed: 0
+    - Review: review-only
+    - Reviewer advisory (non-blocking): a name could be clearer
+    
+    Total machine-check time: 0.0 s
+    
+    This work was produced by AI agents under Project Director: each task passed its machine checks and an independent review (or the owner accepted it, where said above) before the director committed it. Merging is the owner's decision.
+  actual: |-
+    Plan: to main
+    Plan hash: 67883158d3a3af33bf9ea7e94c779cf27f8f4aba3b2f38713a36cfd3b2526387 (first approved as 21b578dfbbfdee4455ecb5684da997983f13749b2004e2c085689b2b8fcac373)
+    
+    ### T1: work T1
+    - Commit: 6e4e2d9b9d4c
+    - Machine checks passed: 0
+    - Review: review-only
+    - Reviewer advisory (non-blocking): a name could be clearer
+    
+    ### T2: work T2
+    - Commit: 575ce9bef572
+    - Machine checks passed: 0
+    - Review: review-only
+    - Reviewer advisory (non-blocking): a name could be clearer
+    
+    Total machine-check time: 0.0 s
+    
+    This work was produced by AI agents under Project Director: each task passed its machine checks and an independent review (or the owner accepted it, where said above) before the director committed it. Merging is the owner's decision.
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:197:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A: one reading before a write, one at each deliver, none on a relay step with nothing to write; the write is as in 0.12.2
+not ok 11 - A: one reading before a write, one at each deliver, none on a relay step with nothing to write; the write is as in 0.12.2
+  ---
+  duration_ms: 512.920334
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:215:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    deliver reads it once, by its address
+    + actual - expected
+    
+    + []
+    - [
+    -   [
+    -     'pr',
+    -     'view',
+    -     'https://github.com/acme/demo/pull/1'
+    -   ]
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: 'pr'
+      1: 'view'
+      2: 'https://github.com/acme/demo/pull/1'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:219:73)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 0
+# fail 11
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7051.987451

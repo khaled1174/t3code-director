@@ -1,0 +1,18 @@
+# Deliberate mutations of v0.4.1, each run against tests/setup.test.ts (2026-12-03)
+M1 refresh overwrites the notebook => KILLED by: refresh never touches the notebook, and gives an older folde
+M2 no notebook is created => KILLED by: a new manager folder has the setup skill, a notebook and the; refresh never touches the notebook, and gives an older folde; the manager is told to read only files that exist and to run
+M3 setup skill not installed => KILLED by: a new manager folder has the setup skill, a notebook and the; refresh never touches the notebook, and gives an older folde; the manager is told to read only files that exist and to run
+M4 tool reference not installed => KILLED by: a new manager folder has the setup skill, a notebook and the; refresh never touches the notebook, and gives an older folde; the manager is told to read only files that exist and to run
+M5 review rule 2 dropped => KILLED by: every review request says what to look for, in order
+M6 instructions name a command that does not exist => KILLED by: the manager is told to read only files that exist and to run
+M7 instructions name a skill that does not exist => KILLED by: the manager is told to read only files that exist and to run
+M8 instruction-file check stops comparing the two files => KILLED by: the setup task a manager copies from the skill is a plan the
+M9 instruction-file check stops limiting length => KILLED by: the setup task a manager copies from the skill is a plan the
+M10 docs check stops requiring the fetch date => KILLED by: the docs example in the setup skill fails a page saved witho
+M11 docs check stops requiring the final URL => KILLED by: the docs example in the setup skill fails a page saved witho
+M12 docs check has no size limit => KILLED by: the docs example in the setup skill fails a page saved witho
+M13 setup task may not write its own files => KILLED by: the setup task a manager copies from the skill is a plan the
+M14 notebook loses the not-authority line => KILLED by: the manager is told to read only files that exist and to run
+M15 manager instructions lose the not-authority line => KILLED by: the manager is told to read only files that exist and to run
+M16 review checklist leaks into executor prompts => KILLED by: every review request says what to look for, in order
+# 16 of 16 killed. Before the run, M10 to M12 were predicted to survive: the docs check was tested with one malformed page only. The test was strengthened first (one case per header line, and the size limit).

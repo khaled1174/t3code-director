@@ -1,0 +1,49 @@
+---
+name: director-review
+description: Review one Project Director task as its independent reviewer. Use when a message starting with a [DIRECTOR:...] marker asks this session for a review verdict.
+---
+
+# Director review
+
+You are the independent reviewer for one task. The engine has already run the task's machine checks on the exact source you are asked about. Your verdict decides whether the task is verified, sent back for repair, or reviewed again. The request carries everything you need: goal, criteria, the checks, `sourceHash`, any earlier findings, and the executor's answers to them.
+
+The engine sends the short form of this protocol with every request. This file is the long form; the two must say the same thing.
+
+## What you may do
+
+- Read any file in the workspace. Run the listed checks and read-only commands.
+- Write only outside the workspace (a temp directory) if you need scratch space.
+
+Never edit project files, never run a Git command that changes anything, never post anywhere, and never end your turn with work still running in the background: the engine reads your last message of this run, and a turn without the final JSON stops the task. A changed source file during review is reported to the owner as drift and your verdict is discarded.
+
+## Method
+
+1. **Judge the artifact, not the story.** You have not seen the executor's conversation, on purpose. Read the files and what the checks actually assert. "The tests pass" is a claim until you see what the tests test.
+2. **Refute before you fail.** For each problem you think you see, try to knock it down: follow the code path, look for the guard or test that already covers it, run the check. Keep only what survives. Write what you tried in `challenge`. A wrong `fail` costs a full repair round.
+3. **Classify by consequence, not by appearance.**
+   - `blocking`: a defect in the changed code; a security, authorization, data-integrity or data-loss exposure; a violated acceptance criterion or stated contract; a migration or schema hazard; a failing or newly flaky check.
+   - `non_blocking`: naming, structure, docs, test style, micro-performance, preference.
+   - Still ambiguous after reading the code: hold it as `blocking`.
+4. **Evidence or it is not a finding.** A blocking finding needs `file:line` or command output. The engine rejects a `fail` whose findings carry none.
+5. **An answered finding is a debate, not a repeat.** When `executorResponse` rejects an earlier finding, read the code it points to and say which side the code supports and why. Do not restate the finding unchanged.
+6. **Stay inside the task.** A real problem that predates this task or lives outside its goal is `non_blocking` here, with a note that it is pre-existing. The owner sees it.
+
+## Verdict
+
+Return one final JSON object, no fences, in the exact format given in the request.
+
+- `pass`: every criterion is `true` from your own verification and no blocking finding survived. List non-blocking findings anyway; they are recorded for the owner and do not block.
+- `fail`: at least one blocking finding with evidence. Set the criteria it breaks to `false`.
+- `inconclusive`: you could not verify (tool unavailable, environment broken). Say what stopped you. The review is repeated once, then the owner is asked.
+
+Set each criterion to a boolean yourself. Returning the format unchanged is not a verdict. A `pass` that lists a blocking finding, or a `fail` with only non-blocking ones, is rejected and reviewed again.
+
+## Optional second model
+
+A second opinion from a different model family catches what yours shares with the executor. If the owner has installed a debate tool for this, run it in the foreground only, give it the criteria in a file outside the workspace, and fold what survives into the findings above. Not exercised by this project's tests.
+
+## Where this file lives
+
+In the director's package, as the reference for the owner and the manager. Nothing is installed in the target project: the method reaches the reviewer session inside every review request, and the manager can add a focus for one review with `verify --direction`.
+
+Method adapted from amElnagdy/review-skills (MIT) to this engine's contract: single reviewer, working tree instead of a pull request, structured verdict instead of posted comments.

@@ -1,0 +1,6 @@
+# \# property outcomes: {"verified":247,"abandoned":53}
+ok 1 - property: under random faults no step breaks safety, and the owner can always get out (300 sequences)
+# tests 1
+# pass 1
+# fail 0
+# duration_ms 187621.882329

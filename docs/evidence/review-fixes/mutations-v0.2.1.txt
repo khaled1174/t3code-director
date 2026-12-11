@@ -1,0 +1,40 @@
+K1 engine accepts "unknown" as absence (resolveAttempt)
+  example tests: KILLED by 3
+    not ok 4 - a delivered task whose receipt was lost cannot be declared "not delivered" once the thread outgrew one read, and is not sent twice
+    not ok 9 - the owner cannot record "not delivered" as verified when T3 cannot prove it, and no second copy of the task is sent
+    not ok 10 - "not delivered" is verified when T3 proves it, and an adapter that cannot prove absence is never assumed to
+  property (60 sequences): KILLED
+K2 adapter calls a marker it did not find "absent" (v0.2.0 logic)
+  example tests: KILLED by 2
+    not ok 4 - a delivered task whose receipt was lost cannot be declared "not delivered" once the thread outgrew one read, and is not sent twice
+    not ok 8 - absence is proven only by an unchanged run count or a history that reaches back before the send; otherwise it is unknown
+  property (60 sequences): survived
+K3 unrecognized status never escalates
+  example tests: KILLED by 1
+    not ok 12 - an unrecognized status that persists past the stall threshold becomes a resolvable owner question
+  property (60 sequences): KILLED
+K4 status "error" not mapped
+  example tests: KILLED by 2
+    not ok 6 - a run that T3 leaves in status "error" does not stay running: the manager is told and the task has an exit
+    not ok 11 - a run that T3 reports as error or rolled back is terminal, not running
+  property (60 sequences): survived
+K5 manager base chosen by registered thread id (v0.2.0 logic)
+  example tests: KILLED by 2
+    not ok 7 - the manager session can be replaced by another session of the management project, and by nothing else
+    not ok 14 - a replacement manager session is checked against the management project, not the target project
+  property (60 sequences): survived
+K6 files added under protected paths ignored (v0.2.0 logic)
+  example tests: KILLED by 1
+    not ok 15 - a file added under a protected path stops the task before any check runs
+  property (60 sequences): KILLED
+K7 run-count anchor not recorded at dispatch
+  example tests: KILLED by 1
+    not ok 5 - "not delivered" is accepted as proven when no run has started in the thread since the send
+  property (60 sequences): survived
+
+Notes
+- All seven mutants are killed by the example tests (tests/review-0.2.0.test.ts, tests/cli-manager.test.ts).
+- K2, K4, K5 survive the property test by construction: they are in the T3 CLI adapter, and the property test drives the
+  engine through its own model of T3, not through the adapter.
+- K7 survives the property test because losing the run-count anchor only makes the engine refuse more ("unknown" instead
+  of "absent"); it cannot make it record a delivered task as not delivered. It is a usability loss, not a safety loss.

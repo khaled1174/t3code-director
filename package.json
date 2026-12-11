@@ -1,0 +1,27 @@
+{
+  "name": "project-director",
+  "version": "0.13.3",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "One-project manager for T3 Code sessions: a durable, verified task flow",
+  "engines": {
+    "node": ">=22.22.3 <23"
+  },
+  "bin": {
+    "director": "bin/director"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "director": "node --experimental-strip-types src/cli.ts",
+    "demo": "node --experimental-strip-types examples/demo.ts",
+    "test:property": "PROP_RUNS=300 node --experimental-strip-types --test tests/properties.test.ts",
+    "test:crash": "CRASH_SWEEP=all node --experimental-strip-types --test tests/delivery-crash.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "fast-check": "4.11.0",
+    "typescript": "5.9.3"
+  }
+}

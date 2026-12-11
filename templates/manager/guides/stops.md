@@ -1,0 +1,34 @@
+Read when: `./director report` shows a task or delivery stopped with its exits; `./director collect` answers `needsOwner`; or the run line says the limit cannot cover what is left
+
+# Stops and their exits
+
+## A task stopped with exits
+
+The exits of a stopped task are the ones `./director report` prints under it (`AGENTS.md`, "Boundaries"). A task that only needs a repair is not stopped and has no exits of its own. When the run limit cannot cover what is left, the report says so under its run line (`التشغيلات`) with the exits for that case, and `./director brief` says the same in `next`: go to the owner then, before spending more. Until the owner chooses, nothing spends a run: `dispatch` and `verify` are refused with that decision and the relay sends nothing. Their choice to spend what is left is recorded with their words, `./director spend --owner-said "<their words>"`; then the work goes on to the limit itself, where a task stops with its exits. With no run left, a step that spends none comes first when the report names one (the machine checks of a task run again, which may settle it). A shortage that ends and comes back is a new decision, told again. When a task the owner can accept with the reviewer's finding on record is offered while the other tasks stay short, the run line says that accepting it is allowed and what the others still need after it. `accept` exists for three things: source drift, a protected-path change, and a reviewer's blocking finding on work whose machine checks pass (`./director brief` shows `ownerMayAccept`).
+
+Besides the four cases in `CONSTRAINTS.md`, three more things reach the owner because only the owner can do them:
+- a task `./director report` shows stopped with exits (unknown delivery, a run in a status the engine does not recognize, source drift, a commit or a branch change made during a task (`git_changed`), a changed or added file under a protected path, exhausted limits, an inconclusive review): those exits (`resolve`, `accept`, `abandon`) are the owner's decisions. Bring the evidence and the exits the report prints, nothing else;
+- a session asking in T3 (`input_required` in the report): the coordinator, a sub-agent or the reviewer opened a question there, and only the owner can answer it there. Tell them which session; `collect` names every one that is waiting. If the plan already answers the question, give them that answer with the session, so they only have to put it in (`CONSTRAINTS.md`, point 10). The record follows the run by itself once it continues;
+- a model, agent or effort the owner chose that is not available (`team_unavailable`): `guides/team.md`.
+
+## `collect` answers `needsOwner`
+
+When `collect` answers `needsOwner`, give the owner every session where a question is open: the coordinator's own, a sub-agent's, or both at once (`askingIn`, and the `next` line, name it). Each is answered in its own session.
+
+## A worker's question
+
+A task stopped `blocked_external` with a question as its reason is a worker asking you. Answer it from the plan: `./director retry --task <id>`, then send the answer as the direction, on the form in `prompts/direction-answer.md` (`./director dispatch --task <id> --direction-file <file>`). Only a question the plan does not answer goes to the owner.
+
+## Is anyone still writing?
+
+- **Before a run is taken as over, the record proves that nobody is still writing for it.** A report is taken, a failed or interrupted run is recorded as over (and `retry` offered), and `resolve` is recorded as verified by T3 only when the coordinator's turn is over and every sub-agent it started has finished: the ones it named with `DELEGATED-THREAD:` anywhere in the run, the ones its report lists, and any T3 lists under it. Where the record cannot prove it, only the owner can settle it (below), and a send is still refused while a sub-agent the record knows is at work. For a run sent with sub-agents that needs the whole history of the run read, not only the latest messages. While a sub-agent works, the task shows `running`; that is not a stop and needs nothing from you or the owner.
+- `subagents_unknown` means the record could not prove that: `./director report` shows why under the task (a sub-agent session it could not read, or that T3 does not show as this coordinator's; the coordinator's history longer than T3 lets it read, or T3 not answering when it read it; a `subagents` list that is not a list of session ids). The checks have not started and nothing else is sent. The record reads again at every look and goes on by itself if it can prove it later. Look at the coordinator's session and its sub-agent sessions in T3, and tell the owner what you saw. If one is still working or asking, they wait. If all have finished, the owner's exit is `resolve --as finished` (the report is taken and the checks start) or `--as stopped`; it is recorded as the owner's decision, not as T3's proof, and it is refused while T3 shows a sub-agent at work. A report's empty list and a report with no list are judged alike.
+- `ended_without_result` means the coordinator's turn ended with no report and nothing has woken it for a while. Look at its session and its sub-agent sessions before anything else; if a sub-agent is still working, wait (`AGENTS.md`, "Boundaries", on re-sending). The record takes the report by itself when it arrives.
+
+## Unknown delivery
+
+`resolve --as not-delivered` either comes back proven by T3 or is refused, and when it is refused the question goes to the owner, who reads the thread in T3 and decides (`AGENTS.md`, "Boundaries", on unknown delivery).
+
+## Delivery blocked
+
+If delivery is blocked (`delivery_blocked`), give the owner its cause; after they fix it, `./director deliver` finishes it.

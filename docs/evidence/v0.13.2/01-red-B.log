@@ -1,0 +1,988 @@
+# red run of tests/v0.13.2.test.ts on an untouched 0.13.1 (/home/claude/scratch/v0132-work/red0131: a copy of /home/claude/work/pkg41/project-director, src identical, node_modules linked; the new test file copied in), 2026-12-10T06:09:45Z
+# node --experimental-strip-types --test --test-name-pattern="^B" tests/v0.13.2.test.ts
+TAP version 13
+# (node:2380) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: B1: a task verified by its checks alone, stopped at its checks, needs no run: no shortage, and with the checker back it finishes on its checks
+not ok 1 - B1: a task verified by its checks alone, stopped at its checks, needs no run: no shortage, and with the checker back it finishes on its checks
+  ---
+  duration_ms: 235.533829
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:135:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    its checks are not a run
+    + actual - expected
+    
+      {
+        left: 0,
+        max: 1,
+    +   needed: 1,
+    +   short: true,
+    -   needed: 0,
+    -   short: false,
+        used: 1
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    max: 1
+    used: 1
+    left: 0
+    needed: 0
+    short: false
+  actual:
+    max: 1
+    used: 1
+    left: 0
+    needed: 1
+    short: true
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:142:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: B1: two tasks verified by their checks alone, one stopped at its execution: two runs left, two needed, nothing held, both finish in two
+not ok 2 - B1: two tasks verified by their checks alone, one stopped at its execution: two runs left, two needed, nothing held, both finish in two
+  ---
+  duration_ms: 21.807406
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:150:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+        left: 2,
+        max: 3,
+    +   needed: 3,
+    +   short: true,
+    -   needed: 2,
+    -   short: false,
+        used: 1
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    max: 3
+    used: 1
+    left: 2
+    needed: 2
+    short: false
+  actual:
+    max: 3
+    used: 1
+    left: 2
+    needed: 3
+    short: true
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:156:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B2: no run left, a task's checks still to run again: the report and the decision name that step before any exit
+not ok 3 - B2: no run left, a task's checks still to run again: the report and the decision name that step before any exit
+  ---
+  duration_ms: 403.577669
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:163:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the report names the step that spends no run:
+    مدير مشروع واحد — p
+    الحالة: نشط؛ الخطة: معتمدة
+    تقدم الخطة المثبت: 0/2
+    التشغيلات: 3 من 3 (الحد أقل من أسوأ حالة: 12)
+       ← الباقي (0) لا يكفي لإتمام الخطة حتى بلا أي إصلاح جديد (يلزم 3 على الأقل). القرار للمالك، والمخارج المتاحة هي: abandon --reason "…" الآن ثم خطة جديدة. لا يوجد accept لهذه الحالة.
+       ← الدليل: guides/stops.md
+    T1: blocked_external — check_environment
+       ← retry --task T1 بعد إصلاح بيئة الفحص
+       ← الدليل: guides/stops.md
+    T2: ready
+    الجلسات النشطة: worker (executor، approved-model), review (reviewer، approved-review)
+    الفريق (قرار المالك): الوكلاء الفرعيون: لا أحد؛ المنسّق ينفّذ بنفسه
+    زمن الفحوص الآلية في الخطة: 0.2 ث (T1 0.2 ث)
+    البصمة: بلا Git؛ كل ملف داخل المشروع يُحسب (عدا node_modules وdist وbuild وcoverage ومجلدات الكاش)، فأي ملف يكتبه التطبيق أو الفحوص داخل المشروع يظهر source_drift. .gitignore لا أثر لها في هذا الوضع.
+    المستوى: محروس، وليس عزلًا مفروضًا ضد مستخدم الجهاز نفسه.
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    مدير مشروع واحد — p
+    الحالة: نشط؛ الخطة: معتمدة
+    تقدم الخطة المثبت: 0/2
+    التشغيلات: 3 من 3 (الحد أقل من أسوأ حالة: 12)
+       ← الباقي (0) لا يكفي لإتمام الخطة حتى بلا أي إصلاح جديد (يلزم 3 على الأقل). القرار للمالك، والمخارج المتاحة هي: abandon --reason "…" الآن ثم خطة جديدة. لا يوجد accept لهذه الحالة.
+       ← الدليل: guides/stops.md
+    T1: blocked_external — check_environment
+       ← retry --task T1 بعد إصلاح بيئة الفحص
+       ← الدليل: guides/stops.md
+    T2: ready
+    الجلسات النشطة: worker (executor، approved-model), review (reviewer، approved-review)
+    الفريق (قرار المالك): الوكلاء الفرعيون: لا أحد؛ المنسّق ينفّذ بنفسه
+    زمن الفحوص الآلية في الخطة: 0.2 ث (T1 0.2 ث)
+    البصمة: بلا Git؛ كل ملف داخل المشروع يُحسب (عدا node_modules وdist وbuild وcoverage ومجلدات الكاش)، فأي ملف يكتبه التطبيق أو الفحوص داخل المشروع يظهر source_drift. .gitignore لا أثر لها في هذا الوضع.
+    المستوى: محروس، وليس عزلًا مفروضًا ضد مستخدم الجهاز نفسه.
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:172:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B3: a shortage is an episode: one that ended and one that began again each tell the owner once
+not ok 4 - B3: a shortage is an episode: one that ended and one that began again each tell the owner once
+  ---
+  duration_ms: 561.667596
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:181:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the second episode noted itself
+    
+    1 !== 2
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:197:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B3: a notice whose episode ended is not sent, and that is recorded
+not ok 5 - B3: a notice whose episode ended is not sent, and that is recorded
+  ---
+  duration_ms: 239.678965
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:202:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    not handed to the notify command
+    + actual - expected
+    
+    + [
+    +   {
+    +     detail: [
+    +       '2 of 4 runs left, at least 3 needed'
+    +     ],
+    +     id: 'runs-short:b1f61d642d6105a66f90a25b9e68fe631ceea05af0235c4e5beb9d5b4bbd3a04',
+    +     notification: 'pending',
+    +     planHash: 'b1f61d642d6105a66f90a25b9e68fe631ceea05af0235c4e5beb9d5b4bbd3a04',
+    +     reason: 'runs_short',
+    +     taskId: 'T1',
+    +     time: '2026-12-10T06:09:47.000Z',
+    +     type: 'needs_owner'
+    +   }
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      id: 'runs-short:b1f61d642d6105a66f90a25b9e68fe631ceea05af0235c4e5beb9d5b4bbd3a04'
+      taskId: 'T1'
+      type: 'needs_owner'
+      reason: 'runs_short'
+      detail:
+        0: '2 of 4 runs left, at least 3 needed'
+      planHash: 'b1f61d642d6105a66f90a25b9e68fe631ceea05af0235c4e5beb9d5b4bbd3a04'
+      notification: 'pending'
+      time: '2026-12-10T06:09:47.000Z'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:211:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B4: the last run spent on a failed review: accept is offered and taken under the engine's lead as under the manager's
+not ok 6 - B4: the last run spent on a failed review: accept is offered and taken under the engine's lead as under the manager's
+  ---
+  duration_ms: 807.766745
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:218:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    manager who sends anyway: the report offers accept
+    مدير مشروع واحد — p
+    الحالة: نشط؛ الخطة: معتمدة
+    تقدم الخطة المثبت: 0/1
+    التشغيلات: 2 من 2 (الحد أقل من أسوأ حالة: 6)
+       ← الباقي (0) لا يكفي لإتمام الخطة حتى بلا أي إصلاح جديد (يلزم 2 على الأقل). القرار للمالك، والمخارج المتاحة هي: abandon --reason "…" الآن ثم خطة جديدة. لا يوجد accept لهذه الحالة.
+       ← الدليل: guides/stops.md
+    T1: awaiting_owner — run_limit
+       ← abandon --reason "…" ثم خطة جديدة
+       ← الدليل: guides/stops.md
+    الجلسات النشطة: worker (executor، approved-model), review (reviewer، approved-review)
+    الفريق (قرار المالك): الوكلاء الفرعيون: لا أحد؛ المنسّق ينفّذ بنفسه
+    زمن الفحوص الآلية في الخطة: 0.2 ث (T1 0.2 ث)
+    البصمة: بلا Git؛ كل ملف داخل المشروع يُحسب (عدا node_modules وdist وbuild وcoverage ومجلدات الكاش)، فأي ملف يكتبه التطبيق أو الفحوص داخل المشروع يظهر source_drift. .gitignore لا أثر لها في هذا الوضع.
+    المستوى: محروس، وليس عزلًا مفروضًا ضد مستخدم الجهاز نفسه.
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    مدير مشروع واحد — p
+    الحالة: نشط؛ الخطة: معتمدة
+    تقدم الخطة المثبت: 0/1
+    التشغيلات: 2 من 2 (الحد أقل من أسوأ حالة: 6)
+       ← الباقي (0) لا يكفي لإتمام الخطة حتى بلا أي إصلاح جديد (يلزم 2 على الأقل). القرار للمالك، والمخارج المتاحة هي: abandon --reason "…" الآن ثم خطة جديدة. لا يوجد accept لهذه الحالة.
+       ← الدليل: guides/stops.md
+    T1: awaiting_owner — run_limit
+       ← abandon --reason "…" ثم خطة جديدة
+       ← الدليل: guides/stops.md
+    الجلسات النشطة: worker (executor، approved-model), review (reviewer، approved-review)
+    الفريق (قرار المالك): الوكلاء الفرعيون: لا أحد؛ المنسّق ينفّذ بنفسه
+    زمن الفحوص الآلية في الخطة: 0.2 ث (T1 0.2 ث)
+    البصمة: بلا Git؛ كل ملف داخل المشروع يُحسب (عدا node_modules وdist وbuild وcoverage ومجلدات الكاش)، فأي ملف يكتبه التطبيق أو الفحوص داخل المشروع يظهر source_drift. .gitignore لا أثر لها في هذا الوضع.
+    المستوى: محروس، وليس عزلًا مفروضًا ضد مستخدم الجهاز نفسه.
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:226:45)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B01r run table: ready, verified by checks and a review: 2 runs
+ok 7 - B01r run table: ready, verified by checks and a review: 2 runs
+  ---
+  duration_ms: 6.456098
+  type: 'test'
+  ...
+# Subtest: B01c run table: ready, verified by its checks alone: 1 run
+ok 8 - B01c run table: ready, verified by its checks alone: 1 run
+  ---
+  duration_ms: 5.678583
+  type: 'test'
+  ...
+# Subtest: B02r run table: needs_fix, verified by checks and a review: 2 runs
+ok 9 - B02r run table: needs_fix, verified by checks and a review: 2 runs
+  ---
+  duration_ms: 4.327545
+  type: 'test'
+  ...
+# Subtest: B02c run table: needs_fix, verified by its checks alone: 1 run
+ok 10 - B02c run table: needs_fix, verified by its checks alone: 1 run
+  ---
+  duration_ms: 6.368551
+  type: 'test'
+  ...
+# Subtest: B03r run table: delivery_unknown, its execute in flight, verified by checks and a review: 1 run
+ok 11 - B03r run table: delivery_unknown, its execute in flight, verified by checks and a review: 1 run
+  ---
+  duration_ms: 4.629515
+  type: 'test'
+  ...
+# Subtest: B03c run table: delivery_unknown, its execute in flight, verified by its checks alone: 0 runs
+not ok 12 - B03c run table: delivery_unknown, its execute in flight, verified by its checks alone: 0 runs
+  ---
+  duration_ms: 6.735705
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    delivery_unknown, its execute in flight: runs an agent will be asked to make
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B04r run table: delivery_unknown, its review in flight, verified by checks and a review: 0 runs
+ok 13 - B04r run table: delivery_unknown, its review in flight, verified by checks and a review: 0 runs
+  ---
+  duration_ms: 4.692428
+  type: 'test'
+  ...
+# Subtest: B04c run table: delivery_unknown, its review in flight, verified by its checks alone: does not arise
+ok 14 - B04c run table: delivery_unknown, its review in flight, verified by its checks alone: does not arise # SKIP does not arise: a task verified by its checks alone is never sent to a reviewer
+  ---
+  duration_ms: 0.060414
+  type: 'test'
+  ...
+# Subtest: B05r run table: running, its execute in flight, verified by checks and a review: 1 run
+ok 15 - B05r run table: running, its execute in flight, verified by checks and a review: 1 run
+  ---
+  duration_ms: 4.389198
+  type: 'test'
+  ...
+# Subtest: B05c run table: running, its execute in flight, verified by its checks alone: 0 runs
+ok 16 - B05c run table: running, its execute in flight, verified by its checks alone: 0 runs
+  ---
+  duration_ms: 4.309568
+  type: 'test'
+  ...
+# Subtest: B06r run table: verifying, its review in flight, verified by checks and a review: 0 runs
+ok 17 - B06r run table: verifying, its review in flight, verified by checks and a review: 0 runs
+  ---
+  duration_ms: 4.465868
+  type: 'test'
+  ...
+# Subtest: B06c run table: verifying, its review in flight, verified by its checks alone: does not arise
+ok 18 - B06c run table: verifying, its review in flight, verified by its checks alone: does not arise # SKIP does not arise: never sent to a reviewer
+  ---
+  duration_ms: 0.050605
+  type: 'test'
+  ...
+# Subtest: B07r run table: blocked_external/input_required, its execute in flight, verified by checks and a review: 1 run
+ok 19 - B07r run table: blocked_external/input_required, its execute in flight, verified by checks and a review: 1 run
+  ---
+  duration_ms: 4.340708
+  type: 'test'
+  ...
+# Subtest: B07c run table: blocked_external/input_required, its execute in flight, verified by its checks alone: 0 runs
+not ok 20 - B07c run table: blocked_external/input_required, its execute in flight, verified by its checks alone: 0 runs
+  ---
+  duration_ms: 4.252657
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    blocked_external/input_required, its execute in flight: runs an agent will be asked to make
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B08r run table: blocked_external/input_required, its review in flight, verified by checks and a review: 0 runs
+ok 21 - B08r run table: blocked_external/input_required, its review in flight, verified by checks and a review: 0 runs
+  ---
+  duration_ms: 4.172106
+  type: 'test'
+  ...
+# Subtest: B08c run table: blocked_external/input_required, its review in flight, verified by its checks alone: does not arise
+ok 22 - B08c run table: blocked_external/input_required, its review in flight, verified by its checks alone: does not arise # SKIP does not arise: never sent to a reviewer
+  ---
+  duration_ms: 0.059733
+  type: 'test'
+  ...
+# Subtest: B09r run table: reported_done, verified by checks and a review: 1 run
+ok 23 - B09r run table: reported_done, verified by checks and a review: 1 run
+  ---
+  duration_ms: 3.64078
+  type: 'test'
+  ...
+# Subtest: B09c run table: reported_done, verified by its checks alone: 0 runs
+ok 24 - B09c run table: reported_done, verified by its checks alone: 0 runs
+  ---
+  duration_ms: 3.800783
+  type: 'test'
+  ...
+# Subtest: B10r run table: reported_done, checks passed, verified by checks and a review: 1 run
+ok 25 - B10r run table: reported_done, checks passed, verified by checks and a review: 1 run
+  ---
+  duration_ms: 8.807009
+  type: 'test'
+  ...
+# Subtest: B10c run table: reported_done, checks passed, verified by its checks alone: does not arise
+ok 26 - B10c run table: reported_done, checks passed, verified by its checks alone: does not arise # SKIP does not arise: its checks passed make it verified at once
+  ---
+  duration_ms: 0.049099
+  type: 'test'
+  ...
+# Subtest: B11r run table: blocked_external/invalid_or_failed_result, resumes at execute, verified by checks and a review: 2 runs
+ok 27 - B11r run table: blocked_external/invalid_or_failed_result, resumes at execute, verified by checks and a review: 2 runs
+  ---
+  duration_ms: 4.197197
+  type: 'test'
+  ...
+# Subtest: B11c run table: blocked_external/invalid_or_failed_result, resumes at execute, verified by its checks alone: 1 run
+not ok 28 - B11c run table: blocked_external/invalid_or_failed_result, resumes at execute, verified by its checks alone: 1 run
+  ---
+  duration_ms: 3.759021
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    blocked_external/invalid_or_failed_result, resumes at execute: runs an agent will be asked to make
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B12r run table: blocked_external/transport_unavailable, resumes at execute, verified by checks and a review: 2 runs
+ok 29 - B12r run table: blocked_external/transport_unavailable, resumes at execute, verified by checks and a review: 2 runs
+  ---
+  duration_ms: 4.581892
+  type: 'test'
+  ...
+# Subtest: B12c run table: blocked_external/transport_unavailable, resumes at execute, verified by its checks alone: 1 run
+not ok 30 - B12c run table: blocked_external/transport_unavailable, resumes at execute, verified by its checks alone: 1 run
+  ---
+  duration_ms: 4.070285
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    blocked_external/transport_unavailable, resumes at execute: runs an agent will be asked to make
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B13r run table: blocked_external/quota, resumes at execute, verified by checks and a review: 2 runs
+ok 31 - B13r run table: blocked_external/quota, resumes at execute, verified by checks and a review: 2 runs
+  ---
+  duration_ms: 3.517051
+  type: 'test'
+  ...
+# Subtest: B13c run table: blocked_external/quota, resumes at execute, verified by its checks alone: 1 run
+not ok 32 - B13c run table: blocked_external/quota, resumes at execute, verified by its checks alone: 1 run
+  ---
+  duration_ms: 3.910014
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    blocked_external/quota, resumes at execute: runs an agent will be asked to make
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B14r run table: blocked_external/team_unavailable, verified by checks and a review: 2 runs
+ok 33 - B14r run table: blocked_external/team_unavailable, verified by checks and a review: 2 runs
+  ---
+  duration_ms: 4.056347
+  type: 'test'
+  ...
+# Subtest: B14c run table: blocked_external/team_unavailable, verified by its checks alone: 1 run
+not ok 34 - B14c run table: blocked_external/team_unavailable, verified by its checks alone: 1 run
+  ---
+  duration_ms: 3.864778
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    blocked_external/team_unavailable: runs an agent will be asked to make
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B15r run table: blocked_external/transport_unavailable, resumes at review, verified by checks and a review: 1 run
+ok 35 - B15r run table: blocked_external/transport_unavailable, resumes at review, verified by checks and a review: 1 run
+  ---
+  duration_ms: 3.969532
+  type: 'test'
+  ...
+# Subtest: B15c run table: blocked_external/transport_unavailable, resumes at review, verified by its checks alone: does not arise
+ok 36 - B15c run table: blocked_external/transport_unavailable, resumes at review, verified by its checks alone: does not arise # SKIP does not arise: never sent to a reviewer
+  ---
+  duration_ms: 0.076351
+  type: 'test'
+  ...
+# Subtest: B16r run table: blocked_external/invalid_or_failed_result, resumes at review, verified by checks and a review: 1 run
+ok 37 - B16r run table: blocked_external/invalid_or_failed_result, resumes at review, verified by checks and a review: 1 run
+  ---
+  duration_ms: 4.217127
+  type: 'test'
+  ...
+# Subtest: B16c run table: blocked_external/invalid_or_failed_result, resumes at review, verified by its checks alone: does not arise
+ok 38 - B16c run table: blocked_external/invalid_or_failed_result, resumes at review, verified by its checks alone: does not arise # SKIP does not arise: never sent to a reviewer
+  ---
+  duration_ms: 0.053438
+  type: 'test'
+  ...
+# Subtest: B17r run table: blocked_external/check_environment, resumes at checks, verified by checks and a review: 1 run
+ok 39 - B17r run table: blocked_external/check_environment, resumes at checks, verified by checks and a review: 1 run
+  ---
+  duration_ms: 6.679547
+  type: 'test'
+  ...
+# Subtest: B17c run table: blocked_external/check_environment, resumes at checks, verified by its checks alone: 0 runs
+not ok 40 - B17c run table: blocked_external/check_environment, resumes at checks, verified by its checks alone: 0 runs
+  ---
+  duration_ms: 4.506507
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    blocked_external/check_environment, resumes at checks: runs an agent will be asked to make
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B18r run table: blocked_external/check_interrupted, resumes at checks, verified by checks and a review: 1 run
+ok 41 - B18r run table: blocked_external/check_interrupted, resumes at checks, verified by checks and a review: 1 run
+  ---
+  duration_ms: 3.80837
+  type: 'test'
+  ...
+# Subtest: B18c run table: blocked_external/check_interrupted, resumes at checks, verified by its checks alone: 0 runs
+not ok 42 - B18c run table: blocked_external/check_interrupted, resumes at checks, verified by its checks alone: 0 runs
+  ---
+  duration_ms: 3.877522
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    blocked_external/check_interrupted, resumes at checks: runs an agent will be asked to make
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B19r run table: awaiting_owner/source_drift, resumes at checks, verified by checks and a review: 1 run
+ok 43 - B19r run table: awaiting_owner/source_drift, resumes at checks, verified by checks and a review: 1 run
+  ---
+  duration_ms: 4.78965
+  type: 'test'
+  ...
+# Subtest: B19c run table: awaiting_owner/source_drift, resumes at checks, verified by its checks alone: 0 runs
+not ok 44 - B19c run table: awaiting_owner/source_drift, resumes at checks, verified by its checks alone: 0 runs
+  ---
+  duration_ms: 4.042685
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    awaiting_owner/source_drift, resumes at checks: runs an agent will be asked to make
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B20r run table: awaiting_owner/protected_changed, resumes at checks, verified by checks and a review: 1 run
+ok 45 - B20r run table: awaiting_owner/protected_changed, resumes at checks, verified by checks and a review: 1 run
+  ---
+  duration_ms: 4.210877
+  type: 'test'
+  ...
+# Subtest: B20c run table: awaiting_owner/protected_changed, resumes at checks, verified by its checks alone: 0 runs
+not ok 46 - B20c run table: awaiting_owner/protected_changed, resumes at checks, verified by its checks alone: 0 runs
+  ---
+  duration_ms: 4.38618
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    awaiting_owner/protected_changed, resumes at checks: runs an agent will be asked to make
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B21r run table: awaiting_owner/git_changed, resumes at checks, verified by checks and a review: 1 run
+ok 47 - B21r run table: awaiting_owner/git_changed, resumes at checks, verified by checks and a review: 1 run
+  ---
+  duration_ms: 3.89583
+  type: 'test'
+  ...
+# Subtest: B21c run table: awaiting_owner/git_changed, resumes at checks, verified by its checks alone: 0 runs
+not ok 48 - B21c run table: awaiting_owner/git_changed, resumes at checks, verified by its checks alone: 0 runs
+  ---
+  duration_ms: 4.16443
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    awaiting_owner/git_changed, resumes at checks: runs an agent will be asked to make
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B22r run table: awaiting_owner/review_inconclusive, resumes at review, verified by checks and a review: 1 run
+ok 49 - B22r run table: awaiting_owner/review_inconclusive, resumes at review, verified by checks and a review: 1 run
+  ---
+  duration_ms: 4.059674
+  type: 'test'
+  ...
+# Subtest: B22c run table: awaiting_owner/review_inconclusive, resumes at review, verified by its checks alone: does not arise
+ok 50 - B22c run table: awaiting_owner/review_inconclusive, resumes at review, verified by its checks alone: does not arise # SKIP does not arise: never sent to a reviewer
+  ---
+  duration_ms: 0.048187
+  type: 'test'
+  ...
+# Subtest: B23r run table: awaiting_owner/repair_limit, verified by checks and a review: 0 runs
+ok 51 - B23r run table: awaiting_owner/repair_limit, verified by checks and a review: 0 runs
+  ---
+  duration_ms: 4.140071
+  type: 'test'
+  ...
+# Subtest: B23c run table: awaiting_owner/repair_limit, verified by its checks alone: 0 runs
+ok 52 - B23c run table: awaiting_owner/repair_limit, verified by its checks alone: 0 runs
+  ---
+  duration_ms: 4.05053
+  type: 'test'
+  ...
+# Subtest: B24r run table: awaiting_owner/run_limit, resumes at execute, verified by checks and a review: 0 runs
+not ok 53 - B24r run table: awaiting_owner/run_limit, resumes at execute, verified by checks and a review: 0 runs
+  ---
+  duration_ms: 4.035056
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    awaiting_owner/run_limit, resumes at execute: runs an agent will be asked to make
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B24c run table: awaiting_owner/run_limit, resumes at execute, verified by its checks alone: 0 runs
+not ok 54 - B24c run table: awaiting_owner/run_limit, resumes at execute, verified by its checks alone: 0 runs
+  ---
+  duration_ms: 4.082293
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    awaiting_owner/run_limit, resumes at execute: runs an agent will be asked to make
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B25r run table: awaiting_owner/delivery_blocked (held: ready), verified by checks and a review: 2 runs
+ok 55 - B25r run table: awaiting_owner/delivery_blocked (held: ready), verified by checks and a review: 2 runs
+  ---
+  duration_ms: 3.811378
+  type: 'test'
+  ...
+# Subtest: B25c run table: awaiting_owner/delivery_blocked (held: ready), verified by its checks alone: 1 run
+not ok 56 - B25c run table: awaiting_owner/delivery_blocked (held: ready), verified by its checks alone: 1 run
+  ---
+  duration_ms: 4.342309
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    awaiting_owner/delivery_blocked (held: ready): runs an agent will be asked to make
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B26r run table: awaiting_owner/delivery_blocked (held: needs_fix), verified by checks and a review: 2 runs
+ok 57 - B26r run table: awaiting_owner/delivery_blocked (held: needs_fix), verified by checks and a review: 2 runs
+  ---
+  duration_ms: 4.629358
+  type: 'test'
+  ...
+# Subtest: B26c run table: awaiting_owner/delivery_blocked (held: needs_fix), verified by its checks alone: 1 run
+not ok 58 - B26c run table: awaiting_owner/delivery_blocked (held: needs_fix), verified by its checks alone: 1 run
+  ---
+  duration_ms: 6.469244
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    awaiting_owner/delivery_blocked (held: needs_fix): runs an agent will be asked to make
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B27r run table: awaiting_owner/delivery_blocked (held: reported_done), verified by checks and a review: 1 run
+not ok 59 - B27r run table: awaiting_owner/delivery_blocked (held: reported_done), verified by checks and a review: 1 run
+  ---
+  duration_ms: 5.547923
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    awaiting_owner/delivery_blocked (held: reported_done): runs an agent will be asked to make
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B27c run table: awaiting_owner/delivery_blocked (held: reported_done), verified by its checks alone: 0 runs
+not ok 60 - B27c run table: awaiting_owner/delivery_blocked (held: reported_done), verified by its checks alone: 0 runs
+  ---
+  duration_ms: 6.594472
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:525:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    awaiting_owner/delivery_blocked (held: reported_done): runs an agent will be asked to make
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:532:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B28r run table: verified_done, verified by checks and a review: 0 runs
+ok 61 - B28r run table: verified_done, verified by checks and a review: 0 runs
+  ---
+  duration_ms: 3.889415
+  type: 'test'
+  ...
+# Subtest: B28c run table: verified_done, verified by its checks alone: 0 runs
+ok 62 - B28c run table: verified_done, verified by its checks alone: 0 runs
+  ---
+  duration_ms: 4.555938
+  type: 'test'
+  ...
+# Subtest: B29r run table: accepted, verified by checks and a review: 0 runs
+ok 63 - B29r run table: accepted, verified by checks and a review: 0 runs
+  ---
+  duration_ms: 4.961514
+  type: 'test'
+  ...
+# Subtest: B29c run table: accepted, verified by its checks alone: does not arise
+ok 64 - B29c run table: accepted, verified by its checks alone: does not arise # SKIP does not arise: accept takes a reviewer's finding, which such a task never has
+  ---
+  duration_ms: 0.056553
+  type: 'test'
+  ...
+# Subtest: B30r run table: abandoned, verified by checks and a review: 0 runs
+ok 65 - B30r run table: abandoned, verified by checks and a review: 0 runs
+  ---
+  duration_ms: 4.931786
+  type: 'test'
+  ...
+# Subtest: B30c run table: abandoned, verified by its checks alone: 0 runs
+ok 66 - B30c run table: abandoned, verified by its checks alone: 0 runs
+  ---
+  duration_ms: 3.862009
+  type: 'test'
+  ...
+1..66
+# tests 66
+# suites 0
+# pass 35
+# fail 23
+# cancelled 0
+# skipped 8
+# todo 0
+# duration_ms 2691.776872

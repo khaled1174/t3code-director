@@ -1,0 +1,29 @@
+M1 worst case without the first execution: killed
+M2 worst case counts one run per round: killed
+M3 worst case without the 1000 cap: killed
+M4 default maxRuns back to 10: killed
+M5 warning also at the worst case: killed
+M6 observe and enforce explanations swapped: killed
+M7 explanation printed with no protected paths: killed
+M8 Arabic "none" accepted: killed (second run; the first run's pattern did not match the source)
+M9 names beginning with "no" refused: killed (second run; the first run's pattern did not match the source)
+M10 "none" recorded as a team: killed
+M11 run account counts earlier plans: killed
+M12 a reported task counted as two runs: killed
+M13 short when exactly enough is left: SURVIVED the first run; killed after the "exactly enough" case was added to the item 28 test
+M14 no warning in next step: killed
+M15 warning only after a failure: killed
+M16 brief without the run account: killed
+M17 empty direction accepted: killed
+M18 both direction flags accepted: killed
+M19 --no-subagents changes nothing: killed
+M20 --subagents with --no-subagents accepted: killed
+M21 report without the exits line: killed
+M22 report never says the limit is below the worst case: killed
+M23 fingerprint modes swapped in the report: killed
+M24 missing folder reported as no Git: killed
+M25 run account printed for a finished plan: killed
+M26 a swallowed flag accepted as the direction: killed
+M27 a task being reviewed counted as needing runs: SURVIVED the first run; killed after the review-in-flight case was added to the item 28 test
+First run: 23 of 27 killed, 2 survived, 2 patterns wrong. After two added test cases and two corrected patterns: 27 of 27 killed.
+Each mutant ran tests/news-radar.test.ts, tests/team.test.ts and tests/setup.test.ts against one changed line; the suite was green before each.

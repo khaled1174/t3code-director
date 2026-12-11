@@ -1,0 +1,48 @@
+TAP version 13
+# Subtest: S1: a skill in form is accepted; every way out of form is refused at plan with the task, the skill and the problem, recording nothing
+not ok 1 - S1: a skill in form is accepted; every way out of form is refused at plan with the task, the skill and the problem, recording nothing
+  ---
+  duration_ms: 27.646975
+  type: 'test'
+  location: '/home/claude/scratch/v0121-work/base0120/tests/v0.12.1.test.ts:52:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception: a missing label'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0121-work/base0120/tests/v0.12.1.test.ts:70:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: S1: a task names at most 3 distinct skills by name; more, a repeat, a name that is not one, or not a list is refused
+not ok 2 - S1: a task names at most 3 distinct skills by name; more, a repeat, a name that is not one, or not a list is refused
+  ---
+  duration_ms: 9.474917
+  type: 'test'
+  location: '/home/claude/scratch/v0121-work/base0120/tests/v0.12.1.test.ts:80:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception: ["a","b","c","d"]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0121-work/base0120/tests/v0.12.1.test.ts:87:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 301.428599

@@ -1,0 +1,93 @@
+
+> project-director@0.10.1 test:crash
+> CRASH_SWEEP=all node --experimental-strip-types --test tests/delivery-crash.test.ts
+
+TAP version 13
+# \# sweep a: mode pr, two tasks: 102 points recorded (90 git/gh, 12 writes), stopped at 102, 0 broke an invariant, 81.3 s
+# \# double a: mode pr, two tasks: 7 first stops after an outside action, 209 (first, second) pairs, 0 broke an invariant, 183.1 s
+# \# sweep b: mode branch, two tasks: 81 points recorded (73 git/gh, 8 writes), stopped at 81, 0 broke an invariant, 54.4 s
+# \# double b: mode branch, two tasks: 5 first stops after an outside action, 144 (first, second) pairs, 0 broke an invariant, 105.9 s
+# \# sweep c: a repair in the middle (T1 fails its first review, the repair passes): 101 points recorded (93 git/gh, 8 writes), stopped at 101, 0 broke an invariant, 89.9 s
+# \# double c: a repair in the middle (T1 fails its first review, the repair passes): 5 first stops after an outside action, 164 (first, second) pairs, 0 broke an invariant, 150.4 s
+# \# sweep d: amendment after completion, mode pr (second push, the same pull request, its body refreshed): 111 points recorded (96 git/gh, 15 writes), stopped at 111, 0 broke an invariant, 100.0 s
+# \# double d: amendment after completion, mode pr (second push, the same pull request, its body refreshed): 8 first stops after an outside action, 315 (first, second) pairs, 0 broke an invariant, 318.8 s
+# \# sweep e: two plans that both name a task T1 (mode branch; the second plan starts from the first one's branch): 104 points recorded (94 git/gh, 10 writes), stopped at 104, 0 broke an invariant, 89.1 s
+# \# double e: two plans that both name a task T1 (mode branch; the second plan starts from the first one's branch): 6 first stops after an outside action, 246 (first, second) pairs, 0 broke an invariant, 221.8 s
+# \# sweep f: abandon (T1 verified, its commit refused by a hook; the owner abandons, fixes the hook, runs deliver): 64 points recorded (60 git/gh, 4 writes), stopped at 64, 0 broke an invariant, 38.4 s
+# \# double f: abandon (T1 verified, its commit refused by a hook; the owner abandons, fixes the hook, runs deliver): 2 first stops after an outside action, 45 (first, second) pairs, 0 broke an invariant, 27.9 s
+# \# sweep the deliver path (commit, push, pull request in one deliver): 26 points recorded (18 git/gh, 8 writes), stopped at 26, 0 broke an invariant, 7.4 s
+# \# double the deliver path (commit, push, pull request in one deliver): 4 first stops after an outside action, 70 (first, second) pairs, 0 broke an invariant, 23.2 s
+# \# C4: 26 points (18 git/gh, 8 writes), each killed for real and simulated; 0 broke an invariant, 0 ended differently; a dead child left a non-empty WAL 26 times; 23.9 s
+# \# C4 end seen 23 times: {"commits":["T1"],"record":{"T1":{"head":true,"adopted":false}},"pushed":true,"pr":"https://github.com/acme/demo/pull/1","prAdopted":false,"blocked":null,"prs":["\#1 OPEN director/one-task-b5a97308"],"lease":0}
+# \# C4 end seen 2 times: {"commits":["T1"],"record":{"T1":{"head":true,"adopted":true}},"pushed":true,"pr":"https://github.com/acme/demo/pull/1","prAdopted":false,"blocked":null,"prs":["\#1 OPEN director/one-task-b5a97308"],"lease":0}
+# \# C4 end seen 1 times: {"commits":["T1"],"record":{"T1":{"head":true,"adopted":false}},"pushed":true,"pr":"https://github.com/acme/demo/pull/1","prAdopted":true,"blocked":null,"prs":["\#1 OPEN director/one-task-b5a97308"],"lease":0}
+# \# C4 named case: killed at write:transaction in delivery \#4 (after gh pr create \#1); far side then: \#1, record pr: none; end: {"commits":["T1"],"record":{"T1":{"head":true,"adopted":false}},"pushed":true,"pr":"https://github.com/acme/demo/pull/1","prAdopted":true,"blocked":null,"events":["delivery_branch_created","delivery_blocked","delivery_committed","delivery_pushed","delivery_pr_adopted","delivery_unblocked"],"prs":["\#1 OPEN director/one-task-b5a97308"],"lease":0}
+# (node:4075) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: C1-C3 crash sweep, a: mode pr, two tasks: every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+ok 1 - C1-C3 crash sweep, a: mode pr, two tasks: every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+  ---
+  duration_ms: 264462.452451
+  type: 'test'
+  ...
+# Subtest: C1-C3 crash sweep, b: mode branch, two tasks: every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+ok 2 - C1-C3 crash sweep, b: mode branch, two tasks: every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+  ---
+  duration_ms: 160305.120452
+  type: 'test'
+  ...
+# Subtest: C1-C3 crash sweep, c: a repair in the middle (T1 fails its first review, the repair passes): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+ok 3 - C1-C3 crash sweep, c: a repair in the middle (T1 fails its first review, the repair passes): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+  ---
+  duration_ms: 240366.523277
+  type: 'test'
+  ...
+# Subtest: C1-C3 crash sweep, d: amendment after completion, mode pr (second push, the same pull request, its body refreshed): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+ok 4 - C1-C3 crash sweep, d: amendment after completion, mode pr (second push, the same pull request, its body refreshed): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+  ---
+  duration_ms: 418727.469327
+  type: 'test'
+  ...
+# Subtest: C1-C3 crash sweep, e: two plans that both name a task T1 (mode branch; the second plan starts from the first one's branch): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+ok 5 - C1-C3 crash sweep, e: two plans that both name a task T1 (mode branch; the second plan starts from the first one's branch): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+  ---
+  duration_ms: 310917.656211
+  type: 'test'
+  ...
+# Subtest: C1-C3 crash sweep, f: abandon (T1 verified, its commit refused by a hook; the owner abandons, fixes the hook, runs deliver): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+ok 6 - C1-C3 crash sweep, f: abandon (T1 verified, its commit refused by a hook; the owner abandons, fixes the hook, runs deliver): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+  ---
+  duration_ms: 66313.264088
+  type: 'test'
+  ...
+# Subtest: the deliver path, simulated: every single stop, and every (first, second) stop after the commit, the push and the pull request
+ok 7 - the deliver path, simulated: every single stop, and every (first, second) stop after the commit, the push and the pull request
+  ---
+  duration_ms: 31150.859245
+  type: 'test'
+  ...
+# Subtest: C4: a child process really killed (SIGKILL) before every point of one deliver; a second one finishes; the same end as the simulation
+ok 8 - C4: a child process really killed (SIGKILL) before every point of one deliver; a second one finishes; the same end as the simulation
+  ---
+  duration_ms: 23875.183725
+  type: 'test'
+  ...
+# Subtest: C4, the named case: the pull request is really created on the far side, the child is killed before its URL is saved; the next one finds that pull request and opens none
+ok 9 - C4, the named case: the pull request is really created on the far side, the child is killed before its URL is saved; the next one finds that pull request and opens none
+  ---
+  duration_ms: 1013.389918
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1517385.651781
+
+real	25m17.497s
+user	12m17.531s
+sys	11m48.299s

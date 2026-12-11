@@ -1,0 +1,213 @@
+Crash points of each scenario run with no stop, 0.12.3 (an untouched copy) against 0.12.4; written by a probe appended to a scratch copy of each tree's tests/delivery-crash.test.ts. A line "-" is a point only 0.12.3 reaches, "+" only 0.12.4 (occurrence numbers stripped).
+
+== a: 0.12.3 106 points, 0.12.4 107 points; problems: [] / []
+  @@ -99,2 +99,3 @@
+  -gh auth status
+  -gh pr view
+  +gh pr list
+  +git ls-remote
+  +transaction in delivery
+
+== b: 0.12.3 81 points, 0.12.4 81 points; problems: [] / []
+
+== c: 0.12.3 103 points, 0.12.4 103 points; problems: [] / []
+
+== d: 0.12.3 117 points, 0.12.4 119 points; problems: [] / []
+  @@ -70,2 +70,3 @@
+  -gh auth status
+  -gh pr view
+  +gh pr list
+  +git ls-remote
+  +transaction in delivery
+  @@ -111 +112,2 @@
+  -gh pr view
+  +gh pr list
+  +git merge-base
+
+== deliver path: 0.12.3 26 points, 0.12.4 27 points; problems: [] / []
+  @@ -14,2 +14,3 @@
+  -gh auth status
+  -gh pr view
+  +gh pr list
+  +git ls-remote
+  +transaction in delivery
+
+== e: 0.12.3 104 points, 0.12.4 104 points; problems: [] / []
+
+== f: 0.12.3 68 points, 0.12.4 68 points; problems: [] / []
+
+== g: 0.12.3 129 points, 0.12.4 132 points; problems: [] / []
+  @@ -70,2 +70,3 @@
+  -gh auth status
+  -gh pr view
+  +gh pr list
+  +git ls-remote
+  +transaction in delivery
+  @@ -111 +112,2 @@
+  -gh pr view
+  +gh pr list
+  +git merge-base
+  @@ -122 +124,2 @@
+  -gh pr view
+  +gh pr list
+  +git merge-base
+
+== h: 0.12.3 120 points, 0.12.4 122 points; problems: [] / []
+  @@ -70,2 +70,3 @@
+  -gh auth status
+  -gh pr view
+  +gh pr list
+  +git ls-remote
+  +transaction in delivery
+  @@ -110,0 +112 @@
+  +gh pr list
+  @@ -111,0 +114 @@
+  +git merge-base
+  @@ -113 +115,0 @@
+  -gh pr view
+
+== i: 0.12.3 133 points, 0.12.4 141 points; problems: [] / []
+  @@ -70,2 +70,3 @@
+  -gh auth status
+  -gh pr view
+  +gh pr list
+  +git ls-remote
+  +transaction in delivery
+  @@ -110,0 +112 @@
+  +gh pr list
+  @@ -111,0 +114,4 @@
+  +git ls-remote
+  +git merge-base
+  +git merge-base
+  +git merge-base
+  @@ -113 +118,0 @@
+  -gh pr view
+  @@ -121,0 +127 @@
+  +gh pr list
+  @@ -122,0 +129,3 @@
+  +git merge-base
+  +git merge-base
+  +git merge-base
+  @@ -124 +132,0 @@
+  -gh pr view
+
+== j: 0.12.3 0 points, 0.12.4 118 points; problems: None / []
+  @@ -0,0 +1,118 @@
+  +git rev-parse
+  +git rev-parse
+  +git status
+  +git config
+  +git config
+  +git check-ref-format
+  +git remote
+  +git fetch
+  +git rev-parse
+  +git rev-parse
+  +git rev-parse
+  +git rev-list
+  +gh auth status
+  +git config
+  +git config
+  +git rev-parse
+  +git ls-remote
+  +git rev-parse
+  +git rev-parse
+  +git status
+  +git config
+  +git config
+  +git check-ref-format
+  +git remote
+  +git fetch
+  +git rev-parse
+  +git rev-parse
+  +git rev-parse
+  +git rev-list
+  +gh auth status
+  +git config
+  +git config
+  +git rev-parse
+  +git ls-remote
+  +git rev-parse
+  +git rev-parse
+  +transaction in delivery
+  +git switch
+  +transaction in delivery
+  +git symbolic-ref
+  +git rev-parse
+  +git status
+  +git symbolic-ref
+  +git rev-parse
+  +git status
+  +git symbolic-ref
+  +git rev-parse
+  +git status
+  +git symbolic-ref
+  +git rev-parse
+  +git status
+  +git symbolic-ref
+  +git rev-parse
+  +git status
+  +git symbolic-ref
+  +git rev-parse
+  +git symbolic-ref
+  +git rev-parse
+  +git status
+  +transaction in delivery
+  +git add
+  +git diff
+  +git commit
+  +git rev-parse
+  +transaction in delivery
+  +single write (event) in delivery
+  +git status
+  +git status
+  +git symbolic-ref
+  +git rev-parse
+  +git status
+  +git symbolic-ref
+  +git rev-parse
+  +git status
+  +git symbolic-ref
+  +git rev-parse
+  +git status
+  +git symbolic-ref
+  +git rev-parse
+  +git status
+  +git symbolic-ref
+  +git rev-parse
+  +git status
+  +git symbolic-ref
+  +git rev-parse
+  +git symbolic-ref
+  +git rev-parse
+  +git status
+  +transaction in delivery
+  +git add
+  +git diff
+  +git commit
+  +git rev-parse
+  +transaction in delivery
+  +single write (event) in delivery
+  +git status
+  +git status
+  +git config
+  +gh pr list
+  +gh auth status
+  +transaction in delivery
+  +git symbolic-ref
+  +git rev-parse
+  +git status
+  +git config
+  +gh pr list
+  +git ls-remote
+  +transaction in delivery
+  +git push
+  +transaction in delivery
+  +single write (event) in delivery
+  +gh pr create
+  +transaction in delivery
+  +single write (event) in delivery
+  +git rev-parse
+  +git status
+  +git symbolic-ref
+  +git rev-parse

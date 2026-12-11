@@ -1,0 +1,93 @@
+TAP version 13
+# Subtest: constraints (red): refresh updates a CONSTRAINTS.md that is exactly an earlier version's text, and still never touches one the owner edited
+not ok 1 - constraints (red): refresh updates a CONSTRAINTS.md that is exactly an earlier version's text, and still never touches one the owner edited
+  ---
+  duration_ms: 481.350759
+  type: 'test'
+  location: '/home/claude/scratch/red082/pd/tests/v0.9.0.test.ts:70:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the 0.8.x text, never edited, is updated
+    + actual - expected
+    ... Skipped lines
+    
+      '# Constraints\n' +
+        '\n' +
+        "This file is the owner's. Read it at the start of every session, before AGENTS.md. Where the two differ, this file wins. The owner may change it at any time; `./director refresh` never overwrites it.\n" +
+        '\n' +
+        '## Stop and ask the owner only for these four\n' +
+    ...
+        "6. Nobody changes the project's protected files outside their task's allowance. Enforced by the engine after the fact: a change it finds stops the task before its checks run. A plan in `observe` mode only records it.\n" +
+    +   '7. Nobody writes outside the project folder and the temporary folder. This is an instruction only; nothing enforces it yet. A file an agent writes in its own temporary or scratch folder is allowed and is not a reason to stop.\n' +
+    -   '7. Nobody writes outside the project folder and the temporary folder. For Claude sessions in a project whose guard is installed (its setup task, `./director guard-task`), the guard refuses it before it happens, together with Git changes, publishing and reading secret files; it reads the command text, so a script that opens files itself is not seen. For other agents it is an instruction only. A file an agent writes in its own temporary or scratch folder is allowed and is not a reason to stop.\n' +
+        '\n' +
+        '## Decide and record, without asking\n' +
+        '\n' +
+        '8. Anything inside the plan that can be undone is yours to decide. Do not ask for confirmation. Write the decision and its reason in `notes.md`, and show it in the final report.\n' +
+        "9. What is recorded is not asked again: the team, the sessions, the owner's earlier answers.\n" +
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    # Constraints
+    
+    This file is the owner's. Read it at the start of every session, before AGENTS.md. Where the two differ, this file wins. The owner may change it at any time; `./director refresh` never overwrites it.
+    
+    ## Stop and ask the owner only for these four
+    
+    1. The plan cannot be carried out as written, or what is needed is outside it.
+    2. An action that cannot be undone or that leaves the project: publishing, Git push, buying, keys, deleting.
+    3. A task that still fails after its repairs are used up (two, unless the plan sets another number): a third repair is the owner's decision. The record stops the task there by itself.
+    4. A result that neither the machine check nor the reviewer can verify.
+    
+    ## Kept by mechanism, not by this text
+    
+    5. No new work is sent while someone is still writing in the project. Enforced by the engine: `./director` refuses the send.
+    6. Nobody changes the project's protected files outside their task's allowance. Enforced by the engine after the fact: a change it finds stops the task before its checks run. A plan in `observe` mode only records it.
+    7. Nobody writes outside the project folder and the temporary folder. For Claude sessions in a project whose guard is installed (its setup task, `./director guard-task`), the guard refuses it before it happens, together with Git changes, publishing and reading secret files; it reads the command text, so a script that opens files itself is not seen. For other agents it is an instruction only. A file an agent writes in its own temporary or scratch folder is allowed and is not a reason to stop.
+    
+    ## Decide and record, without asking
+    
+    8. Anything inside the plan that can be undone is yours to decide. Do not ask for confirmation. Write the decision and its reason in `notes.md`, and show it in the final report.
+    9. What is recorded is not asked again: the team, the sessions, the owner's earlier answers.
+    10. A question from a worker comes to you first. Answer it from the plan. Raise it to the owner only if the plan does not hold the answer.
+    
+  actual: |-
+    # Constraints
+    
+    This file is the owner's. Read it at the start of every session, before AGENTS.md. Where the two differ, this file wins. The owner may change it at any time; `./director refresh` never overwrites it.
+    
+    ## Stop and ask the owner only for these four
+    
+    1. The plan cannot be carried out as written, or what is needed is outside it.
+    2. An action that cannot be undone or that leaves the project: publishing, Git push, buying, keys, deleting.
+    3. A task that still fails after its repairs are used up (two, unless the plan sets another number): a third repair is the owner's decision. The record stops the task there by itself.
+    4. A result that neither the machine check nor the reviewer can verify.
+    
+    ## Kept by mechanism, not by this text
+    
+    5. No new work is sent while someone is still writing in the project. Enforced by the engine: `./director` refuses the send.
+    6. Nobody changes the project's protected files outside their task's allowance. Enforced by the engine after the fact: a change it finds stops the task before its checks run. A plan in `observe` mode only records it.
+    7. Nobody writes outside the project folder and the temporary folder. This is an instruction only; nothing enforces it yet. A file an agent writes in its own temporary or scratch folder is allowed and is not a reason to stop.
+    
+    ## Decide and record, without asking
+    
+    8. Anything inside the plan that can be undone is yours to decide. Do not ask for confirmation. Write the decision and its reason in `notes.md`, and show it in the final report.
+    9. What is recorded is not asked again: the team, the sessions, the owner's earlier answers.
+    10. A question from a worker comes to you first. Answer it from the plan. Raise it to the owner only if the plan does not hold the answer.
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red082/pd/tests/v0.9.0.test.ts:81:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 633.30998

@@ -1,0 +1,473 @@
+=== a: points 106 -> 106; pairs 212 -> 211
+    --- 0.12.2
+    +++ 0.12.3
+    @@ -97,2 +97,5 @@
+     git:git status #18
+    +git:git config #9
+    +git:gh auth status #3
+    +git:gh pr view #1
+     git:git push #1
+    @@ -100,5 +103,2 @@
+     write:single write (event) in delivery #3
+    -git:git config #9
+    -git:gh auth status #3
+    -git:gh pr view #1
+     git:gh pr create #1
+  first stops (0.12.2 | 0.12.3): recovery length
+   1. write:transaction in delivery #2 after git switch #1 : 71  |  write:transaction in delivery #2 after git switch #1 : 71
+   2. git:git rev-parse #22 after git commit #1 : 44  |  git:git rev-parse #22 after git commit #1 : 44
+   3. write:transaction in delivery #4 after git commit #1 : 44  |  write:transaction in delivery #4 after git commit #1 : 44
+   4. git:git rev-parse #30 after git commit #2 : 15  |  git:git rev-parse #30 after git commit #2 : 15
+   5. write:transaction in delivery #6 after git commit #2 : 15  |  write:transaction in delivery #6 after git commit #2 : 15
+   6. write:transaction in delivery #7 after git push #1 : 12  |  write:transaction in delivery #7 after git push #1 : 12
+   7. write:transaction in delivery #8 after gh pr create #1 : 11  |  write:transaction in delivery #8 after gh pr create #1 : 10   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -9 +8,0 @@
+         -git:git config #2
+=== d: points 115 -> 117; pairs 318 -> 333
+    --- 0.12.2
+    +++ 0.12.3
+    @@ -68,2 +68,5 @@
+     git:git status #10
+    +git:git config #9
+    +git:gh auth status #3
+    +git:gh pr view #1
+     git:git push #1
+    @@ -71,5 +74,2 @@
+     write:single write (event) in delivery #2
+    -git:git config #9
+    -git:gh auth status #3
+    -git:gh pr view #1
+     git:gh pr create #1
+    @@ -109,7 +109,9 @@
+     git:git status #19
+    +git:git config #10
+    +git:gh pr view #2
+    +write:transaction in delivery #9
+     git:git push #2
+    -write:transaction in delivery #9
+    +write:transaction in delivery #10
+     write:single write (event) in delivery #5
+    -git:git config #10
+     git:gh pr edit #1
+    -write:transaction in delivery #10
+    +write:transaction in delivery #11
+  first stops (0.12.2 | 0.12.3): recovery length
+   1. write:transaction in delivery #2 after git switch #1 : 80  |  write:transaction in delivery #2 after git switch #1 : 82   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -33,0 +34,3 @@
+         +git:git config #1
+         +git:gh auth status #1
+         +git:gh pr view #1
+         @@ -37,3 +39,0 @@
+         -git:git config #1
+         -git:gh auth status #1
+         -git:gh pr view #1
+         @@ -74,0 +75,3 @@
+         +git:git config #2
+         +git:gh pr view #2
+         +write:transaction in delivery #8
+         @@ -76 +79 @@
+         -write:transaction in delivery #8
+         +write:transaction in delivery #9
+         @@ -78 +80,0 @@
+         -git:git config #2
+         @@ -80 +82 @@
+         -write:transaction in delivery #9
+         +write:transaction in delivery #10
+   2. git:git rev-parse #22 after git commit #1 : 53  |  git:git rev-parse #22 after git commit #1 : 55   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -6,0 +7,3 @@
+         +git:git config #1
+         +git:gh auth status #1
+         +git:gh pr view #1
+         @@ -10,3 +12,0 @@
+         -git:git config #1
+         -git:gh auth status #1
+         -git:gh pr view #1
+         @@ -47,0 +48,3 @@
+         +git:git config #2
+         +git:gh pr view #2
+         +write:transaction in delivery #6
+         @@ -49 +52 @@
+         -write:transaction in delivery #6
+         +write:transaction in delivery #7
+         @@ -51 +53,0 @@
+         -git:git config #2
+         @@ -53 +55 @@
+         -write:transaction in delivery #7
+         +write:transaction in delivery #8
+   3. write:transaction in delivery #4 after git commit #1 : 53  |  write:transaction in delivery #4 after git commit #1 : 55   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -6,0 +7,3 @@
+         +git:git config #1
+         +git:gh auth status #1
+         +git:gh pr view #1
+         @@ -10,3 +12,0 @@
+         -git:git config #1
+         -git:gh auth status #1
+         -git:gh pr view #1
+         @@ -47,0 +48,3 @@
+         +git:git config #2
+         +git:gh pr view #2
+         +write:transaction in delivery #6
+         @@ -49 +52 @@
+         -write:transaction in delivery #6
+         +write:transaction in delivery #7
+         @@ -51 +53,0 @@
+         -git:git config #2
+         @@ -53 +55 @@
+         -write:transaction in delivery #7
+         +write:transaction in delivery #8
+   4. write:transaction in delivery #5 after git push #1 : 50  |  write:transaction in delivery #5 after git push #1 : 52   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -3,0 +4,3 @@
+         +git:git config #1
+         +git:gh auth status #1
+         +git:gh pr view #1
+         @@ -7,3 +9,0 @@
+         -git:git config #1
+         -git:gh auth status #1
+         -git:gh pr view #1
+         @@ -44,0 +45,3 @@
+         +git:git config #2
+         +git:gh pr view #2
+         +write:transaction in delivery #5
+         @@ -46 +49 @@
+         -write:transaction in delivery #5
+         +write:transaction in delivery #6
+         @@ -48 +50,0 @@
+         -git:git config #2
+         @@ -50 +52 @@
+         -write:transaction in delivery #6
+         +write:transaction in delivery #7
+   5. write:transaction in delivery #6 after gh pr create #1 : 49  |  write:transaction in delivery #6 after gh pr create #1 : 50   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -9 +8,0 @@
+         -git:git config #2
+         @@ -43,0 +43,3 @@
+         +git:git config #2
+         +git:gh pr view #2
+         +write:transaction in delivery #5
+         @@ -45 +47 @@
+         -write:transaction in delivery #5
+         +write:transaction in delivery #6
+         @@ -47 +48,0 @@
+         -git:git config #3
+         @@ -49 +50 @@
+         -write:transaction in delivery #6
+         +write:transaction in delivery #7
+   6. git:git rev-parse #31 after git commit #2 : 12  |  git:git rev-parse #31 after git commit #2 : 14   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -6,0 +7,3 @@
+         +git:git config #1
+         +git:gh pr view #1
+         +write:transaction in delivery #2
+         @@ -8 +11 @@
+         -write:transaction in delivery #2
+         +write:transaction in delivery #3
+         @@ -10 +12,0 @@
+         -git:git config #1
+         @@ -12 +14 @@
+         -write:transaction in delivery #3
+         +write:transaction in delivery #4
+   7. write:transaction in delivery #8 after git commit #2 : 12  |  write:transaction in delivery #8 after git commit #2 : 14   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -6,0 +7,3 @@
+         +git:git config #1
+         +git:gh pr view #1
+         +write:transaction in delivery #2
+         @@ -8 +11 @@
+         -write:transaction in delivery #2
+         +write:transaction in delivery #3
+         @@ -10 +12,0 @@
+         -git:git config #1
+         @@ -12 +14 @@
+         -write:transaction in delivery #3
+         +write:transaction in delivery #4
+   8. write:transaction in delivery #9 after git push #2 : 9  |  write:transaction in delivery #10 after git push #2 : 11   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -3,0 +4,3 @@
+         +git:git config #1
+         +git:gh pr view #1
+         +write:transaction in delivery #1
+         @@ -5 +8 @@
+         -write:transaction in delivery #1
+         +write:transaction in delivery #2
+         @@ -7 +9,0 @@
+         -git:git config #1
+         @@ -9 +11 @@
+         -write:transaction in delivery #2
+         +write:transaction in delivery #3
+=== g: points 125 -> 129; pairs 396 -> 427
+    --- 0.12.2
+    +++ 0.12.3
+    @@ -68,2 +68,5 @@
+     git:git status #10
+    +git:git config #9
+    +git:gh auth status #3
+    +git:gh pr view #1
+     git:git push #1
+    @@ -71,5 +74,2 @@
+     write:single write (event) in delivery #2
+    -git:git config #9
+    -git:gh auth status #3
+    -git:gh pr view #1
+     git:gh pr create #1
+    @@ -109,8 +109,10 @@
+     git:git status #19
+    +git:git config #10
+    +git:gh pr view #2
+    +write:transaction in delivery #9
+     git:git push #2
+    -write:transaction in delivery #9
+    +write:transaction in delivery #10
+     write:single write (event) in delivery #5
+    -git:git config #10
+     git:gh pr edit #1
+    -write:transaction in delivery #10
+    +write:transaction in delivery #11
+     git:git symbolic-ref #16
+    @@ -119,4 +121,6 @@
+     git:git config #11
+    +git:gh pr view #3
+    +write:transaction in delivery #12
+     git:gh pr edit #2
+    -write:transaction in delivery #11
+    +write:transaction in delivery #13
+     git:git rev-parse #33
+  first stops (0.12.2 | 0.12.3): recovery length
+   1. write:transaction in delivery #2 after git switch #1 : 90  |  write:transaction in delivery #2 after git switch #1 : 94   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -33,0 +34,3 @@
+         +git:git config #1
+         +git:gh auth status #1
+         +git:gh pr view #1
+         @@ -37,3 +39,0 @@
+         -git:git config #1
+         -git:gh auth status #1
+         -git:gh pr view #1
+         @@ -74,0 +75,3 @@
+         +git:git config #2
+         +git:gh pr view #2
+         +write:transaction in delivery #8
+         @@ -76 +79 @@
+         -write:transaction in delivery #8
+         +write:transaction in delivery #9
+         @@ -78 +80,0 @@
+         -git:git config #2
+         @@ -80 +82 @@
+         -write:transaction in delivery #9
+         +write:transaction in delivery #10
+         @@ -84,0 +87,2 @@
+         +git:gh pr view #3
+         +write:transaction in delivery #11
+         @@ -86 +90 @@
+         -write:transaction in delivery #10
+         +write:transaction in delivery #12
+   2. git:git rev-parse #22 after git commit #1 : 63  |  git:git rev-parse #22 after git commit #1 : 67   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -6,0 +7,3 @@
+         +git:git config #1
+         +git:gh auth status #1
+         +git:gh pr view #1
+         @@ -10,3 +12,0 @@
+         -git:git config #1
+         -git:gh auth status #1
+         -git:gh pr view #1
+         @@ -47,0 +48,3 @@
+         +git:git config #2
+         +git:gh pr view #2
+         +write:transaction in delivery #6
+         @@ -49 +52 @@
+         -write:transaction in delivery #6
+         +write:transaction in delivery #7
+         @@ -51 +53,0 @@
+         -git:git config #2
+         @@ -53 +55 @@
+         -write:transaction in delivery #7
+         +write:transaction in delivery #8
+         @@ -57,0 +60,2 @@
+         +git:gh pr view #3
+         +write:transaction in delivery #9
+         @@ -59 +63 @@
+         -write:transaction in delivery #8
+         +write:transaction in delivery #10
+   3. write:transaction in delivery #4 after git commit #1 : 63  |  write:transaction in delivery #4 after git commit #1 : 67   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -6,0 +7,3 @@
+         +git:git config #1
+         +git:gh auth status #1
+         +git:gh pr view #1
+         @@ -10,3 +12,0 @@
+         -git:git config #1
+         -git:gh auth status #1
+         -git:gh pr view #1
+         @@ -47,0 +48,3 @@
+         +git:git config #2
+         +git:gh pr view #2
+         +write:transaction in delivery #6
+         @@ -49 +52 @@
+         -write:transaction in delivery #6
+         +write:transaction in delivery #7
+         @@ -51 +53,0 @@
+         -git:git config #2
+         @@ -53 +55 @@
+         -write:transaction in delivery #7
+         +write:transaction in delivery #8
+         @@ -57,0 +60,2 @@
+         +git:gh pr view #3
+         +write:transaction in delivery #9
+         @@ -59 +63 @@
+         -write:transaction in delivery #8
+         +write:transaction in delivery #10
+   4. write:transaction in delivery #5 after git push #1 : 60  |  write:transaction in delivery #5 after git push #1 : 64   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -3,0 +4,3 @@
+         +git:git config #1
+         +git:gh auth status #1
+         +git:gh pr view #1
+         @@ -7,3 +9,0 @@
+         -git:git config #1
+         -git:gh auth status #1
+         -git:gh pr view #1
+         @@ -44,0 +45,3 @@
+         +git:git config #2
+         +git:gh pr view #2
+         +write:transaction in delivery #5
+         @@ -46 +49 @@
+         -write:transaction in delivery #5
+         +write:transaction in delivery #6
+         @@ -48 +50,0 @@
+         -git:git config #2
+         @@ -50 +52 @@
+         -write:transaction in delivery #6
+         +write:transaction in delivery #7
+         @@ -54,0 +57,2 @@
+         +git:gh pr view #3
+         +write:transaction in delivery #8
+         @@ -56 +60 @@
+         -write:transaction in delivery #7
+         +write:transaction in delivery #9
+   5. write:transaction in delivery #6 after gh pr create #1 : 57  |  write:transaction in delivery #6 after gh pr create #1 : 60   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -9 +8,0 @@
+         -git:git config #2
+         @@ -43,0 +43,3 @@
+         +git:git config #2
+         +git:gh pr view #2
+         +write:transaction in delivery #5
+         @@ -45 +47 @@
+         -write:transaction in delivery #5
+         +write:transaction in delivery #6
+         @@ -47 +48,0 @@
+         -git:git config #3
+         @@ -49 +50 @@
+         -write:transaction in delivery #6
+         +write:transaction in delivery #7
+         @@ -53 +54,3 @@
+         -git:git config #4
+         +git:git config #3
+         +git:gh pr view #3
+         +write:transaction in delivery #8
+   6. git:git rev-parse #31 after git commit #2 : 22  |  git:git rev-parse #31 after git commit #2 : 26   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -6,0 +7,3 @@
+         +git:git config #1
+         +git:gh pr view #1
+         +write:transaction in delivery #2
+         @@ -8 +11 @@
+         -write:transaction in delivery #2
+         +write:transaction in delivery #3
+         @@ -10 +12,0 @@
+         -git:git config #1
+         @@ -12 +14 @@
+         -write:transaction in delivery #3
+         +write:transaction in delivery #4
+         @@ -16,0 +19,2 @@
+         +git:gh pr view #2
+         +write:transaction in delivery #5
+         @@ -18 +22 @@
+         -write:transaction in delivery #4
+         +write:transaction in delivery #6
+   7. write:transaction in delivery #8 after git commit #2 : 22  |  write:transaction in delivery #8 after git commit #2 : 26   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -6,0 +7,3 @@
+         +git:git config #1
+         +git:gh pr view #1
+         +write:transaction in delivery #2
+         @@ -8 +11 @@
+         -write:transaction in delivery #2
+         +write:transaction in delivery #3
+         @@ -10 +12,0 @@
+         -git:git config #1
+         @@ -12 +14 @@
+         -write:transaction in delivery #3
+         +write:transaction in delivery #4
+         @@ -16,0 +19,2 @@
+         +git:gh pr view #2
+         +write:transaction in delivery #5
+         @@ -18 +22 @@
+         -write:transaction in delivery #4
+         +write:transaction in delivery #6
+   8. write:transaction in delivery #9 after git push #2 : 19  |  write:transaction in delivery #10 after git push #2 : 23   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -3,0 +4,3 @@
+         +git:git config #1
+         +git:gh pr view #1
+         +write:transaction in delivery #1
+         @@ -5 +8 @@
+         -write:transaction in delivery #1
+         +write:transaction in delivery #2
+         @@ -7 +9,0 @@
+         -git:git config #1
+         @@ -9 +11 @@
+         -write:transaction in delivery #2
+         +write:transaction in delivery #3
+         @@ -13,0 +16,2 @@
+         +git:gh pr view #2
+         +write:transaction in delivery #4
+         @@ -15 +19 @@
+         -write:transaction in delivery #3
+         +write:transaction in delivery #5
+=== deliver: points 26 -> 26; pairs 73 -> 72
+    --- 0.12.2
+    +++ 0.12.3
+    @@ -12,2 +12,5 @@
+     git:git status #3
+    +git:git config #1
+    +git:gh auth status #1
+    +git:gh pr view #1
+     git:git push #1
+    @@ -15,5 +18,2 @@
+     write:single write (event) in delivery #2
+    -git:git config #1
+    -git:gh auth status #1
+    -git:gh pr view #1
+     git:gh pr create #1
+  first stops (0.12.2 | 0.12.3): recovery length
+   1. git:git rev-parse #2 after git commit #1 : 20  |  git:git rev-parse #2 after git commit #1 : 20
+   2. write:transaction in delivery #2 after git commit #1 : 20  |  write:transaction in delivery #2 after git commit #1 : 20
+   3. write:transaction in delivery #3 after git push #1 : 17  |  write:transaction in delivery #3 after git push #1 : 17
+   4. write:transaction in delivery #4 after gh pr create #1 : 16  |  write:transaction in delivery #4 after gh pr create #1 : 15   <-- differs
+         --- 0.12.2
+         +++ 0.12.3
+         @@ -9 +8,0 @@
+         -git:git config #2

@@ -1,0 +1,403 @@
+# red run: tests/review-0.7.0.test.ts and its fixture tests/fixtures/director-0.7.0 added to an untouched copy of v0.7.0 at /home/claude/work/opus8/scratch/red070: 2026-12-05T00:00:29Z, node v22.23.5
+# copied from /home/claude/work/opus8/baseline/project-director-0.7.0 (node_modules is the baseline's own symlink); files that differ from the baseline:
+Only in red070/tests/fixtures: director-0.7.0
+Only in red070/tests: review-0.7.0.test.ts
+# the test file is byte-identical to the working tree's: yes
+TAP version 13
+# (node:9639) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: A: the owner's constraints are one short file the manager reads first; new installs it, refresh never overwrites the owner's edits
+not ok 1 - A: the owner's constraints are one short file the manager reads first; new installs it, refresh never overwrites the owner's edits
+  ---
+  duration_ms: 1.393231
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:73:1'
+  failureType: 'testCodeFailure'
+  error: 'templates/manager/CONSTRAINTS.md exists'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:75:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: B.1, B.2: the coordinator does not copy its sub-agent's question; a worker decides from the task and asks only when the task says so
+not ok 2 - B.1, B.2: the coordinator does not copy its sub-agent's question; a worker decides from the task and asks only when the task says so
+  ---
+  duration_ms: 36.275654
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:113:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Decide from the goal and the criteria\. Do not ask the owner unless this task's text says to ask; if you are truly blocked, report blocked_external with your question as the reason, and the manager answers it from the plan\./. Input:
+    
+    '[DIRECTOR:0bf861141320db1d47df25e206145cd94dbe0defaa5789260ac682a53cf57426:T1:011794ac-cc0d-4397-ab18-4447dad7cf2b]\n' +
+      'Approved scoped task. Operate only in the specified project/workspace. No publish, spending, Git mutation, credentials or unrelated data. You are this project\'s coordinator. Do not do this task\'s work yourself: delegate it to sub-agents exactly as `team` says (the owner chose who works) and follow "How to coordinate" below. If a named agent, model or effort is not available, do not substitute: report blocked_external with reason team_unavailable. Only this task; preserve unrelated work. Run the specified checks. Do not edit, add or delete anything under protectedPaths unless listed in mayChangeProtected; a changed or new protected file stops the task for the owner.\n' +
+      '{"taskId":"T1","attemptId":"011794ac-cc0d-4397-ab18-4447dad7cf2b","kind":"execute","projectId":"p","workspace":"/tmp/director-flow-dss3Bc/project","goal":"produce correct result","criteria":["AC1"],"sourceHash":"75051c926a599764987a2c9324382e8a4e7b5192fb75c642e436f65120147f8b","checks":[{"id":"AC1","argv":["/opt/node22/bin/node","-e","process.exit(0)"]}],"findings":null,"team":{"how":"one helper at a time"}}\n' +
+      'How to coordinate:\n' +
+      '1. Split the task into pieces a sub-agent can do alone. Give each a self-contained brief: the goal, the files, the criteria it serves, protectedPaths and what may change there, "do not commit", and "do not stop to ask: take the reversible assumption and report it". A sub-agent has not seen this message.\n' +
+      "2. Run the sub-agents as `team` says. `team.how` is the owner's choice in words. When `team.target` is present, pass it unchanged as the target of your delegation tool (with T3's delegate_task: the provider instance, model and options such as effort), in the shared workspace, not a separate worktree. With T3's delegate_task keep the default async mode, and right after each call write one line by itself: `DELEGATED-THREAD: <childThreadId>`, with the id the tool returned. Then do what the tool says: end your turn without polling; T3 wakes you in this thread when the sub-agent finishes. Write the result JSON once, only in the turn in which every sub-agent has finished and you have read the change and run the checks; a turn that ends while a sub-agent is still working ends without it. In that result, `subagents` lists the id of every sub-agent session you delegated to in this run (the ids of your DELEGATED-THREAD lines); the record looks at each of them before it takes your report.\n" +
+      "3. If a sub-agent still needs the owner (a question, or an approval you cannot give), do not answer for the owner and do not wait in silence: ask the owner yourself in this thread with your question tool, naming that sub-agent's session and what it asks.\n" +
+      "4. Read what each returned: its report and the actual change, not the report alone. Send unfinished or wrong work back to a sub-agent. Joining the pieces is yours; the task's work is theirs.\n" +
+      '5. Run the specified checks yourself. Do not commit, even where a delegation method ends with a commit: the owner has not authorized Git changes.\n' +
+      '6. In your summary name each sub-agent (agent, model, effort), the part it did, and what you checked yourself.\n' +
+      'Return a final JSON object (no fences) using this exact identity and format: {"taskId":"T1","attemptId":"011794ac-cc0d-4397-ab18-4447dad7cf2b","status":"reported_done","summary":"what you did and how you checked it, in a few sentences","files":["every file you created, changed or deleted, as a path inside the project"],"subagents":["the id of every sub-agent session you delegated to in this run; an empty list if you used none"]}. Report blocked_external with reason quota if your allowance is unavailable. Never claim success without evidence.'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    [DIRECTOR:0bf861141320db1d47df25e206145cd94dbe0defaa5789260ac682a53cf57426:T1:011794ac-cc0d-4397-ab18-4447dad7cf2b]
+    Approved scoped task. Operate only in the specified project/workspace. No publish, spending, Git mutation, credentials or unrelated data. You are this project's coordinator. Do not do this task's work yourself: delegate it to sub-agents exactly as `team` says (the owner chose who works) and follow "How to coordinate" below. If a named agent, model or effort is not available, do not substitute: report blocked_external with reason team_unavailable. Only this task; preserve unrelated work. Run the specified checks. Do not edit, add or delete anything under protectedPaths unless listed in mayChangeProtected; a changed or new protected file stops the task for the owner.
+    {"taskId":"T1","attemptId":"011794ac-cc0d-4397-ab18-4447dad7cf2b","kind":"execute","projectId":"p","workspace":"/tmp/director-flow-dss3Bc/project","goal":"produce correct result","criteria":["AC1"],"sourceHash":"75051c926a599764987a2c9324382e8a4e7b5192fb75c642e436f65120147f8b","checks":[{"id":"AC1","argv":["/opt/node22/bin/node","-e","process.exit(0)"]}],"findings":null,"team":{"how":"one helper at a time"}}
+    How to coordinate:
+    1. Split the task into pieces a sub-agent can do alone. Give each a self-contained brief: the goal, the files, the criteria it serves, protectedPaths and what may change there, "do not commit", and "do not stop to ask: take the reversible assumption and report it". A sub-agent has not seen this message.
+    2. Run the sub-agents as `team` says. `team.how` is the owner's choice in words. When `team.target` is present, pass it unchanged as the target of your delegation tool (with T3's delegate_task: the provider instance, model and options such as effort), in the shared workspace, not a separate worktree. With T3's delegate_task keep the default async mode, and right after each call write one line by itself: `DELEGATED-THREAD: <childThreadId>`, with the id the tool returned. Then do what the tool says: end your turn without polling; T3 wakes you in this thread when the sub-agent finishes. Write the result JSON once, only in the turn in which every sub-agent has finished and you have read the change and run the checks; a turn that ends while a sub-agent is still working ends without it. In that result, `subagents` lists the id of every sub-agent session you delegated to in this run (the ids of your DELEGATED-THREAD lines); the record looks at each of them before it takes your report.
+    3. If a sub-agent still needs the owner (a question, or an approval you cannot give), do not answer for the owner and do not wait in silence: ask the owner yourself in this thread with your question tool, naming that sub-agent's session and what it asks.
+    4. Read what each returned: its report and the actual change, not the report alone. Send unfinished or wrong work back to a sub-agent. Joining the pieces is yours; the task's work is theirs.
+    5. Run the specified checks yourself. Do not commit, even where a delegation method ends with a commit: the owner has not authorized Git changes.
+    6. In your summary name each sub-agent (agent, model, effort), the part it did, and what you checked yourself.
+    Return a final JSON object (no fences) using this exact identity and format: {"taskId":"T1","attemptId":"011794ac-cc0d-4397-ab18-4447dad7cf2b","status":"reported_done","summary":"what you did and how you checked it, in a few sentences","files":["every file you created, changed or deleted, as a path inside the project"],"subagents":["the id of every sub-agent session you delegated to in this run; an empty list if you used none"]}. Report blocked_external with reason quota if your allowance is unavailable. Never claim success without evidence.
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:118:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B.3, B.4: the live sequence of 4 December replayed: one alert per (session, question), the right session named, two alerts, not four
+not ok 3 - B.3, B.4: the live sequence of 4 December replayed: one alert per (session, question), the right session named, two alerts, not four
+  ---
+  duration_ms: 56.017888
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:129:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    as live: the first alert names the sub-agent's session
+    + actual - expected
+    
+    + undefined
+    - [
+    -   'thread:delegated-task:kid-1'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'thread:delegated-task:kid-1'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:139:72)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B.3: a sub-agent's own item count moving while it asks is a sign, not an id: at most one such alert per minute, never lost
+not ok 4 - B.3: a sub-agent's own item count moving while it asks is a sign, not an id: at most one such alert per minute, never lost
+  ---
+  duration_ms: 46.194083
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:158:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    answered and asked again between two looks
+    
+    1 !== 2
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:164:94)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B.3, command line: collect's next step names every session that is waiting, the coordinator's own and the sub-agent's
+not ok 5 - B.3, command line: collect's next step names every session that is waiting, the coordinator's own and the sub-agent's
+  ---
+  duration_ms: 1873.119577
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:182:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /the agent in session W and the sub-agent in session mcp:kid \(working for the coordinator in session W\)/. Input:
+    
+    'Stop waiting and tell the owner now: the agent in session W asked a question and is waiting for their answer inside that session in T3. Do not answer for them and do not send the task again. After they answer: t3_thread_wait runId=run:thread:W:ordinal:1, then ./director collect --task T1'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'Stop waiting and tell the owner now: the agent in session W asked a question and is waiting for their answer inside that session in T3. Do not answer for them and do not send the task again. After they answer: t3_thread_wait runId=run:thread:W:ordinal:1, then ./director collect --task T1'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:190:67)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C1, §1: a writer the owner let go while it could not be read is read again at every send; readable and at work, it keeps the next send out
+not ok 6 - C1, §1: a writer the owner let go while it could not be read is read again at every send; readable and at work, it keeps the next send out
+  ---
+  duration_ms: 300.130058
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:200:1'
+  failureType: 'testCodeFailure'
+  error: '"not known" is never stamped as final'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'unknown'
+  actual: 'unknown'
+  operator: 'notStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:208:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C1, §2: the first task of a new plan in the same workspace waits for a writer of the old plan; a run proven quiet costs no read
+not ok 7 - C1, §2: the first task of a new plan in the same workspace waits for a writer of the old plan; a run proven quiet costs no read
+  ---
+  duration_ms: 66.119661
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:221:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:229:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C1, §2: a single executor settled with --unverified while it still runs: no checks, no review and no replacement in another session until it ends
+not ok 8 - C1, §2: a single executor settled with --unverified while it still runs: no checks, no review and no replacement in another session until it ends
+  ---
+  duration_ms: 263.700992
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:239:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the checks wait while the executor writes
+    + actual - expected
+    
+    + 'e06b6dc5-53da-4256-b788-3b322c40533b'
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'e06b6dc5-53da-4256-b788-3b322c40533b'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:245:30)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C2, §4: ["kid1", null] keeps kid1, which is read: the report waits and resolve is refused while it works; an id only in a report is read before a send
+not ok 9 - C2, §4: ["kid1", null] keeps kid1, which is read: the report waits and resolve is refused while it works; an id only in a report is read before a send
+  ---
+  duration_ms: 39.116922
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:279:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the readable id is kept
+    + actual - expected
+    
+    + undefined
+    - [
+    -   'kid1'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'kid1'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:284:61)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C3, §2: the user started another run in the coordinator's session: the known sub-agent is still read, and "platform" only when proven
+not ok 10 - C3, §2: the user started another run in the coordinator's session: the known sub-agent is still read, and "platform" only when proven
+  ---
+  duration_ms: 48.205359
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:315:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection: with a team: K works'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:321:58)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C3: a run with no team that started sub-agents anyway is proven like one with a team: one named early is found by the long read
+not ok 11 - C3: a run with no team that started sub-agents anyway is proven like one with a team: one named early is found by the long read
+  ---
+  duration_ms: 272.245321
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:346:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    not taken while A works
+    + actual - expected
+    
+    + 'reported_done'
+    - 'running'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'running'
+  actual: 'reported_done'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:352:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C4, §3: a sub-agent T3 lists under the coordinator is kept with the run, working or asking, named or not
+not ok 12 - C4, §3: a sub-agent T3 lists under the coordinator is kept with the run, working or asking, named or not
+  ---
+  duration_ms: 37.63624
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:358:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    kept, although it asks nothing
+    + actual - expected
+    
+    + undefined
+    - [
+    -   'L'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'L'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:363:66)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C5: another user message that carries the run id is not the dispatch message; a sub-agent named 1100 messages ago is not missed
+not ok 13 - C5: another user message that carries the run id is not the dispatch message; a sub-agent named 1100 messages ago is not missed
+  ---
+  duration_ms: 282.329051
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:381:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    not proven: the report waits
+    + actual - expected
+    
+    + 'reported_done'
+    - 'running'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'running'
+  actual: 'reported_done'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:387:40)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C6: records written by the 0.7.0 engine itself: an "unknown" it stamped at a send is read again; a question it recorded is not alerted twice
+not ok 14 - C6: records written by the 0.7.0 engine itself: an "unknown" it stamped at a send is read again; a question it recorded is not alerted twice
+  ---
+  duration_ms: 484.831977
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:393:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:432:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D1: a manager command that meets `instance busy` waits a few seconds and tries again before it fails
+not ok 15 - D1: a manager command that meets `instance busy` waits a few seconds and tries again before it fails
+  ---
+  duration_ms: 1089.923726
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:453:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    director: instance busy
+    (node:10119) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:462:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D2: the install script refuses while a manager's lease is held or a row cannot be read, and compares skills after install
+not ok 16 - D2: the install script refuses while a manager's lease is held or a row cannot be read, and compares skills after install
+  ---
+  duration_ms: 0.458021
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:466:1'
+  failureType: 'testCodeFailure'
+  error: 'docs/install/install-0.8.0.sh'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/red070/tests/review-0.7.0.test.ts:467:77)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 0
+# fail 16
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6421.265289

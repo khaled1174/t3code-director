@@ -1,0 +1,8 @@
+(node:55639) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"tick":0,"tasks":[{"id":"L1","state":"running","repairs":0,"reason":null},{"id":"L2","state":"ready","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":1}
+{"tick":1,"tasks":[{"id":"L1","state":"running","repairs":0,"reason":null},{"id":"L2","state":"ready","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":1}
+{"tick":2,"tasks":[{"id":"L1","state":"running","repairs":0,"reason":null},{"id":"L2","state":"ready","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":1}
+Injected owned test fault before result acceptance
+{"tick":3,"tasks":[{"id":"L1","state":"needs_fix","repairs":1,"reason":null},{"id":"L2","state":"ready","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":1}
+CHECKPOINT: verified failure saved; stop relay process before repair

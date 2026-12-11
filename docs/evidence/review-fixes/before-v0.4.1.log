@@ -1,0 +1,16 @@
+not ok 1 - a new manager folder has the setup skill, a notebook and the tool reference
+not ok 2 - refresh never touches the notebook, and gives an older folder what it lacks
+  error: "ENOENT: no such file or directory, lstat '/tmp/director-setup-YXv3ZT/manager/.claude/skills/director-setup'"
+  code: 'ENOENT'
+not ok 3 - every review request says what to look for, in order
+not ok 4 - the manager is told to read only files that exist and to run only commands that exist
+  error: "ENOENT: no such file or directory, open '/tmp/director-setup-824Kc2/manager/notes.md'"
+  code: 'ENOENT'
+not ok 5 - the setup task a manager copies from the skill is a plan the engine accepts, and its checks judge what they say
+  error: "ENOENT: no such file or directory, open '/home/claude/work/project-director/skills/director-setup/SKILL.md'"
+  code: 'ENOENT'
+not ok 6 - the docs example in the setup skill fails a page saved without its source and date
+  error: "ENOENT: no such file or directory, open '/home/claude/work/project-director/skills/director-setup/SKILL.md'"
+  code: 'ENOENT'
+# pass 0
+# fail 6

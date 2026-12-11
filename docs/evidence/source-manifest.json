@@ -1,0 +1,145 @@
+{
+  "scope": "program, tests, examples, skills, template and root docs; excludes runtime state and evidence",
+  "files": [
+    {
+      "path": ".gitignore",
+      "sha256": "ba11d48eb56e3ef5c1300fb02b3b4eec21b30c0bc6cdf139370d3dee39d1dd01",
+      "executable": false
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "dbc5f5cc50f2a65b680d7f5727dfb0bfd55dd233b787b55e60c989d29ec46031",
+      "executable": false
+    },
+    {
+      "path": "README.md",
+      "sha256": "0b36f5437ebb86905372dc03c95a533d298ae343b08a0f35a7a1b26a42dc2003",
+      "executable": false
+    },
+    {
+      "path": "bin/director",
+      "sha256": "78431613661830feb5675ff3c0f3cdb4c739f6fad771d710cc683c0db39f0fdc",
+      "executable": true
+    },
+    {
+      "path": "examples/demo.ts",
+      "sha256": "ac1931d6d52770dcc1b1ca25c702982f3390ab0fdf9c3139f43af90a05192f47",
+      "executable": false
+    },
+    {
+      "path": "examples/final-live-check.ts",
+      "sha256": "ad77e9b0c42225b991de9795e46db834cfb441af22d789fc009dd41c10ff0ca1",
+      "executable": false
+    },
+    {
+      "path": "examples/live-driver.ts",
+      "sha256": "dbefb620570fd928d9709cb6b002da17109cf1199512a958b37a7d7bbf50f73b",
+      "executable": false
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "e852179ee4fc17307b5f7cdb0c51e9195b9ebefa743a5c34582e7ca4cde9f255",
+      "executable": false
+    },
+    {
+      "path": "package.json",
+      "sha256": "e9b0364af36b26c4da0f98dcbe7b249bdfff0d9fc3021059df3ff56a4daed39c",
+      "executable": false
+    },
+    {
+      "path": "skills/director-plan/SKILL.md",
+      "sha256": "89d22dff76144bad096b4b8dc47cd9dfda61d6efca3e819ca91c6485952b716a",
+      "executable": false
+    },
+    {
+      "path": "skills/director-run/SKILL.md",
+      "sha256": "eb2aab93c4edd1ef75a5997930264b49e2bce8faaf4c306f01af9f2eb18d3205",
+      "executable": false
+    },
+    {
+      "path": "skills/director-verify/SKILL.md",
+      "sha256": "386be21d29f3fdfe32d18d9b541dc159d217aeb7d8a7749381361fa7e2373e37",
+      "executable": false
+    },
+    {
+      "path": "src/cli.ts",
+      "sha256": "9b45c3728de08145220066cabb6870e821e97032da03942402caa1969c69c23d",
+      "executable": false
+    },
+    {
+      "path": "src/director.ts",
+      "sha256": "ae157be7517cc2bda60eab92b733b28c8eb5b1ff50ba5bc76b18294f883c896c",
+      "executable": false
+    },
+    {
+      "path": "src/evidence.ts",
+      "sha256": "e45f43a9b92afa8ab2ae15b50cf888651915cced171ee9e189396bfa6ff0770c",
+      "executable": false
+    },
+    {
+      "path": "src/t3.ts",
+      "sha256": "74268608c397efd34174e646bde929fcd7869fb498ff8b53e4edf5ce58589ee3",
+      "executable": false
+    },
+    {
+      "path": "templates/manager/AGENTS.md",
+      "sha256": "de22d60b6a6c9b478c203dfb904ae6870f655c584db9c44ecec7412b6ba39e74",
+      "executable": false
+    },
+    {
+      "path": "tests/check-runner.ts",
+      "sha256": "5a415c7d2c82a9b09ea81a659649a285f4cf2c6edaa4902060aa57f775494450",
+      "executable": false
+    },
+    {
+      "path": "tests/cli.test.ts",
+      "sha256": "90df6d6c8aa913d9fb25e6bdaf5e8982792ba1f69da31e318b744fc5d64268fa",
+      "executable": false
+    },
+    {
+      "path": "tests/core.test.ts",
+      "sha256": "fb3b100de073115f5993aaa46113bf55dcbfabbc5a6c283fcc752e2052f3c68d",
+      "executable": false
+    },
+    {
+      "path": "tests/evidence.test.ts",
+      "sha256": "52f25fcecb37e4286994f61f85b82b09cdda9f4cc0d8954b7d2700e4fdb3bc57",
+      "executable": false
+    },
+    {
+      "path": "tests/flow.test.ts",
+      "sha256": "2d3e63bb2ad167bed258739662f20b816651d0d79145dab1d3b606958669e01a",
+      "executable": false
+    },
+    {
+      "path": "tests/hardening.test.ts",
+      "sha256": "49cd7f129c54339b205612d18a2bbdf0d365d6d976e2207b5eeb769e309e01fc",
+      "executable": false
+    },
+    {
+      "path": "tests/helpers.ts",
+      "sha256": "51be2f12fd1bf7949bad2abf1620d0e137faacc7add3fe8b145374336de65b60",
+      "executable": false
+    },
+    {
+      "path": "tests/journey.test.ts",
+      "sha256": "874acf2b8be03ffc651fa67bea62e935c6075a838f57c91503af455df48f6579",
+      "executable": false
+    },
+    {
+      "path": "tests/regressions.test.ts",
+      "sha256": "498f8a73312c5201f9203e4ebd9e3611344f09d0c8a741fd3bff89b6801ab758",
+      "executable": false
+    },
+    {
+      "path": "tests/transport.test.ts",
+      "sha256": "8f5dd081c56d7b2a3e94158a803184831811dfc2d9262e7633ab8659fb75bd88",
+      "executable": false
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "d795501258df97048db952e85357ca9436299c6b3b8bae95da43ba812c29630c",
+      "executable": false
+    }
+  ]
+}

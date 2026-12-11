@@ -1,0 +1,66 @@
+Evidence 5: the delegation call made by the csvstat coordinator in plan 08e52154, task T1, attempt 6e47dc54
+Source: t3_thread_read (view=activity) on thread mcp:launch:12cd471c99b4cb0230081d5a334b5113cf3291db11d8e2dd83aafd5555477bf6, read by the manager on 2026-12-03.
+No secrets are in this file.
+
+== A. Delegation tool the coordinator called ==
+Tool name: mcp__t3-code__delegate_task   (activity item position 4, run ordinal:1, 2026-12-03T14:14:14Z)
+Parameters it passed (the "task" text is shortened here; its full text is in 01-coordinator-thread-show.json / the T3 activity view):
+  title:      "Add median to columnStats"
+  target:     {"providerInstanceId":"claudeAgent","model":"claude-sonnet-5-5","options":{"effort":"high"}}
+  isolation:  "shared"
+  role:       "implementation"
+  mode:       "async"
+  task:       "You are working in the shared workspace /Volumes/work/project/csvstat-trial ... Do the whole task below yourself. Do NOT commit ... Do not stop to ask questions ... ## Goal ... ## Implementation hints ... ## Tests ... ## Checks to run before you finish ... ## Final message ..."
+Tool response (structuredContent, abbreviated):
+  taskId:        node:delegated-task:command%3Amcp%3A326d4f4a-927a-4a70-a6fe-f779dd57f726%3Adelegate-task%3Afb0c65d2-5223-40d1-9bfb-6032636865d2
+  childThreadId: thread:delegated-task:command%3Amcp%3A326d4f4a-927a-4a70-a6fe-f779dd57f726%3Adelegate-task%3Afb0c65d2-5223-40d1-9bfb-6032636865d2
+  childRunId:    run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253A326d4f4a-927a-4a70-a6fe-f779dd57f726%253Adelegate-task%253Afb0c65d2-5223-40d1-9bfb-6032636865d2:ordinal:1
+  status: starting, workState: working, hasPendingQuestion: false, options: [{"id":"effort","value":"high"}]
+  next: "Completion wakes this thread. Do not wait on it or poll it. Continue other work, and end your turn when none is left."
+
+Other calls in the same run, in order:
+  pos 2  ToolSearch select:mcp__t3-code__orchestrator_capabilities,mcp__t3-code__delegate_task,mcp__t3-code__task_status
+  pos 3  mcp__t3-code__orchestrator_capabilities {}
+  pos 7  ToolSearch select:mcp__t3-code__t3_background_wait
+  pos 8  mcp__t3-code__t3_background_wait {"taskIds":["node:delegated-task:...fb0c65d2-..."]}  -> FAILED:
+         invalid_request: "None of these IDs is running background work on this thread ... Subagent, Agent tool, and Workflow runs already keep the thread working until they finish, and delegate_task IDs don't go here either."
+  pos 11 mcp__t3-code__task_status {"taskId":"node:delegated-task:...fb0c65d2-..."}  (still working)
+  pos 12 assistant: "The sub-agent is still working. The tool says completion will wake this thread, so I'm ending my turn here."
+  -> run ordinal:1 completed 14:14:28Z without a result; T3 started run ordinal:2 at 14:14:51Z when the child finished; the coordinator's reported_done JSON for attempt 6e47dc54 is in run ordinal:2.
+  The director followed run ordinal:1, so T1 went to blocked_external / newer_or_missing_run.
+
+== B. Schemas as they appear in the manager session (T3 Code MCP server 0.1.13) ==
+
+-- mcp__t3-code__delegate_task --
+description: "Start one child agent with only `task`. No parent history. Separate checkout or PR per child: `isolation:'worktree'`. Keep `taskId` for `task_status` and `task_cancel`. No secrets in `task`."
+parameters:
+{"properties": {
+  "clientRequestId": {"type": "string"},
+  "interactionMode": {"enum": ["inherit","default","plan"], "type": "string"},
+  "isolation": {"description": "'shared' (default): parent checkout. 'worktree': new prepared checkout from the parent commit, for a separate checkout or PR per child. Uncommitted edits stay out.", "enum": ["shared","worktree"], "type": "string"},
+  "mode": {"description": "Default 'async'. 'wait' only if this turn needs the result. A question or approval ends the wait.", "enum": ["async","wait"], "type": "string"},
+  "role": {"enum": ["implementation","research","review","design","test","general"], "type": "string"},
+  "runtimeMode": {"description": "Omit unless the user asks for a supervised child. Narrow modes pause for human approval, not read-only. Above yours is rejected.", "enum": ["inherit","approval-required","auto-accept-edits","auto","full-access"], "type": "string"},
+  "target": {"properties": {"driverKind": {"type": "string"}, "environmentId": {"type": "string"}, "model": {"type": "string"},
+     "options": {"anyOf": [{"items": {"properties": {"id": {"type": "string"}, "value": {"anyOf": [{"type": "string"},{"type": "boolean"}]}}, "required": ["id","value"], "type": "object"}, "type": "array"}, {"additionalProperties": {"anyOf": [{"type": "string"},{"type": "boolean"}]}, "type": "object"}], "description": "Ids vary by provider; see `orchestrator_capabilities`. Given values override inherited. [] or {} clears."},
+     "projectId": {"type": "string"}, "providerInstanceId": {"type": "string"}}, "type": "object"},
+  "task": {"type": "string"},
+  "timeoutMs": {"description": "Mode 'wait' only. At most 45 s. A timeout does not cancel the child.", "type": "number"},
+  "title": {"type": "string"}},
+ "required": ["task"], "type": "object"}
+
+-- mcp__t3-code__t3_thread_wait --
+description: "Wait for a thread's run to finish. No `runId`: latest. Idle: at once. On timeout, with `next` end your turn; without, call again."
+parameters:
+{"properties": {
+  "environmentId": {"type": "string"},
+  "runId": {"type": "string"},
+  "threadId": {"type": "string"},
+  "timeoutMs": {"type": "number"},
+  "untilDelegatedWorkSettled": {"description": "Also wait for its delegated and background tasks and their completions to settle. `resultRun` then names the run with its final answer.", "type": "boolean"},
+  "untilOutput": {"description": "Also wait for the `output` the run was asked for, which a later turn may submit.", "type": "boolean"}},
+ "required": ["threadId"], "type": "object"}
+
+-- mcp__t3-code__task_status (for reference) --
+description: "Read one delegated task you started. Do not call it on a running task before its completion wakes you. `workState`: working, waiting_for_children, result_available. A finished turn with live child work is not done. `summary`: final result. Reading it marks it delivered."
+parameters: {"properties": {"taskId": {"type": "string"}}, "required": ["taskId"], "type": "object"}

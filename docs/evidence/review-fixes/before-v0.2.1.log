@@ -1,0 +1,26 @@
+# New v0.2.2 tests run against the unmodified v0.2.1 source (2026-12-02T15:58:20Z)
+ok 1 - environment id is read from every link shape T3 has been seen to use
+ok 2 - a clean manager folder adopts a project from T3 and leads a plan to the end; the project folder is never written
+ok 3 - a copied manager folder is refused; a second project gets its own manager with its own record
+ok 4 - a delivered task whose receipt was lost cannot be declared "not delivered" once the thread outgrew one read, and is not sent twice
+ok 5 - "not delivered" is accepted as proven when no run has started in the thread since the send
+ok 6 - a run that T3 leaves in status "error" does not stay running: the manager is told and the task has an exit
+ok 7 - the manager session can be replaced by another session of the management project, and by nothing else
+not ok 8 - an executor that stops to ask the owner: the waiting manager is told to go to the owner, and the plan carries on after the answer
+not ok 9 - an executor that stops to ask the owner while the manager has ended its turn: the relay sends the manager one message
+not ok 10 - a session whose id T3 percent-encodes in its link is adopted and used; the same id in another environment is still refused
+not ok 11 - a delivered task with a lost receipt and a prompt more than 100 messages back is collected without the owner
+not ok 12 - an active run whose thread is waiting for the user is reported as waiting, not running
+not ok 13 - a task waiting for the user raises one alert, shows as waiting in the record, and carries on when answered
+not ok 14 - the environment is read from a link whose thread id is percent-encoded
+not ok 15 - a session with an encoded id is accepted in its own environment and still refused in another
+not ok 16 - the receipt search and the absence proof look at the same history
+not ok 17 - the common case still costs one small read, and a thread too large to read deeper is "not found", not a crash
+not ok 18 - a delivered task whose receipt was lost is picked up by the next tick even when the prompt is more than 100 messages back
+# tests 18
+# pass 7
+# fail 11
+# property test (60 sequences) against v0.2.1 source
+not ok 1 - property: under random faults no step breaks safety, and the owner can always get out (60 sequences)
+    Property failed after 21 tests
+    Counterexample: [[{"k":"beat","exec":"good","review":"good"},{"k":"act","exec":"good","review":"ask"},{"k":"mgr","action":"dispatch","task":"T1","directed":false},{"k":"mgr","action":"dispatch","task":"T1","directed":false},{"k":"mbeat","exec":"good","review":"good"},{"k":"collect"},{"k":"mbeat","exec":"good","review":"good"}]]

@@ -1,0 +1,313 @@
+
+> project-director@0.1.0 test
+> node --experimental-strip-types --test tests/*.test.ts
+
+TAP version 13
+# (node:62675) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: status has no creation side effect and a fresh process reads the stored plan
+ok 1 - status has no creation side effect and a fresh process reads the stored plan
+  ---
+  duration_ms: 169.534416
+  type: 'test'
+  ...
+# (node:62676) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one project accepts replacement sessions and persists the authoritative roster
+ok 2 - one project accepts replacement sessions and persists the authoritative roster
+  ---
+  duration_ms: 10.789833
+  type: 'test'
+  ...
+# Subtest: source fingerprint includes new code but excludes cache and build output
+ok 3 - source fingerprint includes new code but excludes cache and build output
+  ---
+  duration_ms: 69.503041
+  type: 'test'
+  ...
+# Subtest: source symlink escaping the approved root is refused
+ok 4 - source symlink escaping the approved root is refused
+  ---
+  duration_ms: 8.898
+  type: 'test'
+  ...
+# Subtest: mechanical verification captures actual output and nonzero exits
+ok 5 - mechanical verification captures actual output and nonzero exits
+  ---
+  duration_ms: 216.629667
+  type: 'test'
+  ...
+# Subtest: mechanical verification kills its own timed-out process
+ok 6 - mechanical verification kills its own timed-out process
+  ---
+  duration_ms: 222.568542
+  type: 'test'
+  ...
+# (node:62678) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: approval binds the exact plan and dependencies cannot be bypassed
+ok 7 - approval binds the exact plan and dependencies cannot be bypassed
+  ---
+  duration_ms: 14.436084
+  type: 'test'
+  ...
+# Subtest: a lost receipt survives reopening and reconciles without sending the task twice
+ok 8 - a lost receipt survives reopening and reconciles without sending the task twice
+  ---
+  duration_ms: 23.601375
+  type: 'test'
+  ...
+# Subtest: pause and revocation are rechecked after live inspection before any send
+ok 9 - pause and revocation are rechecked after live inspection before any send
+  ---
+  duration_ms: 5.650167
+  type: 'test'
+  ...
+# Subtest: only independent checks and a different reviewer can complete work
+ok 10 - only independent checks and a different reviewer can complete work
+  ---
+  duration_ms: 271.380708
+  type: 'test'
+  ...
+# Subtest: retiring a session keeps pending work and forbids an overlapping replacement writer
+ok 11 - retiring a session keeps pending work and forbids an overlapping replacement writer
+  ---
+  duration_ms: 24.787042
+  type: 'test'
+  ...
+# Subtest: a completed turn with live or unknown descendants is not completed work
+ok 12 - a completed turn with live or unknown descendants is not completed work
+  ---
+  duration_ms: 9.985833
+  type: 'test'
+  ...
+# Subtest: quota blocks externally without consuming repair attempts or inventing retry time
+ok 13 - quota blocks externally without consuming repair attempts or inventing retry time
+  ---
+  duration_ms: 10.822167
+  type: 'test'
+  ...
+# Subtest: source drift invalidates mechanical evidence instead of accepting a stale review
+ok 14 - source drift invalidates mechanical evidence instead of accepting a stale review
+  ---
+  duration_ms: 228.480542
+  type: 'test'
+  ...
+# Subtest: the process lease refuses a second tick even within the same process
+ok 15 - the process lease refuses a second tick even within the same process
+  ---
+  duration_ms: 9.655125
+  type: 'test'
+  ...
+# (node:62679) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: check timeout also removes a TERM-resistant descendant after its parent exits
+not ok 16 - check timeout also removes a TERM-resistant descendant after its parent exits
+  ---
+  duration_ms: 251.277417
+  type: 'test'
+  location: '/Users/owner/project-director/tests/hardening.test.ts:27:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/owner/project-director/tests/hardening.test.ts:34:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: crashing the relay leaves a bounded check, and restart blocks a writer until quiescent
+not ok 17 - crashing the relay leaves a bounded check, and restart blocks a writer until quiescent
+  ---
+  duration_ms: 4181.371625
+  type: 'test'
+  location: '/Users/owner/project-director/tests/hardening.test.ts:43:1'
+  failureType: 'testCodeFailure'
+  error: 'bounded test wait expired'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    until (file:///Users/owner/project-director/tests/hardening.test.ts:16:45)
+    async TestContext.<anonymous> (file:///Users/owner/project-director/tests/hardening.test.ts:64:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a missing check executable records environmental evidence without spending a repair
+ok 18 - a missing check executable records environmental evidence without spending a repair
+  ---
+  duration_ms: 237.31125
+  type: 'test'
+  ...
+# Subtest: fingerprints detect execution mode and explicitly approved ignored build inputs
+ok 19 - fingerprints detect execution mode and explicitly approved ignored build inputs
+  ---
+  duration_ms: 51.568125
+  type: 'test'
+  ...
+# Subtest: invalid session registration cannot leave an approved worktree behind
+ok 20 - invalid session registration cannot leave an approved worktree behind
+  ---
+  duration_ms: 3.314
+  type: 'test'
+  ...
+# Subtest: failed live initialization leaves no database, so corrected initialization can succeed
+ok 21 - failed live initialization leaves no database, so corrected initialization can succeed
+  ---
+  duration_ms: 136.350125
+  type: 'test'
+  ...
+# Subtest: changing manager preserves delivered events and reconciles unknown delivery at its original destination
+ok 22 - changing manager preserves delivered events and reconciles unknown delivery at its original destination
+  ---
+  duration_ms: 4.34375
+  type: 'test'
+  ...
+# Subtest: known provider or worker quota reset times survive in durable task state
+ok 23 - known provider or worker quota reset times survive in durable task state
+  ---
+  duration_ms: 17.143625
+  type: 'test'
+  ...
+# Subtest: a dense dependency graph validates in linear graph work, rather than enumerating paths
+ok 24 - a dense dependency graph validates in linear graph work, rather than enumerating paths
+  ---
+  duration_ms: 3.091
+  type: 'test'
+  ...
+# Subtest: an unavailable first executor does not hide another approved active session
+ok 25 - an unavailable first executor does not hide another approved active session
+  ---
+  duration_ms: 9.1935
+  type: 'test'
+  ...
+# Subtest: null worktree metadata requires native project membership and an exact base, never a subdirectory
+not ok 26 - null worktree metadata requires native project membership and an exact base, never a subdirectory
+  ---
+  duration_ms: 1.8785
+  type: 'test'
+  location: '/Users/owner/project-director/tests/hardening.test.ts:205:1'
+  failureType: 'testCodeFailure'
+  error: 'No T3 Code project matches the requested project'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    CliAdapter.call (file:///Users/owner/project-director/tests/hardening.test.ts:214:13)
+    CliAdapter.readExpected (file:///Users/owner/project-director/src/t3.ts:39:29)
+  ...
+# (node:62680) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: three tasks continue through independent review, one repair, restart and an executor replacement
+ok 27 - three tasks continue through independent review, one repair, restart and an executor replacement
+  ---
+  duration_ms: 1047.884542
+  type: 'test'
+  ...
+# Subtest: a second director database does not gain another project memory or sessions
+ok 28 - a second director database does not gain another project memory or sessions
+  ---
+  duration_ms: 4.41925
+  type: 'test'
+  ...
+# Subtest: a verifier on a different checkout cannot approve the executor source
+ok 29 - a verifier on a different checkout cannot approve the executor source
+  ---
+  duration_ms: 228.553375
+  type: 'test'
+  ...
+# (node:62681) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: pausing before a review result arrives prevents acceptance until explicit resume
+ok 30 - pausing before a review result arrives prevents acceptance until explicit resume
+  ---
+  duration_ms: 279.119792
+  type: 'test'
+  ...
+# Subtest: quota during review retries the review phase without implementing the task again
+ok 31 - quota during review retries the review phase without implementing the task again
+  ---
+  duration_ms: 256.893
+  type: 'test'
+  ...
+# Subtest: invalid model authorization cannot be accepted as a substring allowlist
+ok 32 - invalid model authorization cannot be accepted as a substring allowlist
+  ---
+  duration_ms: 2.235167
+  type: 'test'
+  ...
+# Subtest: repair exhaustion requests owner attention without launching another provider run
+ok 33 - repair exhaustion requests owner attention without launching another provider run
+  ---
+  duration_ms: 248.9335
+  type: 'test'
+  ...
+# Subtest: a completed plan hash cannot reset its tasks or run them again
+ok 34 - a completed plan hash cannot reset its tasks or run them again
+  ---
+  duration_ms: 244.833542
+  type: 'test'
+  ...
+# Subtest: explicit review rejects a byte-identical different authorized checkout
+ok 35 - explicit review rejects a byte-identical different authorized checkout
+  ---
+  duration_ms: 234.801625
+  type: 'test'
+  ...
+# Subtest: an independent later task already in progress is verified before an earlier ready task
+ok 36 - an independent later task already in progress is verified before an earlier ready task
+  ---
+  duration_ms: 241.721375
+  type: 'test'
+  ...
+# Subtest: pausing in manager inspection prevents an obsolete notification send
+ok 37 - pausing in manager inspection prevents an obsolete notification send
+  ---
+  duration_ms: 23.708333
+  type: 'test'
+  ...
+# Subtest: superseded or unavailable remote run becomes visible unresolved work, not guessed completion
+ok 38 - superseded or unavailable remote run becomes visible unresolved work, not guessed completion
+  ---
+  duration_ms: 10.772708
+  type: 'test'
+  ...
+# (node:62682) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CLI observations use the exact run and never an unrelated newer result
+ok 39 - CLI observations use the exact run and never an unrelated newer result
+  ---
+  duration_ms: 6.276541
+  type: 'test'
+  ...
+# Subtest: missing child metadata stays unknown and foreign live project is rejected
+ok 40 - missing child metadata stays unknown and foreign live project is rejected
+  ---
+  duration_ms: 3.270083
+  type: 'test'
+  ...
+# Subtest: lost sends reconcile only an exact user marker, not a quoted assistant marker
+ok 41 - lost sends reconcile only an exact user marker, not a quoted assistant marker
+  ---
+  duration_ms: 2.614958
+  type: 'test'
+  ...
+# Subtest: CLI sends prompts through stdin and refuses commands to an unregistered thread
+ok 42 - CLI sends prompts through stdin and refuses commands to an unregistered thread
+  ---
+  duration_ms: 2.914833
+  type: 'test'
+  ...
+1..42
+# tests 42
+# suites 0
+# pass 39
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5008.108042

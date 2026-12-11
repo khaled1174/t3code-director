@@ -1,0 +1,3 @@
+# v0.4.2 property run, 300 sequences (2026-12-03T14:37:21Z)
+# \# property outcomes: {"verified":213,"abandoned":87}
+ok 1 - property: under random faults no step breaks safety, and the owner can always get out (300 sequences)

@@ -1,0 +1,210 @@
+TAP version 13
+# (node:14901) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: A1: an offer is learned only when its task is verified, and the next execute send carries it; no part while the map is empty
+not ok 1 - A1: an offer is learned only when its task is verified, and the next execute send carries it; no part while the map is empty
+  ---
+  duration_ms: 44.829025
+  type: 'test'
+  location: '/home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:56:1'
+  failureType: 'testCodeFailure'
+  error: 'the execute format offers the field'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'Return a final JSON object (no fences) using this exact identity and format: {"taskId":"T1","attemptId":"8f8a98e1-de45-4caa-ba64-592553df85a8","status":"reported_done","summary":"what you did and how you checked it, in a few sentences","files":["every file you created, changed or deleted, as a path inside the project"]}. In the summary say what you did and how you checked it. Never claim success without evidence. If your allowance is unavailable, report blocked_external with reason quota: that is a wait for the allowance, not a failure of the work.'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:64:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: A1: nothing is learned from a task that needs a fix, failed, or was accepted by the owner
+not ok 2 - A1: nothing is learned from a task that needs a fix, failed, or was accepted by the owner
+  ---
+  duration_ms: 888.139026
+  type: 'test'
+  location: '/home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:103:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    only the verified task, from its verifying report
+    + actual - expected
+    
+    + []
+    - [
+    -   [
+    -     'T2',
+    -     'The b module is read by the CLI at start.'
+    -   ]
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: 'T2'
+      1: 'The b module is read by the CLI at start.'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:128:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A1: at collect an offer is kept only with a real path inside the project and a short note without line numbers; a later report replaces it
+not ok 3 - A1: at collect an offer is kept only with a real path inside the project and a short note without line numbers; a later report replaces it
+  ---
+  duration_ms: 281.728192
+  type: 'test'
+  location: '/home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:135:1'
+  failureType: 'testCodeFailure'
+  error: 'the offers that hold wait on the task'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:149:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A1: a reviewer's mapWrong keeps an offer out and removes an existing entry, and never changes the verdict
+not ok 4 - A1: a reviewer's mapWrong keeps an offer out and removes an existing entry, and never changes the verdict
+  ---
+  duration_ms: 299.391824
+  type: 'test'
+  location: '/home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:171:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 2
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:178:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A1: a gone path is not sent and is marked gone; a changed file is sent marked as changed; a path that is back is sent again
+not ok 5 - A1: a gone path is not sent and is marked gone; a changed file is sent marked as changed; a path that is back is sent again
+  ---
+  duration_ms: 299.941283
+  type: 'test'
+  location: '/home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:218:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:225:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A1: the part stays within 3000 characters, entries the contract names first; at most 300 entries; no bound stops a task
+not ok 6 - A1: the part stays within 3000 characters, entries the contract names first; at most 300 entries; no bound stops a task
+  ---
+  duration_ms: 882.485279
+  type: 'test'
+  location: '/home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:242:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 15
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 15
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:251:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A1: the map is still there for the first task of a second plan
+not ok 7 - A1: the map is still there for the first task of a second plan
+  ---
+  duration_ms: 304.754432
+  type: 'test'
+  location: '/home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:280:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   '78f44748ddd8'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '78f44748ddd8'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:289:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A1: ./director map lists the entries (gone or changed as of now), --json, --forget with a reason; report and status count them
+not ok 8 - A1: ./director map lists the entries (gone or changed as of now), --json, --forget with a reason; report and status count them
+  ---
+  duration_ms: 3370.449024
+  type: 'test'
+  location: '/home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:295:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    director: unknown command; run help
+    (node:15432) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:312:35)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 0
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6547.043116
+exit=1

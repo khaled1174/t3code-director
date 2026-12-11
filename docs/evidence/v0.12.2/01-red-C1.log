@@ -1,0 +1,110 @@
+TAP version 13
+# (node:5028) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: C1: a note learned in a worktree is kept and hashed in the worktree, and the entry says where it was learned
+not ok 1 - C1: a note learned in a worktree is kept and hashed in the worktree, and the entry says where it was learned
+  ---
+  duration_ms: 340.806622
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:241:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    both offers kept at collect
+    + actual - expected
+    
+      [
+    -   'src/only.js',
+        'src/both.js'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'src/only.js'
+    1: 'src/both.js'
+  actual:
+    0: 'src/both.js'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:246:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: C1: a note about a file in both folders, learned in the worktree, carries the worktree file's hash
+not ok 2 - C1: a note about a file in both folders, learned in the worktree, carries the worktree file's hash
+  ---
+  duration_ms: 338.017162
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:260:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the hash of the file the worker saw
+    + actual - expected
+    
+    + '98ab8b1d28e9ef3c4bf6caeb24a2b567998e2528ed321e58c324eecc87e4922b'
+    - '7561ecba7862452ca673eaf14bc7c3514954e028a9efeabd9ebc338cd39a2328'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '7561ecba7862452ca673eaf14bc7c3514954e028a9efeabd9ebc338cd39a2328'
+  actual: '98ab8b1d28e9ef3c4bf6caeb24a2b567998e2528ed321e58c324eecc87e4922b'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:265:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C1: each send judges the map in its own session's folder; an entry is marked gone only when no authorized folder has its path
+not ok 3 - C1: each send judges the map in its own session's folder; an entry is marked gone only when no authorized folder has its path
+  ---
+  duration_ms: 300.930202
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:271:1'
+  failureType: 'testCodeFailure'
+  error: 'the note about a file only the worktree has was learned'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: ~
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:276:89)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C1: a gone mark is cleared at a send when another authorized folder has the path again
+not ok 4 - C1: a gone mark is cleared at a send when another authorized folder has the path again
+  ---
+  duration_ms: 38.609673
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:294:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the mark is cleared: the worktree has it
+    + actual - expected
+    
+    + '2026-12-08T06:55:55.108Z'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: '2026-12-08T06:55:55.108Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:301:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1345.130331

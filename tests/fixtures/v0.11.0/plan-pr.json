@@ -1,0 +1,59 @@
+{
+  "title": "csvstat-trial live PR delivery: CLI help and standard input",
+  "delivery": { "mode": "pr", "base": "master" },
+  "maxRepairs": 1,
+  "protectedPaths": ["tests", ".claude"],
+  "readiness": {
+    "summary": "No setup task is needed for this local Node CLI. It has no dependencies, the existing Node test runner is suitable, and Director confirms the Claude guard is installed. Director checks repository and pull request readiness separately.",
+    "items": [
+      {
+        "need": "Existing project guard",
+        "saw": "director guard-task confirmed the installed hook and settings. Leave them unchanged.",
+        "scope": "claude-only",
+        "binds": "Claude coordinator and delegated Claude workers"
+      },
+      {
+        "need": "Protect tests and guard files",
+        "saw": "T1 extends the existing CLI tests; T2 adds a separate stdin test file. Each task may change its own test file only, so T2 cannot alter the tests of T1.",
+        "scope": "any-agent",
+        "binds": "Director checks protected paths after each execution regardless of agent"
+      }
+    ]
+  },
+  "reviewNotes": "Local single-user CSV CLI. Judge the approved behavior and CLI regressions within the criteria. Check that the help assertions distinguish successful stdout from usage-error stderr and exercise a real file called --help. Check that the bounded stdin comparison uses different CSV bytes and option combinations and would catch reading the wrong input source or dropping a flag. Read the named files directly and use the source-bound check output supplied from Director. No coordinator, delegated worker or reviewer may invoke Git or GitHub CLI, including read-only commands or through scripts. Director alone manages delivery, and runs the terminal full suite.",
+  "tasks": [
+    {
+      "id": "T1",
+      "goal": "Add standalone --help to the csvstat command.\nOwner's answer to the rule question: `--help` وحده يطبع سطر الاستخدام نفسه في كل تشغيل ويخرج بنجاح، و`-- --help` يظل اسم ملف.\nIn bin/csvstat.js, recognize --help only when it is the sole argument. Reuse the existing usage line, print it to stdout with one newline, leave stderr empty, and exit 0 without reading input. Preserve existing argument parsing for all other invocations. Document standalone --help and its output in the Usage section of README.md. In tests/cli.test.js, run standalone --help twice and assert the same output contract both times, using the existing no-arguments usage text as the comparison. Also create a fixture called --help in the test temp directory and verify that -- --help parses it as a file. Limit changes to these three files. Use only the named CLI test file for this task. Never run Git or GitHub CLI, even for inspection or indirectly; Director manages delivery.",
+      "files": ["bin/csvstat.js", "README.md", "tests/cli.test.js"],
+      "allowProtected": ["tests/cli.test.js"],
+      "criteria": [
+        "Each standalone --help invocation prints the same usage line to stdout, leaves stderr empty and exits 0; -- --help still reads a literal file",
+        "README Usage documents the standalone help invocation and describes its successful output"
+      ],
+      "checks": [
+        {
+          "id": "Each standalone --help invocation prints the same usage line to stdout, leaves stderr empty and exits 0; -- --help still reads a literal file",
+          "argv": ["node", "--test", "tests/cli.test.js"]
+        }
+      ]
+    },
+    {
+      "id": "T2",
+      "dependsOn": ["T1"],
+      "goal": "Add standard input as an explicit CSV source.\nOwner's answer to the rule question: المحتوى والخيارات نفسها تنتج النتيجة نفسها من ملف أو من الإدخال القياسي، و`-- -` يظل اسم ملف.\nIn bin/csvstat.js, interpret the file-position token - before the end-of-options marker as UTF-8 stdin. Use the existing parsing, statistics, filtering, formatting and error paths for both input sources. Preserve - when used as a --column value and -- - as a literal path. In README.md, document `node bin/csvstat.js -` for a pipe and `-- -` for a file called -. Add tests/cli-stdin.test.js using Node's built-in testing tools and temp files. Compare status, stdout and stderr for eight fixed file/stdin pairs covering different CSV inputs and combinations of default output, --json and --column. Include quoted data, empty or header-only input, and a missing-column case. Bound each child process with a timeout. Test -- - with a fixture called - and different bytes on stdin so the assertion identifies the input used. Only these three files may change, and the T1 tests must be preserved. Director runs the complete Node test suite as the last task's approved check. Never run Git or GitHub CLI, even for inspection or indirectly; Director manages delivery.",
+      "files": ["bin/csvstat.js", "README.md", "tests/cli-stdin.test.js"],
+      "allowProtected": ["tests/cli-stdin.test.js"],
+      "criteria": [
+        "Identical CSV bytes and options produce identical status, stdout and stderr for file and stdin, and -- - reads a literal file; the full Node suite passes",
+        "README documents - for piped input and -- - for a literal filename"
+      ],
+      "checks": [
+        {
+          "id": "Identical CSV bytes and options produce identical status, stdout and stderr for file and stdin, and -- - reads a literal file; the full Node suite passes",
+          "argv": ["node", "--test"]
+        }
+      ]
+    }
+  ]
+}

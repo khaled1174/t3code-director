@@ -1,0 +1,336 @@
+# red run on an untouched 0.12.4 copy (/home/claude/scratch/v0125-work/base/project-director; src identical to /home/claude/work/pkg38/project-director/src), with the final tests/v0.12.5.test.ts and the extended tests/delivery-lab.ts copied in; 2026-12-09T04:34:13Z
+TAP version 13
+# (node:1159) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: A (a): a branch moved back to T1 after T2 was pushed is a stop (pr_branch, both commits named), not "pushed": nothing written; put back, delivered
+not ok 1 - A (a): a branch moved back to T1 after T2 was pushed is a stop (pr_branch, both commits named), not "pushed": nothing written; put back, delivered
+  ---
+  duration_ms: 990.837023
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:52:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the moved-back branch is a stop
+    + actual - expected
+    
+    + undefined
+    - 'pr_branch'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'pr_branch'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:59:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: A2: with no reading in the step, "pushed" is said as last read at its time; after a reading, it is what was read
+not ok 2 - A2: with no reading in the step, "pushed" is said as last read at its time; after a reading, it is what was read
+  ---
+  duration_ms: 697.399776
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:74:1'
+  failureType: 'testCodeFailure'
+  error: 'with the time of that reading'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:79:74)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (a): a branch moved sideways to a commit the engine's branch does not contain: pr_branch, nothing written
+not ok 3 - A (a): a branch moved sideways to a commit the engine's branch does not contain: pr_branch, nothing written
+  ---
+  duration_ms: 890.338126
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:88:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:93:58)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (a): with no open request, a remote branch moved back before the last push is a stop too: nothing pushed over it
+not ok 4 - A (a): with no open request, a remote branch moved back before the last push is a stop too: nothing pushed over it
+  ---
+  duration_ms: 983.930501
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:99:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'pr_merged'
+    - 'pr_branch'
+          ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'pr_branch'
+  actual: 'pr_merged'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:107:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (a): a push whose record a stop lost is proven by the reading: not a stop, not pushed again, recorded from the reading
+not ok 5 - A (a): a push whose record a stop lost is proven by the reading: not a stop, not pushed again, recorded from the reading
+  ---
+  duration_ms: 861.281785
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:115:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    not pushed again: the reading shows T2 there
+    + actual - expected
+    
+    + [
+    +   'git push --quiet'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'git push --quiet'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:122:53)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (b) (guard): a request adopted with nothing pushed by the engine, its head a commit the engine's branch contains: adopted and written
+ok 6 - A (b) (guard): a request adopted with nothing pushed by the engine, its head a commit the engine's branch contains: adopted and written
+  ---
+  duration_ms: 536.568561
+  type: 'test'
+  ...
+# Subtest: A (c): a push URL to another repository, two push URLs, a pushInsteadOf to another host: push_destination, zero writes; put right, delivered
+not ok 7 - A (c): a push URL to another repository, two push URLs, a pushInsteadOf to another host: push_destination, zero writes; put right, delivered
+  ---
+  duration_ms: 587.057822
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:147:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    other repository: no write command
+    + actual - expected
+    
+    + [
+    +   'git push --quiet',
+    +   'gh pr create'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'git push --quiet'
+    1: 'gh pr create'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:158:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (c): when where a push goes cannot be read, no push is tried: push_destination
+not ok 8 - A (c): when where a push goes cannot be read, no push is tried: push_destination
+  ---
+  duration_ms: 770.802733
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:172:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    no push tried
+    + actual - expected
+    
+    + [
+    +   'git push --quiet'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'git push --quiet'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:177:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (c): a remote that names no GitHub repository: push_destination before any write, a description included
+not ok 9 - A (c): a remote that names no GitHub repository: push_destination before any write, a description included
+  ---
+  duration_ms: 452.109413
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:184:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'git push --quiet',
+    +   'gh pr create'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'git push --quiet'
+    1: 'gh pr create'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:189:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (c) (guard): the same repository in another spelling (ssh:// with other case; https read, ssh pushed) is allowed, and gh is told which
+ok 10 - A (c) (guard): the same repository in another spelling (ssh:// with other case; https read, ssh pushed) is allowed, and gh is told which
+  ---
+  duration_ms: 1203.459747
+  type: 'test'
+  ...
+# Subtest: A (c): repoOf and destinationProblem: one GitHub repository in any spelling; several, another, or not GitHub is a problem
+not ok 11 - A (c): repoOf and destinationProblem: one GitHub repository in any spelling; several, another, or not GitHub is a problem
+  ---
+  duration_ms: 0.942133
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:219:1'
+  failureType: 'testCodeFailure'
+  error: 'G.repoOf is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:221:211)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (d): a pr_base stop stands when a later reading fails and gh cannot act: no gh_unavailable, one notice, no push command, the time noted
+not ok 12 - A (d): a pr_base stop stands when a later reading fails and gh cannot act: no gh_unavailable, one notice, no push command, the time noted
+  ---
+  duration_ms: 687.015601
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:234:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    signed out: the proven stop stands
+    + actual - expected
+    
+    + 'gh_unavailable'
+    - 'pr_base'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'pr_base'
+  actual: 'gh_unavailable'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:243:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (d): a stop proven from the remote's branch is not replaced when the remote then cannot be read
+not ok 13 - A (d): a stop proven from the remote's branch is not replaced when the remote then cannot be read
+  ---
+  duration_ms: 696.590984
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:255:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the proven sentence stands
+    + actual - expected
+    
+      [
+    +   'git ls-remote origin could not read director/to-main-21b578df on the remote (ssh: connect to host github.com port 22: Connection refused / fatal: Could not read from remote repository. / Please make sure you have the correct access rights / and the repository exists.), so the director cannot prove the branch is absent or its own: it pushes nothing and opens nothing. Once the remote can be read: ./'
+    -   "director/to-main-21b578df on origin is at 5a39a3cdbdd9, a commit the director's branch does not contain or does not have here, and no open pull request comes from it: the director cannot prove the branch is its own to push to. It pushes nothing and opens nothing. The owner removes director/to-main-21b578df from origin or puts it back to a commit the director made, as their own act, or abandons the"
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: "director/to-main-21b578df on origin is at 5a39a3cdbdd9, a commit the director's branch does not contain or does not have here, and no open pull request comes from it: the director cannot prove the branch is its own to push to. It pushes nothing and opens nothing. The owner removes director/to-main-21b578df from origin or puts it back to a commit the director made, as their own act, or abandons the"
+  actual:
+    0: 'git ls-remote origin could not read director/to-main-21b578df on the remote (ssh: connect to host github.com port 22: Connection refused / fatal: Could not read from remote repository. / Please make sure you have the correct access rights / and the repository exists.), so the director cannot prove the branch is absent or its own: it pushes nothing and opens nothing. Once the remote can be read: ./'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:264:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (e): with a task running, a reading that shows the request corrected clears the stop now; one that shows another stop replaces it
+not ok 14 - A (e): with a task running, a reading that shows the request corrected clears the stop now; one that shows another stop replaces it
+  ---
+  duration_ms: 676.881292
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:271:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(x.d.all('event').some((e     ) => e.type === 'delivery_unblocked' && e.by === 'reading'))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:284:16)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A (e): with a task open, a reading that cannot prove the stop gone leaves it standing (pr_merged; push_destination; pr_branch from the remote's branch)
+not ok 15 - A (e): with a task open, a reading that cannot prove the stop gone leaves it standing (pr_merged; push_destination; pr_branch from the remote's branch)
+  ---
+  duration_ms: 734.733354
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:294:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'push_destination'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'push_destination'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:300:125)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 2
+# fail 13
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10937.623862

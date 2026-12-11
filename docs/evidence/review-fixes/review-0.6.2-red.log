@@ -1,0 +1,461 @@
+TAP version 13
+# (node:1086) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 1: a sub-agent the record has seen is still waited for when the message that named it is no longer in what is read
+not ok 1 - 1: a sub-agent the record has seen is still waited for when the message that named it is no longer in what is read
+  ---
+  duration_ms: 26.401251
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:36:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the record is told who was named
+    + actual - expected
+    
+    + undefined
+    - [
+    -   'thread:delegated-task:kid-1'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'thread:delegated-task:kid-1'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:40:125)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: 2: naming one role for the next plan does not bring back the roles of the plan before it
+not ok 2 - 2: naming one role for the next plan does not bring back the roles of the plan before it
+  ---
+  duration_ms: 22.83933
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:61:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    reviewer
+    + actual - expected
+    
+      {
+    +   coordinator: 'old coordinator',
+        reviewer: 'chosen for the new plan',
+    +   subagents: {
+    +     text: 'FIRST plan helpers'
+    +   },
+        tasks: {}
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    reviewer: 'chosen for the new plan'
+    tasks:
+  actual:
+    tasks:
+    coordinator: 'old coordinator'
+    reviewer: 'chosen for the new plan'
+    subagents:
+      text: 'FIRST plan helpers'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:66:90)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: 3: a session chosen while the send is being prepared is the one that gets the task, on both paths
+not ok 3 - 3: a session chosen while the send is being prepared is the one that gets the task, on both paths
+  ---
+  duration_ms: 48.428584
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:79:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection: manager lead, check 1'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:84:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 4: tasks added while the manager session is being checked do not drop a decision that is still waiting
+not ok 4 - 4: tasks added while the manager session is being checked do not drop a decision that is still waiting
+  ---
+  duration_ms: 300.275235
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:97:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    and the manager was told
+    + actual - expected
+    
+    + 'superseded'
+    - 'delivered'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'delivered'
+  actual: 'superseded'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:107:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 5: a team stays tied to its plan through a per-task choice and a new version of the draft, and does not reach another plan
+not ok 5 - 5: a team stays tied to its plan through a per-task choice and a new version of the draft, and does not reach another plan
+  ---
+  duration_ms: 31.548338
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:112:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the record still says whose team it is
+    + actual - expected
+    
+    + null
+    - '847fca67939b1d1ae1df26285e1504f095eac21ac9c9c137f41f8142d588e17d'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '847fca67939b1d1ae1df26285e1504f095eac21ac9c9c137f41f8142d588e17d'
+  actual: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:116:75)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 6: "this task without sub-agents" holds whichever is said first, the task or the plan's team
+not ok 6 - 6: "this task without sub-agents" holds whichever is said first, the task or the plan's team
+  ---
+  duration_ms: 19.36816
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:122:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'subagents')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:125:131)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 7: when the owner settles a run whose sub-agent could not be read, the record says the owner decided
+not ok 7 - 7: when the owner settles a run whose sub-agent could not be read, the record says the owner decided
+  ---
+  duration_ms: 69.971649
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:132:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'platform'
+    - 'owner'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'owner'
+  actual: 'platform'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:139:59)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 8: a fail that gives no reason counts no repair; a fail whose reason is plain text still does
+not ok 8 - 8: a fail that gives no reason counts no repair; a fail whose reason is plain text still does
+  ---
+  duration_ms: 289.226051
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:150:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    no findings
+    + actual - expected
+    
+    + 'needs_fix'
+    - 'reported_done'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'reported_done'
+  actual: 'needs_fix'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:156:40)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 9: a second question from the same sub-agent is its own alert
+not ok 9 - 9: a second question from the same sub-agent is its own alert
+  ---
+  duration_ms: 17.260922
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:166:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'undefined'
+    - 'number'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'number'
+  actual: 'undefined'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:171:88)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 10: a question that was open when the record was upgraded gets its baseline at the first look, and the next question is seen
+not ok 10 - 10: a question that was open when the record was upgraded gets its baseline at the first look, and the next question is seen
+  ---
+  duration_ms: 50.100479
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:181:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    it takes the baseline
+    
+    null !== 63
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 63
+  actual: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:188:130)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 11: the relay comes back for a completion the owner has not been told about, even when the manager already knows
+not ok 11 - 11: the relay comes back for a completion the owner has not been told about, even when the manager already knows
+  ---
+  duration_ms: 12761.010818
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:193:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/tmp/director-mgr-V5PEog/told.log'"
+  code: 'ENOENT'
+  stack: |-
+    readFileSync (node:fs:440:20)
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:208:18)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 12: abandoning a plan withdraws the decisions that were waiting in it
+not ok 12 - 12: abandoning a plan withdraws the decisions that were waiting in it
+  ---
+  duration_ms: 287.351615
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:212:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    before any other plan is loaded
+    + actual - expected
+    
+    + [
+    +   {
+    +     detail: null,
+    +     id: 'df3a8cf7f163956a70200d17d942667e4bdb3822d06ca474900168d8668f4dc3:T1:92f80346-e3fb-4876-b44a-69f2198d7d06:repair_limit',
+    +     notification: 'manager_present',
+    +     planHash: 'df3a8cf7f163956a70200d17d942667e4bdb3822d06ca474900168d8668f4dc3',
+    +     reason: 'repair_limit',
+    +     taskId: 'T1',
+    +     time: '2026-12-04T11:55:52.408Z',
+    +     type: 'needs_owner'
+    +   }
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      id: 'df3a8cf7f163956a70200d17d942667e4bdb3822d06ca474900168d8668f4dc3:T1:92f80346-e3fb-4876-b44a-69f2198d7d06:repair_limit'
+      taskId: 'T1'
+      type: 'needs_owner'
+      reason: 'repair_limit'
+      detail: ~
+      planHash: 'df3a8cf7f163956a70200d17d942667e4bdb3822d06ca474900168d8668f4dc3'
+      notification: 'manager_present'
+      time: '2026-12-04T11:55:52.408Z'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:217:55)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 13: after an upgrade, adding tasks to a finished plan leaves the owner one completion to hear about, not two
+not ok 13 - 13: after an upgrade, adding tasks to a finished plan leaves the owner one completion to hear about, not two
+  ---
+  duration_ms: 321.335679
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:222:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'withdrawn'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'withdrawn'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:229:79)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 14: a backup copy inside an old manager folder is not taken for the record
+not ok 14 - 14: a backup copy inside an old manager folder is not taken for the record
+  ---
+  duration_ms: 199.620061
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:238:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    writing to the backup is refused
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:243:82)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 15: moving an old manually-made manager either completes, or says what it needs
+not ok 15 - 15: moving an old manually-made manager either completes, or says what it needs
+  ---
+  duration_ms: 184.258358
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:252:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    it does not report success with the manager folder pointing at a place that is gone
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:257:95)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 16: output that fits is shown whole, and room one stream does not need goes to the other
+not ok 16 - 16: output that fits is shown whole, and room one stream does not need goes to the other
+  ---
+  duration_ms: 0.831674
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:267:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /AssertionError \[ERR_ASSERTION\]: expected 3 to equal 4/. Input:
+    
+    'stdout (end):\n' +
+      'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo\n' +
+      'stderr (end):\n' +
+      'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    stdout (end):
+    oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo
+    stderr (end):
+    eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:270:104)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 17: the repair prompt names every failed check, however long their output
+not ok 17 - 17: the repair prompt names every failed check, however long their output
+  ---
+  duration_ms: 0.387499
+  type: 'test'
+  location: '/home/claude/scratch/red062/tests/review-0.6.2.test.ts:277:1'
+  failureType: 'testCodeFailure'
+  error: 'failedChecksReport is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red062/tests/review-0.6.2.test.ts:279:13)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 0
+# fail 17
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14786.158027
+exit 1

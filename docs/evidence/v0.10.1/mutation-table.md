@@ -1,0 +1,17 @@
+# v0.10.1 C5 — mutations of the engine, against tests/delivery-crash.test.ts
+
+Each mutant is one replacement in a copy (`/home/claude/work/mut0101/<id>`, made by `mutants.py`). The copy's crash test stops at its first failing point (fail-fast; only in the copies). Order tried: the deliver path, scenarios a–f, C4; then `tests/v0.10.0.test.ts` + `tests/delivery-random.test.ts`. Logs: `/home/claude/scratch/logs/v0101/mut/`.
+
+| Mutant (in `src/`) | Caught by tests/delivery-crash.test.ts (scenario, point, invariant) | Caught by an existing test |
+|---|---|---|
+| M1 commit adoption never matches (`true\|\|` before the adoption conditions) | deliver path, stop at `git rev-parse #2` (just after `git commit #1`): record names nothing while Git has the commit; delivery blocked `head_moved`; not pushed; no PR | v0.10.0 "D5 (red): the engine stopping between its commit and its record…" |
+| M2 `findPr` always null | deliver path, stop at `transaction in delivery #4` (just after `gh pr create #1`): blocked `pr_failed` ("a pull request … already exists"); record names no PR while the far side has #1 | v0.10.0 "D8: draft:true … adopted, not opened again", "D8: only an open pull request of this repository is adopted…" |
+| M3 adoption's plan-match condition removed | not caught (all of a–f single and double, deliver path, C4 pass) | v0.10.0 "D5: only the director's own interrupted commit is adopted: … nor one of another plan" |
+| M4 adoption's intent requirement removed | not caught (all pass) | v0.10.0 "D5: only the director's own interrupted commit is adopted: not one naming a task it was not committing…" |
+| M5 branch recreated instead of continued after a restart (`false&&` on the `creating` check) | a, stop at `transaction in delivery #2` (just after `git switch #1`): the next send is held, preflight "branch … already exists here and was not created by this plan" (driver error: task held for the owner) | v0.10.0 "D4: a restart after the branch was created but before it was recorded continues on it" |
+| M6 push skipped when the record says nothing about it (`rec.push&&…`) | deliver path, run without a stop: origin has no delivery branch | 6 v0.10.0 tests (D8 pushed + PR, D9 push fails, D8 without gh, D8 amendment, D8 CLI, D8 never forced) |
+| M7 Git writes allowed after abandon (`false&&!approved`) | f, run without a stop: a commit on the branch of an abandoned plan (and Git writes after the abandon) | v0.10.0 "D5: after the owner abandons the plan the director writes nothing to Git…" |
+| M8 the commit's record written before the commit (records HEAD-before as the task's commit, then commits) | deliver path, run without a stop: T1 has no commit of its own; the record names a commit without the plan trailer | delivery-random; v0.10.0 "D7, D9 (red): a pre-commit hook that fails…" |
+| M9 (extra) the intent is not recorded before the commit | deliver path, stop at `git rev-parse #2` (just after `git commit #1`): record names nothing, Git has the commit; blocked `head_moved` | **none** (v0.10.0 + delivery-random all pass) |
+
+Summary: 7 of 9 caught by the crash test (M1 and M2 among them, both by the deliver path, which runs in `npm test`); M3 and M4 are not seen by any sweep (no scenario puts a commit of another plan, or one without an intent, after the recorded head) and are caught by v0.10.0 tests; M9 is caught only by the crash test. M6, M7, M8 break the run without any stop: the sweep's baseline already fails.

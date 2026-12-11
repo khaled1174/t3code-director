@@ -1,0 +1,20 @@
+TAP version 13
+# (node:10260) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# \# property outcomes: {"verified":215,"abandoned":85,"withAnAcceptedTask":39,"withAnAddedTask":56,"addedTaskVerified":35}
+# Subtest: property: under random faults no step breaks safety, and the owner can always get out (300 sequences)
+ok 1 - property: under random faults no step breaks safety, and the owner can always get out (300 sequences)
+  ---
+  duration_ms: 187895.118228
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 188099.661888
+exit 0

@@ -1,0 +1,90 @@
+# Mutation run for Project Director 0.8.0, on a separate copy of the finished tree: /home/claude/work/opus8/scratch/mut080
+# Started: 2026-12-04T23:23:25Z. Script: /home/claude/work/opus8/scratch/tools/mutate080.py (format of inputs/example-mutation-script.py).
+# The copy's src/ and docs/install/ are byte-identical to the working tree's (diff -r, no output).
+# sha256 of the copy's sources:
+db9d363b0749fa5df6c04befdbccc274ac83a720c99ff7f5c358a4c33bfa1a7a  src/cli.ts
+86438202bd8754c1e9bb29f1ecd3dada19f4367bcbec562a2ba9a1f93d982444  src/director.ts
+6eeaaecdb5be30102cbe7ec040d272ed1850260f919023391b82791e40cafae7  src/evidence.ts
+5019f11eb4f20ed57b81d08c93f7f27f0575c8fe76985f82e72d6a6e5d7cb77a  src/t3.ts
+9bf634d34641874ab2d81a0bfe164a98c1b25ea0b5fc21c471db30b5a2bee093  docs/install/install-0.8.0.sh
+caeebc44456efd21c55fc280f17721e369a2aba0399f73d10b51e6d335f9a2fd  docs/install/preinstall-check.mjs
+# Each mutant: one guard added in 0.8.0 removed or weakened. Run first against tests/review-0.7.0.test.ts; a survivor there is run against the wider set (review-0.6.0..0.6.5, live-0.4.1, live-0.4.2, team, adapter-robustness, cli-manager).
+# Control (no mutant):
+# tests 138
+# pass 138
+# fail 0
+
+K1 any user message of the run proves the history read whole: killed by review-0.7.0  <- C5: another user message that carries the run id is not the dispatch message; a sub-agent named 1100
+K2 a run that cannot be followed reads none of its known sub-agents: killed by review-0.7.0  <- C3, §2: the user started another run in the coordinator's session: the known sub-agent is still read
+K3 a known sub-agent at work does not count when the run cannot be followed: killed by review-0.7.0  <- C3, §2: the user started another run in the coordinator's session: the known sub-agent is still read
+K4 an unread known sub-agent is not said when the run cannot be followed: SURVIVED
+K5 the history proof is dropped when the run cannot be followed: SURVIVED
+E1 a run T3 does not show to its end can be judged quiet: killed by review-0.7.0  <- C3, §2: the user started another run in the coordinator's session: the known sub-agent is still read
+E2 a known sub-agent without a team needs no whole-history proof: SURVIVED
+E3 resolve with no run found: a known sub-agent without a team is quiet: SURVIVED
+K6 T3's list is never consulted: killed by review-0.7.0  <- B.3, command line: collect's next step names every session that is waiting, the coordinator's own an
+K7 T3's list only while the coordinator runs (0.7.0): killed by review-0.7.0  <- C4, §3: a sub-agent T3 lists under the coordinator is kept with the run, working or asking, named or
+K8 a listed sub-agent is read but not kept: killed by review-0.7.0  <- C4, §3: a sub-agent T3 lists under the coordinator is kept with the run, working or asking, named or
+K9 the coordinator's question hides its sub-agents' (0.7.0): killed by review-0.7.0  <- B.3, B.4: the live sequence of 4 December replayed: one alert per (session, question), the right ses
+K10 the coordinator's item count is taken for a question mark: killed by review-0.7.0  <- B.3, B.4: the live sequence of 4 December replayed: one alert per (session, question), the right ses
+K11 a sub-agent's own item count is not its mark: killed by review-0.7.0  <- B.3, B.4: the live sequence of 4 December replayed: one alert per (session, question), the right ses
+E4 a session newly asking is not alerted: killed by review-0.7.0  <- B.3, B.4: the live sequence of 4 December replayed: one alert per (session, question), the right ses
+E5 a moved mark is not a new question: killed by review-0.7.0  <- B.3, B.4: the live sequence of 4 December replayed: one alert per (session, question), the right ses
+E6 a wait recorded before 0.8.0 has no baseline: its question is alerted again: killed by review-0.7.0  <- C6: records written by the 0.7.0 engine itself: an "unknown" it stamped at a send is read again; a q
+E7 the baseline takes every open question, not the sessions on record: SURVIVED
+E8 a session that stopped asking is remembered: its next question is not new: SURVIVED
+E9 the alert names every waiting session, not the new one: killed by review-0.7.0  <- B.3, B.4: the live sequence of 4 December replayed: one alert per (session, question), the right ses
+E10 the mark-move limit per stall threshold is gone: SURVIVED
+E11 a partly malformed list loses its readable ids (0.7.0): killed by review-0.7.0  <- C2, §4: ["kid1", null] keeps kid1, which is read: the report waits and resolve is refused while it w
+E12 a malformed list is not a reason: killed by review-0.7.0  <- C2, §4: ["kid1", null] keeps kid1, which is read: the report waits and resolve is refused while it w
+E13 a send-time look stores report ids unread (0.7.0): SURVIVED
+E14 earlier writers of other plans are not looked at (0.7.0): killed by review-0.7.0  <- C1, §2: the first task of a new plan in the same workspace waits for a writer of the old plan; a run
+E15 a single executor the owner settled is not looked at (0.7.0): killed by review-0.7.0  <- C1, §2: a single executor settled with --unverified while it still runs: no checks, no review and no
+E16 the unknown stamp of 0.7.0 is final: SURVIVED
+E17 not known is stamped as final again (0.7.0): killed by review-0.7.0  <- C1, §1: a writer the owner let go while it could not be read is read again at every send; readable a
+E18 an unreadable writer does not keep the run open: killed by review-0.7.0  <- C1, §1: a writer the owner let go while it could not be read is read again at every send; readable a
+E19 a run never searched is closed after an ordinary look: SURVIVED
+E20 the one long read at the next send is not made: killed by review-0.7.0  <- C1, §2: a single executor settled with --unverified while it still runs: no checks, no review and no
+E21 a writer at work does not keep the send out: killed by review-0.7.0  <- C1, §1: a writer the owner let go while it could not be read is read again at every send; readable a
+E22 the checks do not look at earlier writers: killed by review-0.7.0  <- C1, §2: a single executor settled with --unverified while it still runs: no checks, no review and no
+E23 the relay's checks are run without the look: killed by review-0.7.0  <- C1, §2: a single executor settled with --unverified while it still runs: no checks, no review and no
+C1 a manager command does not wait for the lease: killed by review-0.7.0  <- D1: a manager command that meets `instance busy` waits a few seconds and tries again before it fails
+E24 the lease is never waited for: killed by review-0.7.0  <- D1: a manager command that meets `instance busy` waits a few seconds and tries again before it fails
+C2 collect names only sub-agent sessions (0.7.0): killed by review-0.7.0  <- B.3, command line: collect's next step names every session that is waiting, the coordinator's own an
+C3 the owner's notice does not say whose sessions ask: killed by review-0.7.0  <- B.3, command line: collect's next step names every session that is waiting, the coordinator's own an
+C4 refresh writes over the owner's constraints: killed by review-0.7.0  <- A: the owner's constraints are one short file the manager reads first; new installs it, refresh neve
+C5 new and refresh do not install the constraints: killed by review-0.7.0  <- A: the owner's constraints are one short file the manager reads first; new installs it, refresh neve
+E25 the coordinator is told to ask the owner itself (0.7.0): killed by review-0.7.0  <- B.1, B.2: the coordinator does not copy its sub-agent's question; a worker decides from the task and
+E26 the worker is not told to decide from the task: killed by review-0.7.0  <- B.1, B.2: the coordinator does not copy its sub-agent's question; a worker decides from the task and
+P1 the pre-check ignores a held lease: killed by review-0.7.0  <- D2: the install script refuses while a manager's lease is held or a row cannot be read, and compares
+P2 the pre-check skips rows it cannot read (0.7.0): killed by review-0.7.0  <- D2: the install script refuses while a manager's lease is held or a row cannot be read, and compares
+S1 the install does not compare skills: killed by review-0.7.0  <- D2: the install script refuses while a manager's lease is held or a row cannot be read, and compares
+35/45 killed
+# Finished: 2026-12-04T23:50:59Z
+
+# Second pass, 2026-12-04T23:54:36Z: the ten survivors, after assertions were added to tests/review-0.7.0.test.ts (copied into the copy; nothing else changed).
+# The copy's src/, docs/install/ and tests/review-0.7.0.test.ts are byte-identical to the working tree's.
+K4 an unread known sub-agent is not said when the run cannot be followed: killed by review-0.7.0  <- C3, §2: the user started another run in the coordinator's session: the known sub-agent is still read
+K5 the history proof is dropped when the run cannot be followed: killed by review-0.7.0  <- C3, §2: the user started another run in the coordinator's session: the known sub-agent is still read
+E2 a known sub-agent without a team needs no whole-history proof: killed by review-0.7.0  <- C3: a run with no team that started sub-agents anyway is proven like one with a team: one named earl
+E3 resolve with no run found: a known sub-agent without a team is quiet: SURVIVED
+E7 the baseline takes every open question, not the sessions on record: killed by review-0.7.0  <- C6: records written by the 0.7.0 engine itself: an "unknown" it stamped at a send is read again; a q
+E8 a session that stopped asking is remembered: its next question is not new: killed by review-0.7.0  <- B.3, B.4: the live sequence of 4 December replayed: one alert per (session, question), the right ses
+E10 the mark-move limit per stall threshold is gone: killed by review-0.7.0  <- B.3: a sub-agent's own item count moving while it asks is a sign, not an id: at most one such alert 
+E13 a send-time look stores report ids unread (0.7.0): killed by review-0.7.0  <- C2, §4: ["kid1", null] keeps kid1, which is read: the report waits and resolve is refused while it w
+E16 the unknown stamp of 0.7.0 is final: SURVIVED
+E19 a run never searched is closed after an ordinary look: killed by review-0.7.0  <- C1, §2: a single executor settled with --unverified while it still runs: no checks, no review and no
+8/10 killed
+
+# Result: 43 of 45 killed (35 in the first pass, 8 of the 10 survivors after assertions were added). Two equivalent, argued here:
+# E3 (resolve with no run found: `!a.team&&!a.kids?.length` weakened to `!a.team`). The known sub-agents of an attempt (`kids`) are written
+#   only by Director.writers(), which runs only for an attempt that has a run id. This branch is reached only when the attempt has no run id
+#   and reconcile found none, so no look was ever made for it and `kids` is empty: both conditions give the same answer on every record the
+#   engine can write. The clause is kept because it states the plan's C3 rule ("never without a team recorded but with a known sub-agent")
+#   where the reader looks for it.
+# E16 (the `writers.state==='unknown'` clause of earlierWriters removed). 0.7.0 stamped `unknown` only in quietBeforeSend, on terminal
+#   execute attempts of the current plan with no stamp at all. In 0.7.0 every run completed through step() is stamped quiet, and resolve
+#   stamps quiet when the gate proved it; so a run 0.7.0 completed and later stamped unknown was settled by the owner on their word, which is
+#   `resolution.verified === false`, the clause that stays. The clause adds something only for runs completed by a version before 0.7.0
+#   inside a plan still running when 0.7.0 was installed: the 0.5.1 shapes plan item C6 says not to chase. The owner's csvstat record (the
+#   live-trial copy) has no such stamp. Kept as a one-clause defence; tests/review-0.7.0.test.ts C6 covers the supported shape.

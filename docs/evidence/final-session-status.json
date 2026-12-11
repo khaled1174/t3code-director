@@ -1,0 +1,26 @@
+[
+  {
+    "threadId": "mcp:1ab8c27c-e75f-458d-88ba-2377282dba4d",
+    "projectId": "922f6716-431c-4ce6-97c2-50e59de55f92",
+    "status": "completed",
+    "hasLiveChildren": false
+  },
+  {
+    "threadId": "mcp:0b3cb34f-bd1e-41d2-a465-9833573856a7",
+    "projectId": "3e56ce49-4117-4189-9b15-6ec51c0aa953",
+    "status": "completed",
+    "hasLiveChildren": false
+  },
+  {
+    "threadId": "mcp:4c6586d1-76c5-436d-bb43-7cbd86644fdb",
+    "projectId": "3e56ce49-4117-4189-9b15-6ec51c0aa953",
+    "status": "completed",
+    "hasLiveChildren": false
+  },
+  {
+    "threadId": "mcp:9f493837-53e8-4114-abc9-e2388aed97f5",
+    "projectId": "3e56ce49-4117-4189-9b15-6ec51c0aa953",
+    "status": "completed",
+    "hasLiveChildren": false
+  }
+]

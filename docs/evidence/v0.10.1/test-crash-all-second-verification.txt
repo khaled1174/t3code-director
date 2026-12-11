@@ -1,0 +1,13 @@
+sweep a: mode pr, two tasks: 102 points recorded (90 git/gh, 12 writes), stopped at 102, 0 broke an invariant, 82.4 s
+double a: mode pr, two tasks: 7 first stops after an outside action, 209 (first, second) pairs, 0 broke an invariant, 178.7 s
+sweep b: mode branch, two tasks: 81 points recorded (73 git/gh, 8 writes), stopped at 81, 0 broke an invariant, 54.0 s
+double b: mode branch, two tasks: 5 first stops after an outside action, 144 (first, second) pairs, 0 broke an invariant, 99.1 s
+sweep c: a repair in the middle (T1 fails its first review, the repair passes): 101 points recorded (93 git/gh, 8 writes), stopped at 101, 0 broke an invariant, 83.5 s
+double c: a repair in the middle (T1 fails its first review, the repair passes): 5 first stops after an outside action, 164 (first, second) pairs, 0 broke an invariant, 147.3 s
+sweep d: amendment after completion, mode pr (second push, the same pull request, its body refreshed): 111 points recorded (96 git/gh, 15 writes), stopped at 111, 0 broke an invariant, 95.4 s
+double d: amendment after completion, mode pr (second push, the same pull request, its body refreshed): 8 first stops after an outside action, 315 (first, second) pairs, 0 broke an invariant, 272.8 s
+sweep e: two plans that both name a task T1 (mode branch; the second plan starts from the first one's branch): 104 points recorded (94 git/gh, 10 writes), stopped at 104, 0 broke an invariant, 79.0 s
+double e: two plans that both name a task T1 (mode branch; the second plan starts from the first one's branch): 6 first stops after an outside action, 246 (first, second) pairs, 0 broke an invariant, 197.9 s
+sweep f: abandon (T1 verified, its commit refused by a hook; the owner abandons, fixes the hook, runs deliver): 64 points recorded (60 git/gh, 4 writes), stopped at 64, 0 broke an invariant, 34.4 s
+double f: abandon (T1 verified, its commit refused by a hook; the owner abandons, fixes the hook, runs deliver): 2 first stops after an outside action, 45 (first, second) pairs, 0 broke an invariant, 26.6 s
+C4: 26 points (18 git/gh, 8 writes), each killed for real and simulated; 0 broke an invariant, 0 ended differently; a dead child left a non-empty WAL 26 times; 22.0 s

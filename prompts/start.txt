@@ -1,0 +1,14 @@
+Before pasting: replace <package folder> (where Project Director is) and <managers folder> (where you keep manager folders) in step 1 with your own folders. Keep the double quotes around both paths: a folder name may contain a space.
+
+Prepare Project Director for a new project, and come back to me once, at the end.
+
+0. Ask me one question before anything else: the path of the project folder, and the goal in a paragraph or the path of a plan file.
+1. Create the manager folder on the local disk, named after the project folder:
+   "<package folder>/bin/director" new --dir "<managers folder>/project-folder-name"
+   If I give you a plan file, copy it into the plans folder inside the manager folder.
+2. Register the manager folder as a project in T3, and open one session in that same folder (no new worktree), with a strong model. This is the manager's session.
+3. Send the manager exactly: "Start. Project folder: <the path I gave you>. Plan: <the goal or plans/the-file>. Read CONSTRAINTS.md, then AGENTS.md, find the sessions or create them yourself, and come back to me with a summary of the plan."
+4. Give me the link to the manager's session. After that I talk only to the manager.
+
+You are not the manager: do not run adopt, plan, approve or dispatch.
+If you cannot register a project in T3, stop after step 1 and tell me to add the folder manually.

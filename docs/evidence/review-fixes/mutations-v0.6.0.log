@@ -1,0 +1,46 @@
+A1 additions are prepared for a plan nobody approved: killed
+A2 an amendment may set limits and other keys: killed
+A3 an amendment may replace an approved task: killed
+A4 the run limit does not grow with the additions: killed
+A5 the amended plan does not name what it amends: killed
+A6 preparing additions already changes the plan: killed
+A7 additions for a replaced or closed plan are applied: killed
+A8 additions for a closed plan are applied: killed
+A9 additions are applied while a run is in flight: killed
+A10 approved tasks lose their state when tasks are added: killed
+A11 the added tasks are not created: killed
+A12 runs already spent are forgotten: killed
+A13 the pending amendment is not cleared after it is applied: killed
+A14 applying additions lifts a pause: killed
+A15 the amendment leaves no event: killed
+A16 the owner's words are not kept with the amendment: killed
+A17 approve ignores a pending amendment: killed
+A18 any hash applies the pending amendment: killed
+A19 a new plan keeps additions prepared for the old one: killed
+A20 a plan file may claim to amend another: killed
+A21 the summary shows the whole plan, not what is added: killed
+A22 the summary does not show the new run limit: PATTERN x0
+A23 the report hides additions waiting for approval: killed
+A24 the amended plan is not put on record: killed
+A25 an added task is not marked as added: killed
+A26 the summary does not say a task stays stopped at the run limit: killed
+A27 amend does not look for tasks at the run limit: killed
+A28 approve does not look for tasks at the run limit: killed
+A29 adding tasks quietly releases a run-limit stop: killed
+C1 scope accepts any word: killed
+C2 any-agent protections are reported as gaps: killed
+C3 retired sessions are listed: killed
+C4 a Claude session is listed as not bound: killed
+C5 non-Claude sessions are not listed: killed
+C6 non-Claude sub-agents are not listed: killed
+C7 Claude sub-agents are listed: killed
+C8 per-task sub-agents are not looked at: killed
+C9 plan-wide sub-agents are not looked at: killed
+C10 the team command does not say it: killed
+C11 the report does not say it: killed
+C12 everything is Claude: killed
+C13 the summary does not show scope: killed
+41/42 killed
+exit 0
+A22 the summary does not show the new run limit: killed
+1/1 killed

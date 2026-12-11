@@ -1,0 +1,131 @@
+# v0.3.0 full suite (2026-12-02T18:25:14Z), node v22.23.5
+ok 1 - a worker result is found after prose, inside a fence, and the final one wins; an echoed contract is not a result
+ok 2 - observe parses a result that follows a sentence, and the last message of the run wins
+ok 3 - a thread the engine itself treats as idle is never observed as running
+ok 4 - an unrecognized platform status keeps the run observed but is recorded once for the owner to see
+ok 5 - base-workspace proof is cached briefly instead of spawning three CLI processes per read
+ok 6 - a T3 binary that cannot be started is a provable not-sent, and adapter pre-checks are too
+ok 7 - environment id is read from every link shape T3 has been seen to use
+ok 8 - a clean manager folder adopts a project from T3 and leads a plan to the end; the project folder is never written
+ok 9 - a copied manager folder is refused; a second project gets its own manager with its own record
+ok 10 - a delivered task whose receipt was lost cannot be declared "not delivered" once the thread outgrew one read, and is not sent twice
+ok 11 - "not delivered" is accepted as proven when no run has started in the thread since the send
+ok 12 - a run that T3 leaves in status "error" does not stay running: the manager is told and the task has an exit
+ok 13 - the manager session can be replaced by another session of the management project, and by nothing else
+ok 14 - an executor that stops to ask the owner: the waiting manager is told to go to the owner, and the plan carries on after the answer
+ok 15 - an executor that stops to ask the owner while the manager has ended its turn: the relay sends the manager one message
+ok 16 - a session whose id T3 percent-encodes in its link is adopted and used; the same id in another environment is still refused
+ok 17 - a delivered task with a lost receipt and a prompt more than 100 messages back is collected without the owner
+ok 18 - the manager finds its own session; a launch reference is named for what it is
+ok 19 - a folder that is not yet a T3 project says what is missing instead of asking for ids
+ok 20 - approval is given in the chat: the manager records the owner's words, and cannot approve without them
+ok 21 - the relay starts by itself, wakes only a sleeping manager, and exits when the plan is done
+ok 22 - the relay comes back with the manager's next command if it died, and can be stopped
+ok 23 - refresh brings an existing manager folder up to date without touching its record or plans
+ok 24 - plan prints only the hash on stdout and shows the owner the exact commands and warnings on stderr
+ok 25 - a stuck delivery is visible in the report with its exit, and resolve refuses to act without a reason
+ok 26 - status has no creation side effect and a fresh process reads the stored plan
+ok 27 - one project accepts replacement sessions and persists the authoritative roster
+ok 28 - source fingerprint includes new code but excludes cache and build output
+ok 29 - source symlink escaping the approved root is refused
+ok 30 - mechanical verification captures actual output and nonzero exits
+ok 31 - mechanical verification kills its own timed-out process
+ok 32 - approval binds the exact plan and dependencies cannot be bypassed
+ok 33 - a lost receipt survives reopening and reconciles without sending the task twice
+ok 34 - pause and revocation are rechecked after live inspection before any send
+ok 35 - only independent checks and a different reviewer can complete work
+ok 36 - retiring a session keeps pending work and forbids an overlapping replacement writer
+ok 37 - a completed turn with live or unknown descendants is not completed work
+ok 38 - quota blocks externally without consuming repair attempts or inventing retry time
+ok 39 - source drift invalidates mechanical evidence instead of accepting a stale review
+ok 40 - the process lease refuses a second tick even within the same process
+ok 41 - check completion also removes a TERM-resistant descendant after its parent exits
+ok 42 - crashing the relay leaves a bounded check, and restart blocks a writer until quiescent
+ok 43 - a missing check executable records environmental evidence without spending a repair
+ok 44 - fingerprints detect execution mode and explicitly approved ignored build inputs
+ok 45 - invalid session registration cannot leave an approved worktree behind
+ok 46 - failed live initialization leaves no database, so corrected initialization can succeed
+ok 47 - changing manager preserves delivered events and reconciles unknown delivery at its original destination
+ok 48 - known provider or worker quota reset times survive in durable task state
+ok 49 - a dense dependency graph validates in linear graph work, rather than enumerating paths
+ok 50 - an unavailable first executor does not hide another approved active session
+ok 51 - null worktree metadata requires native project membership and an exact base, never a subdirectory
+ok 52 - an allowed replacement model still requires updating the selected session registration
+ok 53 - a pause after preparing the outbox but before calling transport is known not sent
+ok 54 - three tasks continue through independent review, one repair, restart and an executor replacement
+ok 55 - a second director database does not gain another project memory or sessions
+ok 56 - a verifier on a different checkout cannot approve the executor source
+ok 57 - T3 0.1.13: the four moments of a run are each read for what they are
+ok 58 - T3 0.1.13: ids, links, run counts and markers have the shape the adapter relies on
+ok 59 - T3 0.1.13 replayed through the engine: working, question open, answered, done; one alert and no second send
+ok 60 - in manager lead the engine never starts work on its own
+ok 61 - the manager directs a whole plan: prompt, evidence, review request, next prompt; the owner is never needed
+ok 62 - direction steers the run but cannot touch what the owner approved; it is recorded
+ok 63 - failed machine checks wake the manager with the reason; the repair carries both the check output and the manager direction
+ok 64 - brief gives a replaced manager everything about one task from the record, not from chat memory
+ok 65 - a manager that does not act is nudged once after the idle threshold, never while work is in flight
+ok 66 - source drift in manager lead reaches the manager as an owner question with the changed files
+ok 67 - with whenIdle, an event waits while the manager is in its turn and is sent once it is idle
+ok 68 - a transport failure that provably sent nothing is not_sent, visible, retryable and costs no run
+ok 69 - unknown delivery alerts the owner once after the stall threshold and resolves as not-delivered only with live proof
+ok 70 - not-delivered is refused when the marker is actually in the thread
+ok 71 - a superseded run resolved as finished goes to independent checks and review, never to trusted completion
+ok 72 - a lost review run is resolved as stopped and reviewed again; a verdict can never be asserted by the owner
+ok 73 - source drift names the changed files and the owner can accept it with a reason; checks and review run again
+ok 74 - a stuck plan can be abandoned with a reason once nothing is in flight, and a new plan continues in the same database
+ok 75 - no eligible session is reported with per-session reasons after the stall threshold, not silently forever
+ok 76 - an unconfirmed manager notification is resent once after the threshold, then recorded as undelivered
+ok 77 - exceptions-only notification suppresses routine progress but always reports plan completion
+ok 78 - an idle thread without a result is waited on for the stall threshold, then becomes a resolvable owner question
+ok 79 - property: under random faults no step breaks safety, and the owner can always get out (20 sequences)
+ok 80 - pausing before a review result arrives prevents acceptance until explicit resume
+ok 81 - quota during review retries the review phase without implementing the task again
+ok 82 - invalid model authorization cannot be accepted as a substring allowlist
+ok 83 - repair exhaustion requests owner attention without launching another provider run
+ok 84 - a completed plan hash cannot reset its tasks or run them again
+ok 85 - explicit review rejects a byte-identical different authorized checkout
+ok 86 - an independent later task already in progress is verified before an earlier ready task
+ok 87 - pausing in manager inspection prevents an obsolete notification send
+ok 88 - superseded or unavailable remote run becomes visible unresolved work, not guessed completion
+ok 89 - absence is proven only by an unchanged run count or a history that reaches back before the send; otherwise it is unknown
+ok 90 - the owner cannot record "not delivered" as verified when T3 cannot prove it, and no second copy of the task is sent
+ok 91 - "not delivered" is verified when T3 proves it, and an adapter that cannot prove absence is never assumed to
+ok 92 - a run that T3 reports as error or rolled back is terminal, not running
+ok 93 - an unrecognized status that persists past the stall threshold becomes a resolvable owner question
+ok 94 - a status that recovers before the threshold raises nothing
+ok 95 - a replacement manager session is checked against the management project, not the target project
+ok 96 - a file added under a protected path stops the task before any check runs
+ok 97 - a task that is meant to add a check declares it, and work outside protected paths is unaffected
+ok 98 - an active run whose thread is waiting for the user is reported as waiting, not running
+ok 99 - a task waiting for the user raises one alert, shows as waiting in the record, and carries on when answered
+ok 100 - the environment is read from a link whose thread id is percent-encoded
+ok 101 - a session with an encoded id is accepted in its own environment and still refused in another
+ok 102 - the receipt search and the absence proof look at the same history
+ok 103 - the common case still costs one small read, and a thread too large to read deeper is "not found", not a crash
+ok 104 - a delivered task whose receipt was lost is picked up by the next tick even when the prompt is more than 100 messages back
+ok 105 - every review request carries the protocol and a structured findings format; a first execution carries no repair protocol
+ok 106 - a pass with non-blocking findings is a pass: they are recorded for the owner and never sent back for repair
+ok 107 - a fail that names no blocking finding with evidence costs no repair and no re-implementation
+ok 108 - a pass that itself lists a surviving blocking finding is not a pass
+ok 109 - a real blocking finding goes to the executor with its evidence; nits stay with the owner, and the executor gets the repair protocol
+ok 110 - the executor may reject a finding with evidence; the next reviewer sees both sides and decides on the code
+ok 111 - a free-text fail from a reviewer that ignored the format still works, and is recorded as unstructured
+ok 112 - an executor response is bounded and sanitized before it reaches a reviewer
+ok 113 - CLI observations use the exact run and never an unrelated newer result
+ok 114 - missing child metadata stays unknown and foreign live project is rejected
+ok 115 - lost sends reconcile only an exact user marker, not a quoted assistant marker
+ok 116 - CLI sends prompts through stdin and refuses commands to an unregistered thread
+ok 117 - an executor that rewrites a protected check is stopped before the check can vouch for it
+ok 118 - honest work under protected paths verifies clean, and a repair cannot reset the protected baseline
+ok 119 - a task may be allowed to change a protected path, and the owner can accept a flagged change with a reason
+ok 120 - observe mode records what enforce would have blocked and stamps the task, without blocking
+ok 121 - a reviewer who returns the handed format unchanged has not passed anything
+ok 122 - an inconclusive review costs no repair and no re-implementation; the second one asks the owner
+ok 123 - source changed while the reviewer worked is drift for the owner, not a repair charged to the executor
+ok 124 - every verified task says how it was verified, and the plan summary warns before approval
+ok 125 - the executor is told which check failed and what it printed
+ok 126 - one check timeout is environment; a second timeout on the same task is a defect returned for repair
+# tests 126
+# pass 126
+# fail 0
+# duration_ms 76329.965663

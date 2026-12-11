@@ -1,0 +1,13 @@
+Mutation check of tests/properties.test.ts on the v0.2.0 engine — 2026-12-02, PROP_RUNS=150 each.
+A mutation is a deliberate bug. The property test must fail on each, or it proves nothing.
+The generator now includes a leading manager that may send any task or request any review at any moment.
+
+L1  collect (manager lead) also advances: the engine starts work on its own        KILLED after 1 sequence
+M1  protected-path gate disabled                                                    KILLED after 6 sequences
+N1  a nit-only "fail" from the reviewer is charged to the executor as a repair      KILLED after 5 sequences
+
+Checked on the v0.1.2 engine with the previous generator (same properties, before the manager operations were added):
+M4  accept() removed (source_drift has no exit)                                     KILLED after 20 sequences
+M6  owner "finished" marks the task verified_done directly                          KILLED after 9 sequences
+M7b failed checks ignored                                                           KILLED after 1 sequence
+N2  a pass that does not affirm every criterion is charged as a repair              KILLED after 5 sequences

@@ -1,0 +1,49 @@
+# Failure simulations run against the untouched v0.1.0 source (before the review fixes)
+
+=== A: send fails for a definite local reason (T3 down / binary missing)
+tasks: T1:delivery_unknown repairs=0 | T2:ready repairs=0
+attempt states: [ 'unknown' ]
+owner notifications queued: []
+retry T1 -> THROWS: cannot retry unresolved run or exhausted policy
+new plan  -> THROWS: previous plan still pending
+
+=== B: worker finished, but a newer run exists on its thread (owner typed there / relay was closed)
+tasks: T1:blocked_external/newer_or_missing_run(not quiescent) repairs=0
+attempt states: [ 'running' ]
+owner notifications queued: [ 'needs_owner/newer_or_missing_run' ]
+retry T1 -> THROWS: cannot retry unresolved run or exhausted policy
+
+=== C: owner edits one file in the target after the worker reported done
+ tick -> THROWS: source changed before checks
+ tick -> OK
+ tick -> OK
+tasks: T1:awaiting_owner/source_drift repairs=0 | T2:ready repairs=0
+retry T1 -> THROWS: cannot retry unresolved run or exhausted policy
+new plan  -> THROWS: previous plan still pending
+
+=== D: reviewer answers "inconclusive" (never "fail")
+tasks: T1:awaiting_owner/repair_limit repairs=3
+runs spent: 6 = 3 execute + 3 review
+retry T1 -> THROWS: cannot retry unresolved run or exhausted policy
+
+=== E: task with criteria but zero machine checks (as in the README example T2)
+format handed to reviewer: {"taskId":"T1","attemptId":"6b2135aa-c1af-4034-8cab-78a96da2a886","status":"pass|fail|inconclusive","sourceHash":"75051c926a599764987a2c9324382e8a4e7b5192fb75c642e436f65120147f8b","criteria":{"UI looks right":true,"no regressions":true},"findings":"specific issues if any"}
+evidence: results= 0 passed= true
+tasks: T1:verified_done repairs=0
+
+=== F: no eligible session (owner switched the executor model in T3)
+after 20 ticks tasks: T1:ready repairs=0 | attempts: 0 | notifications: [] | events: [ 'bound', 'plan_prepared', 'plan_approved' ]
+
+=== G/H/I: real CliAdapter against a scripted `t3` CLI
+bare JSON final message      -> status completed result parsed: true
+one sentence before the JSON  -> status completed result parsed: false
+thread status "idle"          -> status running (sessionFor treats "idle" as finished)
+thread status "error"         -> status running
+CLI processes per observe(): 3
+CLI processes per inspect(): 3
+
+=== Executor rewrites its own check instead of doing the work (no protected paths existed)
+plan hash unchanged: true
+result.txt exists: false
+check exit: 0 | evidence.passed: true | task: verified_done
+events mentioning check.js change: 0

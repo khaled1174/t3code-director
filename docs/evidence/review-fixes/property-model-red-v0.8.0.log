@@ -1,0 +1,65 @@
+# The property model of v0.8.0 (tests/properties.test.ts, extended for plan part C1) run on an untouched copy of the 0.7.0 baseline.
+# Only tests/properties.test.ts was replaced in the copy. Command: PROP_RUNS=300 node --experimental-strip-types --test tests/properties.test.ts
+
+TAP version 13
+# Subtest: property: under random faults no step breaks safety, and the owner can always get out (300 sequences)
+not ok 1 - property: under random faults no step breaks safety, and the owner can always get out (300 sequences)
+  ---
+  duration_ms: 22410.527962
+  type: 'test'
+  location: '/home/claude/work/opus8/scratch/propred070/tests/properties.test.ts:374:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Property failed after 16 tests
+    { seed: 1984826424, path: "15:4:2:2:2", endOnFailure: true }
+    Counterexample: [true,[{"k":"hiddenbeat","task":"T1"},{"k":"mbeat","exec":"good","review":"good"},{"k":"resume"},{"k":"hiddenbeat","task":"T1"},{"k":"mgr","action":"dispatch","task":"T1","directed":false},{"k":"resume"}]]
+    Shrunk 4 time(s)
+    Got AssertionError [ERR_ASSERTION]: a task or a review was sent while a sub-agent was still working
+    + actual - expected
+    
+    + [
+    +   '[DIRECTOR:3749fe8de511b3dac5b0cd8b83e918fa8663e42ff9ab8d571bfadd96821cf798:T1:5fdf8b78-d668-4311-af9e-6edaceb934d0]'
+    + ]
+    - []
+    
+        at safety (file:///home/claude/work/opus8/scratch/propred070/tests/properties.test.ts:289:10)
+        at apply (file:///home/claude/work/opus8/scratch/propred070/tests/properties.test.ts:231:105)
+        at async file:///home/claude/work/opus8/scratch/propred070/tests/properties.test.ts:381:46
+        at async AsyncProperty.run (file:///home/claude/work/opus8/project-director/node_modules/fast-check/lib/fast-check.js:1241:19)
+        at async asyncPropertyExecution (file:///home/claude/work/opus8/project-director/node_modules/fast-check/lib/fast-check.js:2604:14)
+        at async asyncRunIt (file:///home/claude/work/opus8/project-director/node_modules/fast-check/lib/fast-check.js:2597:15)
+        at async TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/propred070/tests/properties.test.ts:377:3)
+        at async Test.run (node:internal/test_runner/test:1054:7)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+    
+    Encountered failures were:
+    - [true,[{"k":"hiddenbeat","task":"T1"},{"k":"ownerAmend"},{"k":"clock"},{"k":"beat","exec":"plant","review":"nitfail"},{"k":"tick"},{"k":"mgr","action":"review","task":"T2","directed":true},{"k":"mbeat","exec":"good","review":"good"},{"k":"resume"},{"k":"hiddenbeat","task":"T1"},{"k":"mgr","action":"review","task":"T1","directed":true},{"k":"resume"}]]
+    - [true,[{"k":"hiddenbeat","task":"T1"},{"k":"mbeat","exec":"good","review":"good"},{"k":"resume"},{"k":"hiddenbeat","task":"T1"},{"k":"mgr","action":"review","task":"T1","directed":true},{"k":"resume"}]]
+    - [true,[{"k":"hiddenbeat","task":"T1"},{"k":"mbeat","exec":"good","review":"good"},{"k":"resume"},{"k":"hiddenbeat","task":"T1"},{"k":"mgr","action":"dispatch","task":"T1","directed":true},{"k":"resume"}]]
+    - [true,[{"k":"hiddenbeat","task":"T1"},{"k":"mbeat","exec":"good","review":"good"},{"k":"resume"},{"k":"hiddenbeat","task":"T1"},{"k":"mgr","action":"dispatch","task":"T1","directed":false},{"k":"resume"}]]
+    - [true,[{"k":"hiddenbeat","task":"T1"},{"k":"mbeat","exec":"good","review":"good"},{"k":"resume"},{"k":"hiddenbeat","task":"T1"},{"k":"mgr","action":"dispatch","task":"T1","directed":false},{"k":"resume"}]]
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    safety (file:///home/claude/work/opus8/scratch/propred070/tests/properties.test.ts:289:10)
+    apply (file:///home/claude/work/opus8/scratch/propred070/tests/properties.test.ts:231:105)
+    async file:///home/claude/work/opus8/scratch/propred070/tests/properties.test.ts:381:46
+    async AsyncProperty.run (file:///home/claude/work/opus8/project-director/node_modules/fast-check/lib/fast-check.js:1241:19)
+    async asyncPropertyExecution (file:///home/claude/work/opus8/project-director/node_modules/fast-check/lib/fast-check.js:2604:14)
+    async asyncRunIt (file:///home/claude/work/opus8/project-director/node_modules/fast-check/lib/fast-check.js:2597:15)
+    async TestContext.<anonymous> (file:///home/claude/work/opus8/scratch/propred070/tests/properties.test.ts:377:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+    buildError (file:///home/claude/work/opus8/project-director/node_modules/fast-check/lib/fast-check.js:2496:55)
+    asyncThrowIfFailed (file:///home/claude/work/opus8/project-director/node_modules/fast-check/lib/fast-check.js:2509:8)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22592.372676
+# Checked 2026-12-05T00:22:11Z: the tests/properties.test.ts used in this run is byte-identical (cmp) to the final one in the working tree, and it is the only file that differs from the 0.7.0 baseline in that copy.

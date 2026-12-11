@@ -1,0 +1,12 @@
+not ok 1 - T3 0.1.13 live: the report a coordinator writes after its sub-agent wakes it is the answer to the run the record followed
+ok 2 - T3 0.1.13 live: a sub-agent is a thread T3 shows by id and does not list
+not ok 3 - derived from the live capture: between the coordinator ending its turn and T3 waking it, nobody is waiting for the owner
+not ok 4 - derived from the live capture: the wake run is followed while it works, and a question in it still reaches the owner
+not ok 5 - a newer run that somebody started by writing in the session is not a continuation: the owner still decides
+not ok 6 - the coordinator names the sub-agent thread, so the record can see it: working, asking, or not its own
+not ok 7 - replayed through the engine: delegate, end the turn, wake, report; no alert, no second send, checks run
+not ok 8 - a coordinator whose turn ended with no result and no sub-agent in sight is given time, then the owner is asked; it is never re-sent blindly
+ok 9 - without a team nothing changes: a finished run with no result is an invalid result at once
+not ok 10 - the coordinator is told how T3 delegation really ends: name the thread, end the turn, report when woken
+# pass 2
+# fail 8

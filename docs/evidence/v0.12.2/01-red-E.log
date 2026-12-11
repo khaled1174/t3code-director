@@ -1,0 +1,119 @@
+TAP version 13
+# (node:1045) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: E: 75 failed checks: every check is named with its exit status, and each has its output or is named as left out for room
+not ok 1 - E: 75 failed checks: every check is named with its exit status, and each has its output or is named as left out for room
+  ---
+  duration_ms: 6.389065
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:441:1'
+  failureType: 'testCodeFailure'
+  error: 'an entry of the list: [npm-run-test-integration-part-0'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    readRepair (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:430:88)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:442:178)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: E property: 1 to 200 failed checks: each named with its exit; each has output or is named left out; partial output says so; bounded
+not ok 2 - E property: 1 to 200 failed checks: each named with its exit; each has output or is named left out; partial output says so; bounded
+  ---
+  duration_ms: 21.059145
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:451:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Property failed after 1 tests
+    { seed: 1222, path: "0", endOnFailure: true }
+    Counterexample: [3,37,[4995,5000,12],false]
+    Shrunk 0 time(s)
+    Got AssertionError [ERR_ASSERTION]: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk0: partial output says so
+        at file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:460:43
+        at Property.predicate (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:1379:99)
+        at Property.run (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:1348:24)
+        at propertyExecution (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2589:23)
+        at run (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2685:91)
+        at runIt (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2582:15)
+        at check (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2701:14)
+        at Module.assert (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2706:14)
+        at TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:453:12)
+        at async Test.run (node:internal/test_runner/test:1054:7)
+    
+    Hint: Enable verbose mode in order to have the list of all failing values encountered during the run
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:460:43
+    Property.predicate (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:1379:99)
+    Property.run (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:1348:24)
+    propertyExecution (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2589:23)
+    run (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2685:91)
+    runIt (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2582:15)
+    check (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2701:14)
+    Module.assert (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2706:14)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:453:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    buildError (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2496:55)
+    throwIfFailed (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2504:8)
+    reportRunDetails (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2520:14)
+    Module.assert (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2711:53)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:453:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: E: a fail whose only blocking finding comes after 50 others is a fail; the repair names it and says how many were left out
+not ok 3 - E: a fail whose only blocking finding comes after 50 others is a fail; the repair names it and says how many were left out
+  ---
+  duration_ms: 301.333077
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:468:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a verdict: reported_done null
+    + actual - expected
+    
+    + 'reported_done'
+    - 'needs_fix'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'needs_fix'
+  actual: 'reported_done'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:474:38)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: E: a delivery block names 20 paths and how many more; the description counts the advisories past ten; the reviewer is told of responses past 20
+not ok 4 - E: a delivery block names 20 paths and how many more; the description counts the advisories past ten; the reviewer is told of responses past 20
+  ---
+  duration_ms: 406.854385
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:480:1'
+  failureType: 'testCodeFailure'
+  error: "T1's changes include secret-looking files, which the director never commits: k00.pem, k01.pem, k02.pem, k03.pem, k04.pem, k05.pem, k06.pem, k07.pem, k08.pem, k09.pem, k10.pem, k11.pem, k12.pem, k13.pem, k14.pem, k15.pem, k16.pem, k17.pem, k18.pem, k19.pem. Move them out of the project or add them to .gitignore, then ./director deliver"
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: "T1's changes include secret-looking files, which the director never commits: k00.pem, k01.pem, k02.pem, k03.pem, k04.pem, k05.pem, k06.pem, k07.pem, k08.pem, k09.pem, k10.pem, k11.pem, k12.pem, k13.pem, k14.pem, k15.pem, k16.pem, k17.pem, k18.pem, k19.pem. Move them out of the project or add them to .gitignore, then ./director deliver"
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:486:64)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 938.019171

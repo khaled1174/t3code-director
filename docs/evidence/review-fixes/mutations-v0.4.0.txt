@@ -1,0 +1,23 @@
+# Deliberate mutations of v0.4.0, each run against tests/team.test.ts, tests/cli-manager.test.ts and tests/properties.test.ts
+R1 the team can be changed without the owner's words => KILLED by 2
+R2 the team is not sent to the coordinator => KILLED by 6
+R3 with a team the coordinator is still told to do the work itself => KILLED by 3
+R4 the coordination rules are dropped on a repair => KILLED by 1
+R5 a task's own choice is ignored; the plan's team is always used => KILLED by 2
+R6 the session the owner named for a task is ignored => KILLED by 3
+R7 a retired named session is silently replaced by another => KILLED by 1
+R8 the reviewer is handed the team => KILLED by 2
+R9 the run does not record which team it was sent with => KILLED by 4
+R10 a sub-agent session waiting for the owner is not looked at => KILLED by 2
+R11 any session of the project counts as this coordinator's sub-agent => SURVIVED
+R12 a finished sub-agent with a stale request still counts as waiting => KILLED by 1
+R13 the waiting detail (which session) is dropped from the alert => KILLED by 1
+R14 a coordinator or reviewer can be set per task => KILLED by 1
+R15 task choices of an old plan survive into a new plan => KILLED by 1
+R16 session-add accepts a session of another project => SURVIVED
+
+R11b both parent checks removed: any session of the project counts as a sub-agent => KILLED by 1
+    not ok 9 - an active coordinator whose sub-agent session waits for the owner is read as waiting, and names that session
+
+Note: R11 is an equivalent mutant. The parent of a sub-agent session is checked twice (in the list, to avoid needless reads, and again on the session itself), so removing the first check changes no result. R11b removes both and is killed.
+R16 also survives for the same kind of reason: with the project check removed from session-add, a session of another project is still refused, by the later check that T3 lists the thread under this project's folder. The test asserts the refusal, which holds either way.

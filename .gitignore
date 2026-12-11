@@ -1,0 +1,6 @@
+node_modules/
+.director/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.upgrading

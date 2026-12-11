@@ -1,0 +1,57 @@
+# red run on an untouched 0.12.2 copy (/home/claude/scratch/v0123-work/red/project-director; src identical to /home/claude/work/pkg36/project-director/src), with tests/v0.12.3.test.ts and the extended tests/delivery-lab.ts copied in
+# node --experimental-strip-types --test --test-name-pattern='^D' tests/v0.12.3.test.ts
+Tue Dec  8 12:42:22 UTC 2026
+TAP version 13
+# (node:4901) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: D: 55 notes shown and rejected: none left and none sent on; what is not applied is counted
+not ok 1 - D: 55 notes shown and rejected: none left and none sent on; what is not applied is counted
+  ---
+  duration_ms: 342.650403
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:442:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    none is left
+    
+    5 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 5
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:451:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: D: a task line that shows five details says how many more there are
+not ok 2 - D: a task line that shows five details says how many more there are
+  ---
+  duration_ms: 173.070294
+  type: 'test'
+  location: '/home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:458:1'
+  failureType: 'testCodeFailure'
+  error: 'T1: awaiting_owner — unattributed (p0.js, p1.js, p2.js, p3.js, p4.js…)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'T1: awaiting_owner — unattributed (p0.js, p1.js, p2.js, p3.js, p4.js…)'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0123-work/red/project-director/tests/v0.12.3.test.ts:463:94)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 672.000286

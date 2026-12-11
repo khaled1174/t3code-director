@@ -1,0 +1,19 @@
+TAP version 13
+# (node:25506) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# reached: {"runs":200,"commits":137,"adopted":11,"waits":27,"held":15,"complete":10,"blocked":{"commit_failed":18}}
+# Subtest: delivery (randomized, real repositories): one commit per settled task with only its files, base unmoved, nothing discarded, clean when settled
+ok 1 - delivery (randomized, real repositories): one commit per settled task with only its files, base unmoved, nothing discarded, clean when settled
+  ---
+  duration_ms: 239763.171087
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 239891.656144

@@ -1,0 +1,785 @@
+# red run of tests/v0.13.2.test.ts on an untouched 0.13.1 (/home/claude/scratch/v0132-work/red0131: a copy of /home/claude/work/pkg41/project-director, src identical, node_modules linked; the new test file copied in), 2026-12-10T06:35:54Z
+# node --experimental-strip-types --test --test-name-pattern="^C" tests/v0.13.2.test.ts
+TAP version 13
+# (node:20596) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: C1: on a current manager refresh touches nothing (times and modes as they were), twice; an identical read-only file is left as it is
+not ok 1 - C1: on a current manager refresh touches nothing (times and modes as they were), twice; an identical read-only file is left as it is
+  ---
+  duration_ms: 654.393344
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:253:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    refresh 1 wrote nothing
+    + actual - expected
+    
+      {
+        '.claude/': '1796884554711.039:755',
+        '.claude/skills/': '1796884554711.039:755',
+        '.claude/skills/director-plan/': '1796884554711.039:755',
+    +   '.claude/skills/director-plan/SKILL.md': '1796884555095.039:644',
+    -   '.claude/skills/director-plan/SKILL.md': '1796884554711.039:644',
+        '.claude/skills/director-run/': '1796884554711.039:755',
+    +   '.claude/skills/director-run/SKILL.md': '1796884555095.039:644',
+    -   '.claude/skills/director-run/SKILL.md': '1796884554711.039:644',
+        '.claude/skills/director-setup/': '1796884554711.039:755',
+    +   '.claude/skills/director-setup/SKILL.md': '1796884555095.039:644',
+    -   '.claude/skills/director-setup/SKILL.md': '1796884554711.039:644',
+        '.claude/skills/director-verify/': '1796884554711.039:755',
+    +   '.claude/skills/director-verify/SKILL.md': '1796884555095.039:644',
+    +   '.director-furnished.json': '1796884555095.039:644',
+    -   '.claude/skills/director-verify/SKILL.md': '1796884554711.039:644',
+    -   '.director-furnished.json': '1796884554711.039:644',
+        '.gitignore': '1796884554699.039:644',
+    +   'AGENTS.md': '1796884555095.039:444',
+    +   'CLAUDE.md': '1796884555095.039:644',
+    +   'CONSTRAINTS.md': '1796884555091.039:644',
+    +   'README.md': '1796884555095.039:644',
+    -   'AGENTS.md': '1796884554711.039:444',
+    -   'CLAUDE.md': '1796884554711.039:644',
+    -   'CONSTRAINTS.md': '1796884554711.039:644',
+    -   'README.md': '1796884554711.039:644',
+        'guides/': '1796884554711.039:755',
+    +   'guides/map-and-skills.md': '1796884555091.039:644',
+    +   'guides/start.md': '1796884555091.039:644',
+    +   'guides/stops.md': '1796884555095.039:644',
+    +   'guides/team.md': '1796884555095.039:644',
+    -   'guides/map-and-skills.md': '1796884554711.039:644',
+    -   'guides/start.md': '1796884554711.039:644',
+    -   'guides/stops.md': '1796884554711.039:644',
+    -   'guides/team.md': '1796884554711.039:644',
+        'notes.md': '1796884554711.039:644',
+        'plans/': '1796884554699.039:755',
+        'prompts/': '1796884554711.039:755',
+    +   'prompts/direction-answer.md': '1796884555095.039:644',
+    +   'prompts/direction-first.md': '1796884555095.039:644',
+    +   'prompts/direction-repair.md': '1796884555095.039:644',
+    +   'prompts/direction-review.md': '1796884555095.039:644',
+    +   'prompts/goal.md': '1796884555095.039:644',
+    +   'prompts/skill.md': '1796884555095.039:644',
+    -   'prompts/direction-answer.md': '1796884554711.039:644',
+    -   'prompts/direction-first.md': '1796884554711.039:644',
+    -   'prompts/direction-repair.md': '1796884554711.039:644',
+    -   'prompts/direction-review.md': '1796884554711.039:644',
+    -   'prompts/goal.md': '1796884554711.039:644',
+    -   'prompts/skill.md': '1796884554711.039:644',
+        'prompts/skills/': '1796884554711.039:755',
+    +   'tool-docs.md': '1796884555095.039:644',
+    +   director: '1796884555095.039:755'
+    -   'tool-docs.md': '1796884554711.039:644',
+    -   director: '1796884554711.039:755'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    .claude/: '1796884554711.039:755'
+    .claude/skills/: '1796884554711.039:755'
+    .claude/skills/director-plan/: '1796884554711.039:755'
+    .claude/skills/director-plan/SKILL.md: '1796884554711.039:644'
+    .claude/skills/director-run/: '1796884554711.039:755'
+    .claude/skills/director-run/SKILL.md: '1796884554711.039:644'
+    .claude/skills/director-setup/: '1796884554711.039:755'
+    .claude/skills/director-setup/SKILL.md: '1796884554711.039:644'
+    .claude/skills/director-verify/: '1796884554711.039:755'
+    .claude/skills/director-verify/SKILL.md: '1796884554711.039:644'
+    .director-furnished.json: '1796884554711.039:644'
+    .gitignore: '1796884554699.039:644'
+    AGENTS.md: '1796884554711.039:444'
+    CLAUDE.md: '1796884554711.039:644'
+    CONSTRAINTS.md: '1796884554711.039:644'
+    README.md: '1796884554711.039:644'
+    director: '1796884554711.039:755'
+    guides/: '1796884554711.039:755'
+    guides/map-and-skills.md: '1796884554711.039:644'
+    guides/start.md: '1796884554711.039:644'
+    guides/stops.md: '1796884554711.039:644'
+    guides/team.md: '1796884554711.039:644'
+    notes.md: '1796884554711.039:644'
+    plans/: '1796884554699.039:755'
+    prompts/: '1796884554711.039:755'
+    prompts/direction-answer.md: '1796884554711.039:644'
+    prompts/direction-first.md: '1796884554711.039:644'
+    prompts/direction-repair.md: '1796884554711.039:644'
+    prompts/direction-review.md: '1796884554711.039:644'
+    prompts/goal.md: '1796884554711.039:644'
+    prompts/skill.md: '1796884554711.039:644'
+    prompts/skills/: '1796884554711.039:755'
+    tool-docs.md: '1796884554711.039:644'
+  actual:
+    .claude/: '1796884554711.039:755'
+    .claude/skills/: '1796884554711.039:755'
+    .claude/skills/director-plan/: '1796884554711.039:755'
+    .claude/skills/director-plan/SKILL.md: '1796884555095.039:644'
+    .claude/skills/director-run/: '1796884554711.039:755'
+    .claude/skills/director-run/SKILL.md: '1796884555095.039:644'
+    .claude/skills/director-setup/: '1796884554711.039:755'
+    .claude/skills/director-setup/SKILL.md: '1796884555095.039:644'
+    .claude/skills/director-verify/: '1796884554711.039:755'
+    .claude/skills/director-verify/SKILL.md: '1796884555095.039:644'
+    .director-furnished.json: '1796884555095.039:644'
+    .gitignore: '1796884554699.039:644'
+    AGENTS.md: '1796884555095.039:444'
+    CLAUDE.md: '1796884555095.039:644'
+    CONSTRAINTS.md: '1796884555091.039:644'
+    README.md: '1796884555095.039:644'
+    director: '1796884555095.039:755'
+    guides/: '1796884554711.039:755'
+    guides/map-and-skills.md: '1796884555091.039:644'
+    guides/start.md: '1796884555091.039:644'
+    guides/stops.md: '1796884555095.039:644'
+    guides/team.md: '1796884555095.039:644'
+    notes.md: '1796884554711.039:644'
+    plans/: '1796884554699.039:755'
+    prompts/: '1796884554711.039:755'
+    prompts/direction-answer.md: '1796884555095.039:644'
+    prompts/direction-first.md: '1796884555095.039:644'
+    prompts/direction-repair.md: '1796884555095.039:644'
+    prompts/direction-review.md: '1796884555095.039:644'
+    prompts/goal.md: '1796884555095.039:644'
+    prompts/skill.md: '1796884555095.039:644'
+    prompts/skills/: '1796884554711.039:755'
+    tool-docs.md: '1796884555095.039:644'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:259:135)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: C2: a read-only file that must change is a conflict: refresh --check names it with what to do, and refresh writes nothing
+not ok 2 - C2: a read-only file that must change is a conflict: refresh --check names it with what to do, and refresh writes nothing
+  ---
+  duration_ms: 392.683993
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:264:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the check refuses:
+    refresh would change 11 paths:
+    - create the folder guides/
+    - write guides/map-and-skills.md (a guide)
+    - write guides/start.md (a guide)
+    - write guides/stops.md (a guide)
+    - write guides/team.md (a guide)
+    - replace .claude/skills/director-run/SKILL.md (a manager skill)
+    - keep the manager's tool-docs.md as tool-docs.md.before-refresh
+    - replace tool-docs.md (a reference)
+    - replace AGENTS.md (the index, read at the start of every session)
+    - replace CLAUDE.md (the index, read at the start of every session)
+    - replace .director-furnished.json (the record of what refresh wrote)
+    
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:269:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: C3: a write that fails before the renames begin leaves every target as it was and nothing beside it
+not ok 3 - C3: a write that fails before the renames begin leaves every target as it was and nothing beside it
+  ---
+  duration_ms: 183.915801
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:276:1'
+  failureType: 'testCodeFailure'
+  error: 'guides/map-and-skills.md left behind'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:283:95)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C3: a file replaced by refresh keeps its mode; the command gets 0755; nothing is left beside any file
+ok 4 - C3: a file replaced by refresh keeps its mode; the command gets 0755; nothing is left beside any file
+  ---
+  duration_ms: 461.769179
+  type: 'test'
+  ...
+# Subtest: C4: refresh --check --json answers on standard output for a program: conflicts and changes; a Node warning on standard error changes nothing
+not ok 5 - C4: refresh --check --json answers on standard output for a program: conflicts and changes; a Node warning on standard error changes nothing
+  ---
+  duration_ms: 475.429076
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:298:1'
+  failureType: 'testCodeFailure'
+  error: `Unexpected token 'r', "refresh wo"... is not valid JSON`
+  code: 'ERR_TEST_FAILURE'
+  name: 'SyntaxError'
+  stack: |-
+    JSON.parse (<anonymous>)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:303:63)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C4: the install reads the check by its exit code and its JSON, never the text after 2>&1, and runs the package's own refresh by path
+not ok 6 - C4: the install reads the check by its exit code and its JSON, never the text after 2>&1, and runs the package's own refresh by path
+  ---
+  duration_ms: 0.736388
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:309:1'
+  failureType: 'testCodeFailure'
+  error: 'no decision from the exit code and the text joined'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    #!/bin/bash
+    # Installs Project Director 0.13.1 on this machine. Run it in Terminal from the folder that holds it and the patch:
+    #   bash install-0.13.1.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]
+    # PACKAGE_FOLDER is the installed package; each MANAGER_FOLDER is a manager that uses it (any number, including none).
+    # Order: check the managers (read only) -> copy the package aside, patch the copy and run npm test THERE -> only if the tests pass:
+    # check the managers again, stop idle relays, mark the package as being upgraded (.upgrading), hold the managers' records, back up, patch
+    # the real package, confirm it equals what was tested, remove the mark, let go of the records -> refresh the managers. While the records are held, every ./director command that starts or settles
+    # work says `instance busy`: no work can start while the package is replaced. The hold ends on every way out of this script after it
+    # began (a stop, an error, Ctrl-C); if this script is killed outright, the holder sees its input close and lets go too.
+    # v0.12.2: while the mark is there and this script runs, every ./director command of 0.12.2 or later refuses to start (exit 3), in every
+    # manager, with a record or not; the mark is removed on every way out, and one left by a script that no longer runs is ignored.
+    # v0.12.3: a command of 0.12.3 or later that started before the mark (waiting for T3, a fetch or a busy record) is refused too, before
+    # its first write or when it would take the record (exit 3); one that already holds a record finishes, and then the hold refuses to start.
+    # v0.12.4: from 0.12.4 on, every write of such a command is checked once it holds the record's write lock, and the relay checks before each notice.
+    # v0.12.5: a new record (adopt, init) is created exclusively: an adopt refused during the install removes only the file it created itself.
+    # v0.13.0: the refresh of each named manager places its new AGENTS.md (and CLAUDE.md), the guides in guides/ and the merged run skill.
+    # v0.13.1: once the copy's tests pass, and before the installed package is touched, the new version's `refresh --check` runs from the copy
+    # for every manager named: a path in the way in any of them stops the install there. After the package is updated every named manager is
+    # refreshed, even when one fails, then checked with `refresh --check`; DONE is said only when all are whole. The relays and watches the
+    # install stops are named per manager, with what brings each back; the install starts nothing itself.
+    # The managers share one package folder, so that folder is not touched until the new code has passed its tests on this machine.
+    # It stops at the first step that fails and says so. PD_HERE overrides the folder that holds the patch (default: this script's folder).
+    set -euo pipefail
+    TARGET="0.13.1"
+    usage() { printf '%s\n' "usage: bash install-0.13.1.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]" "  PACKAGE_FOLDER  the installed Project Director package" "  MANAGER_FOLDER  a manager folder that uses it (none, one or more)"; }
+    if [ "$#" -lt 1 ] || [ -z "$1" ]; then usage; exit 2; fi
+    PKG="$1"; shift
+    # From here "$@" holds the manager folders; it is only expanded when there is at least one (bash 3.2 with set -u).
+    HERE="${PD_HERE:-$(cd "$(dirname "$0")" && pwd)}"
+    STAMP="$(date +%Y%m%d-%H%M%S)"
+    LOG="$HERE/npm-test-$STAMP.log"
+    STAGE="$HERE/stage-$STAMP"
+    
+    say() { printf '%s\n' "$*"; }
+    stop() { say ""; say "STOPPED: $*"; say "Nothing after this point was done."; said_stopped; exit 1; }
+    # v0.13.1 (F): what this script stopped, one line per manager: "FOLDER|relay|PID" or "FOLDER|watch|PID". It starts none of them again.
+    STOPPED_LINES=""
+    said_stopped() {
+      [ -n "$STOPPED_LINES" ] || return 0
+      say ""; say "What this install stopped, and what brings it back (the install starts nothing itself):"
+      printf '%s' "$STOPPED_LINES" | while IFS='|' read -r SM SK SP; do
+        [ -n "$SM" ] || continue
+        if [ "$SK" = "watch" ]; then say "  $SM: a watch (pid $SP), stopped: it is started again by whoever ran it (./director watch ...)."
+        else say "  $SM: its relay (pid $SP), stopped: the next ./director command starts the relay again."; fi
+      done
+    }
+    version() { node -p "require(process.argv[1]).version" "$1/package.json"; }
+    # The holder of the managers' records (preinstall-check.mjs --hold), once started: its pid, its output, and the pipe that is its input.
+    HOLDPID=""; HOLDOUT=""; HOLDFIFO=""; HOLDRC=0
+    # Ends the holder: it removes its own rows and exits. Safe to call more than once, and called on every exit (the trap below).
+    release_hold() {
+      [ -n "$HOLDPID" ] || return 0
+      kill -TERM "$HOLDPID" 2>/dev/null || true
+      exec 3>&- || true
+      HOLDRC=0; wait "$HOLDPID" 2>/dev/null || HOLDRC=$?
+      HOLDPID=""; rm -f "$HOLDFIFO"
+      say "the managers' records are no longer held (holder exit $HOLDRC)"
+    }
+    # v0.12.2: the mark that the package is being replaced, at its root: this script's pid, the time and the target. Written right before the
+    # hold; removed after the compare, before the records are let go and the managers refreshed, and on every exit (the trap below).
+    UPMARK=""
+    mark_upgrading() {
+      UPMARK="$PKG/.upgrading"
+      printf '{ "pid": %s, "at": "%s", "target": "%s" }\n' "$$" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$TARGET" > "$UPMARK"
+    }
+    unmark_upgrading() {
+      [ -n "$UPMARK" ] || return 0
+      rm -f "$UPMARK"; UPMARK=""
+    }
+    trap 'unmark_upgrading; release_hold' EXIT
+    trap 'say ""; say "STOPPED: interrupted."; exit 130' INT TERM HUP
+    
+    say "== 1. What is installed"
+    [ -f "$PKG/package.json" ] || stop "there is no package at $PKG"
+    PKG="$(cd "$PKG" && pwd)"
+    command -v node >/dev/null || stop "node is not on the PATH of this Terminal"
+    case "$(node -v)" in v22.*) ;; *) stop "this package needs Node 22; this Terminal has $(node -v)";; esac
+    [ "$(node -p "require(process.argv[1]).name" "$PKG/package.json")" = "project-director" ] || stop "$PKG holds a package, but not Project Director"
+    CUR="$(version "$PKG")"
+    say "installed: $CUR   target: $TARGET   node: $(node -v)   managers: $#"
+    if [ "$CUR" = "$TARGET" ]; then stop "the package is already $TARGET. To refresh the managers only, run ./director refresh in each manager folder"; fi
+    PATCH="$HERE/project-director-v$CUR-to-v$TARGET.patch"
+    [ -f "$PATCH" ] || stop "there is no patch from $CUR to $TARGET in $HERE"
+    [ -d "$PKG/node_modules" ] || stop "$PKG has no node_modules (the tests need it). In that folder run: npm ci"
+    
+    say ""; say "== 2. The managers, read only (they share this package)"
+    if [ "$#" -gt 0 ]; then
+      set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP.txt" 2>&1; RC=$?; set -e
+      cat "$HERE/preinstall-$STAMP.txt"
+      [ "$RC" = "0" ] || stop "a manager has a run or a check in flight, a command holds its record, or its record (or a row in it) could not be read (see above). Let it finish (or settle it with the manager), then run this again."
+    else
+      say "no manager folder was named: nothing to check"
+    fi
+    
+    say ""; say "== 3. Patch a copy and test it. The installed package is not touched in this step."
+    mkdir "$STAGE"
+    tar -cf - --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")" | tar -xf - -C "$STAGE"
+    S="$STAGE/$(basename "$PKG")"
+    ln -s "$PKG/node_modules" "$S/node_modules"
+    (cd "$S" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch does not apply cleanly to what is installed. The package was not changed. (The copy is in $STAGE.)"
+    (cd "$S" && patch -p1 -E < "$PATCH" > /dev/null)
+    [ "$(version "$S")" = "$TARGET" ] || stop "after patching, the copy says $(version "$S"), not $TARGET. The package was not changed."
+    say "npm test on the copy (a few minutes). Full output: $LOG"
+    set +e; (cd "$S" && npm test > "$LOG" 2>&1); RC=$?; set -e
+    grep -E '^# (tests|pass|fail)' "$LOG" || true
+    if [ "$RC" != "0" ]; then
+      grep -E '^not ok' "$LOG" | head -20 || true
+      stop "npm test FAILED on the copy. The installed package is still $CUR and was not touched. No manager was refreshed. Send the log: $LOG"
+    fi
+    # v0.13.1 (A4): the new version's refresh, checked from the tested copy for every manager named, before the installed package is touched.
+    # It writes nothing; a path in the way of what refresh places (a file where it needs a folder, a folder where it writes a file) stops here.
+    if [ "$#" -gt 0 ]; then
+      say ""; say "the managers as this version would refresh them (read only):"
+      BAD=""
+      for M in "$@"; do
+        set +e; OUT="$(node --experimental-strip-types --no-warnings "$S/src/cli.ts" refresh --check --state "$M/instance/state.sqlite" 2>&1)"; RC=$?; set -e
+        say "$M:"; printf '%s\n' "$OUT" | sed 's/^/  /'
+        [ "$RC" = "0" ] || BAD="$BAD $M"
+      done
+      [ -z "$BAD" ] || stop "a refresh by $TARGET could not be whole in:$BAD (the paths in the way are named above). The installed package is still $CUR and was not touched. Move each named path to another name, then run this again."
+    fi
+    
+    say ""; say "== 4. The managers again (minutes have passed), stop relays that are idle, then hold the managers' records"
+    if [ "$#" -gt 0 ]; then
+      set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP-b.txt" 2>&1; RC=$?; set -e
+      cat "$HERE/preinstall-$STAMP-b.txt"
+      [ "$RC" = "0" ] || stop "work started in a manager while the tests ran. The installed package is still $CUR. Let it finish, then run this again."
+      for M in "$@"; do
+        if grep -qxF "RELAY $M" "$HERE/preinstall-$STAMP-b.txt"; then
+          # v0.13.1 (F): which it is, by its command line: the relay (watch --relay, started by the manager's commands) or a watch someone ran.
+          PID="$(node -e 'try{process.stdout.write(String(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).pid))}catch(e){}' "$M/instance/relay.json")"
+          KIND="relay"; case "$(ps -o args= -p "$PID" 2>/dev/null)" in *" watch --relay"*) KIND="relay";; *" watch"*) KIND="watch";; esac
+          (cd "$M" && ./director watch --stop) || true
+          STOPPED_LINES="$STOPPED_LINES$M|$KIND|$PID
+    "
+        fi
+      done
+      sleep 2
+      mark_upgrading
+      # The holder's input is a pipe this script keeps open on descriptor 3: when the script ends in any way, the pipe closes and the holder
+      # lets go. It prints one line starting with HELD once every record is held, or explains and exits when one cannot be.
+      HOLDFIFO="$HERE/hold-$STAMP.fifo"; HOLDOUT="$HERE/hold-$STAMP.txt"
+      mkfifo "$HOLDFIFO"
+      node --no-warnings "$HERE/preinstall-check.mjs" --hold "$@" < "$HOLDFIFO" > "$HOLDOUT" 2>&1 &
+      HOLDPID=$!
+      exec 3> "$HOLDFIFO"
+      # Here and in step 5 the commands run with descriptor 3 closed (bash keeps its own copy out of their reach): only this script holds the
+      # holder's pipe, so the hold ends with the script even if one of them is still running.
+      N=0
+      until grep -q '^HELD ' "$HOLDOUT" 2>/dev/null; do
+        if grep -q '^NOT HELD' "$HOLDOUT" 2>/dev/null || ! kill -0 "$HOLDPID" 2>/dev/null; then cat "$HOLDOUT"; release_hold; stop "a manager's record could not be held: a relay is still running, work started in the meantime, or the record could not be read (see above). The installed package is still $CUR."; fi
+        N=$((N + 1)); [ "$N" -le 240 ] || { cat "$HOLDOUT"; release_hold; stop "the managers' records were not held within 120 seconds. The installed package is still $CUR."; }
+        sleep 0.5
+      done 3>&-
+      cat "$HOLDOUT"
+    else
+      say "no manager folder was named: nothing to check, no relay to stop and nothing to hold"
+      mark_upgrading
+    fi
+    
+    say ""; say "== 5. Back up, then patch the installed package"
+    {
+    BACKUP="$HERE/package-$CUR-before-$TARGET-$STAMP.tgz"
+    tar -czf "$BACKUP" --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")"
+    say "backup: $BACKUP"
+    (cd "$PKG" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch applied to the copy but not to the installed package (it changed in the meantime?). The package was not changed."
+    # The hold must still be there when the package changes (a Ctrl-C that a command survived ends the holder, not always this script).
+    if [ -n "$HOLDPID" ] && ! kill -0 "$HOLDPID" 2>/dev/null; then stop "the hold on the managers' records ended before the package was patched (see $HOLDOUT). The package was not changed."; fi
+    (cd "$PKG" && patch -p1 -E < "$PATCH" > /dev/null)
+    if [ "$(version "$PKG")" != "$TARGET" ] || ! diff -r "$PKG/src" "$S/src" > /dev/null || ! diff -r "$PKG/templates" "$S/templates" > /dev/null || ! diff -r "$PKG/bin" "$S/bin" > /dev/null || ! diff -r "$PKG/skills" "$S/skills" > /dev/null; then
+      (cd "$PKG" && patch -p1 -R -E < "$PATCH" > /dev/null) || stop "the installed package does not match what was tested, and the patch could not be taken back out. Restore from $BACKUP. No manager was refreshed."
+      stop "the installed package did not match what was tested, so the patch was taken back out: it is $(version "$PKG") again. No manager was refreshed."
+    fi
+    say "installed package is $TARGET and its src, templates, bin and skills are identical to the copy that passed the tests"
+    unmark_upgrading
+    } 3>&-
+    
+    say ""; say "== 6. Refresh the managers, once their records are let go (instructions, skills, command; notes.md and the record are not touched)"
+    release_hold
+    if [ "$#" -gt 0 ]; then
+      # v0.13.1 (A4): every named manager is refreshed, even when one fails; then each is checked: nothing left to write, every guide present.
+      for M in "$@"; do (cd "$M" && ./director refresh) || say "refresh failed in $M (above)"; done
+      NOTWHOLE=""
+      for M in "$@"; do
+        set +e; OUT="$(cd "$M" && ./director refresh --check 2>&1)"; RC=$?; set -e
+        case "$RC:$OUT" in "0:refresh has nothing to write"*) say "$M: whole";; *) say "$M: not whole:"; printf '%s\n' "$OUT" | sed 's/^/  /'; NOTWHOLE="$NOTWHOLE $M";; esac
+      done
+    else
+      say "no manager folder was named: nothing to refresh"
+    fi
+    rm -rf "$STAGE"
+    if [ -n "${NOTWHOLE:-}" ]; then
+      say ""; say "NOT DONE: Project Director $TARGET is installed and its tests passed on this machine, but these managers are not whole:$NOTWHOLE"
+      say "Each one's lines above name what is in the way. Move it to another name, then run ./director refresh in that folder."
+      said_stopped
+      exit 1
+    fi
+    
+    say ""; say "DONE: Project Director $TARGET is installed, its tests passed on this machine before it was installed, and the $# named manager folder(s) are refreshed."
+    say "Next: tell each manager session to re-read CONSTRAINTS.md and AGENTS.md (the text is in the chat). A CONSTRAINTS.md the owner already edited is kept; refresh put this version's text beside it as CONSTRAINTS.md.new."
+    said_stopped
+    
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:311:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C4: the install's check function, with a node that prints a warning first: a current manager is whole, one with a read-only file to change is in conflict
+not ok 7 - C4: the install's check function, with a node that prints a warning first: a current manager is whole, one with a read-only file to change is in conflict
+  ---
+  duration_ms: 3.513031
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:317:1'
+  failureType: 'testCodeFailure'
+  error: 'the function is in the script'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:320:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C4: a ./director without its execute bit: the package's own refresh, run by path, restores it, mode included
+not ok 8 - C4: a ./director without its execute bit: the package's own refresh, run by path, restores it, mode included
+  ---
+  duration_ms: 484.508871
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:330:1'
+  failureType: 'testCodeFailure'
+  error: `Unexpected token 'r', "refresh wo"... is not valid JSON`
+  code: 'ERR_TEST_FAILURE'
+  name: 'SyntaxError'
+  stack: |-
+    JSON.parse (<anonymous>)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:334:69)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C4: two managers, one with a read-only instruction file that must change: the pre-check fails for that one only, and the install stops before the package is touched
+not ok 9 - C4: two managers, one with a read-only instruction file that must change: the pre-check fails for that one only, and the install stops before the package is touched
+  ---
+  duration_ms: 1100.753574
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:341:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:347:40)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C5: the install names the commands that start the relay again and says report and brief do not; when it stops a watch it says how to start it again
+not ok 10 - C5: the install names the commands that start the relay again and says report and brief do not; when it stops a watch it says how to start it again
+  ---
+  duration_ms: 0.526701
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:354:1'
+  failureType: 'testCodeFailure'
+  error: 'not true of report and brief'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    #!/bin/bash
+    # Installs Project Director 0.13.1 on this machine. Run it in Terminal from the folder that holds it and the patch:
+    #   bash install-0.13.1.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]
+    # PACKAGE_FOLDER is the installed package; each MANAGER_FOLDER is a manager that uses it (any number, including none).
+    # Order: check the managers (read only) -> copy the package aside, patch the copy and run npm test THERE -> only if the tests pass:
+    # check the managers again, stop idle relays, mark the package as being upgraded (.upgrading), hold the managers' records, back up, patch
+    # the real package, confirm it equals what was tested, remove the mark, let go of the records -> refresh the managers. While the records are held, every ./director command that starts or settles
+    # work says `instance busy`: no work can start while the package is replaced. The hold ends on every way out of this script after it
+    # began (a stop, an error, Ctrl-C); if this script is killed outright, the holder sees its input close and lets go too.
+    # v0.12.2: while the mark is there and this script runs, every ./director command of 0.12.2 or later refuses to start (exit 3), in every
+    # manager, with a record or not; the mark is removed on every way out, and one left by a script that no longer runs is ignored.
+    # v0.12.3: a command of 0.12.3 or later that started before the mark (waiting for T3, a fetch or a busy record) is refused too, before
+    # its first write or when it would take the record (exit 3); one that already holds a record finishes, and then the hold refuses to start.
+    # v0.12.4: from 0.12.4 on, every write of such a command is checked once it holds the record's write lock, and the relay checks before each notice.
+    # v0.12.5: a new record (adopt, init) is created exclusively: an adopt refused during the install removes only the file it created itself.
+    # v0.13.0: the refresh of each named manager places its new AGENTS.md (and CLAUDE.md), the guides in guides/ and the merged run skill.
+    # v0.13.1: once the copy's tests pass, and before the installed package is touched, the new version's `refresh --check` runs from the copy
+    # for every manager named: a path in the way in any of them stops the install there. After the package is updated every named manager is
+    # refreshed, even when one fails, then checked with `refresh --check`; DONE is said only when all are whole. The relays and watches the
+    # install stops are named per manager, with what brings each back; the install starts nothing itself.
+    # The managers share one package folder, so that folder is not touched until the new code has passed its tests on this machine.
+    # It stops at the first step that fails and says so. PD_HERE overrides the folder that holds the patch (default: this script's folder).
+    set -euo pipefail
+    TARGET="0.13.1"
+    usage() { printf '%s\n' "usage: bash install-0.13.1.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]" "  PACKAGE_FOLDER  the installed Project Director package" "  MANAGER_FOLDER  a manager folder that uses it (none, one or more)"; }
+    if [ "$#" -lt 1 ] || [ -z "$1" ]; then usage; exit 2; fi
+    PKG="$1"; shift
+    # From here "$@" holds the manager folders; it is only expanded when there is at least one (bash 3.2 with set -u).
+    HERE="${PD_HERE:-$(cd "$(dirname "$0")" && pwd)}"
+    STAMP="$(date +%Y%m%d-%H%M%S)"
+    LOG="$HERE/npm-test-$STAMP.log"
+    STAGE="$HERE/stage-$STAMP"
+    
+    say() { printf '%s\n' "$*"; }
+    stop() { say ""; say "STOPPED: $*"; say "Nothing after this point was done."; said_stopped; exit 1; }
+    # v0.13.1 (F): what this script stopped, one line per manager: "FOLDER|relay|PID" or "FOLDER|watch|PID". It starts none of them again.
+    STOPPED_LINES=""
+    said_stopped() {
+      [ -n "$STOPPED_LINES" ] || return 0
+      say ""; say "What this install stopped, and what brings it back (the install starts nothing itself):"
+      printf '%s' "$STOPPED_LINES" | while IFS='|' read -r SM SK SP; do
+        [ -n "$SM" ] || continue
+        if [ "$SK" = "watch" ]; then say "  $SM: a watch (pid $SP), stopped: it is started again by whoever ran it (./director watch ...)."
+        else say "  $SM: its relay (pid $SP), stopped: the next ./director command starts the relay again."; fi
+      done
+    }
+    version() { node -p "require(process.argv[1]).version" "$1/package.json"; }
+    # The holder of the managers' records (preinstall-check.mjs --hold), once started: its pid, its output, and the pipe that is its input.
+    HOLDPID=""; HOLDOUT=""; HOLDFIFO=""; HOLDRC=0
+    # Ends the holder: it removes its own rows and exits. Safe to call more than once, and called on every exit (the trap below).
+    release_hold() {
+      [ -n "$HOLDPID" ] || return 0
+      kill -TERM "$HOLDPID" 2>/dev/null || true
+      exec 3>&- || true
+      HOLDRC=0; wait "$HOLDPID" 2>/dev/null || HOLDRC=$?
+      HOLDPID=""; rm -f "$HOLDFIFO"
+      say "the managers' records are no longer held (holder exit $HOLDRC)"
+    }
+    # v0.12.2: the mark that the package is being replaced, at its root: this script's pid, the time and the target. Written right before the
+    # hold; removed after the compare, before the records are let go and the managers refreshed, and on every exit (the trap below).
+    UPMARK=""
+    mark_upgrading() {
+      UPMARK="$PKG/.upgrading"
+      printf '{ "pid": %s, "at": "%s", "target": "%s" }\n' "$$" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$TARGET" > "$UPMARK"
+    }
+    unmark_upgrading() {
+      [ -n "$UPMARK" ] || return 0
+      rm -f "$UPMARK"; UPMARK=""
+    }
+    trap 'unmark_upgrading; release_hold' EXIT
+    trap 'say ""; say "STOPPED: interrupted."; exit 130' INT TERM HUP
+    
+    say "== 1. What is installed"
+    [ -f "$PKG/package.json" ] || stop "there is no package at $PKG"
+    PKG="$(cd "$PKG" && pwd)"
+    command -v node >/dev/null || stop "node is not on the PATH of this Terminal"
+    case "$(node -v)" in v22.*) ;; *) stop "this package needs Node 22; this Terminal has $(node -v)";; esac
+    [ "$(node -p "require(process.argv[1]).name" "$PKG/package.json")" = "project-director" ] || stop "$PKG holds a package, but not Project Director"
+    CUR="$(version "$PKG")"
+    say "installed: $CUR   target: $TARGET   node: $(node -v)   managers: $#"
+    if [ "$CUR" = "$TARGET" ]; then stop "the package is already $TARGET. To refresh the managers only, run ./director refresh in each manager folder"; fi
+    PATCH="$HERE/project-director-v$CUR-to-v$TARGET.patch"
+    [ -f "$PATCH" ] || stop "there is no patch from $CUR to $TARGET in $HERE"
+    [ -d "$PKG/node_modules" ] || stop "$PKG has no node_modules (the tests need it). In that folder run: npm ci"
+    
+    say ""; say "== 2. The managers, read only (they share this package)"
+    if [ "$#" -gt 0 ]; then
+      set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP.txt" 2>&1; RC=$?; set -e
+      cat "$HERE/preinstall-$STAMP.txt"
+      [ "$RC" = "0" ] || stop "a manager has a run or a check in flight, a command holds its record, or its record (or a row in it) could not be read (see above). Let it finish (or settle it with the manager), then run this again."
+    else
+      say "no manager folder was named: nothing to check"
+    fi
+    
+    say ""; say "== 3. Patch a copy and test it. The installed package is not touched in this step."
+    mkdir "$STAGE"
+    tar -cf - --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")" | tar -xf - -C "$STAGE"
+    S="$STAGE/$(basename "$PKG")"
+    ln -s "$PKG/node_modules" "$S/node_modules"
+    (cd "$S" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch does not apply cleanly to what is installed. The package was not changed. (The copy is in $STAGE.)"
+    (cd "$S" && patch -p1 -E < "$PATCH" > /dev/null)
+    [ "$(version "$S")" = "$TARGET" ] || stop "after patching, the copy says $(version "$S"), not $TARGET. The package was not changed."
+    say "npm test on the copy (a few minutes). Full output: $LOG"
+    set +e; (cd "$S" && npm test > "$LOG" 2>&1); RC=$?; set -e
+    grep -E '^# (tests|pass|fail)' "$LOG" || true
+    if [ "$RC" != "0" ]; then
+      grep -E '^not ok' "$LOG" | head -20 || true
+      stop "npm test FAILED on the copy. The installed package is still $CUR and was not touched. No manager was refreshed. Send the log: $LOG"
+    fi
+    # v0.13.1 (A4): the new version's refresh, checked from the tested copy for every manager named, before the installed package is touched.
+    # It writes nothing; a path in the way of what refresh places (a file where it needs a folder, a folder where it writes a file) stops here.
+    if [ "$#" -gt 0 ]; then
+      say ""; say "the managers as this version would refresh them (read only):"
+      BAD=""
+      for M in "$@"; do
+        set +e; OUT="$(node --experimental-strip-types --no-warnings "$S/src/cli.ts" refresh --check --state "$M/instance/state.sqlite" 2>&1)"; RC=$?; set -e
+        say "$M:"; printf '%s\n' "$OUT" | sed 's/^/  /'
+        [ "$RC" = "0" ] || BAD="$BAD $M"
+      done
+      [ -z "$BAD" ] || stop "a refresh by $TARGET could not be whole in:$BAD (the paths in the way are named above). The installed package is still $CUR and was not touched. Move each named path to another name, then run this again."
+    fi
+    
+    say ""; say "== 4. The managers again (minutes have passed), stop relays that are idle, then hold the managers' records"
+    if [ "$#" -gt 0 ]; then
+      set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP-b.txt" 2>&1; RC=$?; set -e
+      cat "$HERE/preinstall-$STAMP-b.txt"
+      [ "$RC" = "0" ] || stop "work started in a manager while the tests ran. The installed package is still $CUR. Let it finish, then run this again."
+      for M in "$@"; do
+        if grep -qxF "RELAY $M" "$HERE/preinstall-$STAMP-b.txt"; then
+          # v0.13.1 (F): which it is, by its command line: the relay (watch --relay, started by the manager's commands) or a watch someone ran.
+          PID="$(node -e 'try{process.stdout.write(String(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).pid))}catch(e){}' "$M/instance/relay.json")"
+          KIND="relay"; case "$(ps -o args= -p "$PID" 2>/dev/null)" in *" watch --relay"*) KIND="relay";; *" watch"*) KIND="watch";; esac
+          (cd "$M" && ./director watch --stop) || true
+          STOPPED_LINES="$STOPPED_LINES$M|$KIND|$PID
+    "
+        fi
+      done
+      sleep 2
+      mark_upgrading
+      # The holder's input is a pipe this script keeps open on descriptor 3: when the script ends in any way, the pipe closes and the holder
+      # lets go. It prints one line starting with HELD once every record is held, or explains and exits when one cannot be.
+      HOLDFIFO="$HERE/hold-$STAMP.fifo"; HOLDOUT="$HERE/hold-$STAMP.txt"
+      mkfifo "$HOLDFIFO"
+      node --no-warnings "$HERE/preinstall-check.mjs" --hold "$@" < "$HOLDFIFO" > "$HOLDOUT" 2>&1 &
+      HOLDPID=$!
+      exec 3> "$HOLDFIFO"
+      # Here and in step 5 the commands run with descriptor 3 closed (bash keeps its own copy out of their reach): only this script holds the
+      # holder's pipe, so the hold ends with the script even if one of them is still running.
+      N=0
+      until grep -q '^HELD ' "$HOLDOUT" 2>/dev/null; do
+        if grep -q '^NOT HELD' "$HOLDOUT" 2>/dev/null || ! kill -0 "$HOLDPID" 2>/dev/null; then cat "$HOLDOUT"; release_hold; stop "a manager's record could not be held: a relay is still running, work started in the meantime, or the record could not be read (see above). The installed package is still $CUR."; fi
+        N=$((N + 1)); [ "$N" -le 240 ] || { cat "$HOLDOUT"; release_hold; stop "the managers' records were not held within 120 seconds. The installed package is still $CUR."; }
+        sleep 0.5
+      done 3>&-
+      cat "$HOLDOUT"
+    else
+      say "no manager folder was named: nothing to check, no relay to stop and nothing to hold"
+      mark_upgrading
+    fi
+    
+    say ""; say "== 5. Back up, then patch the installed package"
+    {
+    BACKUP="$HERE/package-$CUR-before-$TARGET-$STAMP.tgz"
+    tar -czf "$BACKUP" --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")"
+    say "backup: $BACKUP"
+    (cd "$PKG" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch applied to the copy but not to the installed package (it changed in the meantime?). The package was not changed."
+    # The hold must still be there when the package changes (a Ctrl-C that a command survived ends the holder, not always this script).
+    if [ -n "$HOLDPID" ] && ! kill -0 "$HOLDPID" 2>/dev/null; then stop "the hold on the managers' records ended before the package was patched (see $HOLDOUT). The package was not changed."; fi
+    (cd "$PKG" && patch -p1 -E < "$PATCH" > /dev/null)
+    if [ "$(version "$PKG")" != "$TARGET" ] || ! diff -r "$PKG/src" "$S/src" > /dev/null || ! diff -r "$PKG/templates" "$S/templates" > /dev/null || ! diff -r "$PKG/bin" "$S/bin" > /dev/null || ! diff -r "$PKG/skills" "$S/skills" > /dev/null; then
+      (cd "$PKG" && patch -p1 -R -E < "$PATCH" > /dev/null) || stop "the installed package does not match what was tested, and the patch could not be taken back out. Restore from $BACKUP. No manager was refreshed."
+      stop "the installed package did not match what was tested, so the patch was taken back out: it is $(version "$PKG") again. No manager was refreshed."
+    fi
+    say "installed package is $TARGET and its src, templates, bin and skills are identical to the copy that passed the tests"
+    unmark_upgrading
+    } 3>&-
+    
+    say ""; say "== 6. Refresh the managers, once their records are let go (instructions, skills, command; notes.md and the record are not touched)"
+    release_hold
+    if [ "$#" -gt 0 ]; then
+      # v0.13.1 (A4): every named manager is refreshed, even when one fails; then each is checked: nothing left to write, every guide present.
+      for M in "$@"; do (cd "$M" && ./director refresh) || say "refresh failed in $M (above)"; done
+      NOTWHOLE=""
+      for M in "$@"; do
+        set +e; OUT="$(cd "$M" && ./director refresh --check 2>&1)"; RC=$?; set -e
+        case "$RC:$OUT" in "0:refresh has nothing to write"*) say "$M: whole";; *) say "$M: not whole:"; printf '%s\n' "$OUT" | sed 's/^/  /'; NOTWHOLE="$NOTWHOLE $M";; esac
+      done
+    else
+      say "no manager folder was named: nothing to refresh"
+    fi
+    rm -rf "$STAGE"
+    if [ -n "${NOTWHOLE:-}" ]; then
+      say ""; say "NOT DONE: Project Director $TARGET is installed and its tests passed on this machine, but these managers are not whole:$NOTWHOLE"
+      say "Each one's lines above name what is in the way. Move it to another name, then run ./director refresh in that folder."
+      said_stopped
+      exit 1
+    fi
+    
+    say ""; say "DONE: Project Director $TARGET is installed, its tests passed on this machine before it was installed, and the $# named manager folder(s) are refreshed."
+    say "Next: tell each manager session to re-read CONSTRAINTS.md and AGENTS.md (the text is in the chat). A CONSTRAINTS.md the owner already edited is kept; refresh put this version's text beside it as CONSTRAINTS.md.new."
+    said_stopped
+    
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:356:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C5: when the install stops a watch it says at once how to start it again, as it ran; that command, run, starts a watch
+not ok 11 - C5: when the install stops a watch it says at once how to start it again, as it ran; that command, run, starts a watch
+  ---
+  duration_ms: 1.732968
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:360:1'
+  failureType: 'testCodeFailure'
+  error: 'said at the moment it is stopped'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:363:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C5: collect, the command the install names, starts the relay; report and brief do not; report says whether it runs
+ok 12 - C5: collect, the command the install names, starts the relay; report and brief do not; report says whether it runs
+  ---
+  duration_ms: 1204.341164
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 2
+# fail 10
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5200.427454

@@ -1,0 +1,39 @@
+U1 the connector forgets a known sub-agent: killed
+U2 the connector does not say who was named: killed
+U3 the engine does not keep the named sub-agents: killed
+U4 the engine does not hand the known sub-agents to the read: killed
+U5 one role named for the next plan keeps the old team: killed
+U6 a second role named for the next plan wipes the first: killed
+U7 setting the old team aside leaves no event: killed
+U8 a per-task choice loses the plan the team belongs to: SURVIVED
+U9 a revised draft marks its team as chosen for the next plan: killed
+U10 the session choice is not checked before the send is prepared: SURVIVED
+U11 the session choice is not checked when the send is recorded: killed
+U12 staleness is judged on the copy read before the wait: SURVIVED
+U13 the notice is sent from the copy read before the wait: killed
+U14 an unread sub-agent settled by the owner is recorded as verified by the platform: killed
+U15 a fail with no reason counts a repair: killed
+U16 a fail with a text reason is refused: killed
+U17 a sub-agent's own item count is not in the mark: killed
+U18 an upgraded wait never gets a baseline: killed
+U19 an upgraded wait alerts again at the first look: killed
+U20 the relay does not come back for the owner: killed
+U21 abandon leaves the decisions owed: killed
+U22 abandon leaves the notices pending: SURVIVED
+U23 adding tasks leaves the old completion owed to the owner: killed
+U24 a folder inside the manager folder is taken for the record: killed
+U25 the manager folder itself is not a known place: killed
+U26 rehome reports success with the manager folder gone: killed
+U27 --manager-dir is ignored: killed
+U28 output that fits is still cut: killed
+U29 a short stderr wastes the room of stdout: killed
+U30 the list of failed checks is not put first: killed
+U31 the room is not shared among the failed checks: killed
+U32 "none" for a task is dropped when the plan has no team: killed
+28/32 killed
+exit 0
+U8 a per-task choice loses the plan the team belongs to: killed
+U10 the session choice is not checked before the send is prepared: SURVIVED
+U12 staleness is judged on the copy read before the wait: SURVIVED
+U22 abandon leaves the notices pending: killed
+2/4 killed

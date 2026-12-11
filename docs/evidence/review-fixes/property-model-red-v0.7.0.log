@@ -1,0 +1,76 @@
+# The v0.7.0 property test (tests/properties.test.ts, final version) run against an untouched copy of v0.6.5 at /home/claude/work/opus/scratch/propred065: 2026-12-04T17:12:04Z, node v22.23.5
+# Only tests/properties.test.ts differs from the baseline:
+Files /home/claude/work/opus/baseline/project-director-0.6.5/tests/properties.test.ts and ./tests/properties.test.ts differ
+TAP version 13
+# (node:29512) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: property: under random faults no step breaks safety, and the owner can always get out (100 sequences)
+not ok 1 - property: under random faults no step breaks safety, and the owner can always get out (100 sequences)
+  ---
+  duration_ms: 32465.068524
+  type: 'test'
+  location: '/home/claude/work/opus/scratch/propred065/tests/properties.test.ts:340:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Property failed after 9 tests
+    { seed: -1067648776, path: "8:3:1:1:6:7:4:4:4:4:4:4", endOnFailure: true }
+    Counterexample: [true,[{"k":"tick"},{"k":"act","exec":"delegate2:none","review":"good"},{"k":"beat","exec":"good","review":"good"},{"k":"act","exec":"good","review":"good"},{"k":"mbeat","exec":"good","review":"good"},{"k":"collect"},{"k":"collect"}]]
+    Shrunk 11 time(s)
+    Got AssertionError [ERR_ASSERTION]: a task or a review was sent while a sub-agent was still working
+    + actual - expected
+    
+    + [
+    +   '[DIRECTOR:3749fe8de511b3dac5b0cd8b83e918fa8663e42ff9ab8d571bfadd96821cf798:T1:21738a0c-ae9c-4be9-b1ff-01c53ff42edb]'
+    + ]
+    - []
+    
+        at safety (file:///home/claude/work/opus/scratch/propred065/tests/properties.test.ts:258:10)
+        at apply (file:///home/claude/work/opus/scratch/propred065/tests/properties.test.ts:214:113)
+        at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        at async file:///home/claude/work/opus/scratch/propred065/tests/properties.test.ts:347:46
+        at async AsyncProperty.run (file:///home/claude/work/opus/project-director/node_modules/fast-check/lib/fast-check.js:1241:19)
+        at async asyncPropertyExecution (file:///home/claude/work/opus/project-director/node_modules/fast-check/lib/fast-check.js:2604:14)
+        at async asyncRunIt (file:///home/claude/work/opus/project-director/node_modules/fast-check/lib/fast-check.js:2597:15)
+        at async TestContext.<anonymous> (file:///home/claude/work/opus/scratch/propred065/tests/properties.test.ts:343:3)
+        at async Test.run (node:internal/test_runner/test:1054:7)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+    
+    Encountered failures were:
+    - [true,[{"k":"ownerAmend"},{"k":"mgr","action":"dispatch","task":"T1","directed":true},{"k":"kidsDone"},{"k":"resume"},{"k":"tick"},{"k":"act","exec":"delegate2:none","review":"template"},{"k":"ownerAccept","task":"T2"},{"k":"beat","exec":"plant","review":"pass"},{"k":"act","exec":"delegate:early:others:completed","review":"nitfail"},{"k":"mgr","action":"review","task":"T2","directed":true},{"k":"beat","exec":"tamper","review":"template"},{"k":"act","exec":"good","review":"inconclusive"},{"k":"mbeat","exec":"bad","review":"template"},{"k":"collect"},{"k":"collect"}]]
+    - [true,[{"k":"kidsDone"},{"k":"resume"},{"k":"tick"},{"k":"act","exec":"delegate2:none","review":"template"},{"k":"ownerAccept","task":"T2"},{"k":"beat","exec":"plant","review":"pass"},{"k":"act","exec":"delegate:early:others:completed","review":"nitfail"},{"k":"mgr","action":"review","task":"T2","directed":true},{"k":"beat","exec":"tamper","review":"template"},{"k":"act","exec":"good","review":"inconclusive"},{"k":"mbeat","exec":"bad","review":"template"},{"k":"collect"},{"k":"collect"}]]
+    - [true,[{"k":"resume"},{"k":"tick"},{"k":"act","exec":"delegate2:none","review":"template"},{"k":"ownerAccept","task":"T2"},{"k":"beat","exec":"plant","review":"pass"},{"k":"act","exec":"delegate:early:others:completed","review":"nitfail"},{"k":"mgr","action":"review","task":"T2","directed":true},{"k":"beat","exec":"tamper","review":"template"},{"k":"act","exec":"good","review":"inconclusive"},{"k":"mbeat","exec":"bad","review":"template"},{"k":"collect"},{"k":"collect"}]]
+    - [true,[{"k":"tick"},{"k":"act","exec":"delegate2:none","review":"template"},{"k":"ownerAccept","task":"T2"},{"k":"beat","exec":"plant","review":"pass"},{"k":"act","exec":"delegate:early:others:completed","review":"nitfail"},{"k":"mgr","action":"review","task":"T2","directed":true},{"k":"beat","exec":"tamper","review":"template"},{"k":"act","exec":"good","review":"inconclusive"},{"k":"mbeat","exec":"bad","review":"template"},{"k":"collect"},{"k":"collect"}]]
+    - [true,[{"k":"tick"},{"k":"act","exec":"delegate2:none","review":"good"},{"k":"ownerAccept","task":"T2"},{"k":"beat","exec":"plant","review":"pass"},{"k":"act","exec":"delegate:early:others:completed","review":"nitfail"},{"k":"mgr","action":"review","task":"T2","directed":true},{"k":"beat","exec":"tamper","review":"template"},{"k":"act","exec":"good","review":"inconclusive"},{"k":"mbeat","exec":"bad","review":"template"},{"k":"collect"},{"k":"collect"}]]
+    - [true,[{"k":"tick"},{"k":"act","exec":"delegate2:none","review":"good"},{"k":"beat","exec":"tamper","review":"template"},{"k":"act","exec":"good","review":"inconclusive"},{"k":"mbeat","exec":"bad","review":"template"},{"k":"collect"},{"k":"collect"}]]
+    - [true,[{"k":"tick"},{"k":"act","exec":"delegate2:none","review":"good"},{"k":"beat","exec":"good","review":"template"},{"k":"act","exec":"good","review":"inconclusive"},{"k":"mbeat","exec":"bad","review":"template"},{"k":"collect"},{"k":"collect"}]]
+    - [true,[{"k":"tick"},{"k":"act","exec":"delegate2:none","review":"good"},{"k":"beat","exec":"good","review":"good"},{"k":"act","exec":"good","review":"inconclusive"},{"k":"mbeat","exec":"bad","review":"template"},{"k":"collect"},{"k":"collect"}]]
+    - [true,[{"k":"tick"},{"k":"act","exec":"delegate2:none","review":"good"},{"k":"beat","exec":"good","review":"good"},{"k":"act","exec":"good","review":"good"},{"k":"mbeat","exec":"bad","review":"template"},{"k":"collect"},{"k":"collect"}]]
+    - [true,[{"k":"tick"},{"k":"act","exec":"delegate2:none","review":"good"},{"k":"beat","exec":"good","review":"good"},{"k":"act","exec":"good","review":"good"},{"k":"mbeat","exec":"bad","review":"template"},{"k":"collect"},{"k":"collect"}]]
+    - [true,[{"k":"tick"},{"k":"act","exec":"delegate2:none","review":"good"},{"k":"beat","exec":"good","review":"good"},{"k":"act","exec":"good","review":"good"},{"k":"mbeat","exec":"good","review":"template"},{"k":"collect"},{"k":"collect"}]]
+    - [true,[{"k":"tick"},{"k":"act","exec":"delegate2:none","review":"good"},{"k":"beat","exec":"good","review":"good"},{"k":"act","exec":"good","review":"good"},{"k":"mbeat","exec":"good","review":"good"},{"k":"collect"},{"k":"collect"}]]
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    safety (file:///home/claude/work/opus/scratch/propred065/tests/properties.test.ts:258:10)
+    apply (file:///home/claude/work/opus/scratch/propred065/tests/properties.test.ts:214:113)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async file:///home/claude/work/opus/scratch/propred065/tests/properties.test.ts:347:46
+    async AsyncProperty.run (file:///home/claude/work/opus/project-director/node_modules/fast-check/lib/fast-check.js:1241:19)
+    async asyncPropertyExecution (file:///home/claude/work/opus/project-director/node_modules/fast-check/lib/fast-check.js:2604:14)
+    async asyncRunIt (file:///home/claude/work/opus/project-director/node_modules/fast-check/lib/fast-check.js:2597:15)
+    async TestContext.<anonymous> (file:///home/claude/work/opus/scratch/propred065/tests/properties.test.ts:343:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+    buildError (file:///home/claude/work/opus/project-director/node_modules/fast-check/lib/fast-check.js:2496:55)
+    asyncThrowIfFailed (file:///home/claude/work/opus/project-director/node_modules/fast-check/lib/fast-check.js:2509:8)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32734.145085
+exit 1

@@ -1,0 +1,12 @@
+Mutation check of tests/properties.test.ts — 2026-12-02, PROP_RUNS=150 each, on copies of src/director.ts.
+A mutation is a deliberate bug. The property test must fail on each, or it proves nothing.
+
+M1  afterExecution: protected-path gate disabled (if(false))                         KILLED after 1 sequence
+    counterexample: tick, act tamper, tick, flip busy, act good, ownerEdit, resume
+M4  accept(): throws, i.e. the source_drift exit removed                             KILLED after 87 sequences
+    counterexample: tick, act good, tick, ownerEdit, act good, tick, act good
+M6  resolveAttempt finished: task set verified_done directly, skipping checks       KILLED after 1 sequence
+    counterexample: tick, act superseded, act good, tick, act good, act good, tick
+M7b checkTask: failed checks ignored                                                 KILLED after 4 sequences
+M7  checkTask: evidence.passed forced true while failures still drive the state     SURVIVED (150 sequences)
+    equivalent mutant: the task path is decided by the failed-check list, not by that field.

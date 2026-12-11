@@ -1,0 +1,136 @@
+TAP version 13
+# node:internal/modules/esm/resolve:275
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/claude/scratch/red082/pd/src/guard.ts' imported from /home/claude/scratch/red082/pd/tests/guard.test.ts
+#     at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:865:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:989:11)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///home/claude/scratch/red082/pd/src/guard.ts'
+# }
+# Node.js v22.23.5
+# Subtest: tests/guard.test.ts
+not ok 1 - tests/guard.test.ts
+  ---
+  duration_ms: 117.856496
+  type: 'test'
+  location: '/home/claude/scratch/red082/pd/tests/guard.test.ts:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: A (red): a run the platform failed before any result does not count against maxRuns; the worst case stays the worst case
+not ok 2 - A (red): a run the platform failed before any result does not count against maxRuns; the worst case stays the worst case
+  ---
+  duration_ms: 82.935018
+  type: 'test'
+  location: '/home/claude/scratch/red082/pd/tests/v0.9.0.test.ts:13:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'provider_error'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'provider_error'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red082/pd/tests/v0.9.0.test.ts:22:67)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: A: a run that failed after the coordinator reported, or a run the coordinator itself stopped, still counts
+ok 3 - A: a run that failed after the coordinator reported, or a run the coordinator itself stopped, still counts
+  ---
+  duration_ms: 45.979304
+  type: 'test'
+  ...
+# Subtest: 35 (red): a task the owner accepts on its machine checks alone is verified when they pass, with no review sent, and says so
+not ok 4 - 35 (red): a task the owner accepts on its machine checks alone is verified when they pass, with no review sent, and says so
+  ---
+  duration_ms: 5.89182
+  type: 'test'
+  location: '/home/claude/scratch/red082/pd/tests/v0.9.0.test.ts:45:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /DECISION for the owner: T1 is accepted on its machine checks alone/. Input:
+    
+    'Plan: approved work\n' +
+      'Hash: 7a06dcd1a5b79a2b4246b4ded132dfe9cbef6d10cc5579f56ef3e5d61e505177\n' +
+      'Limits: maxRuns=10 maxRepairs=2; models: approved-model, approved-review\n' +
+      'Protected paths (enforce): none\n' +
+      '- T1: produce correct result\n' +
+      '    runs [AC1]: ["/opt/node22/bin/node","-e","process.exit(0)"]\n' +
+      '- T2 (after T1): produce correct result\n' +
+      '    runs [AC1]: ["/opt/node22/bin/node","-e","process.exit(0)"]\n' +
+      'WARNING: no readiness assessment in the plan: the owner approves the plan without knowing what the project was found to need\n' +
+      'WARNING: maxRuns=10 is below the worst case 12 (2 tasks x 3 rounds x 2 runs): the plan can stop on the owner for the run limit before any task reaches its repair limit. This is a limit the owner decides: show it to them as a decision, or leave maxRuns out\n' +
+      'WARNING: checks are declared but no protectedPaths: an executor could edit the files its own checks run'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Plan: approved work
+    Hash: 7a06dcd1a5b79a2b4246b4ded132dfe9cbef6d10cc5579f56ef3e5d61e505177
+    Limits: maxRuns=10 maxRepairs=2; models: approved-model, approved-review
+    Protected paths (enforce): none
+    - T1: produce correct result
+        runs [AC1]: ["/opt/node22/bin/node","-e","process.exit(0)"]
+    - T2 (after T1): produce correct result
+        runs [AC1]: ["/opt/node22/bin/node","-e","process.exit(0)"]
+    WARNING: no readiness assessment in the plan: the owner approves the plan without knowing what the project was found to need
+    WARNING: maxRuns=10 is below the worst case 12 (2 tasks x 3 rounds x 2 runs): the plan can stop on the owner for the run limit before any task reaches its repair limit. This is a limit the owner decides: show it to them as a decision, or leave maxRuns out
+    WARNING: checks are declared but no protectedPaths: an executor could edit the files its own checks run
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red082/pd/tests/v0.9.0.test.ts:51:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 35: "checks" is refused for a task with a criterion no check runs, and for an unknown value
+not ok 5 - 35: "checks" is refused for a task with a criterion no check runs, and for an unknown value
+  ---
+  duration_ms: 4.642384
+  type: 'test'
+  location: '/home/claude/scratch/red082/pd/tests/v0.9.0.test.ts:61:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red082/pd/tests/v0.9.0.test.ts:65:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: constraints (red): refresh updates a CONSTRAINTS.md that is exactly an earlier version's text, and still never touches one the owner edited
+ok 6 - constraints (red): refresh updates a CONSTRAINTS.md that is exactly an earlier version's text, and still never touches one the owner edited
+  ---
+  duration_ms: 450.616157
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 2
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 919.6676

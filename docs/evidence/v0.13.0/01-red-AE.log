@@ -1,0 +1,119 @@
+# red run on an untouched 0.12.5: A (the bound), E (the table and the index): fail by construction
+# command: node --experimental-strip-types --test --test-name-pattern '^(A|E)[0-9]' tests/v0.13.0.test.ts
+TAP version 13
+# (node:8140) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: A1: AGENTS.md is at most 14,000 bytes (0.12.5: 36,378), and CLAUDE.md is the same text
+not ok 1 - A1: AGENTS.md is at most 14,000 bytes (0.12.5: 36,378), and CLAUDE.md is the same text
+  ---
+  duration_ms: 2.493927
+  type: 'test'
+  location: '/home/claude/scratch/v0130-work/red/project-director/tests/v0.13.0.test.ts:35:1'
+  failureType: 'testCodeFailure'
+  error: 'AGENTS.md is 36378 bytes'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0130-work/red/project-director/tests/v0.13.0.test.ts:38:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: A2: no emphasis by capitals or by words such as "critical" or "important", in AGENTS.md or in a guide
+not ok 2 - A2: no emphasis by capitals or by words such as "critical" or "important", in AGENTS.md or in a guide
+  ---
+  duration_ms: 0.211764
+  type: 'test'
+  location: '/home/claude/scratch/v0130-work/red/project-director/tests/v0.13.0.test.ts:41:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, scandir '/home/claude/scratch/v0130-work/red/project-director/templates/manager/guides'"
+  code: 'ENOENT'
+  stack: |-
+    readdirSync (node:fs:1590:26)
+    GUIDE_FILES (file:///home/claude/scratch/v0130-work/red/project-director/tests/v0.13.0.test.ts:22:27)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0130-work/red/project-director/tests/v0.13.0.test.ts:42:31)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: A3: the always-read file holds only what 0.12.5 said, by the table: each of its paragraphs and items carries a kept phrase, or is the index
+not ok 3 - A3: the always-read file holds only what 0.12.5 said, by the table: each of its paragraphs and items carries a kept phrase, or is the index
+  ---
+  duration_ms: 1.215965
+  type: 'test'
+  location: '/home/claude/scratch/v0130-work/red/project-director/tests/v0.13.0.test.ts:50:1'
+  failureType: 'testCodeFailure'
+  error: 'heading not from 0.12.5: ## Finding your way in T3'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0130-work/red/project-director/tests/v0.13.0.test.ts:56:35)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: E2: every non-empty line of the 0.12.5 file has rows in the table, each with exactly one allowed fate, and each phrase is where the row says
+not ok 4 - E2: every non-empty line of the 0.12.5 file has rows in the table, each with exactly one allowed fate, and each phrase is where the row says
+  ---
+  duration_ms: 0.890279
+  type: 'test'
+  location: '/home/claude/scratch/v0130-work/red/project-director/tests/v0.13.0.test.ts:77:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, scandir '/home/claude/scratch/v0130-work/red/project-director/templates/manager/guides'"
+  code: 'ENOENT'
+  stack: |-
+    readdirSync (node:fs:1590:26)
+    GUIDE_FILES (file:///home/claude/scratch/v0130-work/red/project-director/tests/v0.13.0.test.ts:22:27)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0130-work/red/project-director/tests/v0.13.0.test.ts:78:63)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: E3: the index names only files of the template; every guide and each manager skill has a row; each guide begins with its row's Read when
+not ok 5 - E3: the index names only files of the template; every guide and each manager skill has a row; each guide begins with its row's Read when
+  ---
+  duration_ms: 0.406605
+  type: 'test'
+  location: '/home/claude/scratch/v0130-work/red/project-director/tests/v0.13.0.test.ts:106:1'
+  failureType: 'testCodeFailure'
+  error: 'the index section'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: ''
+  operator: '=='
+  stack: |-
+    index (file:///home/claude/scratch/v0130-work/red/project-director/tests/v0.13.0.test.ts:28:79)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0130-work/red/project-director/tests/v0.13.0.test.ts:107:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 202.350391

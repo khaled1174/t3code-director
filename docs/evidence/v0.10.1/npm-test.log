@@ -1,0 +1,2266 @@
+
+> project-director@0.10.1 test
+> node --experimental-strip-types --test tests/*.test.ts
+
+TAP version 13
+# (node:32708) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: news-radar T5 as it should have gone: the owner accepts the finding, the task is "accepted" and T6 starts
+ok 1 - news-radar T5 as it should have gone: the owner accepts the finding, the task is "accepted" and T6 starts
+  ---
+  duration_ms: 555.574098
+  type: 'test'
+  ...
+# Subtest: acceptance covers a reviewer's finding and nothing else: failed checks, an unreviewed task, a changed project and a run in flight are refused
+ok 2 - acceptance covers a reviewer's finding and nothing else: failed checks, an unreviewed task, a changed project and a run in flight are refused
+  ---
+  duration_ms: 809.779944
+  type: 'test'
+  ...
+# Subtest: the repair limit reached on failing checks cannot be accepted, and a record from before 0.5.0 has nothing to accept
+ok 3 - the repair limit reached on failing checks cannot be accepted, and a record from before 0.5.0 has nothing to accept
+  ---
+  duration_ms: 1002.107383
+  type: 'test'
+  ...
+# Subtest: one writer at a time: a task that needs a repair holds the others back until it is repaired or accepted, and accepted never reads as verified
+ok 4 - one writer at a time: a task that needs a repair holds the others back until it is repaired or accepted, and accepted never reads as verified
+  ---
+  duration_ms: 799.813059
+  type: 'test'
+  ...
+# Subtest: source drift and a protected-path change are still accepted the old way: verified again, never "accepted"
+ok 5 - source drift and a protected-path change are still accepted the old way: verified again, never "accepted"
+  ---
+  duration_ms: 263.806348
+  type: 'test'
+  ...
+# Subtest: command line: the report prints accept as an exit only where it exists, and shows an accepted task for what it is
+ok 6 - command line: the report prints accept as an exit only where it exists, and shows an accepted task for what it is
+  ---
+  duration_ms: 5612.293462
+  type: 'test'
+  ...
+# Subtest: command line: a repair limit reached on failing checks offers abandon and never accept
+ok 7 - command line: a repair limit reached on failing checks offers abandon and never accept
+  ---
+  duration_ms: 2385.434583
+  type: 'test'
+  ...
+# (node:1369) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a worker result is found after prose, inside a fence, and the final one wins; an echoed contract is not a result
+ok 8 - a worker result is found after prose, inside a fence, and the final one wins; an echoed contract is not a result
+  ---
+  duration_ms: 1.585283
+  type: 'test'
+  ...
+# Subtest: observe parses a result that follows a sentence, and the last message of the run wins
+ok 9 - observe parses a result that follows a sentence, and the last message of the run wins
+  ---
+  duration_ms: 14.217367
+  type: 'test'
+  ...
+# Subtest: a thread the engine itself treats as idle is never observed as running
+ok 10 - a thread the engine itself treats as idle is never observed as running
+  ---
+  duration_ms: 9.055447
+  type: 'test'
+  ...
+# Subtest: an unrecognized platform status keeps the run observed but is recorded once for the owner to see
+ok 11 - an unrecognized platform status keeps the run observed but is recorded once for the owner to see
+  ---
+  duration_ms: 10.807105
+  type: 'test'
+  ...
+# Subtest: base-workspace proof is cached briefly instead of spawning three CLI processes per read
+ok 12 - base-workspace proof is cached briefly instead of spawning three CLI processes per read
+  ---
+  duration_ms: 8.650218
+  type: 'test'
+  ...
+# Subtest: a T3 binary that cannot be started is a provable not-sent, and adapter pre-checks are too
+ok 13 - a T3 binary that cannot be started is a provable not-sent, and adapter pre-checks are too
+  ---
+  duration_ms: 17.157693
+  type: 'test'
+  ...
+# (node:1377) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: environment id is read from every link shape T3 has been seen to use
+ok 14 - environment id is read from every link shape T3 has been seen to use
+  ---
+  duration_ms: 1.803013
+  type: 'test'
+  ...
+# Subtest: a clean manager folder adopts a project from T3 and leads a plan to the end; the project folder is never written
+ok 15 - a clean manager folder adopts a project from T3 and leads a plan to the end; the project folder is never written
+  ---
+  duration_ms: 4914.444036
+  type: 'test'
+  ...
+# Subtest: a copied manager folder is refused; a second project gets its own manager with its own record
+ok 16 - a copied manager folder is refused; a second project gets its own manager with its own record
+  ---
+  duration_ms: 1653.737692
+  type: 'test'
+  ...
+# Subtest: a delivered task whose receipt was lost cannot be declared "not delivered" once the thread outgrew one read, and is not sent twice
+ok 17 - a delivered task whose receipt was lost cannot be declared "not delivered" once the thread outgrew one read, and is not sent twice
+  ---
+  duration_ms: 2313.984171
+  type: 'test'
+  ...
+# Subtest: "not delivered" is accepted as proven when no run has started in the thread since the send
+ok 18 - "not delivered" is accepted as proven when no run has started in the thread since the send
+  ---
+  duration_ms: 2346.153894
+  type: 'test'
+  ...
+# Subtest: a run that T3 leaves in status "error" does not stay running: the manager is told and the task has an exit
+ok 19 - a run that T3 leaves in status "error" does not stay running: the manager is told and the task has an exit
+  ---
+  duration_ms: 2518.116995
+  type: 'test'
+  ...
+# Subtest: the manager session can be replaced by another session of the management project, and by nothing else
+ok 20 - the manager session can be replaced by another session of the management project, and by nothing else
+  ---
+  duration_ms: 2297.608876
+  type: 'test'
+  ...
+# Subtest: an executor that stops to ask the owner: the waiting manager is told to go to the owner, and the plan carries on after the answer
+ok 21 - an executor that stops to ask the owner: the waiting manager is told to go to the owner, and the plan carries on after the answer
+  ---
+  duration_ms: 3076.535524
+  type: 'test'
+  ...
+# Subtest: an executor that stops to ask the owner while the manager has ended its turn: the relay sends the manager one message
+ok 22 - an executor that stops to ask the owner while the manager has ended its turn: the relay sends the manager one message
+  ---
+  duration_ms: 2653.995304
+  type: 'test'
+  ...
+# Subtest: a session whose id T3 percent-encodes in its link is adopted and used; the same id in another environment is still refused
+ok 23 - a session whose id T3 percent-encodes in its link is adopted and used; the same id in another environment is still refused
+  ---
+  duration_ms: 2157.285573
+  type: 'test'
+  ...
+# Subtest: a delivered task with a lost receipt and a prompt more than 100 messages back is collected without the owner
+ok 24 - a delivered task with a lost receipt and a prompt more than 100 messages back is collected without the owner
+  ---
+  duration_ms: 2306.283962
+  type: 'test'
+  ...
+# Subtest: the manager finds its own session; a launch reference is named for what it is
+ok 25 - the manager finds its own session; a launch reference is named for what it is
+  ---
+  duration_ms: 1244.789856
+  type: 'test'
+  ...
+# Subtest: a folder that is not yet a T3 project says what is missing instead of asking for ids
+ok 26 - a folder that is not yet a T3 project says what is missing instead of asking for ids
+  ---
+  duration_ms: 410.205592
+  type: 'test'
+  ...
+# Subtest: approval is given in the chat: the manager records the owner's words, and cannot approve without them
+ok 27 - approval is given in the chat: the manager records the owner's words, and cannot approve without them
+  ---
+  duration_ms: 2092.944541
+  type: 'test'
+  ...
+# Subtest: the relay starts by itself, wakes only a sleeping manager, and exits when the plan is done
+ok 28 - the relay starts by itself, wakes only a sleeping manager, and exits when the plan is done
+  ---
+  duration_ms: 9786.991121
+  type: 'test'
+  ...
+# Subtest: the relay comes back with the manager's next command if it died, and can be stopped
+ok 29 - the relay comes back with the manager's next command if it died, and can be stopped
+  ---
+  duration_ms: 4437.443313
+  type: 'test'
+  ...
+# Subtest: refresh brings an existing manager folder up to date without touching its record or plans
+ok 30 - refresh brings an existing manager folder up to date without touching its record or plans
+  ---
+  duration_ms: 1153.455062
+  type: 'test'
+  ...
+# Subtest: team: shown to anyone, changed only with the owner's words; a second session is added from T3 by thread and role
+ok 31 - team: shown to anyone, changed only with the owner's words; a second session is added from T3 by thread and role
+  ---
+  duration_ms: 3663.875058
+  type: 'test'
+  ...
+# Subtest: the whole journey: one message to start, the owner picks the team, a sub-agent asks, the team changes mid-plan, the plan completes
+ok 32 - the whole journey: one message to start, the owner picks the team, a sub-agent asks, the team changes mid-plan, the plan completes
+  ---
+  duration_ms: 5347.0165
+  type: 'test'
+  ...
+# (node:6505) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: plan prints only the hash on stdout and shows the owner the exact commands and warnings on stderr
+ok 33 - plan prints only the hash on stdout and shows the owner the exact commands and warnings on stderr
+  ---
+  duration_ms: 315.157464
+  type: 'test'
+  ...
+# Subtest: a stuck delivery is visible in the report with its exit, and resolve refuses to act without a reason
+ok 34 - a stuck delivery is visible in the report with its exit, and resolve refuses to act without a reason
+  ---
+  duration_ms: 1303.631786
+  type: 'test'
+  ...
+# (node:6581) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: status has no creation side effect and a fresh process reads the stored plan
+ok 35 - status has no creation side effect and a fresh process reads the stored plan
+  ---
+  duration_ms: 305.443017
+  type: 'test'
+  ...
+# (node:6602) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one project accepts replacement sessions and persists the authoritative roster
+ok 36 - one project accepts replacement sessions and persists the authoritative roster
+  ---
+  duration_ms: 12.290611
+  type: 'test'
+  ...
+# \# sweep a: mode pr, two tasks: 102 points recorded (90 git/gh, 12 writes), stopped at 102, 0 broke an invariant, 89.6 s
+# \# sweep the deliver path (commit, push, pull request in one deliver): 26 points recorded (18 git/gh, 8 writes), stopped at 26, 0 broke an invariant, 7.4 s
+# \# double the deliver path (commit, push, pull request in one deliver): 4 first stops after an outside action, 70 (first, second) pairs, 0 broke an invariant, 23.6 s
+# \# C4: 26 points (18 git/gh, 8 writes), each killed for real and simulated; 0 broke an invariant, 0 ended differently; a dead child left a non-empty WAL 26 times; 22.9 s
+# \# C4 end seen 23 times: {"commits":["T1"],"record":{"T1":{"head":true,"adopted":false}},"pushed":true,"pr":"https://github.com/acme/demo/pull/1","prAdopted":false,"blocked":null,"prs":["\#1 OPEN director/one-task-b5a97308"],"lease":0}
+# \# C4 end seen 2 times: {"commits":["T1"],"record":{"T1":{"head":true,"adopted":true}},"pushed":true,"pr":"https://github.com/acme/demo/pull/1","prAdopted":false,"blocked":null,"prs":["\#1 OPEN director/one-task-b5a97308"],"lease":0}
+# \# C4 end seen 1 times: {"commits":["T1"],"record":{"T1":{"head":true,"adopted":false}},"pushed":true,"pr":"https://github.com/acme/demo/pull/1","prAdopted":true,"blocked":null,"prs":["\#1 OPEN director/one-task-b5a97308"],"lease":0}
+# \# C4 named case: killed at write:transaction in delivery \#4 (after gh pr create \#1); far side then: \#1, record pr: none; end: {"commits":["T1"],"record":{"T1":{"head":true,"adopted":false}},"pushed":true,"pr":"https://github.com/acme/demo/pull/1","prAdopted":true,"blocked":null,"events":["delivery_branch_created","delivery_blocked","delivery_committed","delivery_pushed","delivery_pr_adopted","delivery_unblocked"],"prs":["\#1 OPEN director/one-task-b5a97308"],"lease":0}
+# (node:6609) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: C1-C3 crash sweep, a: mode pr, two tasks: every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+ok 37 - C1-C3 crash sweep, a: mode pr, two tasks: every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+  ---
+  duration_ms: 89625.612046
+  type: 'test'
+  ...
+# Subtest: C1-C3 crash sweep, b: mode branch, two tasks: every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+ok 38 - C1-C3 crash sweep, b: mode branch, two tasks: every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop # SKIP set CRASH_SWEEP=all (npm run test:crash)
+  ---
+  duration_ms: 0.157401
+  type: 'test'
+  ...
+# Subtest: C1-C3 crash sweep, c: a repair in the middle (T1 fails its first review, the repair passes): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+ok 39 - C1-C3 crash sweep, c: a repair in the middle (T1 fails its first review, the repair passes): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop # SKIP set CRASH_SWEEP=all (npm run test:crash)
+  ---
+  duration_ms: 0.074076
+  type: 'test'
+  ...
+# Subtest: C1-C3 crash sweep, d: amendment after completion, mode pr (second push, the same pull request, its body refreshed): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+ok 40 - C1-C3 crash sweep, d: amendment after completion, mode pr (second push, the same pull request, its body refreshed): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop # SKIP set CRASH_SWEEP=all (npm run test:crash)
+  ---
+  duration_ms: 0.071135
+  type: 'test'
+  ...
+# Subtest: C1-C3 crash sweep, e: two plans that both name a task T1 (mode branch; the second plan starts from the first one's branch): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+ok 41 - C1-C3 crash sweep, e: two plans that both name a task T1 (mode branch; the second plan starts from the first one's branch): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop # SKIP set CRASH_SWEEP=all (npm run test:crash)
+  ---
+  duration_ms: 0.228493
+  type: 'test'
+  ...
+# Subtest: C1-C3 crash sweep, f: abandon (T1 verified, its commit refused by a hook; the owner abandons, fixes the hook, runs deliver): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+ok 42 - C1-C3 crash sweep, f: abandon (T1 verified, its commit refused by a hook; the owner abandons, fixes the hook, runs deliver): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop # SKIP set CRASH_SWEEP=all (npm run test:crash)
+  ---
+  duration_ms: 0.067953
+  type: 'test'
+  ...
+# Subtest: the deliver path, simulated: every single stop, and every (first, second) stop after the commit, the push and the pull request
+ok 43 - the deliver path, simulated: every single stop, and every (first, second) stop after the commit, the push and the pull request
+  ---
+  duration_ms: 31475.717014
+  type: 'test'
+  ...
+# Subtest: C4: a child process really killed (SIGKILL) before every point of one deliver; a second one finishes; the same end as the simulation
+ok 44 - C4: a child process really killed (SIGKILL) before every point of one deliver; a second one finishes; the same end as the simulation
+  ---
+  duration_ms: 22922.001646
+  type: 'test'
+  ...
+# Subtest: C4, the named case: the pull request is really created on the far side, the child is killed before its URL is saved; the next one finds that pull request and opens none
+ok 45 - C4, the named case: the pull request is really created on the far side, the child is killed before its URL is saved; the next one finds that pull request and opens none
+  ---
+  duration_ms: 878.131473
+  type: 'test'
+  ...
+# (node:2850) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# reached: {"runs":12,"commits":4,"adopted":0,"waits":0,"held":0,"complete":0,"blocked":{}}
+# Subtest: delivery (randomized, real repositories): one commit per settled task with only its files, base unmoved, nothing discarded, clean when settled
+ok 46 - delivery (randomized, real repositories): one commit per settled task with only its files, base unmoved, nothing discarded, clean when settled
+  ---
+  duration_ms: 13370.351197
+  type: 'test'
+  ...
+# Subtest: source fingerprint includes new code but excludes cache and build output
+ok 47 - source fingerprint includes new code but excludes cache and build output
+  ---
+  duration_ms: 23.965139
+  type: 'test'
+  ...
+# Subtest: source symlink escaping the approved root is refused
+ok 48 - source symlink escaping the approved root is refused
+  ---
+  duration_ms: 6.967087
+  type: 'test'
+  ...
+# Subtest: mechanical verification captures actual output and nonzero exits
+ok 49 - mechanical verification captures actual output and nonzero exits
+  ---
+  duration_ms: 232.073998
+  type: 'test'
+  ...
+# Subtest: mechanical verification kills its own timed-out process
+ok 50 - mechanical verification kills its own timed-out process
+  ---
+  duration_ms: 230.241085
+  type: 'test'
+  ...
+# (node:5143) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: approval binds the exact plan and dependencies cannot be bypassed
+ok 51 - approval binds the exact plan and dependencies cannot be bypassed
+  ---
+  duration_ms: 22.442102
+  type: 'test'
+  ...
+# Subtest: a lost receipt survives reopening and reconciles without sending the task twice
+ok 52 - a lost receipt survives reopening and reconciles without sending the task twice
+  ---
+  duration_ms: 28.830138
+  type: 'test'
+  ...
+# Subtest: pause and revocation are rechecked after live inspection before any send
+ok 53 - pause and revocation are rechecked after live inspection before any send
+  ---
+  duration_ms: 11.30411
+  type: 'test'
+  ...
+# Subtest: only independent checks and a different reviewer can complete work
+ok 54 - only independent checks and a different reviewer can complete work
+  ---
+  duration_ms: 289.011289
+  type: 'test'
+  ...
+# Subtest: retiring a session keeps pending work and forbids an overlapping replacement writer
+ok 55 - retiring a session keeps pending work and forbids an overlapping replacement writer
+  ---
+  duration_ms: 36.403972
+  type: 'test'
+  ...
+# Subtest: a completed turn with live or unknown descendants is not completed work
+ok 56 - a completed turn with live or unknown descendants is not completed work
+  ---
+  duration_ms: 20.76563
+  type: 'test'
+  ...
+# Subtest: quota blocks externally without consuming repair attempts or inventing retry time
+ok 57 - quota blocks externally without consuming repair attempts or inventing retry time
+  ---
+  duration_ms: 27.736073
+  type: 'test'
+  ...
+# Subtest: source drift invalidates mechanical evidence instead of accepting a stale review
+ok 58 - source drift invalidates mechanical evidence instead of accepting a stale review
+  ---
+  duration_ms: 280.576161
+  type: 'test'
+  ...
+# Subtest: the process lease refuses a second tick even within the same process
+ok 59 - the process lease refuses a second tick even within the same process
+  ---
+  duration_ms: 19.169157
+  type: 'test'
+  ...
+# (node:5203) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 12 (automatic part): the template guard refuses and allows as every sample says, run as Claude Code runs it
+ok 60 - 12 (automatic part): the template guard refuses and allows as every sample says, run as Claude Code runs it
+  ---
+  duration_ms: 2992.831221
+  type: 'test'
+  ...
+# Subtest: 12: the self-test fails on a guard that lets everything through, and on one that is missing
+ok 61 - 12: the self-test fails on a guard that lets everything through, and on one that is missing
+  ---
+  duration_ms: 2246.654855
+  type: 'test'
+  ...
+# Subtest: 11: the setup task's checks fail before the guard is installed, fail on an edited copy or weakened settings, and pass on a clean install
+ok 62 - 11: the setup task's checks fail before the guard is installed, fail on an edited copy or weakened settings, and pass on a clean install
+  ---
+  duration_ms: 25831.673227
+  type: 'test'
+  ...
+# Subtest: 11: guard-task prints the setup task with its readiness item and protected paths, or says the guard is installed
+ok 63 - 11: guard-task prints the setup task with its readiness item and protected paths, or says the guard is installed
+  ---
+  duration_ms: 444.753718
+  type: 'test'
+  ...
+# Subtest: 11: a plan with the guard's setup task first is accepted as it is printed
+ok 64 - 11: a plan with the guard's setup task first is accepted as it is printed
+  ---
+  duration_ms: 9.868411
+  type: 'test'
+  ...
+# Subtest: 11: the guard keeps itself: a settings edit that keeps it passes, one that drops it is refused, and a temp folder that is a link still counts as temp
+ok 65 - 11: the guard keeps itself: a settings edit that keeps it passes, one that drops it is refused, and a temp folder that is a link still counts as temp
+  ---
+  duration_ms: 6.253875
+  type: 'test'
+  ...
+# Subtest: 11: the hook as a process answers in the format Claude Code reads, and says nothing when it has no objection
+ok 66 - 11: the hook as a process answers in the format Claude Code reads, and says nothing when it has no objection
+  ---
+  duration_ms: 127.906859
+  type: 'test'
+  ...
+# Subtest: 11: a project reached through a link (/Volumes/...) and a temporary folder that is a link (/tmp on macOS) are judged by where they really are
+ok 67 - 11: a project reached through a link (/Volumes/...) and a temporary folder that is a link (/tmp on macOS) are judged by where they really are
+  ---
+  duration_ms: 3.143571
+  type: 'test'
+  ...
+# (node:11008) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: check completion also removes a TERM-resistant descendant after its parent exits
+ok 68 - check completion also removes a TERM-resistant descendant after its parent exits
+  ---
+  duration_ms: 283.746161
+  type: 'test'
+  ...
+# Subtest: crashing the relay leaves a bounded check, and restart blocks a writer until quiescent
+ok 69 - crashing the relay leaves a bounded check, and restart blocks a writer until quiescent
+  ---
+  duration_ms: 1807.552609
+  type: 'test'
+  ...
+# Subtest: a missing check executable records environmental evidence without spending a repair
+ok 70 - a missing check executable records environmental evidence without spending a repair
+  ---
+  duration_ms: 247.39076
+  type: 'test'
+  ...
+# Subtest: fingerprints detect execution mode and explicitly approved ignored build inputs
+ok 71 - fingerprints detect execution mode and explicitly approved ignored build inputs
+  ---
+  duration_ms: 35.971223
+  type: 'test'
+  ...
+# Subtest: invalid session registration cannot leave an approved worktree behind
+ok 72 - invalid session registration cannot leave an approved worktree behind
+  ---
+  duration_ms: 5.409367
+  type: 'test'
+  ...
+# Subtest: failed live initialization leaves no database, so corrected initialization can succeed
+ok 73 - failed live initialization leaves no database, so corrected initialization can succeed
+  ---
+  duration_ms: 382.529222
+  type: 'test'
+  ...
+# Subtest: changing manager preserves delivered events and reconciles unknown delivery at its original destination
+ok 74 - changing manager preserves delivered events and reconciles unknown delivery at its original destination
+  ---
+  duration_ms: 15.392097
+  type: 'test'
+  ...
+# Subtest: known provider or worker quota reset times survive in durable task state
+ok 75 - known provider or worker quota reset times survive in durable task state
+  ---
+  duration_ms: 37.980402
+  type: 'test'
+  ...
+# Subtest: a dense dependency graph validates in linear graph work, rather than enumerating paths
+ok 76 - a dense dependency graph validates in linear graph work, rather than enumerating paths
+  ---
+  duration_ms: 10.410517
+  type: 'test'
+  ...
+# Subtest: an unavailable first executor does not hide another approved active session
+ok 77 - an unavailable first executor does not hide another approved active session
+  ---
+  duration_ms: 23.576477
+  type: 'test'
+  ...
+# Subtest: null worktree metadata requires native project membership and an exact base, never a subdirectory
+ok 78 - null worktree metadata requires native project membership and an exact base, never a subdirectory
+  ---
+  duration_ms: 6.761249
+  type: 'test'
+  ...
+# Subtest: an allowed replacement model still requires updating the selected session registration
+ok 79 - an allowed replacement model still requires updating the selected session registration
+  ---
+  duration_ms: 21.830615
+  type: 'test'
+  ...
+# Subtest: a pause after preparing the outbox but before calling transport is known not sent
+ok 80 - a pause after preparing the outbox but before calling transport is known not sent
+  ---
+  duration_ms: 37.125933
+  type: 'test'
+  ...
+# (node:11175) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the sequence found at the install: a writer seen at work is not forgotten when T3 stops answering; nothing is sent until T3 answers and it has finished
+ok 81 - the sequence found at the install: a writer seen at work is not forgotten when T3 stops answering; nothing is sent until T3 answers and it has finished
+  ---
+  duration_ms: 300.710194
+  type: 'test'
+  ...
+# Subtest: the machine checks wait too while T3 does not answer for an earlier run that was never proven finished, and say why
+ok 82 - the machine checks wait too while T3 does not answer for an earlier run that was never proven finished, and say why
+  ---
+  duration_ms: 276.018182
+  type: 'test'
+  ...
+# Subtest: what the owner already said is not asked again: a run settled with --unverified because its session cannot be read does not hold the work while it stays unreadable
+ok 83 - what the owner already said is not asked again: a run settled with --unverified because its session cannot be read does not hold the work while it stays unreadable
+  ---
+  duration_ms: 279.138464
+  type: 'test'
+  ...
+# Subtest: a session that is gone for good has an exit, and it is the owner's: said once, recorded as their word, and a writer T3 shows at work still holds the work
+ok 84 - a session that is gone for good has an exit, and it is the owner's: said once, recorded as their word, and a writer T3 shows at work still holds the work
+  ---
+  duration_ms: 296.136341
+  type: 'test'
+  ...
+# (node:11264) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: three tasks continue through independent review, one repair, restart and an executor replacement
+ok 85 - three tasks continue through independent review, one repair, restart and an executor replacement
+  ---
+  duration_ms: 1167.103317
+  type: 'test'
+  ...
+# Subtest: a second director database does not gain another project memory or sessions
+ok 86 - a second director database does not gain another project memory or sessions
+  ---
+  duration_ms: 11.235699
+  type: 'test'
+  ...
+# Subtest: a verifier on a different checkout cannot approve the executor source
+ok 87 - a verifier on a different checkout cannot approve the executor source
+  ---
+  duration_ms: 261.455354
+  type: 'test'
+  ...
+# (node:11374) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: T3 0.1.13: the four moments of a run are each read for what they are
+ok 88 - T3 0.1.13: the four moments of a run are each read for what they are
+  ---
+  duration_ms: 31.475442
+  type: 'test'
+  ...
+# Subtest: T3 0.1.13: ids, links, run counts and markers have the shape the adapter relies on
+ok 89 - T3 0.1.13: ids, links, run counts and markers have the shape the adapter relies on
+  ---
+  duration_ms: 8.086342
+  type: 'test'
+  ...
+# Subtest: T3 0.1.13 replayed through the engine: working, question open, answered, done; one alert and no second send
+ok 90 - T3 0.1.13 replayed through the engine: working, question open, answered, done; one alert and no second send
+  ---
+  duration_ms: 287.36016
+  type: 'test'
+  ...
+# (node:11400) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: T3 0.1.13 live: the report a coordinator writes after its sub-agent wakes it is the answer to the run the record followed
+ok 91 - T3 0.1.13 live: the report a coordinator writes after its sub-agent wakes it is the answer to the run the record followed
+  ---
+  duration_ms: 9.977443
+  type: 'test'
+  ...
+# Subtest: T3 0.1.13 live: a sub-agent is a thread T3 shows by id and does not list
+ok 92 - T3 0.1.13 live: a sub-agent is a thread T3 shows by id and does not list
+  ---
+  duration_ms: 0.479056
+  type: 'test'
+  ...
+# Subtest: derived from the live capture: between the coordinator ending its turn and T3 waking it, nobody is waiting for the owner
+ok 93 - derived from the live capture: between the coordinator ending its turn and T3 waking it, nobody is waiting for the owner
+  ---
+  duration_ms: 7.61647
+  type: 'test'
+  ...
+# Subtest: derived from the live capture: the wake run is followed while it works, and a question in it still reaches the owner
+ok 94 - derived from the live capture: the wake run is followed while it works, and a question in it still reaches the owner
+  ---
+  duration_ms: 8.596723
+  type: 'test'
+  ...
+# Subtest: a newer run that somebody started by writing in the session is not a continuation: the owner still decides
+ok 95 - a newer run that somebody started by writing in the session is not a continuation: the owner still decides
+  ---
+  duration_ms: 5.41699
+  type: 'test'
+  ...
+# Subtest: the coordinator names the sub-agent thread, so the record can see it: working, asking, or not its own
+ok 96 - the coordinator names the sub-agent thread, so the record can see it: working, asking, or not its own
+  ---
+  duration_ms: 21.146585
+  type: 'test'
+  ...
+# Subtest: replayed through the engine: delegate, end the turn, wake, report; no alert, no second send, checks run
+ok 97 - replayed through the engine: delegate, end the turn, wake, report; no alert, no second send, checks run
+  ---
+  duration_ms: 267.408502
+  type: 'test'
+  ...
+# Subtest: a coordinator whose turn ended with no result and no sub-agent in sight is given time, then the owner is asked; it is never re-sent blindly
+ok 98 - a coordinator whose turn ended with no result and no sub-agent in sight is given time, then the owner is asked; it is never re-sent blindly
+  ---
+  duration_ms: 276.722556
+  type: 'test'
+  ...
+# Subtest: without a team nothing changes: a finished run with no result is an invalid result at once
+ok 99 - without a team nothing changes: a finished run with no result is an invalid result at once
+  ---
+  duration_ms: 40.058122
+  type: 'test'
+  ...
+# Subtest: the coordinator is told how T3 delegation really ends: name the thread, end the turn, report when woken
+ok 100 - the coordinator is told how T3 delegation really ends: name the thread, end the turn, report when woken
+  ---
+  duration_ms: 34.898628
+  type: 'test'
+  ...
+# Subtest: a record that 0.4.1 stopped on newer_or_missing_run recovers by itself after the upgrade, if the owner has not resolved it yet
+ok 101 - a record that 0.4.1 stopped on newer_or_missing_run recovers by itself after the upgrade, if the owner has not resolved it yet
+  ---
+  duration_ms: 270.835323
+  type: 'test'
+  ...
+# (node:11468) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: T3 0.1.13 live: eleven runs, and the three T3 started by itself are exactly the three with no user message
+ok 102 - T3 0.1.13 live: eleven runs, and the three T3 started by itself are exactly the three with no user message
+  ---
+  duration_ms: 3.802485
+  type: 'test'
+  ...
+# Subtest: T3 0.1.13 live: the last task, sent in run 10 and answered in run 11, is read as one finished attempt
+ok 103 - T3 0.1.13 live: the last task, sent in run 10 and answered in run 11, is read as one finished attempt
+  ---
+  duration_ms: 9.75074
+  type: 'test'
+  ...
+# Subtest: T3 0.1.13 live: the repair of the task before it, run 8 then run 9, as the record saw it that evening
+ok 104 - T3 0.1.13 live: the repair of the task before it, run 8 then run 9, as the record saw it that evening
+  ---
+  duration_ms: 6.284505
+  type: 'test'
+  ...
+# Subtest: T3 0.1.13 live: a coordinator that waited inside its turn reports in the run it was sent, and nothing is continued
+ok 105 - T3 0.1.13 live: a coordinator that waited inside its turn reports in the run it was sent, and nothing is continued
+  ---
+  duration_ms: 7.76289
+  type: 'test'
+  ...
+# Subtest: a continuation never crosses the next dispatch: an older run is not answered by what came after a new message
+ok 106 - a continuation never crosses the next dispatch: an older run is not answered by what came after a new message
+  ---
+  duration_ms: 6.41647
+  type: 'test'
+  ...
+# Subtest: cut from the live capture: after the DELEGATED-THREAD line and before the wake, the named sub-agent decides what the record says
+ok 107 - cut from the live capture: after the DELEGATED-THREAD line and before the wake, the named sub-agent decides what the record says
+  ---
+  duration_ms: 18.777875
+  type: 'test'
+  ...
+# Subtest: the live day replayed through the engine: send, the coordinator names its sub-agent and ends its turn, T3 wakes it, the report is taken
+ok 108 - the live day replayed through the engine: send, the coordinator names its sub-agent and ends its turn, T3 wakes it, the report is taken
+  ---
+  duration_ms: 322.373098
+  type: 'test'
+  ...
+# Subtest: the live unreadable report: a coordinator that wrote a broken report is the manager's to retry, at once, and the owner is not called
+ok 109 - the live unreadable report: a coordinator that wrote a broken report is the manager's to retry, at once, and the owner is not called
+  ---
+  duration_ms: 28.83546
+  type: 'test'
+  ...
+# (node:11496) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: in manager lead the engine never starts work on its own
+ok 110 - in manager lead the engine never starts work on its own
+  ---
+  duration_ms: 41.046186
+  type: 'test'
+  ...
+# Subtest: the manager directs a whole plan: prompt, evidence, review request, next prompt; the owner is never needed
+ok 111 - the manager directs a whole plan: prompt, evidence, review request, next prompt; the owner is never needed
+  ---
+  duration_ms: 567.455773
+  type: 'test'
+  ...
+# Subtest: direction steers the run but cannot touch what the owner approved; it is recorded
+ok 112 - direction steers the run but cannot touch what the owner approved; it is recorded
+  ---
+  duration_ms: 276.161102
+  type: 'test'
+  ...
+# Subtest: failed machine checks wake the manager with the reason; the repair carries both the check output and the manager direction
+ok 113 - failed machine checks wake the manager with the reason; the repair carries both the check output and the manager direction
+  ---
+  duration_ms: 278.77673
+  type: 'test'
+  ...
+# Subtest: brief gives a replaced manager everything about one task from the record, not from chat memory
+ok 114 - brief gives a replaced manager everything about one task from the record, not from chat memory
+  ---
+  duration_ms: 276.955466
+  type: 'test'
+  ...
+# Subtest: a manager that does not act is nudged once after the idle threshold, never while work is in flight
+ok 115 - a manager that does not act is nudged once after the idle threshold, never while work is in flight
+  ---
+  duration_ms: 296.413196
+  type: 'test'
+  ...
+# Subtest: source drift in manager lead reaches the manager as an owner question with the changed files
+ok 116 - source drift in manager lead reaches the manager as an owner question with the changed files
+  ---
+  duration_ms: 48.294986
+  type: 'test'
+  ...
+# Subtest: with whenIdle, an event waits while the manager is in its turn and is sent once it is idle
+ok 117 - with whenIdle, an event waits while the manager is in its turn and is sent once it is idle
+  ---
+  duration_ms: 266.629042
+  type: 'test'
+  ...
+# Subtest: a plan the owner has not approved is a draft: a changed version replaces it; an approved or started plan is not replaced
+ok 118 - a plan the owner has not approved is a draft: a changed version replaces it; an approved or started plan is not replaced
+  ---
+  duration_ms: 8.885812
+  type: 'test'
+  ...
+# (node:11650) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: item 29: the plan that stopped the owner is now flagged before approval, and a plan with no maxRuns gets the worst case
+ok 119 - item 29: the plan that stopped the owner is now flagged before approval, and a plan with no maxRuns gets the worst case
+  ---
+  duration_ms: 35.183645
+  type: 'test'
+  ...
+# Subtest: item 30: the plan summary says what observe and enforce do when a protected path changes
+ok 120 - item 30: the plan summary says what observe and enforce do when a protected path changes
+  ---
+  duration_ms: 1.42835
+  type: 'test'
+  ...
+# Subtest: item 27: "none" is not a team; no sub-agents is said by clearing the choice, and then the coordinator is told to do the work
+ok 121 - item 27: "none" is not a team; no sub-agents is said by clearing the choice, and then the coordinator is told to do the work
+  ---
+  duration_ms: 305.238035
+  type: 'test'
+  ...
+# Subtest: item 27, command line: --no-subagents clears, a "none" text is refused with the way out, and the two flags do not mix
+ok 122 - item 27, command line: --no-subagents clears, a "none" text is refused with the way out, and the two flags do not mix
+  ---
+  duration_ms: 2045.743545
+  type: 'test'
+  ...
+# Subtest: item 28: the run account is told before the limit is hit, with the exits that exist and no other
+ok 123 - item 28: the run account is told before the limit is hit, with the exits that exist and no other
+  ---
+  duration_ms: 1338.162249
+  type: 'test'
+  ...
+# Subtest: items 28, 29 and 31 on the real record at the stop: the report names the limit, the exits and the fingerprint mode
+ok 124 - items 28, 29 and 31 on the real record at the stop: the report names the limit, the exits and the fingerprint mode
+  ---
+  duration_ms: 638.816777
+  type: 'test'
+  ...
+# Subtest: item 31: the fingerprint mode is the one the fingerprint really uses
+ok 125 - item 31: the fingerprint mode is the one the fingerprint really uses
+  ---
+  duration_ms: 59.363904
+  type: 'test'
+  ...
+# Subtest: item 32: a direction that the shell emptied is refused with the way out; a file always works
+ok 126 - item 32: a direction that the shell emptied is refused with the way out; a file always works
+  ---
+  duration_ms: 4112.336366
+  type: 'test'
+  ...
+# Subtest: items 27 to 33 in the words the manager reads
+ok 127 - items 27 to 33 in the words the manager reads
+  ---
+  duration_ms: 208.285276
+  type: 'test'
+  ...
+# (node:12400) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a transport failure that provably sent nothing is not_sent, visible, retryable and costs no run
+ok 128 - a transport failure that provably sent nothing is not_sent, visible, retryable and costs no run
+  ---
+  duration_ms: 330.214194
+  type: 'test'
+  ...
+# Subtest: unknown delivery alerts the owner once after the stall threshold and resolves as not-delivered only with live proof
+ok 129 - unknown delivery alerts the owner once after the stall threshold and resolves as not-delivered only with live proof
+  ---
+  duration_ms: 347.038942
+  type: 'test'
+  ...
+# Subtest: not-delivered is refused when the marker is actually in the thread
+ok 130 - not-delivered is refused when the marker is actually in the thread
+  ---
+  duration_ms: 23.694189
+  type: 'test'
+  ...
+# Subtest: a superseded run resolved as finished goes to independent checks and review, never to trusted completion
+ok 131 - a superseded run resolved as finished goes to independent checks and review, never to trusted completion
+  ---
+  duration_ms: 308.412678
+  type: 'test'
+  ...
+# Subtest: a lost review run is resolved as stopped and reviewed again; a verdict can never be asserted by the owner
+ok 132 - a lost review run is resolved as stopped and reviewed again; a verdict can never be asserted by the owner
+  ---
+  duration_ms: 341.411574
+  type: 'test'
+  ...
+# Subtest: source drift names the changed files and the owner can accept it with a reason; checks and review run again
+ok 133 - source drift names the changed files and the owner can accept it with a reason; checks and review run again
+  ---
+  duration_ms: 326.532737
+  type: 'test'
+  ...
+# Subtest: a stuck plan can be abandoned with a reason once nothing is in flight, and a new plan continues in the same database
+ok 134 - a stuck plan can be abandoned with a reason once nothing is in flight, and a new plan continues in the same database
+  ---
+  duration_ms: 557.839826
+  type: 'test'
+  ...
+# Subtest: no eligible session is reported with per-session reasons after the stall threshold, not silently forever
+ok 135 - no eligible session is reported with per-session reasons after the stall threshold, not silently forever
+  ---
+  duration_ms: 295.951036
+  type: 'test'
+  ...
+# Subtest: an unconfirmed manager notification is resent once after the threshold, then recorded as undelivered
+ok 136 - an unconfirmed manager notification is resent once after the threshold, then recorded as undelivered
+  ---
+  duration_ms: 16.773742
+  type: 'test'
+  ...
+# Subtest: exceptions-only notification suppresses routine progress but always reports plan completion
+ok 137 - exceptions-only notification suppresses routine progress but always reports plan completion
+  ---
+  duration_ms: 280.98745
+  type: 'test'
+  ...
+# Subtest: an idle thread without a result is waited on for the stall threshold, then becomes a resolvable owner question
+ok 138 - an idle thread without a result is waited on for the stall threshold, then becomes a resolvable owner question
+  ---
+  duration_ms: 39.251303
+  type: 'test'
+  ...
+# (node:12607) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: item 18, record: off by default, on only with the owner's words, and each event is owed once
+ok 139 - item 18, record: off by default, on only with the owner's words, and each event is owed once
+  ---
+  duration_ms: 300.089628
+  type: 'test'
+  ...
+# Subtest: item 18, command line: one notification per event from the relay loop, and a failing command does not stop it
+ok 140 - item 18, command line: one notification per event from the relay loop, and a failing command does not stop it
+  ---
+  duration_ms: 9000.941377
+  type: 'test'
+  ...
+# Subtest: item 18: the end of a plan says how many tasks were verified and how many the owner accepted
+ok 141 - item 18: the end of a plan says how many tasks were verified and how many the owner accepted
+  ---
+  duration_ms: 5210.835239
+  type: 'test'
+  ...
+# Subtest: item 25: a record that is busy for a moment is not an error; the relay waits a cycle, and says so once only if it lasts
+ok 142 - item 25: a record that is busy for a moment is not an error; the relay waits a cycle, and says so once only if it lasts
+  ---
+  duration_ms: 15472.484549
+  type: 'test'
+  ...
+# (node:14016) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: item 5: the readiness assessment is part of the plan the owner approves, and the plan command refuses a plan without one
+ok 143 - item 5: the readiness assessment is part of the plan the owner approves, and the plan command refuses a plan without one
+  ---
+  duration_ms: 1646.21918
+  type: 'test'
+  ...
+# Subtest: item 14: a task's files are checked, shown to the owner, and travel to the coordinator but not to the reviewer
+ok 144 - item 14: a task's files are checked, shown to the owner, and travel to the coordinator but not to the reviewer
+  ---
+  duration_ms: 326.990644
+  type: 'test'
+  ...
+# Subtest: item 17: the coordinator is asked which files it changed, and the answer is read against what changed without ever stopping the task
+ok 145 - item 17: the coordinator is asked which files it changed, and the answer is read against what changed without ever stopping the task
+  ---
+  duration_ms: 849.612125
+  type: 'test'
+  ...
+# Subtest: item 24: after a report that was written but could not be read, the next send asks for the report and says not to redo the work
+ok 146 - item 24: after a report that was written but could not be read, the next send asks for the report and says not to redo the work
+  ---
+  duration_ms: 330.656726
+  type: 'test'
+  ...
+# Subtest: item 7: a commit or a branch change during a task stops it for the owner; no repository, no commits and T3's own refs do not
+ok 147 - item 7: a commit or a branch change during a task stops it for the owner; no repository, no commits and T3's own refs do not
+  ---
+  duration_ms: 1083.876604
+  type: 'test'
+  ...
+# Subtest: item 7, command line: the report names the Git change and its exits
+ok 148 - item 7, command line: the report names the Git change and its exits
+  ---
+  duration_ms: 3639.784331
+  type: 'test'
+  ...
+# Subtest: v0.5.1 in the words the manager reads
+ok 149 - v0.5.1 in the words the manager reads
+  ---
+  duration_ms: 9.646368
+  type: 'test'
+  ...
+# (node:14758) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: item 9: tasks are added to an approved plan only with the owner's approval, and what was approved and verified stays as it was
+ok 150 - item 9: tasks are added to an approved plan only with the owner's approval, and what was approved and verified stays as it was
+  ---
+  duration_ms: 1460.487999
+  type: 'test'
+  ...
+# Subtest: item 9: additions prepared for a plan that was then closed or replaced approve nothing
+ok 151 - item 9: additions prepared for a plan that was then closed or replaced approve nothing
+  ---
+  duration_ms: 10.626146
+  type: 'test'
+  ...
+# Subtest: item 9: adding tasks does not release a task that stopped at the run limit, and the owner is told before approving
+ok 152 - item 9: adding tasks does not release a task that stopped at the run limit, and the owner is told before approving
+  ---
+  duration_ms: 263.724423
+  type: 'test'
+  ...
+# Subtest: item 9, command line: amend prints what is added and a hash, the report shows it waiting, and approve applies it
+ok 153 - item 9, command line: amend prints what is added and a hash, the report shows it waiting, and approve applies it
+  ---
+  duration_ms: 9035.211898
+  type: 'test'
+  ...
+# Subtest: item 8: a protection marked claude-only names the team members it does not bind, and says nothing when everyone is bound
+ok 154 - item 8: a protection marked claude-only names the team members it does not bind, and says nothing when everyone is bound
+  ---
+  duration_ms: 35.029218
+  type: 'test'
+  ...
+# Subtest: item 8, command line: team and report say which protections do not bind the team as it now is
+ok 155 - item 8, command line: team and report say which protections do not bind the team as it now is
+  ---
+  duration_ms: 1610.224863
+  type: 'test'
+  ...
+# Subtest: v0.6.0 in the words the manager reads
+ok 156 - v0.6.0 in the words the manager reads
+  ---
+  duration_ms: 0.618584
+  type: 'test'
+  ...
+# (node:15930) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# \# property outcomes: {"verified":18,"abandoned":2,"withAnAcceptedTask":1,"withAnAddedTask":3,"addedTaskVerified":2,"withASubAgent":5,"withAnOwnerSettledSubAgentStop":2,"withASecondPlan":9,"withASendPastAHiddenWriter":1,"withAnEarlierWriterClosedAtASend":1,"withASendRefusedForAnEarlierWriter":0,"withASendHeldWhileT3DidNotAnswer":0}
+# Subtest: property: under random faults no step breaks safety, and the owner can always get out (20 sequences)
+ok 157 - property: under random faults no step breaks safety, and the owner can always get out (20 sequences)
+  ---
+  duration_ms: 13764.166612
+  type: 'test'
+  ...
+# (node:16741) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: pausing before a review result arrives prevents acceptance until explicit resume
+ok 158 - pausing before a review result arrives prevents acceptance until explicit resume
+  ---
+  duration_ms: 306.745397
+  type: 'test'
+  ...
+# Subtest: quota during review retries the review phase without implementing the task again
+ok 159 - quota during review retries the review phase without implementing the task again
+  ---
+  duration_ms: 306.444962
+  type: 'test'
+  ...
+# Subtest: invalid model authorization cannot be accepted as a substring allowlist
+ok 160 - invalid model authorization cannot be accepted as a substring allowlist
+  ---
+  duration_ms: 5.351239
+  type: 'test'
+  ...
+# Subtest: repair exhaustion requests owner attention without launching another provider run
+ok 161 - repair exhaustion requests owner attention without launching another provider run
+  ---
+  duration_ms: 284.864449
+  type: 'test'
+  ...
+# Subtest: a completed plan hash cannot reset its tasks or run them again
+ok 162 - a completed plan hash cannot reset its tasks or run them again
+  ---
+  duration_ms: 283.210735
+  type: 'test'
+  ...
+# Subtest: explicit review rejects a byte-identical different authorized checkout
+ok 163 - explicit review rejects a byte-identical different authorized checkout
+  ---
+  duration_ms: 277.766208
+  type: 'test'
+  ...
+# Subtest: an independent later task already in progress is verified before an earlier ready task
+ok 164 - an independent later task already in progress is verified before an earlier ready task
+  ---
+  duration_ms: 256.958659
+  type: 'test'
+  ...
+# Subtest: pausing in manager inspection prevents an obsolete notification send
+ok 165 - pausing in manager inspection prevents an obsolete notification send
+  ---
+  duration_ms: 30.376716
+  type: 'test'
+  ...
+# Subtest: superseded or unavailable remote run becomes visible unresolved work, not guessed completion
+ok 166 - superseded or unavailable remote run becomes visible unresolved work, not guessed completion
+  ---
+  duration_ms: 26.048068
+  type: 'test'
+  ...
+# (node:16875) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: absence is proven only by an unchanged run count or a history that reaches back before the send; otherwise it is unknown
+ok 167 - absence is proven only by an unchanged run count or a history that reaches back before the send; otherwise it is unknown
+  ---
+  duration_ms: 13.351889
+  type: 'test'
+  ...
+# Subtest: the owner cannot record "not delivered" as verified when T3 cannot prove it, and no second copy of the task is sent
+ok 168 - the owner cannot record "not delivered" as verified when T3 cannot prove it, and no second copy of the task is sent
+  ---
+  duration_ms: 37.93442
+  type: 'test'
+  ...
+# Subtest: "not delivered" is verified when T3 proves it, and an adapter that cannot prove absence is never assumed to
+ok 169 - "not delivered" is verified when T3 proves it, and an adapter that cannot prove absence is never assumed to
+  ---
+  duration_ms: 47.419915
+  type: 'test'
+  ...
+# Subtest: a run that T3 reports as error or rolled back is terminal, not running
+ok 170 - a run that T3 reports as error or rolled back is terminal, not running
+  ---
+  duration_ms: 7.762625
+  type: 'test'
+  ...
+# Subtest: an unrecognized status that persists past the stall threshold becomes a resolvable owner question
+ok 171 - an unrecognized status that persists past the stall threshold becomes a resolvable owner question
+  ---
+  duration_ms: 39.446159
+  type: 'test'
+  ...
+# Subtest: a status that recovers before the threshold raises nothing
+ok 172 - a status that recovers before the threshold raises nothing
+  ---
+  duration_ms: 42.860181
+  type: 'test'
+  ...
+# Subtest: a replacement manager session is checked against the management project, not the target project
+ok 173 - a replacement manager session is checked against the management project, not the target project
+  ---
+  duration_ms: 23.786961
+  type: 'test'
+  ...
+# Subtest: a file added under a protected path stops the task before any check runs
+ok 174 - a file added under a protected path stops the task before any check runs
+  ---
+  duration_ms: 302.522766
+  type: 'test'
+  ...
+# Subtest: a task that is meant to add a check declares it, and work outside protected paths is unaffected
+ok 175 - a task that is meant to add a check declares it, and work outside protected paths is unaffected
+  ---
+  duration_ms: 250.091936
+  type: 'test'
+  ...
+# (node:16932) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an active run whose thread is waiting for the user is reported as waiting, not running
+ok 176 - an active run whose thread is waiting for the user is reported as waiting, not running
+  ---
+  duration_ms: 12.316504
+  type: 'test'
+  ...
+# Subtest: a task waiting for the user raises one alert, shows as waiting in the record, and carries on when answered
+ok 177 - a task waiting for the user raises one alert, shows as waiting in the record, and carries on when answered
+  ---
+  duration_ms: 287.701238
+  type: 'test'
+  ...
+# Subtest: the environment is read from a link whose thread id is percent-encoded
+ok 178 - the environment is read from a link whose thread id is percent-encoded
+  ---
+  duration_ms: 0.342931
+  type: 'test'
+  ...
+# Subtest: a session with an encoded id is accepted in its own environment and still refused in another
+ok 179 - a session with an encoded id is accepted in its own environment and still refused in another
+  ---
+  duration_ms: 8.193811
+  type: 'test'
+  ...
+# Subtest: the receipt search and the absence proof look at the same history
+ok 180 - the receipt search and the absence proof look at the same history
+  ---
+  duration_ms: 11.843441
+  type: 'test'
+  ...
+# Subtest: the common case still costs one small read, and a thread too large to read deeper is "not found", not a crash
+ok 181 - the common case still costs one small read, and a thread too large to read deeper is "not found", not a crash
+  ---
+  duration_ms: 7.977103
+  type: 'test'
+  ...
+# Subtest: a delivered task whose receipt was lost is picked up by the next tick even when the prompt is more than 100 messages back
+ok 182 - a delivered task whose receipt was lost is picked up by the next tick even when the prompt is more than 100 messages back
+  ---
+  duration_ms: 44.294245
+  type: 'test'
+  ...
+# (node:16961) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 1: a pass that carries a finding the reviewer itself called blocking is not a pass, with or without evidence, and opens nothing
+ok 183 - 1: a pass that carries a finding the reviewer itself called blocking is not a pass, with or without evidence, and opens nothing
+  ---
+  duration_ms: 1537.312659
+  type: 'test'
+  ...
+# Subtest: 2: a verdict that is not a verdict, or is about another version, counts no repair and gives the owner nothing to accept
+ok 184 - 2: a verdict that is not a verdict, or is about another version, counts no repair and gives the owner nothing to accept
+  ---
+  duration_ms: 1788.800328
+  type: 'test'
+  ...
+# Subtest: 3: an owner's accept that lands while a repair is being sent wins: the repair is not sent
+ok 185 - 3: an owner's accept that lands while a repair is being sent wins: the repair is not sent
+  ---
+  duration_ms: 779.515756
+  type: 'test'
+  ...
+# Subtest: 4: the ninth named sub-agent is looked at like the first eight, and one that cannot be read holds the result
+ok 186 - 4: the ninth named sub-agent is looked at like the first eight, and one that cannot be read holds the result
+  ---
+  duration_ms: 12.553569
+  type: 'test'
+  ...
+# Subtest: 4: the engine does not start the checks while a named sub-agent is unread, and after the stall threshold it asks the owner
+ok 187 - 4: the engine does not start the checks while a named sub-agent is unread, and after the stall threshold it asks the owner
+  ---
+  duration_ms: 252.008992
+  type: 'test'
+  ...
+# Subtest: 5: "no sub-agents" for one task overrides the plan's sub-agents for that task only
+ok 188 - 5: "no sub-agents" for one task overrides the plan's sub-agents for that task only
+  ---
+  duration_ms: 276.432976
+  type: 'test'
+  ...
+# Subtest: 5, command line: team --task T1 --no-subagents reaches the coordinator as "do it yourself", and the report says so
+ok 189 - 5, command line: team --task T1 --no-subagents reaches the coordinator as "do it yourself", and the report says so
+  ---
+  duration_ms: 2081.275182
+  type: 'test'
+  ...
+# Subtest: 6: a choice the owner made for one task stays with its plan: another plan that reuses the id starts without it
+ok 190 - 6: a choice the owner made for one task stays with its plan: another plan that reuses the id starts without it
+  ---
+  duration_ms: 46.068135
+  type: 'test'
+  ...
+# Subtest: 7: the session the owner chose for a task is used on every path, and nothing is substituted when it is gone
+ok 191 - 7: the session the owner chose for a task is used on every path, and nothing is substituted when it is gone
+  ---
+  duration_ms: 306.659792
+  type: 'test'
+  ...
+# Subtest: 8: each new wait of the same run is its own alert; polling the same wait is not
+ok 192 - 8: each new wait of the same run is its own alert; polling the same wait is not
+  ---
+  duration_ms: 36.084743
+  type: 'test'
+  ...
+# Subtest: 9: a notice from a plan that has been replaced never reaches the manager as a move in the new plan
+ok 193 - 9: a notice from a plan that has been replaced never reaches the manager as a move in the new plan
+  ---
+  duration_ms: 311.474771
+  type: 'test'
+  ...
+# Subtest: 9: adding tasks is the same plan: a notice still owed moves with it and is delivered
+ok 194 - 9: adding tasks is the same plan: a notice still owed moves with it and is delivered
+  ---
+  duration_ms: 270.562462
+  type: 'test'
+  ...
+# Subtest: 10: the relay waits for the completion notice by the clock, whatever its interval
+ok 195 - 10: the relay waits for the completion notice by the clock, whatever its interval
+  ---
+  duration_ms: 0.428632
+  type: 'test'
+  ...
+# Subtest: 10, command line: with a 60-second interval the relay is still there after the plan ends with its notice unconfirmed
+ok 196 - 10, command line: with a 60-second interval the relay is still there after the plan ends with its notice unconfirmed
+  ---
+  duration_ms: 6284.732313
+  type: 'test'
+  ...
+# Subtest: 11: what is still needed is counted from where a stopped task resumes
+ok 197 - 11: what is still needed is counted from where a stopped task resumes
+  ---
+  duration_ms: 333.446753
+  type: 'test'
+  ...
+# Subtest: 12: a read that failed once does not leave the task "unavailable" after the run is seen running again
+ok 198 - 12: a read that failed once does not leave the task "unavailable" after the run is seen running again
+  ---
+  duration_ms: 296.03301
+  type: 'test'
+  ...
+# Subtest: 13: Arabic text survives the T3 connector and the check runner when a character is cut between two chunks
+ok 199 - 13: Arabic text survives the T3 connector and the check runner when a character is cut between two chunks
+  ---
+  duration_ms: 1069.131151
+  type: 'test'
+  ...
+# Subtest: 14: a record made with init --binding knows its folder, so a copy of it is refused like any copied manager
+ok 200 - 14: a record made with init --binding knows its folder, so a copy of it is refused like any copied manager
+  ---
+  duration_ms: 783.968587
+  type: 'test'
+  ...
+# Subtest: 15: after a deliberate move the manager session's folder moves with the record
+ok 201 - 15: after a deliberate move the manager session's folder moves with the record
+  ---
+  duration_ms: 1231.190757
+  type: 'test'
+  ...
+# Subtest: 16: the end of a long failing output is what the executor gets, with a line saying the middle was cut
+ok 202 - 16: the end of a long failing output is what the executor gets, with a line saying the middle was cut
+  ---
+  duration_ms: 515.160348
+  type: 'test'
+  ...
+# Subtest: 17: the plan example in the README is accepted by plan --file as it is printed
+ok 203 - 17: the plan example in the README is accepted by plan --file as it is printed
+  ---
+  duration_ms: 883.575297
+  type: 'test'
+  ...
+# Subtest: v0.6.1 in the words the manager reads
+ok 204 - v0.6.1 in the words the manager reads
+  ---
+  duration_ms: 0.365492
+  type: 'test'
+  ...
+# (node:18433) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 9a: a notice left by a record from before 0.6.1 is attributed to its plan from what the record already holds
+ok 205 - 9a: a notice left by a record from before 0.6.1 is attributed to its plan from what the record already holds
+  ---
+  duration_ms: 638.031081
+  type: 'test'
+  ...
+# Subtest: 9b: adding a task to a finished plan withdraws the completion notice that had not been delivered
+ok 206 - 9b: adding a task to a finished plan withdraws the completion notice that had not been delivered
+  ---
+  duration_ms: 342.001576
+  type: 'test'
+  ...
+# Subtest: 9c: a plan approved while the manager session is being checked: the old plan's notice is not sent after the check
+ok 207 - 9c: a plan approved while the manager session is being checked: the old plan's notice is not sent after the check
+  ---
+  duration_ms: 294.517935
+  type: 'test'
+  ...
+# Subtest: 8: two separate waits are two notifications to the owner; the two records of one stop are still one
+ok 208 - 8: two separate waits are two notifications to the owner; the two records of one stop are still one
+  ---
+  duration_ms: 42.368978
+  type: 'test'
+  ...
+# Subtest: 8: the coordinator's own request is one question while it stays open, whatever its item count does; a new wait after it ran is a new alert
+ok 209 - 8: the coordinator's own request is one question while it stays open, whatever its item count does; a new wait after it ran is a new alert
+  ---
+  duration_ms: 86.83513
+  type: 'test'
+  ...
+# Subtest: 8, command line: watch tells the owner about both questions
+ok 210 - 8, command line: watch tells the owner about both questions
+  ---
+  duration_ms: 2939.860604
+  type: 'test'
+  ...
+# Subtest: 10: a command on a finished plan restarts the relay while its completion notice is still unsettled
+ok 211 - 10: a command on a finished plan restarts the relay while its completion notice is still unsettled
+  ---
+  duration_ms: 3583.117447
+  type: 'test'
+  ...
+# Subtest: 14: a record with no home on file (manual init before 0.6.1) is placed by its binding, or the owner is asked where it belongs
+ok 212 - 14: a record with no home on file (manual init before 0.6.1) is placed by its binding, or the owner is asked where it belongs
+  ---
+  duration_ms: 1280.492037
+  type: 'test'
+  ...
+# Subtest: 16: a warning on stderr does not hide the reason on stdout, in the repair prompt or in the brief
+ok 213 - 16: a warning on stderr does not hide the reason on stdout, in the repair prompt or in the brief
+  ---
+  duration_ms: 309.979225
+  type: 'test'
+  ...
+# Subtest: team: who works is chosen for a plan. Another plan starts with no team; a new version of a draft and added tasks keep it
+ok 214 - team: who works is chosen for a plan. Another plan starts with no team; a new version of a draft and added tasks keep it
+  ---
+  duration_ms: 593.118246
+  type: 'test'
+  ...
+# Subtest: team, command line: plan says what was not carried over, so the manager asks instead of assuming
+ok 215 - team, command line: plan says what was not carried over, so the manager asks instead of assuming
+  ---
+  duration_ms: 1725.890466
+  type: 'test'
+  ...
+# (node:19549) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 1: a sub-agent the record has seen is still waited for when the message that named it is no longer in what is read
+ok 216 - 1: a sub-agent the record has seen is still waited for when the message that named it is no longer in what is read
+  ---
+  duration_ms: 60.973942
+  type: 'test'
+  ...
+# Subtest: 2: naming one role for the next plan does not bring back the roles of the plan before it
+ok 217 - 2: naming one role for the next plan does not bring back the roles of the plan before it
+  ---
+  duration_ms: 67.836712
+  type: 'test'
+  ...
+# Subtest: 3: a session chosen while the send is being prepared is the one that gets the task, on both paths
+ok 218 - 3: a session chosen while the send is being prepared is the one that gets the task, on both paths
+  ---
+  duration_ms: 114.87491
+  type: 'test'
+  ...
+# Subtest: 4: tasks added while the manager session is being checked do not drop a decision that is still waiting
+ok 219 - 4: tasks added while the manager session is being checked do not drop a decision that is still waiting
+  ---
+  duration_ms: 271.489864
+  type: 'test'
+  ...
+# Subtest: 5: a team stays tied to its plan through a per-task choice and a new version of the draft, and does not reach another plan
+ok 220 - 5: a team stays tied to its plan through a per-task choice and a new version of the draft, and does not reach another plan
+  ---
+  duration_ms: 273.335619
+  type: 'test'
+  ...
+# Subtest: 6: "this task without sub-agents" holds whichever is said first, the task or the plan's team
+ok 221 - 6: "this task without sub-agents" holds whichever is said first, the task or the plan's team
+  ---
+  duration_ms: 291.328333
+  type: 'test'
+  ...
+# Subtest: 7: when the owner settles a run whose sub-agent could not be read, the record says the owner decided
+ok 222 - 7: when the owner settles a run whose sub-agent could not be read, the record says the owner decided
+  ---
+  duration_ms: 48.991283
+  type: 'test'
+  ...
+# Subtest: 8: a fail that gives no reason counts no repair; a fail whose reason is plain text still does
+ok 223 - 8: a fail that gives no reason counts no repair; a fail whose reason is plain text still does
+  ---
+  duration_ms: 1136.495286
+  type: 'test'
+  ...
+# Subtest: 9: a second question from the same sub-agent is its own alert
+ok 224 - 9: a second question from the same sub-agent is its own alert
+  ---
+  duration_ms: 37.743848
+  type: 'test'
+  ...
+# Subtest: 10: a question that was open when the record was upgraded gets its baseline at the first look, and the next question is seen
+ok 225 - 10: a question that was open when the record was upgraded gets its baseline at the first look, and the next question is seen
+  ---
+  duration_ms: 26.497402
+  type: 'test'
+  ...
+# Subtest: 11: the relay comes back for a completion the owner has not been told about, even when the manager already knows
+ok 226 - 11: the relay comes back for a completion the owner has not been told about, even when the manager already knows
+  ---
+  duration_ms: 3142.204119
+  type: 'test'
+  ...
+# Subtest: 12: abandoning a plan withdraws the decisions that were waiting in it
+ok 227 - 12: abandoning a plan withdraws the decisions that were waiting in it
+  ---
+  duration_ms: 254.058392
+  type: 'test'
+  ...
+# Subtest: 13: after an upgrade, adding tasks to a finished plan leaves the owner one completion to hear about, not two
+ok 228 - 13: after an upgrade, adding tasks to a finished plan leaves the owner one completion to hear about, not two
+  ---
+  duration_ms: 540.420349
+  type: 'test'
+  ...
+# Subtest: 14: a backup copy inside an old manager folder is not taken for the record
+ok 229 - 14: a backup copy inside an old manager folder is not taken for the record
+  ---
+  duration_ms: 699.293664
+  type: 'test'
+  ...
+# Subtest: 15: moving an old manually-made manager either completes, or says what it needs
+ok 230 - 15: moving an old manually-made manager either completes, or says what it needs
+  ---
+  duration_ms: 657.285121
+  type: 'test'
+  ...
+# Subtest: 16: output that fits is shown whole, and room one stream does not need goes to the other
+ok 231 - 16: output that fits is shown whole, and room one stream does not need goes to the other
+  ---
+  duration_ms: 0.287292
+  type: 'test'
+  ...
+# Subtest: 17: the repair prompt names every failed check, however long their output
+ok 232 - 17: the repair prompt names every failed check, however long their output
+  ---
+  duration_ms: 1179.271846
+  type: 'test'
+  ...
+# (node:20285) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 1: a sub-agent named before the record first looked is still found: from the report, or from one deeper read; and when neither says, nothing is taken for finished
+ok 233 - 1: a sub-agent named before the record first looked is still found: from the report, or from one deeper read; and when neither says, nothing is taken for finished
+  ---
+  duration_ms: 1095.696059
+  type: 'test'
+  ...
+# Subtest: 1, connector: the deeper read asks T3 for more of the thread and finds the naming line that the ordinary read no longer shows
+ok 234 - 1, connector: the deeper read asks T3 for more of the thread and finds the naming line that the ordinary read no longer shows
+  ---
+  duration_ms: 12.113615
+  type: 'test'
+  ...
+# Subtest: 2: tasks added to a finished plan are sent with that plan's team, not with the one chosen for the plan that comes next
+ok 235 - 2: tasks added to a finished plan are sent with that plan's team, not with the one chosen for the plan that comes next
+  ---
+  duration_ms: 685.610116
+  type: 'test'
+  ...
+# Subtest: 3: the coordinator's own progress does not make a sub-agent's open question look like a new one
+ok 236 - 3: the coordinator's own progress does not make a sub-agent's open question look like a new one
+  ---
+  duration_ms: 31.54335
+  type: 'test'
+  ...
+# Subtest: 1, upgrade: a delegating run sent before v0.6.4 was not asked for the list; it gets the deeper read and is not stopped for lacking it
+ok 237 - 1, upgrade: a delegating run sent before v0.6.4 was not asked for the list; it gets the deeper read and is not stopped for lacking it
+  ---
+  duration_ms: 547.123986
+  type: 'test'
+  ...
+# Subtest: 2, upgrade: a record of v0.6.3 that holds the next plan's choice in the one team record is read the same way
+ok 238 - 2, upgrade: a record of v0.6.3 that holds the next plan's choice in the one team record is read the same way
+  ---
+  duration_ms: 306.100144
+  type: 'test'
+  ...
+# Subtest: texts: the coordinator is told to list its sub-agents, and the manager is told what a missing list means and whose team an added task uses
+ok 239 - texts: the coordinator is told to list its sub-agents, and the manager is told what a missing list means and whose team an added task uses
+  ---
+  duration_ms: 1.928951
+  type: 'test'
+  ...
+# Subtest: 1, neighbours: a turn that ended with no report gets one deeper look before the owner is asked; a listed sub-agent is looked at whatever the report says; a deeper read that fails is not spent
+ok 240 - 1, neighbours: a turn that ended with no report gets one deeper look before the owner is asked; a listed sub-agent is looked at whatever the report says; a deeper read that fails is not spent
+  ---
+  duration_ms: 362.132929
+  type: 'test'
+  ...
+# Subtest: record: opening it waits for another process that holds the file for a moment, instead of failing with "database is locked"
+ok 241 - record: opening it waits for another process that holds the file for a moment, instead of failing with "database is locked"
+  ---
+  duration_ms: 685.749277
+  type: 'test'
+  ...
+# (node:20526) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 1: a coordinator told to delegate that reports "no sub-agents" is looked at once further back before its word is taken
+ok 242 - 1: a coordinator told to delegate that reports "no sub-agents" is looked at once further back before its word is taken
+  ---
+  duration_ms: 539.897343
+  type: 'test'
+  ...
+# Subtest: 2: tasks added to a finished plan whose own team an earlier version wrote over: the owner is told before approving, and the record says so
+ok 243 - 2: tasks added to a finished plan whose own team an earlier version wrote over: the owner is told before approving, and the record says so
+  ---
+  duration_ms: 1702.866914
+  type: 'test'
+  ...
+# Subtest: texts: the manager is told what the note about a lost team means, and that an empty list is checked once
+ok 244 - texts: the manager is told what the note about a lost team means, and that an empty list is checked once
+  ---
+  duration_ms: 0.369223
+  type: 'test'
+  ...
+# (node:20734) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: review 5, 1: a known sub-agent does not excuse looking for the others; the set must be complete, not merely non-empty
+ok 245 - review 5, 1: a known sub-agent does not excuse looking for the others; the set must be complete, not merely non-empty
+  ---
+  duration_ms: 1183.431929
+  type: 'test'
+  ...
+# Subtest: review 5, 2: a whole-history read ends complete, failed or truncated; only complete proves; failed is read again; [] and no list are judged alike
+ok 246 - review 5, 2: a whole-history read ends complete, failed or truncated; only complete proves; failed is read again; [] and no list are judged alike
+  ---
+  duration_ms: 1793.692971
+  type: 'test'
+  ...
+# Subtest: review 5, 3: a failed or interrupted coordinator is not over while a sub-agent it named works: the sub-agent is read, no retry, no second send
+ok 247 - review 5, 3: a failed or interrupted coordinator is not over while a sub-agent it named works: the sub-agent is read, no retry, no second send
+  ---
+  duration_ms: 70.590007
+  type: 'test'
+  ...
+# Subtest: review 5, 4: resolve asks the same gate: refused while a sub-agent works; the owner's word where T3 did not show it
+ok 248 - review 5, 4: resolve asks the same gate: refused while a sub-agent works; the owner's word where T3 did not show it
+  ---
+  duration_ms: 121.289856
+  type: 'test'
+  ...
+# Subtest: review 5, 4, command line: resolve prints what the record says, also when it is the owner's decision without --unverified
+ok 249 - review 5, 4, command line: resolve prints what the record says, also when it is the owner's decision without --unverified
+  ---
+  duration_ms: 2029.676453
+  type: 'test'
+  ...
+# Subtest: review 5, 5, command line: the owner is sent to the sub-agent session that asks, and one T3 only listed is kept with the run like a named one
+ok 250 - review 5, 5, command line: the owner is sent to the sub-agent session that asks, and one T3 only listed is kept with the run like a named one
+  ---
+  duration_ms: 2957.920928
+  type: 'test'
+  ...
+# Subtest: review 5, additional cases: each sub-agent is read at the decision, background work is work, and a read that does not show the sub-agent proves nothing
+ok 251 - review 5, additional cases: each sub-agent is read at the decision, background work is work, and a read that does not show the sub-agent proves nothing
+  ---
+  duration_ms: 1119.802527
+  type: 'test'
+  ...
+# Subtest: the ordinary run stays silent: a sub-agent seen early, finished, and listed: taken at the first look after, no long read, no question; no team, no extra read
+ok 252 - the ordinary run stays silent: a sub-agent seen early, finished, and listed: taken at the first look after, no long read, no question; no team, no extra read
+  ---
+  duration_ms: 780.711654
+  type: 'test'
+  ...
+# Subtest: upgrade from 0.5.1, the version the owner runs: records 0.5.1 itself wrote are opened by this version and behave
+ok 253 - upgrade from 0.5.1, the version the owner runs: records 0.5.1 itself wrote are opened by this version and behave
+  ---
+  duration_ms: 1041.354382
+  type: 'test'
+  ...
+# Subtest: texts: the manager is told what the gate does, what its stop means, where to look, and what the owner's exits are
+ok 254 - texts: the manager is told what the gate does, what its stop means, where to look, and what the owner's exits are
+  ---
+  duration_ms: 1.151214
+  type: 'test'
+  ...
+# Subtest: every send asks the gate: a run the owner settled without T3's proof is looked at again, and what T3 shows at work keeps the next writer out
+ok 255 - every send asks the gate: a run the owner settled without T3's proof is looked at again, and what T3 shows at work keeps the next writer out
+  ---
+  duration_ms: 358.892334
+  type: 'test'
+  ...
+# (node:21754) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: A: the owner's constraints are one short file the manager reads first; new installs it, refresh never overwrites the owner's edits
+ok 256 - A: the owner's constraints are one short file the manager reads first; new installs it, refresh never overwrites the owner's edits
+  ---
+  duration_ms: 596.553535
+  type: 'test'
+  ...
+# Subtest: B.1, B.2: the coordinator does not copy its sub-agent's question; a worker decides from the task and asks only when the task says so
+ok 257 - B.1, B.2: the coordinator does not copy its sub-agent's question; a worker decides from the task and asks only when the task says so
+  ---
+  duration_ms: 60.716123
+  type: 'test'
+  ...
+# Subtest: B.3, B.4: the live sequence of 4 December replayed: one alert per (session, question), the right session named, two alerts, not four
+ok 258 - B.3, B.4: the live sequence of 4 December replayed: one alert per (session, question), the right session named, two alerts, not four
+  ---
+  duration_ms: 116.737673
+  type: 'test'
+  ...
+# Subtest: B.3: a sub-agent's own item count moving while it asks is a sign, not an id: at most one such alert per minute, never lost
+ok 259 - B.3: a sub-agent's own item count moving while it asks is a sign, not an id: at most one such alert per minute, never lost
+  ---
+  duration_ms: 33.610371
+  type: 'test'
+  ...
+# Subtest: B.3, command line: collect's next step names every session that is waiting, the coordinator's own and the sub-agent's
+ok 260 - B.3, command line: collect's next step names every session that is waiting, the coordinator's own and the sub-agent's
+  ---
+  duration_ms: 3157.109538
+  type: 'test'
+  ...
+# Subtest: C1, §1: a writer the owner let go while it could not be read is read again at every send; readable and at work, it keeps the next send out
+ok 261 - C1, §1: a writer the owner let go while it could not be read is read again at every send; readable and at work, it keeps the next send out
+  ---
+  duration_ms: 602.59368
+  type: 'test'
+  ...
+# Subtest: C1, §2: the first task of a new plan in the same workspace waits for a writer of the old plan; a run proven quiet costs no read
+ok 262 - C1, §2: the first task of a new plan in the same workspace waits for a writer of the old plan; a run proven quiet costs no read
+  ---
+  duration_ms: 324.325412
+  type: 'test'
+  ...
+# Subtest: C1, §2: a single executor settled with --unverified while it still runs: no checks, no review and no replacement in another session until it ends
+ok 263 - C1, §2: a single executor settled with --unverified while it still runs: no checks, no review and no replacement in another session until it ends
+  ---
+  duration_ms: 461.313438
+  type: 'test'
+  ...
+# Subtest: C2, §4: ["kid1", null] keeps kid1, which is read: the report waits and resolve is refused while it works; an id only in a report is read before a send
+ok 264 - C2, §4: ["kid1", null] keeps kid1, which is read: the report waits and resolve is refused while it works; an id only in a report is read before a send
+  ---
+  duration_ms: 150.593199
+  type: 'test'
+  ...
+# Subtest: C3, §2: the user started another run in the coordinator's session: the known sub-agent is still read, and "platform" only when proven
+ok 265 - C3, §2: the user started another run in the coordinator's session: the known sub-agent is still read, and "platform" only when proven
+  ---
+  duration_ms: 956.42185
+  type: 'test'
+  ...
+# Subtest: C3: a run with no team that started sub-agents anyway is proven like one with a team: one named early is found by the long read
+ok 266 - C3: a run with no team that started sub-agents anyway is proven like one with a team: one named early is found by the long read
+  ---
+  duration_ms: 279.171645
+  type: 'test'
+  ...
+# Subtest: C4, §3: a sub-agent T3 lists under the coordinator is kept with the run, working or asking, named or not
+ok 267 - C4, §3: a sub-agent T3 lists under the coordinator is kept with the run, working or asking, named or not
+  ---
+  duration_ms: 305.19852
+  type: 'test'
+  ...
+# Subtest: C5: another user message that carries the run id is not the dispatch message; a sub-agent named 1100 messages ago is not missed
+ok 268 - C5: another user message that carries the run id is not the dispatch message; a sub-agent named 1100 messages ago is not missed
+  ---
+  duration_ms: 52.633077
+  type: 'test'
+  ...
+# Subtest: C6: records written by the 0.7.0 engine itself: an "unknown" it stamped at a send is read again; a question it recorded is not alerted twice
+ok 269 - C6: records written by the 0.7.0 engine itself: an "unknown" it stamped at a send is read again; a question it recorded is not alerted twice
+  ---
+  duration_ms: 464.656049
+  type: 'test'
+  ...
+# Subtest: D1: a manager command that meets `instance busy` waits a few seconds and tries again before it fails
+ok 270 - D1: a manager command that meets `instance busy` waits a few seconds and tries again before it fails
+  ---
+  duration_ms: 3023.183523
+  type: 'test'
+  ...
+# Subtest: D2: the install script refuses while a manager's lease is held or a row cannot be read, and compares skills after install
+ok 271 - D2: the install script refuses while a manager's lease is held or a row cannot be read, and compares skills after install
+  ---
+  duration_ms: 913.459856
+  type: 'test'
+  ...
+# (node:22574) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 3: a command that waited for the record acts only on the plan it was given for
+ok 272 - 3: a command that waited for the record acts only on the plan it was given for
+  ---
+  duration_ms: 1370.373179
+  type: 'test'
+  ...
+# Subtest: 5: the next step the tool prints agrees with CONSTRAINTS.md point 10: what the plan answers is not put to the owner as his question
+ok 273 - 5: the next step the tool prints agrees with CONSTRAINTS.md point 10: what the plan answers is not put to the owner as his question
+  ---
+  duration_ms: 30.68335
+  type: 'test'
+  ...
+# (node:22587) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every review request carries the protocol and a structured findings format; a first execution carries no repair protocol
+ok 274 - every review request carries the protocol and a structured findings format; a first execution carries no repair protocol
+  ---
+  duration_ms: 277.106544
+  type: 'test'
+  ...
+# Subtest: a pass with non-blocking findings is a pass: they are recorded for the owner and never sent back for repair
+ok 275 - a pass with non-blocking findings is a pass: they are recorded for the owner and never sent back for repair
+  ---
+  duration_ms: 286.594442
+  type: 'test'
+  ...
+# Subtest: a fail that names no blocking finding with evidence costs no repair and no re-implementation
+ok 276 - a fail that names no blocking finding with evidence costs no repair and no re-implementation
+  ---
+  duration_ms: 855.212062
+  type: 'test'
+  ...
+# Subtest: a pass that itself lists a surviving blocking finding is not a pass
+ok 277 - a pass that itself lists a surviving blocking finding is not a pass
+  ---
+  duration_ms: 286.861519
+  type: 'test'
+  ...
+# Subtest: a real blocking finding goes to the executor with its evidence; nits stay with the owner, and the executor gets the repair protocol
+ok 278 - a real blocking finding goes to the executor with its evidence; nits stay with the owner, and the executor gets the repair protocol
+  ---
+  duration_ms: 295.792357
+  type: 'test'
+  ...
+# Subtest: the executor may reject a finding with evidence; the next reviewer sees both sides and decides on the code
+ok 279 - the executor may reject a finding with evidence; the next reviewer sees both sides and decides on the code
+  ---
+  duration_ms: 539.949156
+  type: 'test'
+  ...
+# Subtest: a free-text fail from a reviewer that ignored the format still works, and is recorded as unstructured
+ok 280 - a free-text fail from a reviewer that ignored the format still works, and is recorded as unstructured
+  ---
+  duration_ms: 288.813735
+  type: 'test'
+  ...
+# Subtest: an executor response is bounded and sanitized before it reaches a reviewer
+ok 281 - an executor response is bounded and sanitized before it reaches a reviewer
+  ---
+  duration_ms: 544.362256
+  type: 'test'
+  ...
+# (node:22852) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a new manager folder has the setup skill, a notebook and the tool reference
+ok 282 - a new manager folder has the setup skill, a notebook and the tool reference
+  ---
+  duration_ms: 215.851985
+  type: 'test'
+  ...
+# Subtest: refresh never touches the notebook, and gives an older folder what it lacks
+ok 283 - refresh never touches the notebook, and gives an older folder what it lacks
+  ---
+  duration_ms: 514.326778
+  type: 'test'
+  ...
+# Subtest: every review request says what to look for, in order
+ok 284 - every review request says what to look for, in order
+  ---
+  duration_ms: 269.343475
+  type: 'test'
+  ...
+# Subtest: the manager is told to read only files that exist and to run only commands that exist
+ok 285 - the manager is told to read only files that exist and to run only commands that exist
+  ---
+  duration_ms: 334.249201
+  type: 'test'
+  ...
+# Subtest: the setup task a manager copies from the skill is a plan the engine accepts, and its checks judge what they say
+ok 286 - the setup task a manager copies from the skill is a plan the engine accepts, and its checks judge what they say
+  ---
+  duration_ms: 109.661927
+  type: 'test'
+  ...
+# Subtest: the docs example in the setup skill fails a page saved without its source and date
+ok 287 - the docs example in the setup skill fails a page saved without its source and date
+  ---
+  duration_ms: 184.717533
+  type: 'test'
+  ...
+# Subtest: through the engine: the setup task writes the instruction files and is verified; a later task that edits them is stopped
+ok 288 - through the engine: the setup task writes the instruction files and is verified; a later task that edits them is stopped
+  ---
+  duration_ms: 285.956422
+  type: 'test'
+  ...
+# Subtest: the lesson task in the setup skill is a plan the engine accepts, and its check judges the skill it asks for
+ok 289 - the lesson task in the setup skill is a plan the engine accepts, and its check judges the skill it asks for
+  ---
+  duration_ms: 370.782825
+  type: 'test'
+  ...
+# Subtest: what the live plans taught is in the manager's instructions, and what they disproved is gone
+ok 290 - what the live plans taught is in the manager's instructions, and what they disproved is gone
+  ---
+  duration_ms: 0.723335
+  type: 'test'
+  ...
+# (node:23130) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the team is recorded only with the owner's words, and every change is an event that carries them
+ok 291 - the team is recorded only with the owner's words, and every change is an event that carries them
+  ---
+  duration_ms: 17.034371
+  type: 'test'
+  ...
+# Subtest: the team reaches the coordinator with every execute run, also a repair; the reviewer does not get it
+ok 292 - the team reaches the coordinator with every execute run, also a repair; the reviewer does not get it
+  ---
+  duration_ms: 492.802079
+  type: 'test'
+  ...
+# Subtest: without a team the session does the work itself, exactly as before
+ok 293 - without a team the session does the work itself, exactly as before
+  ---
+  duration_ms: 17.554067
+  type: 'test'
+  ...
+# Subtest: the owner changes the team in the middle of an approved plan: the plan is untouched and the next send carries the new team
+ok 294 - the owner changes the team in the middle of an approved plan: the plan is untouched and the next send carries the new team
+  ---
+  duration_ms: 291.007773
+  type: 'test'
+  ...
+# Subtest: one task can have its own sub-agents and its own coordinator session; the others keep the plan's team
+ok 295 - one task can have its own sub-agents and its own coordinator session; the others keep the plan's team
+  ---
+  duration_ms: 304.166043
+  type: 'test'
+  ...
+# Subtest: a task whose named session was retired does not fall back to another session silently
+ok 296 - a task whose named session was retired does not fall back to another session silently
+  ---
+  duration_ms: 22.833229
+  type: 'test'
+  ...
+# Subtest: a new plan keeps the team but drops task choices that belonged to the old plan
+ok 297 - a new plan keeps the team but drops task choices that belonged to the old plan
+  ---
+  duration_ms: 8.657508
+  type: 'test'
+  ...
+# Subtest: a coordinator that cannot staff the team as chosen stops the task; nothing is substituted
+ok 298 - a coordinator that cannot staff the team as chosen stops the task; nothing is substituted
+  ---
+  duration_ms: 28.635858
+  type: 'test'
+  ...
+# Subtest: an active coordinator whose sub-agent session waits for the owner is read as waiting, and names that session
+ok 299 - an active coordinator whose sub-agent session waits for the owner is read as waiting, and names that session
+  ---
+  duration_ms: 8.609275
+  type: 'test'
+  ...
+# Subtest: the sub-agent's question reaches the record: one alert that names the session, and the task follows the run once answered
+ok 300 - the sub-agent's question reaches the record: one alert that names the session, and the task follows the run once answered
+  ---
+  duration_ms: 39.287181
+  type: 'test'
+  ...
+# (node:23230) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CLI observations use the exact run and never an unrelated newer result
+ok 301 - CLI observations use the exact run and never an unrelated newer result
+  ---
+  duration_ms: 14.055328
+  type: 'test'
+  ...
+# Subtest: missing child metadata stays unknown and foreign live project is rejected
+ok 302 - missing child metadata stays unknown and foreign live project is rejected
+  ---
+  duration_ms: 10.76942
+  type: 'test'
+  ...
+# Subtest: lost sends reconcile only an exact user marker, not a quoted assistant marker
+ok 303 - lost sends reconcile only an exact user marker, not a quoted assistant marker
+  ---
+  duration_ms: 7.26324
+  type: 'test'
+  ...
+# Subtest: CLI sends prompts through stdin and refuses commands to an unregistered thread
+ok 304 - CLI sends prompts through stdin and refuses commands to an unregistered thread
+  ---
+  duration_ms: 6.116695
+  type: 'test'
+  ...
+# (node:23237) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: D1: delivery is validated, filled in, part of the hash, inherited by an amendment and never set by one; a plan without it is stored as before
+ok 305 - D1: delivery is validated, filled in, part of the hash, inherited by an amendment and never set by one; a plan without it is stored as before
+  ---
+  duration_ms: 732.57557
+  type: 'test'
+  ...
+# Subtest: D1 (red): without delivery the engine runs no delivery Git command, and the repository is exactly as it was after a whole plan
+ok 306 - D1 (red): without delivery the engine runs no delivery Git command, and the repository is exactly as it was after a whole plan
+  ---
+  duration_ms: 672.091251
+  type: 'test'
+  ...
+# Subtest: D2 (red): the summary carries the owner's delivery decision, one line for the branch and one for leaving the machine
+ok 307 - D2 (red): the summary carries the owner's delivery decision, one line for the branch and one for leaving the machine
+  ---
+  duration_ms: 0.865923
+  type: 'test'
+  ...
+# Subtest: V2 (red): a check repeated in three tasks is a warning naming it; two tasks, or the guard task alone, are not
+ok 308 - V2 (red): a check repeated in three tasks is a warning naming it; two tasks, or the guard task alone, are not
+  ---
+  duration_ms: 0.9297
+  type: 'test'
+  ...
+# Subtest: D3 (red): each preflight problem is named; at approval they refuse, at submission they are warnings
+ok 309 - D3 (red): each preflight problem is named; at approval they refuse, at submission they are warnings
+  ---
+  duration_ms: 1354.215501
+  type: 'test'
+  ...
+# Subtest: D3: a repository that changes between approval and the first send stops that send for the owner; deliver releases it once fixed
+ok 310 - D3: a repository that changes between approval and the first send stops that send for the owner; deliver releases it once fixed
+  ---
+  duration_ms: 372.486089
+  type: 'test'
+  ...
+# Subtest: D4, D5 (red): mode branch: the branch starts at the local base at the first send; one commit per task with its trailers; an empty task has none; the base never moves
+ok 311 - D4, D5 (red): mode branch: the branch starts at the local base at the first send; one commit per task with its trailers; an empty task has none; the base never moves
+  ---
+  duration_ms: 1494.482927
+  type: 'test'
+  ...
+# Subtest: D5: a long or multi-line goal: the subject stays within 72 characters and the whole goal is in the body
+ok 312 - D5: a long or multi-line goal: the subject stays within 72 characters and the whole goal is in the body
+  ---
+  duration_ms: 0.500296
+  type: 'test'
+  ...
+# Subtest: D4 (red): mode pr: the branch starts at origin/base after a fetch, even when local base is ahead; nothing is pushed before completion
+ok 313 - D4 (red): mode pr: the branch starts at origin/base after a fetch, even when local base is ahead; nothing is pushed before completion
+  ---
+  duration_ms: 711.087733
+  type: 'test'
+  ...
+# Subtest: D4: a restart after the branch was created but before it was recorded continues on it; it is never created twice
+ok 314 - D4: a restart after the branch was created but before it was recorded continues on it; it is never created twice
+  ---
+  duration_ms: 192.558544
+  type: 'test'
+  ...
+# Subtest: D5 (red): the engine stopping between its commit and its record: the commit is adopted, never made twice
+ok 315 - D5 (red): the engine stopping between its commit and its record: the commit is adopted, never made twice
+  ---
+  duration_ms: 1112.333724
+  type: 'test'
+  ...
+# Subtest: D5: only the director's own interrupted commit is adopted: not one naming a task it was not committing, nor one of another plan
+ok 316 - D5: only the director's own interrupted commit is adopted: not one naming a task it was not committing, nor one of another plan
+  ---
+  duration_ms: 1380.667713
+  type: 'test'
+  ...
+# Subtest: D5: the commit runs outside any transaction of the record: a hook that needs the record (as the relay or a command would) is not locked out
+ok 317 - D5: the commit runs outside any transaction of the record: a hook that needs the record (as the relay or a command would) is not locked out
+  ---
+  duration_ms: 665.372151
+  type: 'test'
+  ...
+# Subtest: fingerprint (git mode) is the same before and after a commit of the same files
+ok 318 - fingerprint (git mode) is the same before and after a commit of the same files
+  ---
+  duration_ms: 147.317026
+  type: 'test'
+  ...
+# Subtest: D6 (red): another task's unsettled work in the tree makes a send wait; it proceeds after that task settles (accepted, committed with the owner's words)
+ok 319 - D6 (red): another task's unsettled work in the tree makes a send wait; it proceeds after that task settles (accepted, committed with the owner's words)
+  ---
+  duration_ms: 1346.578985
+  type: 'test'
+  ...
+# Subtest: D6: a repair of the same task goes out with its own work in the tree; the work of all its rounds is one commit
+ok 320 - D6: a repair of the same task goes out with its own work in the tree; the work of all its rounds is one commit
+  ---
+  duration_ms: 1255.450503
+  type: 'test'
+  ...
+# Subtest: D10 (red): a commit or a branch switch made outside the director between tasks stops the next send; deliver releases it once HEAD is back
+ok 321 - D10 (red): a commit or a branch switch made outside the director between tasks stops the next send; deliver releases it once HEAD is back
+  ---
+  duration_ms: 754.403629
+  type: 'test'
+  ...
+# Subtest: D10: an agent's commit during a task is still git_changed
+ok 322 - D10: an agent's commit during a task is still git_changed
+  ---
+  duration_ms: 353.079655
+  type: 'test'
+  ...
+# Subtest: D7 (red): a secret-looking file is never committed: unstaged, blocked with its path; committed once it is gone
+ok 323 - D7 (red): a secret-looking file is never committed: unstaged, blocked with its path; committed once it is gone
+  ---
+  duration_ms: 673.896088
+  type: 'test'
+  ...
+# Subtest: D7: the secret patterns are the guard's, unchanged
+ok 324 - D7: the secret patterns are the guard's, unchanged
+  ---
+  duration_ms: 0.732649
+  type: 'test'
+  ...
+# Subtest: D7, D9 (red): a pre-commit hook that fails blocks delivery with its output, the plan stays complete; deliver commits once the hook passes
+ok 325 - D7, D9 (red): a pre-commit hook that fails blocks delivery with its output, the plan stays complete; deliver commits once the hook passes
+  ---
+  duration_ms: 761.933291
+  type: 'test'
+  ...
+# Subtest: D7: a hook that rewrites files after the commit blocks delivery: what is committed is not all that was verified
+ok 326 - D7: a hook that rewrites files after the commit blocks delivery: what is committed is not all that was verified
+  ---
+  duration_ms: 646.134055
+  type: 'test'
+  ...
+# Subtest: D6 (red): a task abandoned with its work in the tree: delivery is blocked with the paths; nothing is committed or discarded
+ok 327 - D6 (red): a task abandoned with its work in the tree: delivery is blocked with the paths; nothing is committed or discarded
+  ---
+  duration_ms: 619.780831
+  type: 'test'
+  ...
+# Subtest: D8 (red): mode pr: at completion the branch is pushed to the bare origin and one pull request is opened, with the director's report as its body
+ok 328 - D8 (red): mode pr: at completion the branch is pushed to the bare origin and one pull request is opened, with the director's report as its body
+  ---
+  duration_ms: 1545.623355
+  type: 'test'
+  ...
+# Subtest: D8: draft:true opens a draft; an open pull request for the branch is adopted, not opened again
+ok 329 - D8: draft:true opens a draft; an open pull request for the branch is adopted, not opened again
+  ---
+  duration_ms: 1767.261328
+  type: 'test'
+  ...
+# Subtest: D9 (red): a push that fails blocks delivery, never the plan; after the fix deliver pushes once and opens one pull request
+ok 330 - D9 (red): a push that fails blocks delivery, never the plan; after the fix deliver pushes once and opens one pull request
+  ---
+  duration_ms: 1556.097076
+  type: 'test'
+  ...
+# Subtest: D9: gh pr create failing blocks delivery with its output; the branch is pushed
+ok 331 - D9: gh pr create failing blocks delivery with its output; the branch is pushed
+  ---
+  duration_ms: 948.245676
+  type: 'test'
+  ...
+# Subtest: D8: without gh, or with gh not signed in, the branch is pushed and the owner gets a compare link for a github.com remote (https and ssh), none for another
+ok 332 - D8: without gh, or with gh not signed in, the branch is pushed and the owner gets a compare link for a github.com remote (https and ssh), none for another
+  ---
+  duration_ms: 3431.570514
+  type: 'test'
+  ...
+# Subtest: D8 (red): tasks added after completion: committed, pushed again, and the pull request body refreshed
+ok 333 - D8 (red): tasks added after completion: committed, pushed again, and the pull request body refreshed
+  ---
+  duration_ms: 1390.220926
+  type: 'test'
+  ...
+# Subtest: D9 (red): deliver --status changes nothing: only reading commands, the same refs, index and record
+ok 334 - D9 (red): deliver --status changes nothing: only reading commands, the same refs, index and record
+  ---
+  duration_ms: 778.828173
+  type: 'test'
+  ...
+# Subtest: V1 (red): every check result carries its wall-clock ms; the brief shows it
+ok 335 - V1 (red): every check result carries its wall-clock ms; the brief shows it
+  ---
+  duration_ms: 550.777658
+  type: 'test'
+  ...
+# Subtest: D11 (red): CONSTRAINTS.md names the one exception, the coordinator is told not to touch Git, tool-docs explains delivery, and refresh updates an unedited 0.9.x file
+ok 336 - D11 (red): CONSTRAINTS.md names the one exception, the coordinator is told not to touch Git, tool-docs explains delivery, and refresh updates an unedited 0.9.x file
+  ---
+  duration_ms: 569.843274
+  type: 'test'
+  ...
+# Subtest: D2, D3, D9, V1 (red): the command line: warnings at submission, refusal at approval, the report's delivery line and check time, deliver and deliver --status
+ok 337 - D2, D3, D9, V1 (red): the command line: warnings at submission, refusal at approval, the report's delivery line and check time, deliver and deliver --status
+  ---
+  duration_ms: 5217.31053
+  type: 'test'
+  ...
+# Subtest: D8 (red): the command line, mode pr: collect pushes and opens the pull request at completion; the owner's notice and the report carry its link
+ok 338 - D8 (red): the command line, mode pr: collect pushes and opens the pull request at completion; the owner's notice and the report carry its link
+  ---
+  duration_ms: 4212.714886
+  type: 'test'
+  ...
+# Subtest: D6 (defence): should a settled task ever be seen while another task's unverified work is in the tree, it takes none of it into a commit
+ok 339 - D6 (defence): should a settled task ever be seen while another task's unverified work is in the tree, it takes none of it into a commit
+  ---
+  duration_ms: 1098.744715
+  type: 'test'
+  ...
+# Subtest: D8: a push is never forced: a commit someone else put on the remote branch stays, and delivery is blocked
+ok 340 - D8: a push is never forced: a commit someone else put on the remote branch stays, and delivery is blocked
+  ---
+  duration_ms: 865.735627
+  type: 'test'
+  ...
+# Subtest: D5: after the owner abandons the plan the director writes nothing to Git, even for a task verified before
+ok 341 - D5: after the owner abandons the plan the director writes nothing to Git, even for a task verified before
+  ---
+  duration_ms: 613.903248
+  type: 'test'
+  ...
+# Subtest: D8: only an open pull request of this repository is adopted: a merged one, or one from a fork with the same branch name, is not
+ok 342 - D8: only an open pull request of this repository is adopted: a merged one, or one from a fork with the same branch name, is not
+  ---
+  duration_ms: 222.417794
+  type: 'test'
+  ...
+# Subtest: P1: the planning skill asks the rule question once per task, says when it is worth a property check, and how the check is protected
+ok 343 - P1: the planning skill asks the rule question once per task, says when it is worth a property check, and how the check is protected
+  ---
+  duration_ms: 0.793718
+  type: 'test'
+  ...
+# Subtest: P1: ./director refresh copies the changed planning skill into an existing manager folder
+ok 344 - P1: ./director refresh copies the changed planning skill into an existing manager folder
+  ---
+  duration_ms: 345.737193
+  type: 'test'
+  ...
+# (node:29474) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: A (red): a run the platform failed before any result does not count against maxRuns; the worst case stays the worst case
+ok 345 - A (red): a run the platform failed before any result does not count against maxRuns; the worst case stays the worst case
+  ---
+  duration_ms: 289.00099
+  type: 'test'
+  ...
+# Subtest: A: a run that failed after the coordinator reported, or a run the coordinator itself stopped, still counts
+ok 346 - A: a run that failed after the coordinator reported, or a run the coordinator itself stopped, still counts
+  ---
+  duration_ms: 36.991826
+  type: 'test'
+  ...
+# Subtest: 35 (red): a task the owner accepts on its machine checks alone is verified when they pass, with no review sent, and says so
+ok 347 - 35 (red): a task the owner accepts on its machine checks alone is verified when they pass, with no review sent, and says so
+  ---
+  duration_ms: 502.66516
+  type: 'test'
+  ...
+# Subtest: 35: "checks" is refused for a task with a criterion no check runs, and for an unknown value
+ok 348 - 35: "checks" is refused for a task with a criterion no check runs, and for an unknown value
+  ---
+  duration_ms: 10.86099
+  type: 'test'
+  ...
+# Subtest: constraints (red on 0.8.2's code with this version's CONSTRAINTS.md): refresh updates a CONSTRAINTS.md that is exactly an earlier version's text, and still never touches one the owner edited
+ok 349 - constraints (red on 0.8.2's code with this version's CONSTRAINTS.md): refresh updates a CONSTRAINTS.md that is exactly an earlier version's text, and still never touches one the owner edited
+  ---
+  duration_ms: 550.690288
+  type: 'test'
+  ...
+# Subtest: 11: the coordinator is told that a refusal by the project's guard is not to be worked around
+ok 350 - 11: the coordinator is told that a refusal by the project's guard is not to be worked around
+  ---
+  duration_ms: 21.99158
+  type: 'test'
+  ...
+# (node:29568) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an executor that rewrites a protected check is stopped before the check can vouch for it
+ok 351 - an executor that rewrites a protected check is stopped before the check can vouch for it
+  ---
+  duration_ms: 71.164968
+  type: 'test'
+  ...
+# Subtest: honest work under protected paths verifies clean, and a repair cannot reset the protected baseline
+ok 352 - honest work under protected paths verifies clean, and a repair cannot reset the protected baseline
+  ---
+  duration_ms: 609.109214
+  type: 'test'
+  ...
+# Subtest: a task may be allowed to change a protected path, and the owner can accept a flagged change with a reason
+ok 353 - a task may be allowed to change a protected path, and the owner can accept a flagged change with a reason
+  ---
+  duration_ms: 613.27764
+  type: 'test'
+  ...
+# Subtest: observe mode records what enforce would have blocked and stamps the task, without blocking
+ok 354 - observe mode records what enforce would have blocked and stamps the task, without blocking
+  ---
+  duration_ms: 298.209175
+  type: 'test'
+  ...
+# Subtest: a reviewer who returns the handed format unchanged has not passed anything
+ok 355 - a reviewer who returns the handed format unchanged has not passed anything
+  ---
+  duration_ms: 280.828599
+  type: 'test'
+  ...
+# Subtest: an inconclusive review costs no repair and no re-implementation; the second one asks the owner
+ok 356 - an inconclusive review costs no repair and no re-implementation; the second one asks the owner
+  ---
+  duration_ms: 305.39797
+  type: 'test'
+  ...
+# Subtest: source changed while the reviewer worked is drift for the owner, not a repair charged to the executor
+ok 357 - source changed while the reviewer worked is drift for the owner, not a repair charged to the executor
+  ---
+  duration_ms: 268.570348
+  type: 'test'
+  ...
+# Subtest: every verified task says how it was verified, and the plan summary warns before approval
+ok 358 - every verified task says how it was verified, and the plan summary warns before approval
+  ---
+  duration_ms: 355.866889
+  type: 'test'
+  ...
+# Subtest: the executor is told which check failed and what it printed
+ok 359 - the executor is told which check failed and what it printed
+  ---
+  duration_ms: 268.44199
+  type: 'test'
+  ...
+# Subtest: one check timeout is environment; a second timeout on the same task is a defect returned for repair
+ok 360 - one check timeout is environment; a second timeout on the same task is a defect returned for repair
+  ---
+  duration_ms: 725.479647
+  type: 'test'
+  ...
+1..360
+# tests 360
+# suites 0
+# pass 355
+# fail 0
+# cancelled 0
+# skipped 5
+# todo 0
+# duration_ms 475873.549757

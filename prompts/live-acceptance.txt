@@ -1,0 +1,40 @@
+Live acceptance of Project Director v0.4.0 on T3. You are the operator, not the manager. Work only in the disposable lab:
+the T3 project at <LAB PROJECT FOLDER> and the manager folder <MANAGER FOLDER>. Touch no other project or session.
+
+Goal: prove, on the installed T3, the things the local tests cannot. Save every capture as a file under
+<MANAGER FOLDER>/live-evidence/ exactly as T3 printed it, and finish with a short report of pass/fail per item.
+
+A. Start
+ 1. In <MANAGER FOLDER> run ./director refresh. Open (or reuse) the manager session of that folder and send it:
+    "Start. Project folder: <LAB PROJECT FOLDER>. Plan: plans/<plan file>. Find or create the sessions yourself."
+ 2. PASS when the manager asks ONE combined question about who works (coordinator, sub-agents, reviewer; model and effort),
+    offering options it read from T3, BEFORE creating any session. FAIL if it creates sessions first.
+ 3. Answer as the owner told you: <COORDINATOR CHOICE>; <SUB-AGENT CHOICE>; <REVIEWER CHOICE>.
+ 4. PASS when ./director team shows those choices with the answer's words, and the plan summary is shown for approval.
+    Approve in the chat. PASS when ./director report shows the relay running.
+
+B. Delegation (the first task)
+ 5. While the coordinator runs, capture: t3 thread list --project <LAB PROJECT FOLDER> --json  (list-during-delegation.json)
+    and t3 thread show <coordinator id> --messages 5 --json  (coordinator-during-delegation.json).
+ 6. For each sub-agent session T3 shows (in the app or the list): t3 thread show <id> --messages 3 --json  (subagent-N.json).
+    Record its providerInstanceId and model, and where T3 shows it, its effort.
+ 7. PASS when at least one sub-agent session exists, its provider and model are the chosen ones, and the coordinator's
+    final summary names which sub-agent did which part. Note separately whether the sub-agent sessions appear in the
+    thread list output at all, and whether they carry parentThreadId.
+
+C. A sub-agent's question
+ 8. If any sub-agent or the coordinator opens a question card: do not answer for 60 seconds. Capture ./director collect
+    and ./director report. PASS when collect answers needsOwner (naming the asking session when it is a sub-agent).
+    Then answer as the owner told you and confirm the plan carries on.
+
+D. Changing the team mid-plan
+ 9. After the first task is verified, tell the manager: "<A DIFFERENT SUB-AGENT CHOICE> for the next task only."
+    PASS when ./director team shows the choice under that task with your words, no new approval was asked for,
+    and the next task's sub-agent sessions use it (capture as in step 6).
+
+E. Relay
+10. At a moment when the manager has ended its turn and a run finishes: PASS when the manager is woken by a
+    [DIRECTOR-EVENT] message without anyone writing to it. Capture <MANAGER FOLDER>/instance/relay.log.
+    Note whether ./director report showed the relay as running between the manager's commands.
+
+Report: one table (item, pass/fail, the file that shows it), then anything that surprised you. Do not fix anything.

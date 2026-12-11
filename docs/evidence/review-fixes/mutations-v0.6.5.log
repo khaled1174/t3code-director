@@ -1,0 +1,9 @@
+W1 an empty list is believed with no deeper look: killed
+W2 an empty list with nothing found stops the task for the owner: killed
+W3 a report with no list is believed after the deeper look: killed
+W4 a lost team is never detected: killed
+W5 every finished plan with a next team is called lost: killed
+W6 the lost team leaves no event: killed
+W7 amend does not print the note: killed
+W8 approve does not print the note: killed
+8/8 killed

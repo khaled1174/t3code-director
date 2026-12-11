@@ -1,0 +1,17 @@
+N1 pendingRequestCount ignored: only a waiting-like status means a question (v0.2.2 logic)
+  KILLED by 4
+    not ok 8 - an executor that stops to ask the owner: the waiting manager is told to go to the owner, and the plan carries on after the answer
+    not ok 9 - an executor that stops to ask the owner while the manager has ended its turn: the relay sends the manager one message
+    not ok 12 - T3 0.1.13: the four moments of a run are each read for what they are
+    not ok 14 - T3 0.1.13 replayed through the engine: working, question open, answered, done; one alert and no second send
+N2 a thread blocked on a thread wait is read as asking the owner
+  KILLED by 2
+    not ok 12 - T3 0.1.13: the four moments of a run are each read for what they are
+    not ok 15 - an active run whose thread is waiting for the user is reported as waiting, not running
+N3 every active run is read as asking
+  KILLED by 3
+    not ok 12 - T3 0.1.13: the four moments of a run are each read for what they are
+    not ok 14 - T3 0.1.13 replayed through the engine: working, question open, answered, done; one alert and no second send
+    not ok 15 - an active run whose thread is waiting for the user is reported as waiting, not running
+
+All three are in the T3 adapter and are judged by the replay of real T3 0.1.13 output and by the CLI tests.

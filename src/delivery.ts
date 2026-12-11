@@ -1,0 +1,423 @@
+// v0.10.0: delivery (docs/DESIGN-0.10.0.md). Every Git and gh command the engine runs is here: argument arrays, no shell, the project
+// folder as cwd, no prompts, bounded time and output. Nothing here keeps state; the record (src/director.ts) decides when each runs.
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+export type Delivery = { mode: 'branch' | 'pr'; base?: string; branch?: string; remote: string; draft: boolean };
+export type Run = { ok: boolean; code: number | null; out: string; err: string; missing?: boolean; timedOut?: boolean };
+
+/**
+ * Copied from templates/project-guard/director-guard.mjs (SECRET), unchanged: tests/v0.10.0.test.ts keeps the two lists equal. The guard
+ * file is not edited, because an installed guard is compared with the package copy byte for byte.
+ */
+const B = String.raw`(?:^|[\s'"=(:<,/])`, E = String.raw`(?=$|[\s'";|&)>,])`;
+export const SECRET = [
+  new RegExp(`${B}\\.env(?:\\.(?!example\\b|sample\\b|template\\b|dist\\b|defaults\\b)[\\w.-]+)?${E}`),
+  new RegExp(`${B}\\.envrc${E}`),
+  new RegExp(`${B}id_(?:rsa|dsa|ecdsa|ed25519)${E}`),
+  new RegExp(String.raw`[\w-]\.(?:pem|key|p12|pfx|jks|keystore)(?=$|[\s'";|&>])`),
+  new RegExp(`${B}credentials\\.json${E}`),
+  /\.aws\/credentials\b/,
+  new RegExp(`${B}\\.(?:npmrc|netrc|pgpass)${E}`),
+  new RegExp(String.raw`(?:^|[\s'"=(:<,])(?:\./)?secrets/`),
+  /(?:^|[\s'"=(:<~/])\.ssh\//,
+  /\.config\/gh\//,
+];
+/**
+ * A path in a commit that looks like a secret: the guard's patterns, tried on the path and on every tail of it (a `secrets/` folder
+ * anywhere), and two names the fingerprint never reads and the guard does not list (`credentials*`, `auth.json`). Not the fingerprint's
+ * `.env*`, which would refuse a committed `.env.example`; the guard's own `.env` pattern leaves the example files out.
+ */
+export function secretPath(p: string): boolean {
+  const parts = p.split('/'), tails = parts.map((_, i) => parts.slice(i).join('/'));
+  return /(^|\/)(credentials[^/]*|auth\.json)$/.test(p) || tails.some(t => SECRET.some(r => r.test(' ' + t)));
+}
+
+const KEYS = ['mode', 'base', 'branch', 'remote', 'draft'];
+const name = (v: unknown, what: string) => {
+  if (typeof v !== 'string' || !v || v.length > 200 || v.startsWith('-') || /[\s\x00-\x1f\x7f]/.test(v)) throw new Error(`invalid delivery.${what}: a non-empty name of at most 200 characters, without spaces or control characters, not starting with "-"`);
+  return v;
+};
+/** The plan's `delivery`, checked and with its defaults filled in. Part of the plan hash. */
+export function normalizeDelivery(v: any): Delivery {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('invalid delivery: {"mode":"branch"|"pr", "base"?, "branch"?, "remote"?, "draft"?}');
+  const extra = Object.keys(v).filter(k => !KEYS.includes(k));
+  if (extra.length) throw new Error(`invalid delivery: unknown ${extra.join(', ')}`);
+  if (!['branch', 'pr'].includes(v.mode)) throw new Error('invalid delivery.mode: "branch" (commits on a branch of this repository) or "pr" (the branch is pushed and a pull request opened)');
+  if (v.draft !== undefined && typeof v.draft !== 'boolean') throw new Error('invalid delivery.draft: true or false');
+  const out: Delivery = { mode: v.mode, ...(v.base !== undefined ? { base: name(v.base, 'base') } : {}), ...(v.branch !== undefined ? { branch: name(v.branch, 'branch') } : {}),
+    remote: v.remote === undefined ? 'origin' : name(v.remote, 'remote'), draft: v.draft ?? false };
+  if (out.branch !== undefined && out.branch === out.base) throw new Error('invalid delivery: branch is the base; the director never commits on the base');
+  return out;
+}
+/** director/<slug of the title>-<first 8 of the plan hash>. */
+export function defaultBranch(title: string, hash: string): string {
+  const slug = String(title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || 'plan';
+  return `director/${slug}-${hash.slice(0, 8)}`;
+}
+
+// ------------------------------------------------------------------------------------------------ running git and gh
+let trace: ((argv: string[]) => void) | null = null;
+/** Tests: see every command this module runs. */
+export function setGitTrace(fn: ((argv: string[]) => void) | null) { trace = fn; }
+const ENV = () => ({ ...process.env, GIT_TERMINAL_PROMPT: '0', GH_PROMPT_DISABLED: '1', GIT_EDITOR: 'true', GIT_OPTIONAL_LOCKS: '0' });
+function run(bin: string, label: string, args: string[], cwd: string, o: { timeout?: number; input?: string } = {}): Run {
+  trace?.([label, ...args]);
+  const r = spawnSync(bin, args, { cwd, encoding: 'utf8', timeout: o.timeout ?? 60000, maxBuffer: 8 * 1024 * 1024, env: ENV(), input: o.input, stdio: [o.input !== undefined ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
+  const e: any = r.error;
+  return { ok: !e && r.status === 0, code: r.status, out: String(r.stdout ?? ''), err: String(r.stderr ?? '') + (e && e.code !== 'ENOENT' ? `\n${e.message}` : ''), ...(e?.code === 'ENOENT' ? { missing: true } : {}), ...(e?.code === 'ETIMEDOUT' ? { timedOut: true } : {}) };
+}
+export const git = (cwd: string, args: string[], o: { timeout?: number; input?: string } = {}) => run('git', 'git', args, cwd, o);
+const ghBin = () => process.env.DIRECTOR_GH || 'gh';
+/**
+ * v0.13.1 (C5): every call of gh names its host. `--repo OWNER/NAME` lets gh choose the host (an enterprise host configured in its
+ * environment was read instead of github.com, gh 2.46.0); `--repo github.com/OWNER/NAME` and `auth status --hostname github.com` do not.
+ */
+export const GH_HOST = 'github.com';
+export const hosted = (repo: string) => `${GH_HOST}/${repo}`;
+export const gh = (cwd: string, args: string[]) => run(ghBin(), 'gh', args, cwd, { timeout: 120000 });
+const value = (r: Run) => r.ok ? r.out.trim() : null;
+/**
+ * v0.13.3 (A.2): a diagnostic line: what Node says about a process it ran (`spawnSync git EPIPE`: its error's message, which `run` appends),
+ * or a bare signal name; never what the process or the world said. It can differ between two readings of the same state.
+ */
+export const diagnostic = (l: string) => /^(?:spawn(?:Sync)? \S+ E[A-Z0-9]+|SIG[A-Z0-9]+)$/.test(String(l).trim());
+/** The last lines a command printed, for the owner: what it said, literally. */
+// v0.13.3 (A.2): the window of the last `n` lines is of what the process said; Node's diagnostics follow it, outside the window (0.13.2
+// counted them inside it, so one of them pushed the first line out and two readings of one state were two windows).
+export function tail(r: Run, n = 20): string[] {
+  const lines = `${r.out}\n${r.err}`.split('\n').map(l => l.trimEnd()).filter(Boolean), said = lines.filter(l => !diagnostic(l));
+  return [...(r.missing ? ['command not found'] : []), ...(r.timedOut ? ['timed out'] : []), ...said.slice(-n), ...lines.filter(diagnostic)].map(l => l.slice(0, 400));
+}
+
+// ------------------------------------------------------------------------------------------------ reads
+export const isRepo = (cwd: string) => value(git(cwd, ['rev-parse', '--is-inside-work-tree'])) === 'true';
+export const headOf = (cwd: string) => value(git(cwd, ['rev-parse', '--verify', '-q', 'HEAD'])) || null;
+export const branchOf = (cwd: string) => value(git(cwd, ['symbolic-ref', '-q', '--short', 'HEAD'])) || null;
+export const resolve = (cwd: string, ref: string) => value(git(cwd, ['rev-parse', '--verify', '-q', `${ref}^{commit}`])) || null;
+/** Paths `git status` shows (tracked changes and untracked files, not ignored ones). */
+export function dirty(cwd: string): string[] {
+  const r = git(cwd, ['--no-optional-locks', 'status', '--porcelain', '-z', '--untracked-files=all']);
+  if (!r.ok) return [`(git status failed: ${tail(r, 1)[0] ?? 'no output'})`];
+  const items = r.out.split('\0'), out: string[] = [];
+  for (let i = 0; i < items.length; i++) { const x = items[i]; if (!x) continue; out.push(x.slice(3)); if (/^[RC]/.test(x)) i++; }
+  return out;
+}
+export function ancestor(cwd: string, a: string, b: string) { return git(cwd, ['merge-base', '--is-ancestor', a, b]).ok; }
+/** Commits after `from` up to HEAD, oldest first, with this director's trailers. */
+export function trailerCommits(cwd: string, from: string): { sha: string; plan: string[]; task: string[] }[] | null {
+  const r = git(cwd, ['log', '--reverse', '--format=%H%x1f%(trailers:key=Director-Plan,valueonly,separator=%x1d)%x1f%(trailers:key=Director-Task,valueonly,separator=%x1d)%x1e', `${from}..HEAD`]);
+  if (!r.ok) return null;
+  return r.out.split('\x1e').map(s => s.trim()).filter(Boolean).map(s => { const [sha, plan, task] = s.split('\x1f');
+    const list = (x = '') => x.split('\x1d').map(v => v.trim()).filter(Boolean); return { sha, plan: list(plan), task: list(task) }; });
+}
+export function stagedPaths(cwd: string): string[] | null { const r = git(cwd, ['diff', '--cached', '--name-only', '-z']); return r.ok ? r.out.split('\0').filter(Boolean) : null; }
+/** `gh` that can act: found and signed in. */
+export function ghReady(cwd: string): { ok: boolean; why?: string } {
+  const r = gh(cwd, ['auth', 'status', '--hostname', GH_HOST]);
+  return r.ok ? { ok: true } : { ok: false, why: r.missing ? `gh was not found (${ghBin()})` : `gh auth status failed: ${tail(r, 2).join(' / ') || 'exit ' + r.code}` };
+}
+
+// ------------------------------------------------------------------------------------------------ preflight
+export type Preflight = { problems: string[]; warnings: string[]; branch: string; base: string | null; startRef: string | null };
+/**
+ * What stands between this repository and the plan's delivery. Read-only, except `git fetch <remote> <base>` and `git ls-remote` when
+ * `fetch` is set (approval and the first send, mode pr).
+ */
+export function preflight(cwd: string, dl: Delivery, o: { title: string; root: string; rec?: any; fetch?: boolean; workspaces?: string[] }): Preflight {
+  const problems: string[] = [], warnings: string[] = [], branch = dl.branch ?? defaultBranch(o.title, o.root), mine = !!o.rec?.start && o.rec.branch === branch;
+  if (!isRepo(cwd)) return { problems: [`${cwd} is not a Git repository`], warnings, branch, base: null, startRef: null };
+  const away = (o.workspaces ?? []).filter(w => w !== cwd);
+  if (away.length) problems.push(`delivery works in the project folder, and a coordinator session works in another folder (${away.join(', ')})`);
+  if (!headOf(cwd)) problems.push('the repository has no commits yet');
+  const d = dirty(cwd);
+  if (d.length) problems.push(`the working tree is not clean (${d.length} path${d.length > 1 ? 's' : ''}: ${d.slice(0, 20).join(', ')}${d.length > 20 ? ', …' : ''}); the owner commits, moves or ignores them first: the director never discards work`);
+  const who = ['user.name', 'user.email'].filter(k => !value(git(cwd, ['config', '--get', k])));
+  if (who.length) problems.push(`no Git identity for commits (${who.join(', ')} not set); set it with git config in this repository`);
+  if (branch.includes('@{') || !git(cwd, ['check-ref-format', '--branch', branch]).ok) problems.push(`"${branch}" is not a valid branch name`);
+  let base: string | null = dl.base ?? null, startRef: string | null = null, remoteOk = true;
+  if (dl.mode === 'pr' && !git(cwd, ['remote', 'get-url', dl.remote]).ok) { remoteOk = false; problems.push(`remote "${dl.remote}" does not exist in this repository`); }
+  if (dl.mode === 'branch') {
+    if (!base) { base = branchOf(cwd); if (!base) problems.push('HEAD is detached, so there is no current branch to start from: name the base in delivery.base'); }
+    if (base) { startRef = `refs/heads/${base}`; if (!mine && !resolve(cwd, startRef)) problems.push(`the base branch "${base}" cannot be resolved here`); }
+  } else if (remoteOk) {
+    if (!base) { const def = value(git(cwd, ['symbolic-ref', '-q', '--short', `refs/remotes/${dl.remote}/HEAD`])); base = def?.startsWith(dl.remote + '/') ? def.slice(dl.remote.length + 1) : null;
+      if (!base) problems.push(`name the base: ${dl.remote}'s default branch is not known here (refs/remotes/${dl.remote}/HEAD); set delivery.base`); }
+    if (base) {
+      startRef = `refs/remotes/${dl.remote}/${base}`;
+      if (o.fetch && !mine) { const f = git(cwd, ['fetch', '--quiet', dl.remote, base], { timeout: 120000 }); if (!f.ok) problems.push(`git fetch ${dl.remote} ${base} failed: ${tail(f, 3).join(' / ')}`); }
+      if (!mine && !resolve(cwd, startRef)) problems.push(`the base "${dl.remote}/${base}" cannot be resolved${o.fetch ? '' : ' (not fetched here yet; it is fetched at approval)'}`);
+      const local = resolve(cwd, `refs/heads/${base}`), remote = resolve(cwd, startRef);
+      if (local && remote) { const n = Number(value(git(cwd, ['rev-list', '--count', `${startRef}..refs/heads/${base}`])) ?? 0);
+        if (n > 0) warnings.push(`local ${base} is ${n} commit${n > 1 ? 's' : ''} ahead of ${dl.remote}/${base}: ${n > 1 ? 'they' : 'it'} will not be in the delivery branch, which starts from ${dl.remote}/${base}`); }
+      const g = ghReady(cwd);
+      // v0.12.4 (A): without a working gh nothing can be proven about the requests of the branch, so nothing is pushed.
+      if (!g.ok) warnings.push(`${g.why}: nothing will be pushed and no pull request opened; the director commits on the branch here and stops (gh_unavailable), giving the owner the push command and the compare link, which are then the owner's own act`);
+    }
+  }
+  if (dl.mode === 'pr' && remoteOk) {
+    // v0.11.0: GitHub refuses a push whose commits expose an email the account keeps private (GH007, seen live on 6 December). The
+    // director commits with the repository's own identity, so the owner hears it before approval. The address itself is never printed.
+    const email = value(git(cwd, ['config', '--get', 'user.email']));
+    if (email && githubRepo(remoteUrl(cwd, dl.remote)) && !/@users\.noreply\.github\.com$/i.test(email)) warnings.push(NOREPLY_WARNING);
+  }
+  if (base && base === branch) problems.push(`the delivery branch "${branch}" is the base branch: the director never commits on the base; name another branch`);
+  if (!mine && resolve(cwd, `refs/heads/${branch}`)) problems.push(`branch "${branch}" already exists here and was not created by this plan`);
+  if (!mine && dl.mode === 'pr' && remoteOk && o.fetch) { const l = git(cwd, ['ls-remote', '--heads', dl.remote, `refs/heads/${branch}`], { timeout: 120000 });
+    if (!l.ok) problems.push(`git ls-remote ${dl.remote} failed: ${tail(l, 3).join(' / ')}`); else if (l.out.trim()) problems.push(`branch "${branch}" already exists on ${dl.remote} and was not created by this plan`); }
+  return { problems, warnings, branch, base, startRef };
+}
+
+// ------------------------------------------------------------------------------------------------ writes
+/** The one branch of the plan. `--no-track`: the base is never set as its upstream. Nothing else is switched, ever. */
+export function createBranch(cwd: string, branch: string, startCommit: string): Run { return git(cwd, ['switch', '--no-track', '-c', branch, startCommit]); }
+export function commitMessage(o: { taskId: string; goal: string; checks: number; review: string; plan: string }): string {
+  const goal = String(o.goal).trim(), first = goal.split('\n')[0].trim(); let subject = `${o.taskId}: ${first}`;
+  if (subject.length > 72) subject = subject.slice(0, 71).trimEnd() + '…';
+  const whole = subject !== `${o.taskId}: ${goal}`;
+  return [subject, '', ...(whole ? [goal, ''] : []), `Checks: ${o.checks} machine checks passed`, `Review: ${o.review}`, '', `Director-Plan: ${o.plan.slice(0, 12)}`, `Director-Task: ${o.taskId}`, ''].join('\n');
+}
+export function commit(cwd: string, message: string): Run { return git(cwd, ['commit', '--quiet', '--cleanup=whitespace', '-F', '-'], { input: message }); }
+export function push(cwd: string, remote: string, branch: string): Run { return git(cwd, ['push', '--quiet', '-u', remote, `refs/heads/${branch}:refs/heads/${branch}`], { timeout: 120000 }); }
+
+/** owner/name of a github.com remote URL (https, ssh, scp form), else null. */
+export function githubRepo(url: string | null | undefined): string | null {
+  const m = /^(?:https?:\/\/(?:[^@/]+@)?github\.com\/|ssh:\/\/git@github\.com(?::\d+)?\/|git@github\.com:)([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(String(url ?? '').trim());
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+/**
+ * v0.12.5 (A3): which GitHub repository a URL names, as one identity: owner and name in lower case (GitHub resolves both without regard to
+ * case), whatever the spelling (https, ssh://, scp form, with or without .git). Null for anything that is not a github.com repository.
+ */
+export function repoOf(url: string | null | undefined): string | null { const r = githubRepo(url); return r ? r.toLowerCase() : null; }
+// v0.12.5 (B4): a branch name is one path of the compare link: each part encoded (`#`, `%`, spaces, `?`), the slashes kept.
+const seg = (s: string) => s.split('/').map(encodeURIComponent).join('/');
+export function compareUrl(url: string | null | undefined, base: string, branch: string): string | null {
+  const repo = githubRepo(url); return repo ? `https://github.com/${repo}/compare/${seg(base)}...${seg(branch)}?expand=1` : null;
+}
+/** v0.12.5 (B4): one word for a POSIX shell, whatever it holds (a path with spaces, a quote): single-quoted, a quote inside written '\''. */
+export const shq = (s: string) => /^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`;
+export const NOREPLY_WARNING = 'the commits the director makes carry this repository\'s Git email (user.email), which is not GitHub\'s no-reply address (…@users.noreply.github.com). If the GitHub account blocks pushes that expose a private email, GitHub refuses the push (its refusal names GH007). The owner sets the repository\'s email (git config user.email) before approving';
+export const GH007_REMEDY = 'GH007: GitHub refused the push because a commit carries an email the account keeps private. The owner sets this repository\'s email to the GitHub no-reply address (git config user.email …@users.noreply.github.com) for the commits to come, or allows the email in the account\'s email settings; commits already made keep their address, and the director never rewrites them. Then: ./director deliver';
+/** The remote's URL as configured (not rewritten by url.*.insteadOf). */
+export const remoteUrl = (cwd: string, remote: string) => value(git(cwd, ['config', '--get', `remote.${remote}.url`]));
+/**
+ * v0.12.5 (A3): where `git push REMOTE` sends, as Git itself resolves it (`remote.NAME.pushurl`, else the URL, each rewritten by
+ * url.*.pushInsteadOf and url.*.insteadOf): every destination, one per line. A failure is a failure.
+ */
+export function pushDestinations(cwd: string, remote: string): GhRead<string[]> {
+  const r = git(cwd, ['remote', 'get-url', '--push', '--all', remote]);
+  return r.ok ? { ok: true, value: r.out.split('\n').map(l => l.trim()).filter(Boolean) } : { ok: false, why: tail(r, 3) };
+}
+
+/** gh with the body in a file outside the project, removed afterwards. */
+function withBody<T>(body: string, fn: (file: string) => T): T {
+  const dir = mkdtempSync(join(tmpdir(), 'director-pr-')), file = join(dir, 'body.md');
+  try { writeFileSync(file, body); return fn(file); } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+/**
+ * v0.12.4 (A): what gh said of one pull request, as read in this step. `missing` names the fields gh did not give (or gave in a shape that
+ * is not theirs): a request with a missing field proves nothing. 0.12.3 judged a request by `gh pr view BRANCH`, which a real gh answers
+ * with exit 1 both when no request exists and when it fails, and took that failure for "none".
+ */
+export type PrSeen = { url: string; state: string | null; base: string | null; headName: string | null; head: string | null; cross: boolean | null; missing: string[] };
+const PR_FIELDS = 'url,state,baseRefName,headRefName,headRefOid,isCrossRepository';
+function seen(j: any): PrSeen | null {
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
+  const s = (v: unknown) => typeof v === 'string' && v ? v : null, missing: string[] = [];
+  const out: PrSeen = { url: s(j.url) ?? '', state: s(j.state), base: s(j.baseRefName), headName: s(j.headRefName), head: s(j.headRefOid), cross: typeof j.isCrossRepository === 'boolean' ? j.isCrossRepository : null, missing };
+  for (const [k, v] of [['url', out.url || null], ['state', out.state], ['baseRefName', out.base], ['headRefName', out.headName], ['headRefOid', out.head], ['isCrossRepository', out.cross]] as const) if (v === null) missing.push(k);
+  return out;
+}
+export type GhRead<T> = { ok: true; value: T } | { ok: false; why: string[]; missing?: boolean };
+/** v0.13.1 (C5): gh is never asked about a repository it would have to choose itself (and its host with it). */
+const UNNAMED = { ok: false as const, why: ['the remote names no github.com repository, so gh was not asked'] };
+/**
+ * v0.12.4 (A): the open pull requests whose head is this branch (`gh pr list --head BRANCH --state open`). Exit 0 with `[]` is "none";
+ * any failure, or an answer that is not a list of requests, is a failure and never "none".
+ */
+export function listOpenPrs(cwd: string, branch: string, repo: string | null): GhRead<PrSeen[]> {
+  if (!repo) return UNNAMED;
+  const r = gh(cwd, ['pr', 'list', '--head', branch, '--state', 'open', '--json', PR_FIELDS, '--repo', hosted(repo)]);
+  if (!r.ok) return { ok: false, why: tail(r, 5), ...(r.missing ? { missing: true } : {}) };
+  let j: any; try { j = JSON.parse(r.out); } catch { return { ok: false, why: ['gh answered something that is not JSON'] }; }
+  if (!Array.isArray(j)) return { ok: false, why: ['gh answered something that is not a list of pull requests'] };
+  const list = j.map(seen); if (list.some(p => p === null)) return { ok: false, why: ['gh answered a list with an entry that is not a pull request'] };
+  return { ok: true, value: list as PrSeen[] };
+}
+/**
+ * v0.12.4 (A, the lead's addendum): the branch on the remote, read before a push that no open request proves (the first push, and later work
+ * after a merge): its commit, or null when the remote has no such branch. A failure is a failure.
+ */
+export function remoteTip(cwd: string, remote: string, branch: string): GhRead<string | null> {
+  const r = git(cwd, ['ls-remote', '--heads', remote, `refs/heads/${branch}`], { timeout: 120000 });
+  if (!r.ok) return { ok: false, why: tail(r, 5) };
+  const line = r.out.split('\n').map(l => l.trim()).find(l => l.endsWith(`\trefs/heads/${branch}`) || l.endsWith(` refs/heads/${branch}`));
+  if (r.out.trim() && !line) return { ok: false, why: ['git ls-remote answered something that is not the branch'] };
+  const sha = line ? line.split(/\s/)[0] : null; if (sha !== null && !/^[0-9a-f]{40,64}$/.test(sha)) return { ok: false, why: ['git ls-remote answered something that is not a commit'] };
+  return { ok: true, value: sha };
+}
+/** v0.12.4 (A): one request by its address (`gh pr view URL`), read only when the recorded one is not among the open ones of the branch. */
+export function viewPr(cwd: string, url: string, repo: string | null): GhRead<PrSeen> {
+  if (!repo) return UNNAMED;
+  const r = gh(cwd, ['pr', 'view', url, '--json', PR_FIELDS, '--repo', hosted(repo)]);
+  if (!r.ok) return { ok: false, why: tail(r, 5), ...(r.missing ? { missing: true } : {}) };
+  let j: any; try { j = JSON.parse(r.out); } catch { return { ok: false, why: ['gh answered something that is not JSON'] }; }
+  const p = seen(j); return p ? { ok: true, value: p } : { ok: false, why: ['gh answered something that is not a pull request'] };
+}
+/**
+ * v0.12.4 (A): what one reading allows. `create`: nothing is on record and no request is open from the branch: push, then open one.
+ * `write`: the recorded request is proven: push to its branch, write its description. `adopt`: an open request proven to be the plan's is
+ * taken (nothing on record, or the recorded one is closed or merged), then written to. `delivered`: the recorded request was merged into the
+ * plan's base and holds every verified commit; nothing to write. `merged`: it was merged into the base, verified work came after, and no
+ * request is open from the branch: that work may be pushed, then delivery stops (pr_merged). `stop`: nothing may be written.
+ */
+export type Judged = { act: 'create' } | { act: 'write'; pr: PrSeen } | { act: 'adopt'; pr: PrSeen; was: PrSeen | null } | { act: 'delivered'; was: PrSeen; foreign: boolean }
+  | { act: 'merged'; was: PrSeen } | { act: 'stop'; cause: 'pr_base' | 'pr_closed' | 'pr_merged' | 'pr_branch' | 'pr_unverified' | 'push_destination'; detail: string; more?: string[]; was?: PrSeen | null; unread?: true };
+export type JudgeIn = {
+  branch: string; base: string; remote: string; head: string; recorded: string | null; list: PrSeen[]; view: PrSeen | null;
+  /** The branch on the remote (git ls-remote), read when the list is empty: absent (null), a commit, or a reading that failed. */
+  tip?: GhRead<string | null>;
+  /** `sha` is the engine's head or a commit before it on the engine's branch (local objects only: false when not at hand). */
+  contains: (sha: string) => boolean;
+  /** The engine's head is `sha` or a commit before it (local objects only: false when not at hand). */
+  holds: (sha: string) => boolean;
+  /** v0.12.5 (A1): the commit the engine last pushed (`push.head` on record), or null when it never pushed (a request it adopted). */
+  pushed?: string | null;
+  /** v0.12.5 (A1): `pushed` is `sha` or a commit before it (local objects only). */
+  after?: (sha: string) => boolean;
+  /** v0.12.5 (A3): the repository the requests were read in (`--repo`), and where `git push` sends, read only when a push may follow. */
+  repo?: string | null;
+  dest?: GhRead<string[]>;
+  /** The project folder, for the commands a stop gives the owner (full paths, quoted). */
+  cwd?: string;
+};
+const said = (p: PrSeen) => `${p.url || '(no address)'}: ${[p.state ? p.state.toLowerCase() : 'state not given', p.base ? `base ${p.base}` : 'base not given', p.head ? `head ${p.head.slice(0, 12)}` : 'head not given', p.headName && p.headName !== null ? `from ${p.cross ? 'another repository\'s ' : ''}${p.headName}` : ''].filter(Boolean).join(', ')}`;
+/**
+ * v0.12.4 (A): the one place that decides whether the engine may write to GitHub. Pure: it reads only what this step read. Every case it
+ * cannot prove is a stop that names what was read; there is no case in which it guesses.
+ */
+export function judge(o: JudgeIn): Judged {
+  // v0.12.5: a stop's sentence, and the owner's command as a line of its own (a stop's line is cut at 400 characters; a command must be whole).
+  const stop = (cause: Extract<Judged, { act: 'stop' }>['cause'], said: string | string[], was: PrSeen | null = null): Judged => { const [detail, ...more] = typeof said === 'string' ? [said] : said; return { act: 'stop', cause, detail, ...(more.length ? { more } : {}), was }; };
+  // A field missing proves nothing. The head is asked for only where it is used (after the base, so a request to another base says so).
+  const lacks = (p: PrSeen, head = false) => p.missing.some(f => head || f !== 'headRefOid');
+  const gap = o.list.find(p => lacks(p)) ?? (o.view && lacks(o.view) && !o.list.some(p => p.url === o.recorded) ? o.view : null);
+  if (gap) return stop('pr_unverified', prUnverifiedProblem(o.branch, o.base, gap), o.view);
+  const foreign = o.list.filter(p => p.headName !== o.branch || p.cross !== false || p.state !== 'OPEN');
+  if (foreign.length) return stop('pr_branch', prForeignProblem(o.branch, foreign.map(said)), o.view);
+  if (o.list.length > 1) return stop('pr_branch', prSeveralProblem(o.branch, o.base, o.list.map(said)), o.view);
+  const one = o.list[0] ?? null;
+  // The proof for an open request: the plan's base, and a head the engine's own branch contains (nobody else's commit is on the branch).
+  // v0.12.5 (A1): and not before the commit the engine last pushed: that commit, or a later one of its branch (a push whose record a stop
+  // lost is such a case). A head before it means someone moved the branch back: the engine does not push again over that. 0.12.4 accepted
+  // any commit the engine's branch contains, so a branch moved back to T1 after T2 was pushed was "pushed", owing nothing.
+  const back = (sha: string) => !!o.pushed && sha !== o.pushed && !(o.after ?? (() => false))(sha);
+  const unproven = (p: PrSeen, was: PrSeen | null): Judged | null => p.base !== o.base ? stop('pr_base', prBaseProblem(o.branch, o.base, { url: p.url, base: p.base }), was)
+    : lacks(p, true) ? stop('pr_unverified', prUnverifiedProblem(o.branch, o.base, p), was) : !o.contains(p.head!) ? stop('pr_branch', prHeadProblem(o.branch, o.remote, o.head, p, o.cwd), was)
+    : back(p.head!) ? stop('pr_branch', prMovedBackProblem(o.branch, o.remote, p.head!, o.pushed!, p.url, o.cwd), was) : null;
+  // A push that no open request proves (the first one, and later work after a merge) needs the branch on the remote to be absent or at a
+  // commit the engine's branch contains: an empty list proves no request receives it, not that the branch is the engine's to use.
+  // (Not read only where nothing is pushed in this step: deliver with a task still open.) v0.12.5 (A1): and, when it is there, not before
+  // the last push. (Absent stays allowed: GitHub may delete a merged request's branch by itself.) v0.12.5 (A4): a reading that failed is
+  // marked, so a stop proven earlier is not replaced by it.
+  const tipUnproven = (): Judged | null => o.tip === undefined ? null : !o.tip.ok ? { ...stop('pr_branch', prTipProblem(o.branch, o.remote, null, o.tip.why)), unread: true } as Judged
+    : o.tip.value !== null && !o.contains(o.tip.value) ? stop('pr_branch', prTipProblem(o.branch, o.remote, o.tip.value, []))
+    : o.tip.value !== null && back(o.tip.value) ? stop('pr_branch', prMovedBackProblem(o.branch, o.remote, o.tip.value, o.pushed!, null, o.cwd)) : null;
+  // v0.12.5 (A3): a push goes where Git resolves the remote's push URL: exactly one destination, the GitHub repository the requests were
+  // read in. Read (dest) only when a push may follow in this step; then it decides before any push.
+  const destUnproven = (): Judged | null => { if (o.dest === undefined) return null; const why = destinationProblem(o.dest, o.repo ?? null);
+    return why ? stop('push_destination', pushDestinationProblem(o.branch, o.remote, why, o.cwd)) : null; };
+  if (!o.recorded) return one ? unproven(one, null) ?? destUnproven() ?? { act: 'adopt', pr: one, was: null } : tipUnproven() ?? destUnproven() ?? { act: 'create' };
+  if (one && one.url === o.recorded) return unproven(one, null) ?? destUnproven() ?? { act: 'write', pr: one };
+  const v = o.view;
+  if (!v) return stop('pr_unverified', `the pull request on record, ${o.recorded}, was not read; the director writes nothing`);
+  // The recorded request is not among the open ones of the branch: it was closed or merged (an open one there has another head).
+  const instead = (was: PrSeen): Judged | null => one ? unproven(one, was) ?? destUnproven() ?? { act: 'adopt', pr: one, was } : null;
+  if (v.state === 'OPEN') return stop('pr_unverified', prOtherProblem(o.branch, said(v)), v);
+  if (v.state === 'CLOSED') return instead(v) ?? stop('pr_closed', prClosedProblem(o.branch, o.base, o.recorded), v);
+  if (v.state !== 'MERGED') return stop('pr_unverified', `gh gave the pull request on record the state ${String(v.state).slice(0, 40)}, which the director does not know: ${said(v)}. It writes nothing. The owner checks it on GitHub; then ./director deliver`, v);
+  if (v.base !== o.base) return instead(v) ?? stop('pr_base', prMergedElsewhereProblem(o.branch, o.base, v), v);
+  // Merged where approved. Delivered only when it holds every verified commit: its head is the engine's, or contains it (squash merges make
+  // ancestry in the base no test; the request's own head is the test).
+  if (lacks(v, true)) return stop('pr_unverified', prUnverifiedProblem(o.branch, o.base, v), v);
+  if (v.head === o.head || o.holds(v.head!)) return { act: 'delivered', was: v, foreign: v.head !== o.head };
+  if (o.contains(v.head!)) return instead(v) ?? tipUnproven() ?? destUnproven() ?? { act: 'merged', was: v };
+  return stop('pr_branch', prMergedHeadProblem(o.branch, o.remote, o.head, v), v);
+}
+/** v0.12.5 (A3): why the push destinations read do not prove the repository the requests were read in, or null when they do. */
+export function destinationProblem(dest: GhRead<string[]>, repo: string | null): string | null {
+  if (!dest.ok) return `git remote get-url --push --all could not read where a push goes (${dest.why.join(' / ').slice(0, 200)})`;
+  if (dest.value.length !== 1) return dest.value.length ? `a push goes to ${dest.value.length} places (${dest.value.join(', ')}), not to one repository` : 'a push goes nowhere Git names';
+  const to = repoOf(dest.value[0]);
+  if (!to) return `a push goes to ${dest.value[0]}, which is not a GitHub repository`;
+  if (!repo) return `a push goes to ${to}, and the pull requests were not read in a named GitHub repository (the remote's URL is not one)`;
+  return to === repo.toLowerCase() ? null : `a push goes to ${dest.value[0]} (${to}), another repository than ${repo}, where the pull requests were read`;
+}
+/** v0.12.2: why an open request of the plan's branch is not the plan's: it targets another base. Names both branches, the request and the exits. */
+export function prBaseProblem(branch: string, planBase: string, found: { url: string; base: string | null }): string {
+  return `a pull request from ${branch} is open and targets ${found.base}, while the approved plan delivers to ${planBase}: ${found.url}. The director neither adopts it, nor writes to it, nor pushes to its branch, nor opens another. The owner closes that pull request or changes its base back to ${planBase}, or approves a plan whose delivery base is ${found.base}; then ./director deliver`;
+}
+/** v0.12.4 (A): the sentences of the other stops, each with what gh said and the exits. */
+export function prMergedElsewhereProblem(branch: string, planBase: string, v: PrSeen): string {
+  return `the pull request on record was merged into ${v.base}, not into ${planBase} where the approved plan delivers (gh says now: ${said(v)}), so the director cannot call the work delivered. It pushes nothing more to ${branch} and opens no request by itself. The owner opens a pull request from ${branch} to ${planBase} (the next ./director deliver adopts it), or approves a plan whose delivery base is ${v.base}; then ./director deliver`;
+}
+export function prUnverifiedProblem(branch: string, planBase: string, found: PrSeen): string {
+  const what = found.missing.map(f => f === 'baseRefName' ? 'the branch it targets (baseRefName)' : f).join(', ');
+  return `the pull request ${found.url || '(no address given)'} from ${branch} was read, and this gh does not report ${what}, so the director cannot tell that it is the request approved for ${planBase}. It neither adopts it nor writes to it, and pushes nothing. The owner installs a current gh (one whose gh pr list and gh pr view give ${found.missing.join(', ')}); then ./director deliver`;
+}
+export function prOtherProblem(branch: string, what: string): string {
+  return `the pull request on record is open but gh does not list it among the open pull requests from ${branch} (gh says now: ${what}). The director does not write to it and pushes nothing. The owner checks the record against GitHub; then ./director deliver`;
+}
+export function prClosedProblem(branch: string, planBase: string, url: string): string {
+  return `the pull request ${url} was closed, and no open pull request from ${branch} to ${planBase} exists. The director does not write to a closed request and does not open a new one over it. The owner reopens it, or opens one from ${branch} to ${planBase} (the next ./director deliver adopts it); then ./director deliver`;
+}
+export function prMergedProblem(branch: string, planBase: string, url: string): string {
+  return `the pull request ${url} was merged, and ${branch} holds later verified work that it lacks; that work is committed on ${branch} and pushed to it (gh listed no open pull request from ${branch} that would receive it). The director does not write to a merged request and does not open a second one by itself. The owner opens a pull request from ${branch} to ${planBase} (the next ./director deliver adopts it and writes its description); then ./director deliver`;
+}
+export function prSeveralProblem(branch: string, planBase: string, list: string[]): string {
+  return `more than one pull request from ${branch} is open (gh says now: ${list.join('; ')}), so the director cannot tell which is the plan's. It writes to none, pushes nothing and opens none. The owner closes all but one, from ${branch} to ${planBase}; then ./director deliver`;
+}
+export function prForeignProblem(branch: string, list: string[]): string {
+  return `gh lists an open pull request for the branch name ${branch} that is not from this repository's ${branch} (gh says now: ${list.join('; ')}), so the director cannot prove which request a push to ${branch} would write into. It writes nothing and pushes nothing. The owner closes that request or renames the plan's branch in a new plan; then ./director deliver`;
+}
+// v0.12.5 (B4): a command given to the owner is pasteable as it stands: the project's full path and every word quoted for a shell.
+const putBack = (cwd: string | undefined, remote: string, branch: string, from: string, to: string) => `git ${cwd ? `-C ${shq(cwd)} ` : ''}push ${shq(`--force-with-lease=refs/heads/${branch}:${from}`)} ${shq(remote)} ${shq(`${to}:refs/heads/${branch}`)}`;
+export function prHeadProblem(branch: string, remote: string, head: string, p: PrSeen, cwd?: string): string[] {
+  return [`${branch} on GitHub is at ${p.head!.slice(0, 12)} (the pull request ${p.url} shows it), a commit the director's branch does not contain or does not have here: someone else pushed to it. The director writes nothing to the request and pushes nothing over that commit. The owner puts ${branch} on ${remote} back to the director's commit as their own act (the line below), or abandons the plan; then ./director deliver`,
+    `put the branch back: ${putBack(cwd, remote, branch, p.head!, head)}`];
+}
+/** v0.12.5 (A1): the branch is at a commit before the one the director last pushed: someone moved it back. Names both commits. */
+export function prMovedBackProblem(branch: string, remote: string, read: string, pushed: string, url: string | null, cwd?: string): string[] {
+  return [`${branch} on GitHub is at ${read.slice(0, 12)}${url ? ` (the pull request ${url} shows it)` : ''}, a commit before ${pushed.slice(0, 12)}, the one the director last pushed: the branch was moved back. The director does not push again over a branch someone moved back, writes nothing to the request, and does not count ${pushed.slice(0, 12)} as pushed. If that was not meant, the owner puts ${branch} back to ${pushed.slice(0, 12)} as their own act (the line below), or abandons the plan; then ./director deliver, which reads again`,
+    `put the branch back: ${putBack(cwd, remote, branch, read, pushed)}`];
+}
+/** v0.12.5 (A3): a push would not go (only) to the repository the requests were read in. */
+export function pushDestinationProblem(branch: string, remote: string, why: string, cwd?: string): string[] {
+  return [`${why.slice(0, 200)}: the director cannot prove that a push of ${branch} lands in the repository whose pull requests it read, so it pushes nothing and writes nothing. The owner makes ${remote} push to that one repository (remote.${remote}.pushurl and url.*.pushInsteadOf decide it; the line below shows where it goes now), or approves a plan that names another remote; then ./director deliver`,
+    `where a push goes: ${cwd ? `git -C ${shq(cwd)} ` : 'git '}remote get-url --push --all ${shq(remote)}`];
+}
+export function prTipProblem(branch: string, remote: string, tip: string | null, why: string[]): string {
+  return tip ? `${branch} on ${remote} is at ${tip.slice(0, 12)}, a commit the director's branch does not contain or does not have here, and no open pull request comes from it: the director cannot prove the branch is its own to push to. It pushes nothing and opens nothing. The owner removes ${branch} from ${remote} or puts it back to a commit the director made, as their own act, or abandons the plan; then ./director deliver`
+    : `git ls-remote ${remote} could not read ${branch} on the remote (${why.join(' / ').slice(0, 300)}), so the director cannot prove the branch is absent or its own: it pushes nothing and opens nothing. Once the remote can be read: ./director deliver`;
+}
+export function prMergedHeadProblem(branch: string, remote: string, head: string, v: PrSeen): string {
+  return `the pull request ${v.url} was merged into ${v.base} at ${v.head!.slice(0, 12)}, a commit the director does not have here or whose history does not match its branch (at ${head.slice(0, 12)}), so it cannot tell whether every verified commit was merged and does not call the work delivered. It writes nothing. The owner fetches it (git fetch ${remote}) so that the director can see it, or checks it on GitHub; then ./director deliver`;
+}
+/** v0.12.4 (A): without a working gh nothing can be proven, so nothing is pushed: the owner gets the two commands, which are then their own act. */
+// v0.12.5 (B4): the push command is quoted for a shell (a project path with spaces is one word), and the link encodes the branch name.
+export function ghUnavailableProblem(why: string, cwd: string, remote: string, branch: string, compare: string | null): string[] {
+  return [`${why.slice(0, 120)}: the director cannot read GitHub, so it cannot prove that a push of ${branch} writes into no pull request but the plan's; it pushed nothing and opened nothing. The work is committed on ${branch} here. The owner can push it and open the request as their own act (the two lines below), or install and sign in gh; then ./director deliver`,
+    `push: git -C ${shq(cwd)} push -u ${shq(remote)} ${shq(`refs/heads/${branch}:refs/heads/${branch}`)}`, `open the pull request: ${compare ?? 'on the remote\'s page, from ' + branch}`];
+}
+export function createPr(cwd: string, o: { base: string; branch: string; title: string; body: string; draft: boolean; repo: string | null }): Run {
+  const repo = o.repo; if (!repo) return { ok: false, code: null, out: '', err: UNNAMED.why[0] };
+  return withBody(o.body, file => gh(cwd, ['pr', 'create', '--base', o.base, '--head', o.branch, '--title', o.title, '--body-file', file, ...(o.draft ? ['--draft'] : []), '--repo', hosted(repo)]));
+}
+export function editPr(cwd: string, url: string, body: string, repo: string | null): Run {
+  if (!repo) return { ok: false, code: null, out: '', err: UNNAMED.why[0] };
+  return withBody(body, file => gh(cwd, ['pr', 'edit', url, '--body-file', file, '--repo', hosted(repo)]));
+}
+export const prUrl = (r: Run) => r.out.split('\n').map(l => l.trim()).filter(l => /^https?:\/\//.test(l)).pop() ?? null;

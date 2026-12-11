@@ -1,0 +1,143 @@
+TAP version 13
+# (node:9900) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: D1: a task that adds no commit still enters the pull request's description
+not ok 1 - D1: a task that adds no commit still enters the pull request's description
+  ---
+  duration_ms: 1454.946543
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:356:1'
+  failureType: 'testCodeFailure'
+  error: 'the description names the task'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Plan: one, then a check-only task
+    Plan hash: 663668eb8806951a3cffff79ef7ecd3693b4cf1e03dcb6d2e975461aece4047e
+    
+    ### T1: work T1
+    - Commit: cf13f3de3837
+    - Machine checks passed: 0
+    - Review: review-only
+    - Reviewer advisory (non-blocking): a name could be clearer
+    
+    Total machine-check time: 0.0 s
+    
+    This work was produced by AI agents under Project Director: each task passed its machine checks and an independent review (or the owner accepted it, where said above) before the director committed it. Merging is the owner's decision.
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:363:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: D2: a record in the 0.11.2 shape, whose refused update was stored as done, is behind and is corrected by its next delivery step
+not ok 2 - D2: a record in the 0.11.2 shape, whose refused update was stored as done, is behind and is corrected by its next delivery step
+  ---
+  duration_ms: 1196.670489
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:370:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    shown as behind
+    + actual - expected
+    
+    + undefined
+    - 'a2a89f61cad78857330fde6d8d7b30f8fada578d'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'a2a89f61cad78857330fde6d8d7b30f8fada578d'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:377:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D: the description is deterministic, and the hash on record is the hash of the text last written
+not ok 3 - D: the description is deterministic, and the hash on record is the hash of the text last written
+  ---
+  duration_ms: 1048.730411
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:385:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - '0191e22e9d2c938e527ed14cb3a035f0bd4efb003ed92c8e29d6224e187d2c2f'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '0191e22e9d2c938e527ed14cb3a035f0bd4efb003ed92c8e29d6224e187d2c2f'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:390:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D3: delivery steps try a refused description again at most six times for the same text; then only deliver, and the report says so
+not ok 4 - D3: delivery steps try a refused description again at most six times for the same text; then only deliver, and the report says so
+  ---
+  duration_ms: 1567.370541
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:396:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /\(فشل gh pr edit\)؛ لا متابعة تلقائية تعمل الآن لتعيد المحاولة ← \.\/director deliver/. Input:
+    
+    '   ← وصف طلب الدمج لم يُحدَّث للتثبيت 6b31e9373a4c (فشل gh pr edit)؛ تُعاد المحاولة تلقائيًا بعد عشر دقائق، أو الآن: ./director deliver'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '   ← وصف طلب الدمج لم يُحدَّث للتثبيت 6b31e9373a4c (فشل gh pr edit)؛ تُعاد المحاولة تلقائيًا بعد عشر دقائق، أو الآن: ./director deliver'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:404:25)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D3: the relay stays while a refused description will be tried again, and ends when six tries were refused
+not ok 5 - D3: the relay stays while a refused description will be tried again, and ends when six tries were refused
+  ---
+  duration_ms: 4549.931378
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:418:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the relay stays: مدير مشروع واحد — p
+    الحالة: نشط؛ الخطة: معتمدة
+    تقدم الخطة المثبت: 2/2 (منها بمراجع فقط: 2)
+    T1: verified_done [مراجع فقط، بلا فحص آلي؛ بلا مسارات محمية؛ ملاحظات غير حاجبة: 1]
+    T2: verified_done [مراجع فقط، بلا فحص آلي؛ بلا مسارات محمية؛ ملاحظات غير حاجبة: 1]
+    الجلسات النشطة: worker (executor، approved-model), review (reviewer، approved-review)
+    الفريق (قرار المالك): الوكلاء الفرعيون: لا أحد؛ المنسّق ينفّذ بنفسه
+    التسليم (قرار المالك): فرع وطلب دمج director/one-task-then-one-more-11f313f3 من origin/main؛ تثبيتات: 2؛ دُفع: نعم؛ طلب الدمج: https://github.com/acme/demo/pull/1
+       ← وصف طلب الدمج لم يُحدَّث للتثبيت 22ba1f2f8c13 (فشل gh pr edit)؛ تُعاد المحاولة تلقائيًا بعد عشر دقائق، أو الآن: ./director deliver
+    البصمة: وضع Git؛ ما تستثنيه .gitignore لا يُحسب تغيّرًا في المصدر.
+    المستوى: محروس، وليس عزلًا مفروضًا ضد مستخدم الجهاز نفسه.
+    
+    
+    0 !== null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:429:59)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10136.254378

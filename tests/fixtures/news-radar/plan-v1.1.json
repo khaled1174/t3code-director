@@ -1,0 +1,121 @@
+{
+ "title": "news-radar v1.1: finish the page query fix (T5) and the end-to-end check and guide (T6)",
+ "maxRuns": 12,
+ "maxRepairs": 2,
+ "protectedMode": "observe",
+ "protectedPaths": [
+  "tests",
+  "scripts/verify.js",
+  "AGENTS.md",
+  "CLAUDE.md",
+  "ai_docs",
+  ".gitignore"
+ ],
+ "reviewNotes": "Verify in the code, not only in the report: the server binds 127.0.0.1 only; sax 1.6.1 is the only dependency and no install script ran; no API key, account or paid service; no system-level scheduler; tests and checks never use the network and never write inside the project; every feed value is HTML-escaped; the page is Arabic RTL; scoring lives only in scoreItem and its reasons match the points; the match rule and the same-story rule are exactly those in the task goals, no broader. Each task goal lists what is out of scope for version one: do not fail a task for those. Nothing may be committed. التطبيق لمستخدم واحد على 127.0.0.1. الملاحظة اللي تحتاج رابط مشوّه أو مكتوب باليد، أو مدخل ما يطلع من أي خلاصة في tests/fixtures، تُسجَّل non_blocking، إلا إذا كانت تكسر قاعدة من قواعد المشروع (127.0.0.1 فقط، الهروب من HTML، بدون شبكة في الاختبارات).",
+ "tasks": [
+  {
+   "id": "T5",
+   "dependsOn": [],
+   "goal": "Repair of the page's query parsing, then T5 complete. src/server.js, bin/news-radar.js and tests/server.test.js already exist from the previous plan's T5; change them, do not rewrite what works. The page reads its query only with new URL(req.url, 'http://127.0.0.1').searchParams and reads only the parameters whose names are literally useful and keyword; any other name (for example '?useful' from /??useful=1, or 'Useful') is ignored, so /??useful=1 and /??keyword=x show every story. Add a test for these cases in tests/server.test.js. Everything below, the previous T5 goal, still holds: The local web page and the app entry point. Files: src/server.js, bin/news-radar.js (to create); tests/server.test.js (to create); package.json scripts start (\"node bin/news-radar.js\") and fetch (\"node bin/news-radar.js fetch\"). src/server.js exports createApp({store, config}) -> an http.Server not yet listening, and startServer({store, config}) -> Promise<http.Server> listening on config.port at host 127.0.0.1, hard-coded and never read from config. GET / returns one Arabic page: <html lang=\"ar\" dir=\"rtl\">, UTF-8, stories from store.listItems with threshold config.usefulThreshold, highest score then newest first; each story shows exactly these elements: its headline as a link to its source URL (target=\"_blank\" rel=\"noopener noreferrer\"), the publisher names, the published time, the score, a mark when useful, and each reason's detail and points. A filter form with GET parameters useful=1 (useful only) and keyword=<term> (a select of the config keywords) narrows the list and keeps the chosen values selected. Every value from a feed is HTML-escaped. No external CSS, fonts or scripts. Unknown paths return 404. bin/news-radar.js: with no argument it loads config/config.json, opens the store at config.dbPath, starts the server and the scheduler (startScheduler running runOnce at config.schedule times) and prints the local URL; with `fetch` it runs runOnce once, prints how many feeds were fetched and failed and how many new items were stored, and exits. Tests start servers on port 0 with an in-memory store and injected data, never the network. Out of scope for version one: visual design beyond a readable RTL layout, pagination, search box, editing config from the page, authentication, dark mode. Tests and checks never write inside the project: they use an in-memory database (':memory:') or the system temp folder. The only npm dependency is sax 1.6.1. Do not commit.",
+   "allowProtected": [
+    "tests/server.test.js"
+   ],
+   "criteria": [
+    "The whole test suite passes (node --test) and leaves the project folder unchanged",
+    "The page is Arabic and right to left, orders stories by score then date, escapes feed text, links each story to its source, shows its score reasons, and the useful and keyword filters work",
+    "startServer listens on 127.0.0.1 only, even when config names another host",
+    "npm start and npm run fetch exist and use config/config.json; the scheduler runs inside the app's process",
+    "Each story on the page shows the six elements listed in the goal and the form keeps the chosen filter values; the out-of-scope list in the goal is not required",
+    "The page reads the query with new URL(req.url, 'http://127.0.0.1').searchParams and only the literal names useful and keyword; /??useful=1 and /??keyword=x return every story"
+   ],
+   "checks": [
+    {
+     "id": "The whole test suite passes (node --test) and leaves the project folder unchanged",
+     "argv": [
+      "node",
+      "-e",
+      "const fs=require('fs'),path=require('path'),cp=require('child_process');const snap=()=>{const out=[];const walk=d=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){if(e.name==='.git'||e.name==='node_modules')continue;const p=path.join(d,e.name);if(e.isDirectory())walk(p);else{const s=fs.statSync(p);out.push(p+':'+s.size+':'+s.mtimeMs)}}};walk('.');return out.sort().join('\\n')};const a=snap();const r=cp.spawnSync(process.execPath,['--test'],{stdio:'inherit'});const b=snap();if(r.status!==0)process.exit(r.status||1);if(a!==b){console.error('node --test created, changed or removed files inside the project');process.exit(1)}console.log('suite passed; project folder unchanged')"
+     ]
+    },
+    {
+     "id": "The page is Arabic and right to left, orders stories by score then date, escapes feed text, links each story to its source, shows its score reasons, and the useful and keyword filters work",
+     "argv": [
+      "node",
+      "--input-type=module",
+      "-e",
+      "import assert from 'node:assert/strict';import {readFileSync,readdirSync,mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';const {openStore}=await import('./src/store.js');const {createApp}=await import('./src/server.js');const K=[{term:'solar',weight:2},{term:'رياح',weight:1}];const st=openStore(':memory:',{keywords:K});const h=st.saveItem({title:'<b>Solar</b> deal',headline:'<b>Solar</b> deal',link:'https://a.com/hi',summary:'s',published:'2026-12-03T10:00:00Z',publisher:'Pub<A>',feed:'F',matches:[{term:'solar',weight:2,in:'title'}]});const l=st.saveItem({title:'أخبار الرياح اليوم',headline:'أخبار الرياح اليوم',link:'https://b.com/lo',summary:null,published:'2026-12-03T11:00:00Z',publisher:null,feed:'F2',matches:[{term:'رياح',weight:1,in:'feed'}]});st.setScore(h.id,12,[{factor:'keyword',points:12,detail:'سبب-مرتفع'}]);st.setScore(l.id,2,[{factor:'keyword',points:2,detail:'سبب-منخفض'}]);const config={keywords:K,feeds:[],schedule:['07:00'],usefulThreshold:5,port:0,dbPath:':memory:'};const srv=createApp({store:st,config});await new Promise(r=>srv.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+srv.address().port;const get=async p=>{const r=await fetch(base+p);return {s:r.status,t:await r.text()}};let {s,t}=await get('/');assert.equal(s,200);assert.match(t,/<html[^>]*lang=\"ar\"/);assert.match(t,/<html[^>]*dir=\"rtl\"/);assert.ok(t.includes('&lt;b&gt;Solar&lt;/b&gt;'));assert.ok(!t.includes('<b>Solar</b>'));assert.ok(t.includes('Pub&lt;A&gt;'));assert.ok(t.indexOf('https://a.com/hi')>0&&t.indexOf('https://a.com/hi')<t.indexOf('https://b.com/lo'),'order');assert.ok(t.includes('سبب-مرتفع')&&t.includes('سبب-منخفض'));assert.ok(!/<script[^>]+src=|<link[^>]+stylesheet[^>]+https?:/i.test(t));({t}=await get('/?useful=1'));assert.ok(t.includes('https://a.com/hi')&&!t.includes('https://b.com/lo'));({t}=await get('/?keyword='+encodeURIComponent('رياح')));assert.ok(!t.includes('https://a.com/hi')&&t.includes('https://b.com/lo'));({s}=await get('/nope'));assert.equal(s,404);srv.close();st.close();console.log('page: rtl, order, escaping, reasons, filters, 404: ok')"
+     ]
+    },
+    {
+     "id": "startServer listens on 127.0.0.1 only, even when config names another host",
+     "argv": [
+      "node",
+      "--input-type=module",
+      "-e",
+      "import assert from 'node:assert/strict';import {readFileSync,readdirSync,mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';const {openStore}=await import('./src/store.js');const {startServer}=await import('./src/server.js');const st=openStore(':memory:',{keywords:[]});const srv=await startServer({store:st,config:{keywords:[],feeds:[],schedule:['07:00'],usefulThreshold:5,port:0,host:'0.0.0.0',dbPath:':memory:'}});assert.equal(srv.address().address,'127.0.0.1');srv.close();st.close();console.log('bound to 127.0.0.1')"
+     ]
+    },
+    {
+     "id": "npm start and npm run fetch exist and use config/config.json; the scheduler runs inside the app's process",
+     "argv": [
+      "node",
+      "--input-type=module",
+      "-e",
+      "import assert from 'node:assert/strict';import {readFileSync,readdirSync,mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';const p=JSON.parse(readFileSync('package.json','utf8'));assert.equal(p.scripts.start,'node bin/news-radar.js');assert.equal(p.scripts.fetch,'node bin/news-radar.js fetch');const b=readFileSync('bin/news-radar.js','utf8');assert.ok(b.includes('config.json'));assert.ok(/startScheduler/.test(b)&&/runOnce/.test(b)&&/startServer/.test(b));assert.ok(!/launchctl|crontab|LaunchAgents/.test(b));assert.deepEqual(p.dependencies,{sax:'1.6.1'});console.log('entry point: ok')"
+     ]
+    },
+    {
+     "id": "The page reads the query with new URL(req.url, 'http://127.0.0.1').searchParams and only the literal names useful and keyword; /??useful=1 and /??keyword=x return every story",
+     "argv": [
+      "node",
+      "--input-type=module",
+      "-e",
+      "import assert from 'node:assert/strict';import {readFileSync,readdirSync,mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';const {openStore}=await import('./src/store.js');const {createApp}=await import('./src/server.js');const K=[{term:'solar',weight:2},{term:'رياح',weight:1}];const st=openStore(':memory:',{keywords:K});const h=st.saveItem({title:'<b>Solar</b> deal',headline:'<b>Solar</b> deal',link:'https://a.com/hi',summary:'s',published:'2026-12-03T10:00:00Z',publisher:'Pub<A>',feed:'F',matches:[{term:'solar',weight:2,in:'title'}]});const l=st.saveItem({title:'أخبار الرياح اليوم',headline:'أخبار الرياح اليوم',link:'https://b.com/lo',summary:null,published:'2026-12-03T11:00:00Z',publisher:null,feed:'F2',matches:[{term:'رياح',weight:1,in:'feed'}]});st.setScore(h.id,12,[{factor:'keyword',points:12,detail:'سبب-مرتفع'}]);st.setScore(l.id,2,[{factor:'keyword',points:2,detail:'سبب-منخفض'}]);const config={keywords:K,feeds:[],schedule:['07:00'],usefulThreshold:5,port:0,dbPath:':memory:'};const srv=createApp({store:st,config});await new Promise(r=>srv.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+srv.address().port;const get=async p=>{const r=await fetch(base+p);return {s:r.status,t:await r.text()}};for(const q of ['/??useful=1','/??keyword=x','/??keyword=solar','/?%3Fuseful=1','/?Useful=1&KEYWORD=solar']){const {s,t}=await get(q);assert.equal(s,200,q);assert.ok(t.includes('https://a.com/hi')&&t.includes('https://b.com/lo'),'all stories expected for '+q)}{const {t}=await get('/?useful=1');assert.ok(t.includes('https://a.com/hi')&&!t.includes('https://b.com/lo'),'useful=1')}{const {t}=await get('/?keyword=solar');assert.ok(t.includes('https://a.com/hi')&&!t.includes('https://b.com/lo'),'keyword=solar')}srv.close();st.close();console.log('query parsing: ok')"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T6",
+   "dependsOn": [
+    "T5"
+   ],
+   "goal": "End-to-end check and the owner's guide. Files: scripts/verify.js, README.md (to create); package.json script verify (\"node scripts/verify.js\"); change src/ only to fix a defect the check finds, and say so in your report. scripts/verify.js runs offline, writes only in the system temp folder or in memory, and exits 0 only when all of these hold: with a config whose keywords are the fixture keywords and whose feeds point at the four files in tests/fixtures through an injected fetchText (the two Google fixtures carry their keyword), runOnce stores stories; startServer serves the page on 127.0.0.1 port 0; the page is Arabic RTL and lists those stories highest score first with their score reasons and source links; useful=1 and keyword= narrow the list; running runOnce again adds no stories. It prints one line per step, including how many stories had more than one publisher. README.md, in Arabic, with exactly these sections: what the app does; how to run it (npm start, then open http://127.0.0.1:<port>), fetch now (npm run fetch), tests (npm test) and the end-to-end check (npm run verify); how to edit config/config.json (each field: keywords, feeds with keyword, schedule, usefulThreshold, port, dbPath) with an example; the keyword match rule and the same-story rule as written in this plan; the scoring rules exactly as src/score.js applies them; that fetching happens only while the app is running; that sax is the only dependency; and the feed survey (a link to docs/feeds.md). Then run `npm run fetch` once against the real config and report its printed counts in your summary (evidence for the owner, not a check). Tests and checks never write inside the project: they use an in-memory database (':memory:') or the system temp folder. The only npm dependency is sax 1.6.1. Do not commit.",
+   "allowProtected": [
+    "scripts/verify.js"
+   ],
+   "criteria": [
+    "The whole test suite passes (node --test) and leaves the project folder unchanged",
+    "npm run verify passes offline and drives the app end to end as described",
+    "README.md is in Arabic and names the commands, every config field, 127.0.0.1, sax and docs/feeds.md",
+    "README.md has exactly the sections listed in the goal, and its scoring, match and same-story rules agree with src/score.js, src/match.js and src/story.js; prose quality, screenshots and anything beyond those sections are out of scope"
+   ],
+   "checks": [
+    {
+     "id": "The whole test suite passes (node --test) and leaves the project folder unchanged",
+     "argv": [
+      "node",
+      "-e",
+      "const fs=require('fs'),path=require('path'),cp=require('child_process');const snap=()=>{const out=[];const walk=d=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){if(e.name==='.git'||e.name==='node_modules')continue;const p=path.join(d,e.name);if(e.isDirectory())walk(p);else{const s=fs.statSync(p);out.push(p+':'+s.size+':'+s.mtimeMs)}}};walk('.');return out.sort().join('\\n')};const a=snap();const r=cp.spawnSync(process.execPath,['--test'],{stdio:'inherit'});const b=snap();if(r.status!==0)process.exit(r.status||1);if(a!==b){console.error('node --test created, changed or removed files inside the project');process.exit(1)}console.log('suite passed; project folder unchanged')"
+     ]
+    },
+    {
+     "id": "npm run verify passes offline and drives the app end to end as described",
+     "argv": [
+      "node",
+      "scripts/verify.js"
+     ]
+    },
+    {
+     "id": "README.md is in Arabic and names the commands, every config field, 127.0.0.1, sax and docs/feeds.md",
+     "argv": [
+      "node",
+      "--input-type=module",
+      "-e",
+      "import assert from 'node:assert/strict';import {readFileSync,readdirSync,mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';const r=readFileSync('README.md','utf8');assert.ok((r.match(/[\\u0600-\\u06FF]/g)||[]).length>300,'README not Arabic');for(const w of ['npm start','npm run fetch','npm test','npm run verify','config/config.json','keywords','feeds','keyword','schedule','usefulThreshold','port','dbPath','127.0.0.1','sax','docs/feeds.md'])assert.ok(r.includes(w),'README lacks '+w);const p=JSON.parse(readFileSync('package.json','utf8'));assert.equal(p.scripts.verify,'node scripts/verify.js');console.log('README: ok')"
+     ]
+    }
+   ]
+  }
+ ]
+}

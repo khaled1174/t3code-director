@@ -1,0 +1,21 @@
+TAP version 13
+# \# sweep c: a repair in the middle (T1 fails its first review, the repair passes): 103 points recorded (93 git/gh, 10 writes), stopped at 103, 0 broke an invariant, 93.0 s
+# \# double c: a repair in the middle (T1 fails its first review, the repair passes): 5 first stops after an outside action, 168 (first, second) pairs, 0 broke an invariant, 159.1 s
+# (node:24710) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: C1-C3 crash sweep, c: a repair in the middle (T1 fails its first review, the repair passes): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+ok 1 - C1-C3 crash sweep, c: a repair in the middle (T1 fails its first review, the repair passes): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+  ---
+  duration_ms: 252127.263197
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 252529.025732
+exit=0

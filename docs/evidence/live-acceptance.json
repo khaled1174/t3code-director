@@ -1,0 +1,171 @@
+{
+  "originalTasks": [
+    {
+      "id": "L1",
+      "state": "verified_done",
+      "repairs": 1,
+      "sourceHash": "6b852f8257cab02c8b17f7fbef0fdd01c5530582d6cdfe12228e54d489efa6aa",
+      "executionId": "3dc27ffd-c19d-4dd4-9569-1b76c2ab4354",
+      "reviewId": "b75c9ec1-63e7-4d8e-85d2-ccb030f28f7d"
+    },
+    {
+      "id": "L2",
+      "state": "verified_done",
+      "repairs": 0,
+      "sourceHash": "ecc4484b9d5a743c9bd35956b9a0a6ffde9617dec8fcebde1054ced9fadcaef9",
+      "executionId": "3728411d-6a0d-42a6-be83-52e7c76f4162",
+      "reviewId": "1fe8205a-48c4-4c34-8482-90c9f409dd38"
+    },
+    {
+      "id": "L3",
+      "state": "verified_done",
+      "repairs": 0,
+      "sourceHash": "88ba64575b1ec7e338e741d65e7badf2a30530c748b9b34ba428d6a47702f5e8",
+      "executionId": "f486c71f-8be3-417f-bc97-25f8b30c3cbb",
+      "reviewId": "96b63928-f5eb-46d8-a26a-cb03b863ab3b"
+    }
+  ],
+  "faultAndReplacement": {
+    "injected": true,
+    "replaced": true,
+    "replacementThreadId": "mcp:9f493837-53e8-4114-abc9-e2388aed97f5",
+    "complete": true
+  },
+  "finalTasks": [
+    {
+      "id": "F1",
+      "state": "verified_done",
+      "repairs": 0,
+      "sourceHash": "99d408c01a968be80a210aa6a8694fd7d33a99d8024aaf51442f5f326487ec54",
+      "executionId": "77c0f5ca-a3d0-40bf-a5d5-b1893a06c493",
+      "reviewId": "616b0425-bdb9-4642-9475-46f007429618"
+    }
+  ],
+  "foreignRejected": true,
+  "workerRuns": 9,
+  "attempts": [
+    {
+      "id": "3b862ad7-4747-492a-b42e-aee9080c7bc0",
+      "planHash": "de8cd6acef0a9620c4d2c65f887152cd1cdaea901c537907dc5a452d97979032",
+      "taskId": "L1",
+      "kind": "execute",
+      "threadId": "mcp:0b3cb34f-bd1e-41d2-a465-9833573856a7",
+      "state": "terminal",
+      "runId": "run:thread:mcp%3A0b3cb34f-bd1e-41d2-a465-9833573856a7:ordinal:2"
+    },
+    {
+      "id": "3dc27ffd-c19d-4dd4-9569-1b76c2ab4354",
+      "planHash": "de8cd6acef0a9620c4d2c65f887152cd1cdaea901c537907dc5a452d97979032",
+      "taskId": "L1",
+      "kind": "execute",
+      "threadId": "mcp:0b3cb34f-bd1e-41d2-a465-9833573856a7",
+      "state": "terminal",
+      "runId": "run:thread:mcp%3A0b3cb34f-bd1e-41d2-a465-9833573856a7:ordinal:3"
+    },
+    {
+      "id": "b75c9ec1-63e7-4d8e-85d2-ccb030f28f7d",
+      "planHash": "de8cd6acef0a9620c4d2c65f887152cd1cdaea901c537907dc5a452d97979032",
+      "taskId": "L1",
+      "kind": "review",
+      "threadId": "mcp:4c6586d1-76c5-436d-bb43-7cbd86644fdb",
+      "state": "terminal",
+      "runId": "run:thread:mcp%3A4c6586d1-76c5-436d-bb43-7cbd86644fdb:ordinal:2"
+    },
+    {
+      "id": "3728411d-6a0d-42a6-be83-52e7c76f4162",
+      "planHash": "de8cd6acef0a9620c4d2c65f887152cd1cdaea901c537907dc5a452d97979032",
+      "taskId": "L2",
+      "kind": "execute",
+      "threadId": "mcp:9f493837-53e8-4114-abc9-e2388aed97f5",
+      "state": "terminal",
+      "runId": "run:thread:mcp%3A9f493837-53e8-4114-abc9-e2388aed97f5:ordinal:2"
+    },
+    {
+      "id": "1fe8205a-48c4-4c34-8482-90c9f409dd38",
+      "planHash": "de8cd6acef0a9620c4d2c65f887152cd1cdaea901c537907dc5a452d97979032",
+      "taskId": "L2",
+      "kind": "review",
+      "threadId": "mcp:4c6586d1-76c5-436d-bb43-7cbd86644fdb",
+      "state": "terminal",
+      "runId": "run:thread:mcp%3A4c6586d1-76c5-436d-bb43-7cbd86644fdb:ordinal:3"
+    },
+    {
+      "id": "f486c71f-8be3-417f-bc97-25f8b30c3cbb",
+      "planHash": "de8cd6acef0a9620c4d2c65f887152cd1cdaea901c537907dc5a452d97979032",
+      "taskId": "L3",
+      "kind": "execute",
+      "threadId": "mcp:9f493837-53e8-4114-abc9-e2388aed97f5",
+      "state": "terminal",
+      "runId": "run:thread:mcp%3A9f493837-53e8-4114-abc9-e2388aed97f5:ordinal:3"
+    },
+    {
+      "id": "96b63928-f5eb-46d8-a26a-cb03b863ab3b",
+      "planHash": "de8cd6acef0a9620c4d2c65f887152cd1cdaea901c537907dc5a452d97979032",
+      "taskId": "L3",
+      "kind": "review",
+      "threadId": "mcp:4c6586d1-76c5-436d-bb43-7cbd86644fdb",
+      "state": "terminal",
+      "runId": "run:thread:mcp%3A4c6586d1-76c5-436d-bb43-7cbd86644fdb:ordinal:4"
+    },
+    {
+      "id": "77c0f5ca-a3d0-40bf-a5d5-b1893a06c493",
+      "planHash": "f4adfd2d5f8fef08c283e435b293bc8c124043f0dfffc63c222a77c242615c96",
+      "taskId": "F1",
+      "kind": "execute",
+      "threadId": "mcp:9f493837-53e8-4114-abc9-e2388aed97f5",
+      "state": "terminal",
+      "runId": "run:thread:mcp%3A9f493837-53e8-4114-abc9-e2388aed97f5:ordinal:4"
+    },
+    {
+      "id": "616b0425-bdb9-4642-9475-46f007429618",
+      "planHash": "f4adfd2d5f8fef08c283e435b293bc8c124043f0dfffc63c222a77c242615c96",
+      "taskId": "F1",
+      "kind": "review",
+      "threadId": "mcp:4c6586d1-76c5-436d-bb43-7cbd86644fdb",
+      "state": "terminal",
+      "runId": "run:thread:mcp%3A4c6586d1-76c5-436d-bb43-7cbd86644fdb:ordinal:5"
+    }
+  ],
+  "checks": [
+    {
+      "id": "79ddfa13-44d1-42c0-a63d-2cff1bab5dd5",
+      "taskId": "L1",
+      "attemptId": "3b862ad7-4747-492a-b42e-aee9080c7bc0",
+      "sourceHash": "fc8f9d9a76c919cb4341256c8e0b10c5cb557d2c529a4344c40a4799c39c642a",
+      "afterHash": "fc8f9d9a76c919cb4341256c8e0b10c5cb557d2c529a4344c40a4799c39c642a",
+      "passed": false
+    },
+    {
+      "id": "fb238fd4-359e-4be3-a6a0-c8957403dd7d",
+      "taskId": "L1",
+      "attemptId": "3dc27ffd-c19d-4dd4-9569-1b76c2ab4354",
+      "sourceHash": "6b852f8257cab02c8b17f7fbef0fdd01c5530582d6cdfe12228e54d489efa6aa",
+      "afterHash": "6b852f8257cab02c8b17f7fbef0fdd01c5530582d6cdfe12228e54d489efa6aa",
+      "passed": true
+    },
+    {
+      "id": "e9ec1f0f-9ffe-4722-91d3-d7c627a4e698",
+      "taskId": "L2",
+      "attemptId": "3728411d-6a0d-42a6-be83-52e7c76f4162",
+      "sourceHash": "ecc4484b9d5a743c9bd35956b9a0a6ffde9617dec8fcebde1054ced9fadcaef9",
+      "afterHash": "ecc4484b9d5a743c9bd35956b9a0a6ffde9617dec8fcebde1054ced9fadcaef9",
+      "passed": true
+    },
+    {
+      "id": "b2d7c3f3-0cd4-4315-9b81-d0e3fd02b99c",
+      "taskId": "L3",
+      "attemptId": "f486c71f-8be3-417f-bc97-25f8b30c3cbb",
+      "sourceHash": "88ba64575b1ec7e338e741d65e7badf2a30530c748b9b34ba428d6a47702f5e8",
+      "afterHash": "88ba64575b1ec7e338e741d65e7badf2a30530c748b9b34ba428d6a47702f5e8",
+      "passed": true
+    },
+    {
+      "id": "931614cf-1348-405c-aaca-d5fa8639a243",
+      "taskId": "F1",
+      "attemptId": "77c0f5ca-a3d0-40bf-a5d5-b1893a06c493",
+      "sourceHash": "99d408c01a968be80a210aa6a8694fd7d33a99d8024aaf51442f5f326487ec54",
+      "afterHash": "99d408c01a968be80a210aa6a8694fd7d33a99d8024aaf51442f5f326487ec54",
+      "passed": true
+    }
+  ]
+}

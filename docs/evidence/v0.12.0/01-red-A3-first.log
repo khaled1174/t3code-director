@@ -1,0 +1,32 @@
+TAP version 13
+# (node:2391) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# \# map property: {"learned":0,"parts":0,"partsWithChanged":0,"rejected":0,"removed":0,"dropped":0,"sequences":12}
+# Subtest: property: the map learns only from verified work, never sends a path that is gone, and its part stays within its bound (12 sequences, seeded)
+not ok 1 - property: the map learns only from verified work, never sends a path that is gone, and its part stays within its bound (12 sequences, seeded)
+  ---
+  duration_ms: 6986.030838
+  type: 'test'
+  location: '/home/claude/scratch/v0120-work/red/tests/properties.test.ts:488:1'
+  failureType: 'testCodeFailure'
+  error: 'the map was exercised: {"learned":0,"parts":0,"partsWithChanged":0,"rejected":0,"removed":0,"dropped":0,"sequences":12}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0120-work/red/tests/properties.test.ts:501:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7209.216907

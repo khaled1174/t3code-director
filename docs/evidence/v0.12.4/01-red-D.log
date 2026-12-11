@@ -1,0 +1,28 @@
+TAP version 13
+# Subtest: D: 30 protected files: the report names five and says 25 more, brief names twenty and says 10 more, status --json has all thirty
+not ok 1 - D: 30 protected files: the report names five and says 25 more, brief names twenty and says 10 more, status --json has all thirty
+  ---
+  duration_ms: 241.013994
+  type: 'test'
+  location: '/home/claude/scratch/v0124-work/base/project-director/tests/v0.12.4.test.ts:371:1'
+  failureType: 'testCodeFailure'
+  error: 'T1: awaiting_owner — protected_changed (guarded/f00.txt, guarded/f01.txt, guarded/f02.txt, guarded/f03.txt, guarded/f04.txt، و16 أخرى ← ./director brief --task T1)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'T1: awaiting_owner — protected_changed (guarded/f00.txt, guarded/f01.txt, guarded/f02.txt, guarded/f03.txt, guarded/f04.txt، و16 أخرى ← ./director brief --task T1)'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0124-work/base/project-director/tests/v0.12.4.test.ts:381:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 408.394677

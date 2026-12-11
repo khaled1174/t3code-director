@@ -1,0 +1,21 @@
+(node:56426) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"tick":0,"tasks":[{"id":"L1","state":"running","repairs":1,"reason":null},{"id":"L2","state":"ready","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":2}
+{"tick":1,"tasks":[{"id":"L1","state":"running","repairs":1,"reason":null},{"id":"L2","state":"ready","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":2}
+{"tick":2,"tasks":[{"id":"L1","state":"reported_done","repairs":1,"reason":null},{"id":"L2","state":"ready","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":2}
+Replacement executor registered mcp:9f493837-53e8-4114-abc9-e2388aed97f5
+{"tick":3,"tasks":[{"id":"L1","state":"verifying","repairs":1,"reason":null},{"id":"L2","state":"ready","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":3}
+{"tick":4,"tasks":[{"id":"L1","state":"verifying","repairs":1,"reason":null},{"id":"L2","state":"ready","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":3}
+{"tick":5,"tasks":[{"id":"L1","state":"verifying","repairs":1,"reason":null},{"id":"L2","state":"ready","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":3}
+{"tick":6,"tasks":[{"id":"L1","state":"verifying","repairs":1,"reason":null},{"id":"L2","state":"ready","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":3}
+{"tick":7,"tasks":[{"id":"L1","state":"verified_done","repairs":1,"reason":null},{"id":"L2","state":"running","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":4}
+{"tick":8,"tasks":[{"id":"L1","state":"verified_done","repairs":1,"reason":null},{"id":"L2","state":"running","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":4}
+{"tick":9,"tasks":[{"id":"L1","state":"verified_done","repairs":1,"reason":null},{"id":"L2","state":"reported_done","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":4}
+{"tick":10,"tasks":[{"id":"L1","state":"verified_done","repairs":1,"reason":null},{"id":"L2","state":"verifying","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":5}
+{"tick":11,"tasks":[{"id":"L1","state":"verified_done","repairs":1,"reason":null},{"id":"L2","state":"verifying","repairs":0,"reason":null},{"id":"L3","state":"ready","repairs":0,"reason":null}],"workerRuns":5}
+{"tick":12,"tasks":[{"id":"L1","state":"verified_done","repairs":1,"reason":null},{"id":"L2","state":"verified_done","repairs":0,"reason":null},{"id":"L3","state":"running","repairs":0,"reason":null}],"workerRuns":6}
+{"tick":13,"tasks":[{"id":"L1","state":"verified_done","repairs":1,"reason":null},{"id":"L2","state":"verified_done","repairs":0,"reason":null},{"id":"L3","state":"running","repairs":0,"reason":null}],"workerRuns":6}
+{"tick":14,"tasks":[{"id":"L1","state":"verified_done","repairs":1,"reason":null},{"id":"L2","state":"verified_done","repairs":0,"reason":null},{"id":"L3","state":"reported_done","repairs":0,"reason":null}],"workerRuns":6}
+{"tick":15,"tasks":[{"id":"L1","state":"verified_done","repairs":1,"reason":null},{"id":"L2","state":"verified_done","repairs":0,"reason":null},{"id":"L3","state":"verifying","repairs":0,"reason":null}],"workerRuns":7}
+{"tick":16,"tasks":[{"id":"L1","state":"verified_done","repairs":1,"reason":null},{"id":"L2","state":"verified_done","repairs":0,"reason":null},{"id":"L3","state":"verifying","repairs":0,"reason":null}],"workerRuns":7}
+{"tick":17,"tasks":[{"id":"L1","state":"verified_done","repairs":1,"reason":null},{"id":"L2","state":"verified_done","repairs":0,"reason":null},{"id":"L3","state":"verified_done","repairs":0,"reason":null}],"workerRuns":7}

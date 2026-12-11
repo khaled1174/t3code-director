@@ -1,0 +1,43 @@
+L1 an active run is "running" whatever the thread status (v0.2.1 logic)
+  example tests: KILLED by 2
+    not ok 8 - an executor that stops to ask the owner is shown as waiting, the manager is told once, and the plan carries on after the answer
+    not ok 11 - an active run whose thread is waiting for the user is reported as waiting, not running
+  property (80 sequences): survived
+L2 a thread waiting on its own subagent is treated as asking the owner
+  example tests: KILLED by 1
+    not ok 11 - an active run whose thread is waiting for the user is reported as waiting, not running
+  property (80 sequences): survived
+L3 link segments compared before decoding (v0.2.1 logic)
+  example tests: KILLED by 3
+    not ok 9 - a session whose id T3 percent-encodes in its link is adopted and used; the same id in another environment is still refused
+    not ok 13 - the environment is read from a link whose thread id is percent-encoded
+    not ok 14 - a session with an encoded id is accepted in its own environment and still refused in another
+  property (80 sequences): survived
+L4 receipt search reads only the last 100 messages (v0.2.1 logic)
+  example tests: KILLED by 3
+    not ok 10 - a delivered task with a lost receipt and a prompt more than 100 messages back is collected without the owner
+    not ok 15 - the receipt search and the absence proof look at the same history
+    not ok 17 - a delivered task whose receipt was lost is picked up by the next tick even when the prompt is more than 100 messages back
+  property (80 sequences): survived
+L5 a waiting run raises the alert but the task keeps showing running (v0.2.1 logic)
+  example tests: KILLED by 2
+    not ok 8 - an executor that stops to ask the owner is shown as waiting, the manager is told once, and the plan carries on after the answer
+    not ok 12 - a task waiting for the user raises one alert, shows as waiting in the record, and carries on when answered
+  property (80 sequences): KILLED
+L6 the task is not restored when the run resumes
+  example tests: KILLED by 1
+    not ok 12 - a task waiting for the user raises one alert, shows as waiting in the record, and carries on when answered
+  property (80 sequences): survived
+L7 a too-large deep read crashes the search instead of ending it
+  example tests: KILLED by 1
+    not ok 16 - the common case still costs one small read, and a thread too large to read deeper is "not found", not a crash
+  property (80 sequences): survived
+L8 collect answers "wait again" while the run waits for the owner (v0.2.1 logic)
+  example tests: KILLED by 1
+    not ok 8 - an executor that stops to ask the owner: the waiting manager is told to go to the owner, and the plan carries on after the answer
+  property: not applicable (CLI output, not engine state)
+
+Notes
+- All eight mutants are killed by the example tests (tests/review-0.2.1.test.ts, tests/cli-manager.test.ts).
+- L1-L4 and L7 are in the T3 CLI adapter; the property test drives the engine through its own model of T3, so it cannot see them.
+- L6 survives the property test: no invariant there states that a task returns to "running" after the owner answers; the example test does.

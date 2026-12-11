@@ -1,0 +1,40 @@
+TAP version 13
+# (node:9359) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: C1-C3 crash sweep, c: a repair in the middle (T1 fails its first review, the repair passes): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+not ok 1 - C1-C3 crash sweep, c: a repair in the middle (T1 fails its first review, the repair passes): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+  ---
+  duration_ms: 1639.252827
+  type: 'test'
+  location: '/home/claude/scratch/v0120-work/red/tests/delivery-crash.test.ts:306:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    the scenario itself (no stop) breaks an invariant
+    + actual - expected
+    
+    + [
+    +   'the map is [], not [["7eb7bf408869","a.js","a.js exports one value and nothing else.","T1","reviewed",1,"2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806"],["95f364ea884c","notes.txt","notes.txt is kept by hand; tools never write it.","T1","reviewed",1,"78051faade059d70866df6a3fb83ef348721fd74a87e93ef95c493f87d0d236b"],["b78f95e4b6f6","b.js","b.js holds the second value.","T2","reviewed",1,"27dd8ed44a83ff94d557f9fd0412ed5a8cbca69ea04922d88c01184a07300a5a"]]'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'the map is [], not [["7eb7bf408869","a.js","a.js exports one value and nothing else.","T1","reviewed",1,"2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806"],["95f364ea884c","notes.txt","notes.txt is kept by hand; tools never write it.","T1","reviewed",1,"78051faade059d70866df6a3fb83ef348721fd74a87e93ef95c493f87d0d236b"],["b78f95e4b6f6","b.js","b.js holds the second value.","T2","reviewed",1,"27dd8ed44a83ff94d557f9fd0412ed5a8cbca69ea04922d88c01184a07300a5a"]]'
+  operator: 'deepStrictEqual'
+  stack: |-
+    sweep (file:///home/claude/scratch/v0120-work/red/tests/delivery-crash.test.ts:274:10)
+    async TestContext.<anonymous> (file:///home/claude/scratch/v0120-work/red/tests/delivery-crash.test.ts:308:23)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1892.545535

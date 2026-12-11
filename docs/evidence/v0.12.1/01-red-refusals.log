@@ -1,0 +1,27 @@
+TAP version 13
+# Subtest: refusals: plan and amend refuse an absent or out-of-form skill before anything is recorded
+not ok 1 - refusals: plan and amend refuse an absent or out-of-form skill before anything is recorded
+  ---
+  duration_ms: 20.945867
+  type: 'test'
+  location: '/home/claude/scratch/v0121-work/base0120/tests/v0.12.1.test.ts:118:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0121-work/base0120/tests/v0.12.1.test.ts:122:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 305.541944

@@ -1,0 +1,104 @@
+# red run of tests/v0.13.1.test.ts on an untouched 0.13.0 (/home/claude/scratch/v0131-work/red-0130: src identical to the packaged 0.13.0, node_modules linked; the new test file copied in), 2026-12-09T16:47:48Z
+# node --experimental-strip-types --test --test-name-pattern="^B" tests/v0.13.1.test.ts
+TAP version 13
+# Subtest: B1: with fewer runs left than the plan needs, brief, collect, the wake-up and report give the same decision, its exits and its guide; none names the review
+not ok 1 - B1: with fewer runs left than the plan needs, brief, collect, the wake-up and report give the same decision, its exits and its guide; none names the review
+  ---
+  duration_ms: 284.41933
+  type: 'test'
+  location: '/home/claude/scratch/v0131-work/red-0130/tests/v0.13.1.test.ts:158:1'
+  failureType: 'testCodeFailure'
+  error: 'the decision in: Your move: read `./director brief --task T1`, judge the evidence against the goal, then request the independent review with `./director verify --task T1`. The director attaches the check results to it; a direction, if you write one, is on the form in prompts/direction-review.md. Guide: .claude/skills/director-verify/SKILL.md.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: ~
+  operator: '=='
+  stack: |-
+    decision (file:///home/claude/scratch/v0131-work/red-0130/tests/v0.13.1.test.ts:155:137)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0131-work/red-0130/tests/v0.13.1.test.ts:161:18)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: B3: before the owner chose, verify and dispatch are refused with the same sentence, and the engine's lead sends nothing and says so once
+not ok 2 - B3: before the owner chose, verify and dispatch are refused with the same sentence, and the engine's lead sends nothing and says so once
+  ---
+  duration_ms: 264.382154
+  type: 'test'
+  location: '/home/claude/scratch/v0131-work/red-0130/tests/v0.13.1.test.ts:176:1'
+  failureType: 'testCodeFailure'
+  error: 'the decision in: Your move: read `./director brief --task T1`, judge the evidence against the goal, then request the independent review with `./director verify --task T1`. The director attaches the check results to it; a direction, if you write one, is on the form in prompts/direction-review.md. Guide: .claude/skills/director-verify/SKILL.md.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: ~
+  operator: '=='
+  stack: |-
+    decision (file:///home/claude/scratch/v0131-work/red-0130/tests/v0.13.1.test.ts:155:137)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0131-work/red-0130/tests/v0.13.1.test.ts:179:18)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B3 (guard): with no run left the limit stops the send as before (run_limit, its exits), and there is nothing to spend
+not ok 3 - B3 (guard): with no run left the limit stops the send as before (run_limit, its exits), and there is nothing to spend
+  ---
+  duration_ms: 282.557628
+  type: 'test'
+  location: '/home/claude/scratch/v0131-work/red-0130/tests/v0.13.1.test.ts:193:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.runsHeld is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0131-work/red-0130/tests/v0.13.1.test.ts:200:106)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B2: spend --owner-said records the owner's choice once, the report shows their words, and the work goes on to the limit, whose stop is unchanged
+not ok 4 - B2: spend --owner-said records the owner's choice once, the report shows their words, and the work goes on to the limit, whose stop is unchanged
+  ---
+  duration_ms: 8.419868
+  type: 'test'
+  location: '/home/claude/scratch/v0131-work/red-0130/tests/v0.13.1.test.ts:209:1'
+  failureType: 'testCodeFailure'
+  error: 'refused when the runs cover the plan'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'g.d.spend is not a function'
+  name: 'TypeError'
+  stack: |-
+    file:///home/claude/scratch/v0131-work/red-0130/tests/v0.13.1.test.ts:211:68
+    getActual (node:assert:609:5)
+    Function.throws (node:assert:757:24)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0131-work/red-0130/tests/v0.13.1.test.ts:211:51)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0131-work/red-0130/tests/v0.13.1.test.ts:211:51)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1035.913068

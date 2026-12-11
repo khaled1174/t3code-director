@@ -1,0 +1,26 @@
+# Deliberate mutations of v0.4.2, each run against tests/live-0.4.1.test.ts, tests/live-0.1.13.test.ts and tests/team.test.ts (2026-12-03)
+S1 a later run with a user message is still taken as a continuation => KILLED by 1
+S2 any later run of any thread is a continuation (base not compared) => KILLED by 1
+S3 an older latest run is accepted => KILLED by 1
+S4 the followed run need not be in what was read => KILLED by 1
+S5 no deeper read when the followed run is not in the first page => KILLED by 1
+S6 a waiting-like status still means asking when T3 reports no request open => KILLED by 2
+S7 an open request is ignored when the status is waiting-like => KILLED by 4
+S9 results are read from the followed run only => KILLED by 3
+S10 the run that answered is not reported => KILLED by 2
+S11 a thread that is not this coordinator's sub-agent is believed => KILLED by 1
+S12 a named sub-agent that is working is not seen => KILLED by 1
+S13 a named sub-agent that is asking is not reported => KILLED by 1
+S14 a waiting parent with no request open is not read as delegated work => KILLED by 2
+E1 a coordinator turn that ended with no result is an invalid result at once => KILLED by 1
+E2 the patience applies to every session, not only a coordinator => KILLED by 1
+E3 the owner is never asked however long the silence => KILLED by 1
+E4 the owner is asked at once, with no patience => KILLED by 1
+E5 the alert does not record what T3 said => KILLED by 1
+E6 the answering run is not kept on the attempt => KILLED by 1
+E7 no run_continued event => KILLED by 1
+E8 the coordinator is still told to stay in its turn => KILLED by 1
+E9 the coordinator is not told to name the sub-agent thread => KILLED by 1
+S8 the status is ignored on a T3 that reports no count => SURVIVED the first run, KILLED by 1 after a test for an active run on a T3 without a request count was added
+S15 an active run that is not ours is followed => SURVIVED the first run, KILLED by 1 after a test for a foreign active run was added
+# 24 of 24 killed.

@@ -1,0 +1,111 @@
+TAP version 13
+# (node:19108) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: B1: an engine whose loaded version differs from the package on disk refuses a dispatch and a tick and records nothing
+not ok 1 - B1: an engine whose loaded version differs from the package on disk refuses a dispatch and a tick and records nothing
+  ---
+  duration_ms: 44.628011
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:118:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    async TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:125:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: B1: a relay running the old code ends when the package on disk is upgraded, without writing
+not ok 2 - B1: a relay running the old code ends when the package on disk is upgraded, without writing
+  ---
+  duration_ms: 11843.879314
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:146:1'
+  failureType: 'testCodeFailure'
+  error: 'the relay ended'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'still running'
+  actual: 'still running'
+  operator: 'notStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:158:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B2: .upgrading naming a live process refuses approve, dispatch and watch (exit 3, nothing recorded); a dead one or garbage is ignored
+not ok 3 - B2: .upgrading naming a live process refuses approve, dispatch and watch (exit 3, nothing recorded); a dead one or garbage is ignored
+  ---
+  duration_ms: 1202.14518
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:167:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    approve: Plan: one
+    Hash: 6345bd0598167983c5f076ed8c4ca8e8f20897d5609af1103254130ecd392c26
+    Limits: maxRuns=6 maxRepairs=2; models: claude-opus-5-5, gpt-6.2-sol
+    Protected paths (enforce): none
+    Readiness: nothing needed
+    - T1: g
+        runs: nothing
+    WARNING: T1 is reviewer-only: no machine check will run
+    WARNING: the rule question has no recorded answer for T1; "none" is an answer
+    (node:19382) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    
+    
+    0 !== 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:174:56)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B2: help is answered while an upgrade is in progress
+ok 4 - B2: help is answered while an upgrade is in progress
+  ---
+  duration_ms: 167.379387
+  type: 'test'
+  ...
+# Subtest: B2: the install script: .upgrading written, hold, backup, patch, compare, .upgrading removed, release, refresh; removed on every exit
+not ok 5 - B2: the install script: .upgrading written, hold, backup, patch, compare, .upgrading removed, release, refresh; removed on every exit
+  ---
+  duration_ms: 0.63806
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:198:1'
+  failureType: 'testCodeFailure'
+  error: 'the script has: mark_upgrading'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    at (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:200:79)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:201:17)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 1
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13432.632042

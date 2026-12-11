@@ -1,0 +1,17 @@
+# Deliberate mutations of v0.4.3, each run against tests/live-0.4.2.test.ts, tests/live-0.4.1.test.ts and tests/setup.test.ts (2026-12-03)
+U1 an unreadable report is treated as a silent ending (patience, then the owner) => KILLED by 1
+U2 an unreadable report is never recognised => KILLED by 2
+U3 every ending without a result is called an unreadable report => KILLED by 2
+U4 an unreadable report in an older run counts for this one => KILLED by 1
+U6 lesson check: any skill name accepted => KILLED by 1
+U7 lesson check: description not required => KILLED by 1
+U8 lesson check: source line not required => KILLED by 1
+U9 lesson check: no length limit => KILLED by 1
+U10 lesson check: one instruction file is enough => KILLED by 1
+U11 lesson check: the pointer may be part of another sentence => KILLED by 1
+U12 the manager is again told never to let the coordinator wait in its turn => KILLED by 1
+U13 the moving-front rule is dropped from the manager's loop => KILLED by 1
+U14 a continuation crosses the next dispatch => KILLED by 2
+U15 the named sub-agent is not looked up => KILLED by 4
+U5 lesson check: frontmatter not required => SURVIVED the first run, KILLED by 1 after a case for frontmatter that does not open on the first line was added
+# 15 of 15 killed.

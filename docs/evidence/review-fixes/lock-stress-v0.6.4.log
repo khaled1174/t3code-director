@@ -1,0 +1,42 @@
+# Six processes each open the record, write one line and close it, 200 times. Counted per process: opens or writes that failed with "database is locked".
+# v0.6.3 (untouched), twelve runs:
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":44,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":44,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":44,"other":0} {"locked":108,"other":0} {"locked":0,"other":0} {"locked":57,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":26,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":15,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":108,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":44,"other":0} {"locked":65,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":44,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+# runs with at least one failure: 7 of 12
+# v0.6.4, twelve runs:
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+{"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0} {"locked":0,"other":0}
+# runs with at least one failure: 0 of 12
+
+# the script:
+// Two processes open and close the same record again and again. Counts opens that fail with "database is locked".
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+const src = process.argv[2], n = Number(process.argv[3] ?? 300);
+if (process.argv[4]) { const { Director } = await import(src); let locked = 0, other = 0;
+  for (let i = 0; i < n; i++) { try { const d = new Director(process.argv[4]); try { d.put('scratch', String(process.pid), { i }); } finally { d.close(); } } catch (e) { if (/locked/.test(String(e.message))) locked++; else other++; } }
+  console.log(JSON.stringify({ locked, other })); }
+else { const dir = mkdtempSync(join(tmpdir(), 'lock-')), file = join(dir, 'state.sqlite'); const run = () => new Promise(r => { let out = ''; const p = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', process.argv[1], src, String(n), file]); p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d); p.on('close', () => r(out.trim())); });
+  console.log((await Promise.all([run(), run(), run(), run(), run(), run()])).join(' ')); rmSync(dir, { recursive: true, force: true }); }

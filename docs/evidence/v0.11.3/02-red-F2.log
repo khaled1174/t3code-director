@@ -1,0 +1,75 @@
+# RED F2 on untouched 0.11.2 (src/director.ts checkResultsReport as released); harness: tests/v0.11.3.test.ts copied in. 2026-12-07T10:42:12Z node v22.23.5
+TAP version 13
+# Subtest: F2: 75 checks: every check is named with its exit and time, and each either has its output or is named as left out for room
+not ok 1 - F2: 75 checks: every check is named with its exit and time, and each either has its output or is named as left out for room
+  ---
+  duration_ms: 10.669829
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:176:1'
+  failureType: 'testCodeFailure'
+  error: 'AC25: its output, or named as left out (exactly one)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:181:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: F2: a failing check among 75 passing ones has its output, first
+not ok 2 - F2: a failing check among 75 passing ones has its output, first
+  ---
+  duration_ms: 1.767016
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:187:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the failed check is the first section
+    
+    'AC1' !== 'AC61'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'AC61'
+  actual: 'AC1'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:189:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: F2 property: 1 to 200 checks: every id with its exit status; every id has its output or is named as left out; failures first; bounded
+not ok 3 - F2 property: 1 to 200 checks: every id with its exit status; every id has its output or is named as left out; failures first; bounded
+  ---
+  duration_ms: 65.381467
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:197:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Property failed after 1 tests
+    { seed: 113, path: "0", endOnFailure: true }
+    Counterexample: [[{"id":"name","kind":"timeout","out":1,"err":10,"ms":99985},{__proto__:null,"id":"Wc4n","kind":"timeout","out":1495,"err":647,"ms":36012},{__proto__:null,"id":"43u2uXJWD","kind":"pass","out":9,"err":583,"ms":14},{"id":"dY5qg0","kind":"pass","out":7,"err":5,"ms":14973}]]
+    Shrunk 0 time(s)
+    
+    Hint: Enable verbose mode in order to have the list of all failing values encountered during the run
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    buildError (file:///home/claude/work/opus113/project-director/node_modules/fast-check/lib/fast-check.js:2497:16)
+    throwIfFailed (file:///home/claude/work/opus113/project-director/node_modules/fast-check/lib/fast-check.js:2504:8)
+    reportRunDetails (file:///home/claude/work/opus113/project-director/node_modules/fast-check/lib/fast-check.js:2520:14)
+    Module.assert (file:///home/claude/work/opus113/project-director/node_modules/fast-check/lib/fast-check.js:2711:53)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:201:6)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 446.524684

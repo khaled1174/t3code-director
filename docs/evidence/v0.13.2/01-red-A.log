@@ -1,0 +1,630 @@
+# red run of tests/v0.13.2.test.ts on an untouched 0.13.1 (/home/claude/scratch/v0132-work/red0131: a copy of /home/claude/work/pkg41/project-director, src identical, node_modules linked; the new test file copied in), 2026-12-10T06:09:04Z
+# node --experimental-strip-types --test --test-name-pattern="^(A|R[0-9])" tests/v0.13.2.test.ts
+TAP version 13
+# (node:20750) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: A1: pr_base with a task open, the request retargeted and merged at the engine's head: deliver clears the stop and the held send goes out; report, deliver and deliver --status agree
+not ok 1 - A1: pr_base with a task open, the request retargeted and merged at the engine's head: deliver clears the stop and the held send goes out; report, deliver and deliver --status agree
+  ---
+  duration_ms: 754.990512
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:60:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    delivered: the stop is gone ({"cause":"pr_base","detail":["a pull request from director/to-main-21b578df is open and targets staging, while the approved plan delivers to main: https://github.com/acme/demo/pull/1. The director nei)
+    + actual - expected
+    
+    + {
+    +   at: '2026-12-10T06:09:05.565Z',
+    +   cause: 'pr_base',
+    +   detail: [
+    +     'a pull request from director/to-main-21b578df is open and targets staging, while the approved plan delivers to main: https://github.com/acme/demo/pull/1. The director neither adopts it, nor writes to it, nor pushes to its branch, nor opens another. The owner closes that pull request or changes its base back to main, or approves a plan whose delivery base is staging; then ./director deliver'
+    +   ]
+    + }
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual:
+    cause: 'pr_base'
+    detail:
+      0: 'a pull request from director/to-main-21b578df is open and targets staging, while the approved plan delivers to main: https://github.com/acme/demo/pull/1. The director neither adopts it, nor writes to it, nor pushes to its branch, nor opens another. The owner closes that pull request or changes its base back to main, or approves a plan whose delivery base is staging; then ./director deliver'
+    at: '2026-12-10T06:09:05.565Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:67:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: A1: pr_closed with a task reported, the request reopened and merged at the engine's head: deliver clears the stop and the held review goes out
+not ok 2 - A1: pr_closed with a task reported, the request reopened and merged at the engine's head: deliver clears the stop and the held review goes out
+  ---
+  duration_ms: 866.642471
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:73:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    delivered: the stop is gone
+    + actual - expected
+    
+    + {
+    +   at: '2026-12-10T06:09:06.455Z',
+    +   cause: 'pr_closed',
+    +   detail: [
+    +     'the pull request https://github.com/acme/demo/pull/1 was closed, and no open pull request from director/to-main-21b578df to main exists. The director does not write to a closed request and does not open a new one over it. The owner reopens it, or opens one from director/to-main-21b578df to main (the next ./director deliver adopts it); then ./director deliver'
+    +   ]
+    + }
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual:
+    cause: 'pr_closed'
+    detail:
+      0: 'the pull request https://github.com/acme/demo/pull/1 was closed, and no open pull request from director/to-main-21b578df to main exists. The director does not write to a closed request and does not open a new one over it. The owner reopens it, or opens one from director/to-main-21b578df to main (the next ./director deliver adopts it); then ./director deliver'
+    at: '2026-12-10T06:09:06.455Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:79:53)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A1 (guard): pr_merged, with work still to come, stays through a reading with a task open
+ok 3 - A1 (guard): pr_merged, with work still to come, stays through a reading with a task open
+  ---
+  duration_ms: 810.256981
+  type: 'test'
+  ...
+# Subtest: A4: with a task open, a stop that stays for its cause but whose facts changed is rewritten from this reading; the same facts are not written again
+not ok 4 - A4: with a task open, a stop that stays for its cause but whose facts changed is rewritten from this reading; the same facts are not written again
+  ---
+  duration_ms: 483.132742
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:93:1'
+  failureType: 'testCodeFailure'
+  error: 'the sentence says the base as read now'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'a pull request from director/to-main-21b578df is open and targets staging, while the approved plan delivers to main: https://github.com/acme/demo/pull/1. The director neither adopts it, nor writes to it, nor pushes to its branch, nor opens another. The owner closes that pull request or changes its base back to main, or approves a plan whose delivery base is staging; then ./director deliver'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:98:58)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A5: a description owed after a failed reading: past the time shown, the next relay step reads (or nothing was promised)
+ok 5 - A5: a description owed after a failed reading: past the time shown, the next relay step reads (or nothing was promised)
+  ---
+  duration_ms: 757.043498
+  type: 'test'
+  ...
+# Subtest: R01 remedy table: pr_base × retarget to the plan's base × a task reported, its review held
+ok 6 - R01 remedy table: pr_base × retarget to the plan's base × a task reported, its review held
+  ---
+  duration_ms: 846.961285
+  type: 'test'
+  ...
+# Subtest: R02 remedy table: pr_base × retarget to the plan's base × a task ready, its send held
+ok 7 - R02 remedy table: pr_base × retarget to the plan's base × a task ready, its send held
+  ---
+  duration_ms: 703.525503
+  type: 'test'
+  ...
+# Subtest: R03 remedy table: pr_base × retarget to the plan's base × no task open
+ok 8 - R03 remedy table: pr_base × retarget to the plan's base × no task open
+  ---
+  duration_ms: 563.720549
+  type: 'test'
+  ...
+# Subtest: R04 remedy table: pr_base × retarget, then merge at the engine's head × a task reported, its review held
+not ok 9 - R04 remedy table: pr_base × retarget, then merge at the engine's head × a task reported, its review held
+  ---
+  duration_ms: 582.885143
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:485:24'
+  failureType: 'testCodeFailure'
+  error: |-
+    after the remedy, with T2 open: {"cause":"pr_base","detail":["a pull request from director/to-main-21b578df is open and targets staging, while the approved plan delivers to main: https://github.com/acme/demo/pull/1. The director neither adopts it, nor writes to it, nor pushes to its branch, nor opens another. The owner closes that
+    
+    'pr_base' !== null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'pr_base'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:492:51)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: R05 remedy table: pr_base × retarget, then merge at the engine's head × a task ready, its send held
+not ok 10 - R05 remedy table: pr_base × retarget, then merge at the engine's head × a task ready, its send held
+  ---
+  duration_ms: 480.690874
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:485:24'
+  failureType: 'testCodeFailure'
+  error: |-
+    after the remedy, with T2 open: {"cause":"pr_base","detail":["a pull request from director/to-main-21b578df is open and targets staging, while the approved plan delivers to main: https://github.com/acme/demo/pull/1. The director neither adopts it, nor writes to it, nor pushes to its branch, nor opens another. The owner closes that
+    
+    'pr_base' !== null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'pr_base'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:492:51)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: R06 remedy table: pr_base × retarget, then merge at the engine's head × no task open
+ok 11 - R06 remedy table: pr_base × retarget, then merge at the engine's head × no task open
+  ---
+  duration_ms: 586.688423
+  type: 'test'
+  ...
+# Subtest: R07 remedy table: pr_base × retarget, then merge, with later work × a task reported, its review held
+ok 12 - R07 remedy table: pr_base × retarget, then merge, with later work × a task reported, its review held
+  ---
+  duration_ms: 895.769632
+  type: 'test'
+  ...
+# Subtest: R08 remedy table: pr_base × retarget, then merge, with later work × a task ready, its send held
+ok 13 - R08 remedy table: pr_base × retarget, then merge, with later work × a task ready, its send held
+  ---
+  duration_ms: 749.643644
+  type: 'test'
+  ...
+# Subtest: R09 remedy table: pr_base × retarget, then merge, with later work × no task open
+ok 14 - R09 remedy table: pr_base × retarget, then merge, with later work × no task open
+  ---
+  duration_ms: 604.063568
+  type: 'test'
+  ...
+# Subtest: R10 remedy table: pr_base × another request from the branch × a task reported, its review held
+ok 15 - R10 remedy table: pr_base × another request from the branch × a task reported, its review held
+  ---
+  duration_ms: 836.71495
+  type: 'test'
+  ...
+# Subtest: R11 remedy table: pr_base × another request from the branch × a task ready, its send held
+ok 16 - R11 remedy table: pr_base × another request from the branch × a task ready, its send held
+  ---
+  duration_ms: 629.705281
+  type: 'test'
+  ...
+# Subtest: R12 remedy table: pr_base × another request from the branch × no task open
+ok 17 - R12 remedy table: pr_base × another request from the branch × no task open
+  ---
+  duration_ms: 451.679397
+  type: 'test'
+  ...
+# Subtest: R13 remedy table: pr_closed × reopen × a task reported, its review held
+ok 18 - R13 remedy table: pr_closed × reopen × a task reported, its review held
+  ---
+  duration_ms: 748.262795
+  type: 'test'
+  ...
+# Subtest: R14 remedy table: pr_closed × reopen × a task ready, its send held
+ok 19 - R14 remedy table: pr_closed × reopen × a task ready, its send held
+  ---
+  duration_ms: 624.835725
+  type: 'test'
+  ...
+# Subtest: R15 remedy table: pr_closed × reopen × no task open
+ok 20 - R15 remedy table: pr_closed × reopen × no task open
+  ---
+  duration_ms: 564.663143
+  type: 'test'
+  ...
+# Subtest: R16 remedy table: pr_closed × reopen, then merge at the engine's head × a task reported, its review held
+not ok 21 - R16 remedy table: pr_closed × reopen, then merge at the engine's head × a task reported, its review held
+  ---
+  duration_ms: 640.767275
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:485:24'
+  failureType: 'testCodeFailure'
+  error: |-
+    after the remedy, with T2 open: {"cause":"pr_closed","detail":["the pull request https://github.com/acme/demo/pull/1 was closed, and no open pull request from director/to-main-21b578df to main exists. The director does not write to a closed request and does not open a new one over it. The owner reopens it, or opens one from direct
+    + actual - expected
+    
+    + 'pr_closed'
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'pr_closed'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:492:51)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: R17 remedy table: pr_closed × reopen, then merge at the engine's head × a task ready, its send held
+not ok 22 - R17 remedy table: pr_closed × reopen, then merge at the engine's head × a task ready, its send held
+  ---
+  duration_ms: 554.512228
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:485:24'
+  failureType: 'testCodeFailure'
+  error: |-
+    after the remedy, with T2 open: {"cause":"pr_closed","detail":["the pull request https://github.com/acme/demo/pull/1 was closed, and no open pull request from director/to-main-21b578df to main exists. The director does not write to a closed request and does not open a new one over it. The owner reopens it, or opens one from direct
+    + actual - expected
+    
+    + 'pr_closed'
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'pr_closed'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:492:51)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: R18 remedy table: pr_closed × reopen, then merge at the engine's head × no task open
+ok 23 - R18 remedy table: pr_closed × reopen, then merge at the engine's head × no task open
+  ---
+  duration_ms: 555.572761
+  type: 'test'
+  ...
+# Subtest: R19 remedy table: pr_closed × reopen, then merge, with later work × a task reported, its review held
+ok 24 - R19 remedy table: pr_closed × reopen, then merge, with later work × a task reported, its review held
+  ---
+  duration_ms: 1087.489044
+  type: 'test'
+  ...
+# Subtest: R20 remedy table: pr_closed × reopen, then merge, with later work × a task ready, its send held
+ok 25 - R20 remedy table: pr_closed × reopen, then merge, with later work × a task ready, its send held
+  ---
+  duration_ms: 949.147961
+  type: 'test'
+  ...
+# Subtest: R21 remedy table: pr_closed × reopen, then merge, with later work × no task open
+ok 26 - R21 remedy table: pr_closed × reopen, then merge, with later work × no task open
+  ---
+  duration_ms: 870.416777
+  type: 'test'
+  ...
+# Subtest: R22 remedy table: pr_closed × another request from the branch × a task reported, its review held
+ok 27 - R22 remedy table: pr_closed × another request from the branch × a task reported, its review held
+  ---
+  duration_ms: 736.774724
+  type: 'test'
+  ...
+# Subtest: R23 remedy table: pr_closed × another request from the branch × a task ready, its send held
+ok 28 - R23 remedy table: pr_closed × another request from the branch × a task ready, its send held
+  ---
+  duration_ms: 563.101387
+  type: 'test'
+  ...
+# Subtest: R24 remedy table: pr_closed × another request from the branch × no task open
+ok 29 - R24 remedy table: pr_closed × another request from the branch × no task open
+  ---
+  duration_ms: 458.152538
+  type: 'test'
+  ...
+# Subtest: R25 remedy table: pr_merged × another request from the branch × a task reported, its review held
+ok 30 - R25 remedy table: pr_merged × another request from the branch × a task reported, its review held # SKIP does not arise: raised only at completion (a merge with later work is read as "merged" with a task open, which is no stop): the task added after it is held at its send
+  ---
+  duration_ms: 0.090901
+  type: 'test'
+  ...
+# Subtest: R26 remedy table: pr_merged × another request from the branch × a task ready, its send held
+ok 31 - R26 remedy table: pr_merged × another request from the branch × a task ready, its send held
+  ---
+  duration_ms: 952.44453
+  type: 'test'
+  ...
+# Subtest: R27 remedy table: pr_merged × another request from the branch × no task open
+ok 32 - R27 remedy table: pr_merged × another request from the branch × no task open
+  ---
+  duration_ms: 805.980738
+  type: 'test'
+  ...
+# Subtest: R28 remedy table: pr_branch × put the branch back × a task reported, its review held
+ok 33 - R28 remedy table: pr_branch × put the branch back × a task reported, its review held
+  ---
+  duration_ms: 860.220025
+  type: 'test'
+  ...
+# Subtest: R29 remedy table: pr_branch × put the branch back × a task ready, its send held
+ok 34 - R29 remedy table: pr_branch × put the branch back × a task ready, its send held
+  ---
+  duration_ms: 740.347624
+  type: 'test'
+  ...
+# Subtest: R30 remedy table: pr_branch × put the branch back × no task open
+ok 35 - R30 remedy table: pr_branch × put the branch back × no task open
+  ---
+  duration_ms: 640.119745
+  type: 'test'
+  ...
+# Subtest: R31 remedy table: pr_unverified × a current gh × a task reported, its review held
+ok 36 - R31 remedy table: pr_unverified × a current gh × a task reported, its review held
+  ---
+  duration_ms: 686.85039
+  type: 'test'
+  ...
+# Subtest: R32 remedy table: pr_unverified × a current gh × a task ready, its send held
+ok 37 - R32 remedy table: pr_unverified × a current gh × a task ready, its send held
+  ---
+  duration_ms: 583.700832
+  type: 'test'
+  ...
+# Subtest: R33 remedy table: pr_unverified × a current gh × no task open
+ok 38 - R33 remedy table: pr_unverified × a current gh × no task open
+  ---
+  duration_ms: 503.96274
+  type: 'test'
+  ...
+# Subtest: R34 remedy table: push_destination × the push destination put right × a task reported, its review held
+ok 39 - R34 remedy table: push_destination × the push destination put right × a task reported, its review held
+  ---
+  duration_ms: 832.64703
+  type: 'test'
+  ...
+# Subtest: R35 remedy table: push_destination × the push destination put right × a task ready, its send held
+ok 40 - R35 remedy table: push_destination × the push destination put right × a task ready, its send held
+  ---
+  duration_ms: 792.343896
+  type: 'test'
+  ...
+# Subtest: R36 remedy table: push_destination × the push destination put right × no task open
+ok 41 - R36 remedy table: push_destination × the push destination put right × no task open
+  ---
+  duration_ms: 837.533021
+  type: 'test'
+  ...
+# Subtest: R37 remedy table: gh_unavailable × gh signed in × a task reported, its review held
+ok 42 - R37 remedy table: gh_unavailable × gh signed in × a task reported, its review held # SKIP does not arise: never raised with a task open (a failed reading proves nothing); it stands only from completion, and then the next send is held
+  ---
+  duration_ms: 0.094462
+  type: 'test'
+  ...
+# Subtest: R38 remedy table: gh_unavailable × gh signed in × a task ready, its send held
+ok 43 - R38 remedy table: gh_unavailable × gh signed in × a task ready, its send held
+  ---
+  duration_ms: 692.392513
+  type: 'test'
+  ...
+# Subtest: R39 remedy table: gh_unavailable × gh signed in × no task open
+ok 44 - R39 remedy table: gh_unavailable × gh signed in × no task open
+  ---
+  duration_ms: 649.854325
+  type: 'test'
+  ...
+# Subtest: R40 remedy table: preflight × a clean tree × a task reported, its review held
+ok 45 - R40 remedy table: preflight × a clean tree × a task reported, its review held # SKIP does not arise: raised only at the first send, before the branch exists: no task has been reported and none has settled
+  ---
+  duration_ms: 0.148108
+  type: 'test'
+  ...
+# Subtest: R41 remedy table: preflight × a clean tree × a task ready, its send held
+ok 46 - R41 remedy table: preflight × a clean tree × a task ready, its send held
+  ---
+  duration_ms: 573.818894
+  type: 'test'
+  ...
+# Subtest: R42 remedy table: preflight × a clean tree × no task open
+ok 47 - R42 remedy table: preflight × a clean tree × no task open # SKIP does not arise: raised only at the first send, before the branch exists: no task has been reported and none has settled
+  ---
+  duration_ms: 0.134503
+  type: 'test'
+  ...
+# Subtest: R43 remedy table: branch_failed × what made git switch -c fail, removed × a task reported, its review held
+ok 48 - R43 remedy table: branch_failed × what made git switch -c fail, removed × a task reported, its review held # SKIP does not arise: raised only at the first send, before the branch exists: no task has been reported and none has settled
+  ---
+  duration_ms: 0.076485
+  type: 'test'
+  ...
+# Subtest: R44 remedy table: branch_failed × what made git switch -c fail, removed × a task ready, its send held
+ok 49 - R44 remedy table: branch_failed × what made git switch -c fail, removed × a task ready, its send held
+  ---
+  duration_ms: 828.499493
+  type: 'test'
+  ...
+# Subtest: R45 remedy table: branch_failed × what made git switch -c fail, removed × no task open
+ok 50 - R45 remedy table: branch_failed × what made git switch -c fail, removed × no task open # SKIP does not arise: raised only at the first send, before the branch exists: no task has been reported and none has settled
+  ---
+  duration_ms: 0.115858
+  type: 'test'
+  ...
+# Subtest: R46 remedy table: head_moved × the branch put back × a task reported, its review held
+ok 51 - R46 remedy table: head_moved × the branch put back × a task reported, its review held
+  ---
+  duration_ms: 607.717633
+  type: 'test'
+  ...
+# Subtest: R47 remedy table: head_moved × the branch put back × a task ready, its send held
+ok 52 - R47 remedy table: head_moved × the branch put back × a task ready, its send held
+  ---
+  duration_ms: 522.225085
+  type: 'test'
+  ...
+# Subtest: R48 remedy table: head_moved × the branch put back × no task open
+ok 53 - R48 remedy table: head_moved × the branch put back × no task open
+  ---
+  duration_ms: 455.418361
+  type: 'test'
+  ...
+# Subtest: R49 remedy table: commit_failed × the hook fixed × a task reported, its review held
+ok 54 - R49 remedy table: commit_failed × the hook fixed × a task reported, its review held # SKIP does not arise: raised when a settled task is committed; that happens in the step where it settles, so the next task's send is the one held (no task can be reported while it stands)
+  ---
+  duration_ms: 0.085211
+  type: 'test'
+  ...
+# Subtest: R50 remedy table: commit_failed × the hook fixed × a task ready, its send held
+ok 55 - R50 remedy table: commit_failed × the hook fixed × a task ready, its send held
+  ---
+  duration_ms: 452.868615
+  type: 'test'
+  ...
+# Subtest: R51 remedy table: commit_failed × the hook fixed × no task open
+ok 56 - R51 remedy table: commit_failed × the hook fixed × no task open
+  ---
+  duration_ms: 386.733827
+  type: 'test'
+  ...
+# Subtest: R52 remedy table: secret × the file moved out × a task reported, its review held
+ok 57 - R52 remedy table: secret × the file moved out × a task reported, its review held # SKIP does not arise: raised when a settled task is committed; that happens in the step where it settles, so the next task's send is the one held (no task can be reported while it stands)
+  ---
+  duration_ms: 0.124808
+  type: 'test'
+  ...
+# Subtest: R53 remedy table: secret × the file moved out × a task ready, its send held
+ok 58 - R53 remedy table: secret × the file moved out × a task ready, its send held
+  ---
+  duration_ms: 444.390558
+  type: 'test'
+  ...
+# Subtest: R54 remedy table: secret × the file moved out × no task open
+ok 59 - R54 remedy table: secret × the file moved out × no task open
+  ---
+  duration_ms: 411.671381
+  type: 'test'
+  ...
+# Subtest: R55 remedy table: hook_changed_files × the files the hook left, settled × a task reported, its review held
+ok 60 - R55 remedy table: hook_changed_files × the files the hook left, settled × a task reported, its review held # SKIP does not arise: raised when a settled task is committed; that happens in the step where it settles, so the next task's send is the one held (no task can be reported while it stands)
+  ---
+  duration_ms: 0.084502
+  type: 'test'
+  ...
+# Subtest: R56 remedy table: hook_changed_files × the files the hook left, settled × a task ready, its send held
+ok 61 - R56 remedy table: hook_changed_files × the files the hook left, settled × a task ready, its send held
+  ---
+  duration_ms: 463.212631
+  type: 'test'
+  ...
+# Subtest: R57 remedy table: hook_changed_files × the files the hook left, settled × no task open
+ok 62 - R57 remedy table: hook_changed_files × the files the hook left, settled × no task open
+  ---
+  duration_ms: 394.552594
+  type: 'test'
+  ...
+# Subtest: R58 remedy table: unattributed × the files no task owns, moved × a task reported, its review held
+ok 63 - R58 remedy table: unattributed × the files no task owns, moved × a task reported, its review held # SKIP does not arise: the files in the tree belong to the task reported (its work is not settled yet), so none is unattributed
+  ---
+  duration_ms: 0.085223
+  type: 'test'
+  ...
+# Subtest: R59 remedy table: unattributed × the files no task owns, moved × a task ready, its send held
+ok 64 - R59 remedy table: unattributed × the files no task owns, moved × a task ready, its send held
+  ---
+  duration_ms: 466.998013
+  type: 'test'
+  ...
+# Subtest: R60 remedy table: unattributed × the files no task owns, moved × no task open
+ok 65 - R60 remedy table: unattributed × the files no task owns, moved × no task open
+  ---
+  duration_ms: 437.873378
+  type: 'test'
+  ...
+# Subtest: R61 remedy table: error × its cause gone × a task reported, its review held
+ok 66 - R61 remedy table: error × its cause gone × a task reported, its review held
+  ---
+  duration_ms: 605.041273
+  type: 'test'
+  ...
+# Subtest: R62 remedy table: error × its cause gone × a task ready, its send held
+ok 67 - R62 remedy table: error × its cause gone × a task ready, its send held
+  ---
+  duration_ms: 433.211594
+  type: 'test'
+  ...
+# Subtest: R63 remedy table: error × its cause gone × no task open
+ok 68 - R63 remedy table: error × its cause gone × no task open
+  ---
+  duration_ms: 450.352138
+  type: 'test'
+  ...
+# Subtest: R64 remedy table: push_failed × the remote accepts × a task reported, its review held
+ok 69 - R64 remedy table: push_failed × the remote accepts × a task reported, its review held # SKIP does not arise: raised only at completion (a push or a create), when no task is open; a task added after it is held at its send
+  ---
+  duration_ms: 0.097455
+  type: 'test'
+  ...
+# Subtest: R65 remedy table: push_failed × the remote accepts × a task ready, its send held
+ok 70 - R65 remedy table: push_failed × the remote accepts × a task ready, its send held
+  ---
+  duration_ms: 557.967443
+  type: 'test'
+  ...
+# Subtest: R66 remedy table: push_failed × the remote accepts × no task open
+ok 71 - R66 remedy table: push_failed × the remote accepts × no task open
+  ---
+  duration_ms: 450.214054
+  type: 'test'
+  ...
+# Subtest: R67 remedy table: pr_failed × GitHub accepts × a task reported, its review held
+ok 72 - R67 remedy table: pr_failed × GitHub accepts × a task reported, its review held # SKIP does not arise: raised only at completion (a push or a create), when no task is open; a task added after it is held at its send
+  ---
+  duration_ms: 0.109932
+  type: 'test'
+  ...
+# Subtest: R68 remedy table: pr_failed × GitHub accepts × a task ready, its send held
+ok 73 - R68 remedy table: pr_failed × GitHub accepts × a task ready, its send held
+  ---
+  duration_ms: 584.632566
+  type: 'test'
+  ...
+# Subtest: R69 remedy table: pr_failed × GitHub accepts × no task open
+ok 74 - R69 remedy table: pr_failed × GitHub accepts × no task open
+  ---
+  duration_ms: 512.200121
+  type: 'test'
+  ...
+# Subtest: R70 remedy table: abandoned_work × the abandoned task's files moved × a task reported, its review held
+ok 75 - R70 remedy table: abandoned_work × the abandoned task's files moved × a task reported, its review held # SKIP does not arise: cannot stand while a task of its plan is open: abandon closes every open task
+  ---
+  duration_ms: 0.123371
+  type: 'test'
+  ...
+# Subtest: R71 remedy table: abandoned_work × the abandoned task's files moved × a task ready, its send held
+ok 76 - R71 remedy table: abandoned_work × the abandoned task's files moved × a task ready, its send held # SKIP does not arise: cannot stand while a task of its plan is open: abandon closes every open task
+  ---
+  duration_ms: 0.042405
+  type: 'test'
+  ...
+# Subtest: R72 remedy table: abandoned_work × the abandoned task's files moved × no task open
+not ok 77 - R72 remedy table: abandoned_work × the abandoned task's files moved × no task open
+  ---
+  duration_ms: 753.400047
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:485:24'
+  failureType: 'testCodeFailure'
+  error: |-
+    after the remedy: {"cause":"abandoned_work","detail":["T2 was abandoned with its work in the project; the director neither commits nor discards it: T2.txt"],"at":"2026-12-10T06:09:45.232Z"}
+    + actual - expected
+    
+    + 'abandoned_work'
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'abandoned_work'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/v0.13.2.test.ts:491:55)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..77
+# tests 77
+# suites 0
+# pass 55
+# fail 8
+# cancelled 0
+# skipped 14
+# todo 0
+# duration_ms 40570.323028

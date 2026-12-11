@@ -1,0 +1,53 @@
+# red run of the gate property (tests/properties.test.ts as built for 0.13.2, with its liveness assertion and the remedy ops) on an untouched 0.13.1 (/home/claude/scratch/v0132-work/red0131), GATE_RUNS=150, seed 1240 as in the file; the liveness assertion meets A.1 and fast-check shrinks it
+TAP version 13
+# (node:18913) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: property: the gate: no push, create or edit that the rule does not allow at that moment; no block cleared by a failed reading (150 sequences, seeded)
+not ok 1 - property: the gate: no push, create or edit that the rule does not allow at that moment; no block cleared by a failed reading (150 sequences, seeded)
+  ---
+  duration_ms: 5848.779201
+  type: 'test'
+  location: '/home/claude/scratch/v0132-work/red0131/tests/properties.test.ts:605:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Property failed after 5 tests
+    { seed: 1240, path: "4", endOnFailure: true }
+    Counterexample: [[{"k":"task"},{__proto__:null,"k":"stopRemedy","cause":"retarget","pick":1},{"k":"tick","later":true},{"k":"merge","n":2},{"k":"tick","later":true},{__proto__:null,"k":"ghDown","how":"junk"},{__proto__:null,"k":"force","how":"sideways"}]]
+    Shrunk 0 time(s)
+    Got AssertionError [ERR_ASSERTION]: pr_base stands after a deliver while the world says its cause is gone, deliver (ops [{"k":"task"},{"k":"stopRemedy","cause":"retarget","pick":1},{"k":"tick","later":true},{"k":"merge","n":2},{"k":"tick","later":true},{"k":"ghDown","how":"junk"},{"k":"force","how":"sideways"}])
+    
+    false !== true
+    
+        at engine (file:///home/claude/scratch/v0132-work/red0131/tests/properties.test.ts:672:18)
+        at async file:///home/claude/scratch/v0132-work/red0131/tests/properties.test.ts:722:59
+        at async AsyncProperty.run (file:///home/claude/work/opus132/project-director/node_modules/fast-check/lib/fast-check.js:1241:19)
+        at async asyncPropertyExecution (file:///home/claude/work/opus132/project-director/node_modules/fast-check/lib/fast-check.js:2604:14)
+        at async asyncRunIt (file:///home/claude/work/opus132/project-director/node_modules/fast-check/lib/fast-check.js:2597:15)
+        at async TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/properties.test.ts:608:3)
+        at async Test.run (node:internal/test_runner/test:1054:7)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+    
+    Encountered failures were:
+    - [[{"k":"task"},{__proto__:null,"k":"stopRemedy","cause":"retarget","pick":1},{"k":"tick","later":true},{"k":"merge","n":2},{"k":"tick","later":true},{__proto__:null,"k":"ghDown","how":"junk"},{__proto__:null,"k":"force","how":"sideways"}]]
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    engine (file:///home/claude/scratch/v0132-work/red0131/tests/properties.test.ts:672:18)
+    async file:///home/claude/scratch/v0132-work/red0131/tests/properties.test.ts:722:59
+    async AsyncProperty.run (file:///home/claude/work/opus132/project-director/node_modules/fast-check/lib/fast-check.js:1241:19)
+    async asyncPropertyExecution (file:///home/claude/work/opus132/project-director/node_modules/fast-check/lib/fast-check.js:2604:14)
+    async asyncRunIt (file:///home/claude/work/opus132/project-director/node_modules/fast-check/lib/fast-check.js:2597:15)
+    async TestContext.<anonymous> (file:///home/claude/scratch/v0132-work/red0131/tests/properties.test.ts:608:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+    buildError (file:///home/claude/work/opus132/project-director/node_modules/fast-check/lib/fast-check.js:2496:55)
+    asyncThrowIfFailed (file:///home/claude/work/opus132/project-director/node_modules/fast-check/lib/fast-check.js:2509:8)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6039.013819

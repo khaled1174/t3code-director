@@ -1,0 +1,108 @@
+# R6 reproduced on an untouched 0.13.0 (/home/claude/scratch/v0131-work/red-0130-r6: the packaged 0.13.0, node_modules linked) with the review's mutation: '; if the owner picks the same family, say what that costs and do as they say' removed from templates/manager/guides/start.md. Every test of the move passes: no test reads that sentence. 2026-12-09T16:48:21Z
+# node --experimental-strip-types --test tests/v0.13.0.test.ts
+TAP version 13
+# Subtest: A1: AGENTS.md is at most 14,000 bytes (0.12.5: 36,378), and CLAUDE.md is the same text
+ok 1 - A1: AGENTS.md is at most 14,000 bytes (0.12.5: 36,378), and CLAUDE.md is the same text
+  ---
+  duration_ms: 2.803775
+  type: 'test'
+  ...
+# Subtest: A2: no emphasis by capitals or by words such as "critical" or "important", in AGENTS.md or in a guide
+ok 2 - A2: no emphasis by capitals or by words such as "critical" or "important", in AGENTS.md or in a guide
+  ---
+  duration_ms: 5.929129
+  type: 'test'
+  ...
+# Subtest: A3: the always-read file holds only what 0.12.5 said, by the table: each of its paragraphs and items carries a kept phrase, or is the index
+ok 3 - A3: the always-read file holds only what 0.12.5 said, by the table: each of its paragraphs and items carries a kept phrase, or is the index
+  ---
+  duration_ms: 2.608338
+  type: 'test'
+  ...
+# Subtest: E2: every non-empty line of the 0.12.5 file has rows in the table, each with exactly one allowed fate, and each phrase is where the row says
+ok 4 - E2: every non-empty line of the 0.12.5 file has rows in the table, each with exactly one allowed fate, and each phrase is where the row says
+  ---
+  duration_ms: 45.904994
+  type: 'test'
+  ...
+# Subtest: E3: the index names only files of the template; every guide and each manager skill has a row; each guide begins with its row's Read when
+ok 5 - E3: the index names only files of the template; every guide and each manager skill has a row; each guide begins with its row's Read when
+  ---
+  duration_ms: 5.937422
+  type: 'test'
+  ...
+# Subtest: C0: every guide name in the engine's source is a file of the template, and GUIDES names the six
+ok 6 - C0: every guide name in the engine's source is a file of the template, and GUIDES names the six
+  ---
+  duration_ms: 5.662637
+  type: 'test'
+  ...
+# Subtest: C1: brief's `next` names the guide of each move: a send, a review, a repair, a stop, the run limit, a finished plan
+ok 7 - C1: brief's `next` names the guide of each move: a send, a review, a repair, a stop, the run limit, a finished plan
+  ---
+  duration_ms: 391.989386
+  type: 'test'
+  ...
+# Subtest: C2: the relay's wake-up message ends its "Your move:" with the guide of that move
+ok 8 - C2: the relay's wake-up message ends its "Your move:" with the guide of that move
+  ---
+  duration_ms: 318.456522
+  type: 'test'
+  ...
+# Subtest: C3: the command line names the guide: plan (its NOTE and its closing line), dispatch, collect (needsOwner, a brief), report under a stop
+ok 9 - C3: the command line names the guide: plan (its NOTE and its closing line), dispatch, collect (needsOwner, a brief), report under a stop
+  ---
+  duration_ms: 3814.117208
+  type: 'test'
+  ...
+# Subtest: C4: collect names the guide when the run waits for the owner, and when a brief is ready
+ok 10 - C4: collect names the guide when the run waits for the owner, and when a brief is ready
+  ---
+  duration_ms: 2802.840713
+  type: 'test'
+  ...
+# Subtest: C5: the report names the guide under the run line it cannot cover, under team_unavailable (the team guide), and with an amendment that waits; amend's closing line names its step
+ok 11 - C5: the report names the guide under the run line it cannot cover, under team_unavailable (the team guide), and with an amendment that waits; amend's closing line names its step
+  ---
+  duration_ms: 2137.187297
+  type: 'test'
+  ...
+# Subtest: C6: collect names the run skill while a run works (with and without sub-agents) and the stops guide for a stop that is not a question; the report names the map guide under a changed skill
+ok 12 - C6: collect names the run skill while a run works (with and without sub-agents) and the stops guide for a stop that is not a question; the report names the map guide under a changed skill
+  ---
+  duration_ms: 4952.757637
+  type: 'test'
+  ...
+# Subtest: C7: the report names the stops guide under a stopped delivery, after the stop's own lines
+ok 13 - C7: the report names the stops guide under a stopped delivery, after the stop's own lines
+  ---
+  duration_ms: 416.230681
+  type: 'test'
+  ...
+# Subtest: D1: director new places every guide, the merged skill and the new AGENTS.md, and records their hashes
+ok 14 - D1: director new places every guide, the merged skill and the new AGENTS.md, and records their hashes
+  ---
+  duration_ms: 204.406247
+  type: 'test'
+  ...
+# Subtest: D2: a manager folder of 0.12.5 refreshed to 0.13.0 has the new AGENTS.md, CLAUDE.md, the guides and the merged skill; its notebook, constraints, plans and record are as they were
+ok 15 - D2: a manager folder of 0.12.5 refreshed to 0.13.0 has the new AGENTS.md, CLAUDE.md, the guides and the merged skill; its notebook, constraints, plans and record are as they were
+  ---
+  duration_ms: 1006.546917
+  type: 'test'
+  ...
+# Subtest: D3: a guide the manager changed is kept beside the new one as .before-refresh; one still as shipped is replaced with no copy, as prompts/*.md
+ok 16 - D3: a guide the manager changed is kept beside the new one as .before-refresh; one still as shipped is replaced with no copy, as prompts/*.md
+  ---
+  duration_ms: 653.001411
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17036.85935

@@ -1,0 +1,627 @@
+TAP version 13
+# (node:10449) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: D1: delivery is validated, filled in, part of the hash, inherited by an amendment and never set by one; a plan without it is stored as before
+not ok 1 - D1: delivery is validated, filled in, part of the hash, inherited by an amendment and never set by one; a plan without it is stored as before
+  ---
+  duration_ms: 14.242165
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:87:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception: {}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:94:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: D1 (red): without delivery the engine runs no delivery Git command, and the repository is exactly as it was after a whole plan
+not ok 2 - D1 (red): without delivery the engine runs no delivery Git command, and the repository is exactly as it was after a whole plan
+  ---
+  duration_ms: 672.686477
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:114:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryStatus is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:119:75)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D2 (red): the summary carries the owner's delivery decision, one line for the branch and one for leaving the machine
+not ok 3 - D2 (red): the summary carries the owner's delivery decision, one line for the branch and one for leaving the machine
+  ---
+  duration_ms: 1.792204
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:128:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^WARNING: DECISION for the owner: the director creates branch director\/add-csv-export-abababab from the branch checked out at the first send and commits each task's work there once it is verified or accepted, one commit per task\. The base branch is never moved, and no agent runs Git$/m. Input:
+    
+    'Plan: Add CSV export!\n' +
+      'Hash: abababababababababababababababababababababababababababababababab\n' +
+      'Limits: maxRuns=6 maxRepairs=2; models: approved-model, approved-review\n' +
+      'Protected paths (enforce): none\n' +
+      '- T1: produce correct result\n' +
+      '    runs [AC1]: ["/opt/node22/bin/node","-e","process.exit(0)"]\n' +
+      'WARNING: no readiness assessment in the plan: the owner approves the plan without knowing what the project was found to need\n' +
+      'WARNING: checks are declared but no protectedPaths: an executor could edit the files its own checks run'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Plan: Add CSV export!
+    Hash: abababababababababababababababababababababababababababababababab
+    Limits: maxRuns=6 maxRepairs=2; models: approved-model, approved-review
+    Protected paths (enforce): none
+    - T1: produce correct result
+        runs [AC1]: ["/opt/node22/bin/node","-e","process.exit(0)"]
+    WARNING: no readiness assessment in the plan: the owner approves the plan without knowing what the project was found to need
+    WARNING: checks are declared but no protectedPaths: an executor could edit the files its own checks run
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:131:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: V2 (red): a check repeated in three tasks is a warning naming it; two tasks, or the guard task alone, are not
+not ok 4 - V2 (red): a check repeated in three tasks is a warning naming it; two tasks, or the guard task alone, are not
+  ---
+  duration_ms: 1.011062
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:140:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^WARNING: the check \["npm","test"\] runs in 3 tasks\. If it is the project's full suite, keep it in the last task only and give each task the narrow check for what it changes$/m. Input:
+    
+    'Plan: x\n' +
+      'Hash: cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\n' +
+      'Limits: maxRuns=100 maxRepairs=2; models: any registered\n' +
+      'Protected paths (enforce): tests\n' +
+      "  enforce: a change under these paths outside a task's allowance stops the task for the owner (protected_changed; exit: accept or abandon)\n" +
+      'Readiness: nothing\n' +
+      '- T1: g\n' +
+      '    runs [c]: ["npm","test"]\n' +
+      '- T2: g\n' +
+      '    runs [c]: ["npm","test"]\n' +
+      '- T3: g\n' +
+      '    runs [c]: ["npm","test"]'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Plan: x
+    Hash: cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd
+    Limits: maxRuns=100 maxRepairs=2; models: any registered
+    Protected paths (enforce): tests
+      enforce: a change under these paths outside a task's allowance stops the task for the owner (protected_changed; exit: accept or abandon)
+    Readiness: nothing
+    - T1: g
+        runs [c]: ["npm","test"]
+    - T2: g
+        runs [c]: ["npm","test"]
+    - T3: g
+        runs [c]: ["npm","test"]
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:144:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D3 (red): each preflight problem is named; at approval they refuse, at submission they are warnings
+not ok 5 - D3 (red): each preflight problem is named; at approval they refuse, at submission they are warnings
+  ---
+  duration_ms: 8.993889
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:151:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryPreflight is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    problems (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:153:34)
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:155:65)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D3: a repository that changes between approval and the first send stops that send for the owner; deliver releases it once fixed
+not ok 6 - D3: a repository that changes between approval and the first send stops that send for the owner; deliver releases it once fixed
+  ---
+  duration_ms: 118.419757
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:186:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:190:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D4, D5 (red): mode branch: the branch starts at the local base at the first send; one commit per task with its trailers; an empty task has none; the base never moves
+not ok 7 - D4, D5 (red): mode branch: the branch starts at the local base at the first send; one commit per task with its trailers; an empty task has none; the base never moves
+  ---
+  duration_ms: 98.470818
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:202:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryRecord is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:205:125)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D5: a long or multi-line goal: the subject stays within 72 characters and the whole goal is in the body
+not ok 8 - D5: a long or multi-line goal: the subject stays within 72 characters and the whole goal is in the body
+  ---
+  duration_ms: 0.259262
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:229:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of null (reading 'commitMessage')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:230:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D4 (red): mode pr: the branch starts at origin/base after a fetch, even when local base is ahead; nothing is pushed before completion
+not ok 9 - D4 (red): mode pr: the branch starts at origin/base after a fetch, even when local base is ahead; nothing is pushed before completion
+  ---
+  duration_ms: 467.935291
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:236:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryRecord is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:245:21)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D4: a restart after the branch was created but before it was recorded continues on it; it is never created twice
+not ok 10 - D4: a restart after the branch was created but before it was recorded continues on it; it is never created twice
+  ---
+  duration_ms: 111.727362
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:253:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryRecord is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:257:21)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D5 (red): the engine stopping between its commit and its record: the commit is adopted, never made twice
+not ok 11 - D5 (red): the engine stopping between its commit and its record: the commit is adopted, never made twice
+  ---
+  duration_ms: 372.665577
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:267:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryRecord is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:271:21)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: fingerprint (git mode) is the same before and after a commit of the same files
+ok 12 - fingerprint (git mode) is the same before and after a commit of the same files
+  ---
+  duration_ms: 100.955992
+  type: 'test'
+  ...
+# Subtest: D6 (red): another task's unsettled work in the tree makes a send wait; it proceeds after that task settles (accepted, committed with the owner's words)
+not ok 13 - D6 (red): another task's unsettled work in the tree makes a send wait; it proceeds after that task settles (accepted, committed with the owner's words)
+  ---
+  duration_ms: 356.377567
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:293:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:301:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D6: a repair of the same task goes out with its own work in the tree; the work of all its rounds is one commit
+not ok 14 - D6: a repair of the same task goes out with its own work in the tree; the work of all its rounds is one commit
+  ---
+  duration_ms: 597.844685
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:314:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:320:45)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D10 (red): a commit or a branch switch made outside the director between tasks stops the next send; deliver releases it once HEAD is back
+not ok 15 - D10 (red): a commit or a branch switch made outside the director between tasks stops the next send; deliver releases it once HEAD is back
+  ---
+  duration_ms: 371.107582
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:324:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:329:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D10: an agent's commit during a task is still git_changed
+ok 16 - D10: an agent's commit during a task is still git_changed
+  ---
+  duration_ms: 120.062264
+  type: 'test'
+  ...
+# Subtest: D7 (red): a secret-looking file is never committed: unstaged, blocked with its path; committed once it is gone
+not ok 17 - D7 (red): a secret-looking file is never committed: unstaged, blocked with its path; committed once it is gone
+  ---
+  duration_ms: 332.807601
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:348:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryRecord is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:353:21)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D7: the secret patterns are the guard's, unchanged
+not ok 18 - D7: the secret patterns are the guard's, unchanged
+  ---
+  duration_ms: 1.116467
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:364:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of null (reading 'SECRET')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:368:22)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D7, D9 (red): a pre-commit hook that fails blocks delivery with its output, the plan stays complete; deliver commits once the hook passes
+not ok 19 - D7, D9 (red): a pre-commit hook that fails blocks delivery with its output, the plan stays complete; deliver commits once the hook passes
+  ---
+  duration_ms: 329.544589
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:371:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryRecord is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:376:19)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D7: a hook that rewrites files after the commit blocks delivery: what is committed is not all that was verified
+not ok 20 - D7: a hook that rewrites files after the commit blocks delivery: what is committed is not all that was verified
+  ---
+  duration_ms: 332.189951
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:387:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryRecord is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:392:21)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D6 (red): a task abandoned with its work in the tree: delivery is blocked with the paths; nothing is committed or discarded
+not ok 21 - D6 (red): a task abandoned with its work in the tree: delivery is blocked with the paths; nothing is committed or discarded
+  ---
+  duration_ms: 337.921942
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:397:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliver is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:403:26)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D8 (red): mode pr: at completion the branch is pushed to the bare origin and one pull request is opened, with the director's report as its body
+not ok 22 - D8 (red): mode pr: at completion the branch is pushed to the bare origin and one pull request is opened, with the director's report as its body
+  ---
+  duration_ms: 368.740573
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:409:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryRecord is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:415:53)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D8: draft:true opens a draft; an open pull request for the branch is adopted, not opened again
+not ok 23 - D8: draft:true opens a draft; an open pull request for the branch is adopted, not opened again
+  ---
+  duration_ms: 338.958932
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:434:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'argv')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:437:74)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D9 (red): a push that fails blocks delivery, never the plan; after the fix deliver pushes once and opens one pull request
+not ok 24 - D9 (red): a push that fails blocks delivery, never the plan; after the fix deliver pushes once and opens one pull request
+  ---
+  duration_ms: 609.248314
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:445:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryRecord is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:451:19)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D9: gh pr create failing blocks delivery with its output; the branch is pushed
+not ok 25 - D9: gh pr create failing blocks delivery with its output; the branch is pushed
+  ---
+  duration_ms: 367.569164
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:463:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryRecord is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:467:19)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D8: without gh, or with gh not signed in, the branch is pushed and the owner gets a compare link for a github.com remote (https and ssh), none for another
+not ok 26 - D8: without gh, or with gh not signed in, the branch is pushed and the owner gets a compare link for a github.com remote (https and ssh), none for another
+  ---
+  duration_ms: 348.228603
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:472:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryStatus is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:479:22)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D8 (red): tasks added after completion: committed, pushed again, and the pull request body refreshed
+not ok 27 - D8 (red): tasks added after completion: committed, pushed again, and the pull request body refreshed
+  ---
+  duration_ms: 377.82331
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:487:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryRecord is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:490:99)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D9 (red): deliver --status changes nothing: only reading commands, the same refs, index and record
+not ok 28 - D9 (red): deliver --status changes nothing: only reading commands, the same refs, index and record
+  ---
+  duration_ms: 382.053368
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:502:1'
+  failureType: 'testCodeFailure'
+  error: 'f.d.deliveryRecord is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    snap (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:506:248)
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:507:17)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: V1 (red): every check result carries its wall-clock ms; the brief shows it
+not ok 29 - V1 (red): every check result carries its wall-clock ms; the brief shows it
+  ---
+  duration_ms: 371.169406
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:516:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(e.results.every((r     ) => Number.isInteger(r.ms) && r.ms >= 0))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:520:73)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D11 (red): CONSTRAINTS.md names the one exception, the coordinator is told not to touch Git, tool-docs explains delivery, and refresh updates an unedited 0.9.x file
+not ok 30 - D11 (red): CONSTRAINTS.md names the one exception, the coordinator is told not to touch Git, tool-docs explains delivery, and refresh updates an unedited 0.9.x file
+  ---
+  duration_ms: 0.993424
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:526:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /publishing, Git push, buying, keys, deleting\..*a push and pull request that the approved plan's `delivery` names are done by `\.\/director` itself/. Input:
+    
+    '2. An action that cannot be undone or that leaves the project: publishing, Git push, buying, keys, deleting.'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '2. An action that cannot be undone or that leaves the project: publishing, Git push, buying, keys, deleting.'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:529:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D2, D3, D9, V1 (red): the command line: warnings at submission, refusal at approval, the report's delivery line and check time, deliver and deliver --status
+not ok 31 - D2, D3, D9, V1 (red): the command line: warnings at submission, refusal at approval, the report's delivery line and check time, deliver and deliver --status
+  ---
+  duration_ms: 793.230328
+  type: 'test'
+  location: '/home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:553:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /WARNING: DECISION for the owner: the director creates branch director\/cli-delivery-/. Input:
+    
+    'Plan: cli delivery\n' +
+      'Hash: 01eaff6011a9f66145624f142261189e8067e746e6e6eb1737f7e8e59010b6f7\n' +
+      'Limits: maxRuns=6 maxRepairs=2; models: claude-opus-5-5, gpt-6.2-sol\n' +
+      'Protected paths (enforce): none\n' +
+      'Readiness: nothing needed\n' +
+      '- T1: write it\n' +
+      '    runs [c]: ["node","-e","process.exit(0)"]\n' +
+      'WARNING: checks are declared but no protectedPaths: an executor could edit the files its own checks run\n' +
+      '(node:11734) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n' +
+      '(Use `node --trace-warnings ...` to show where the warning was created)\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Plan: cli delivery
+    Hash: 01eaff6011a9f66145624f142261189e8067e746e6e6eb1737f7e8e59010b6f7
+    Limits: maxRuns=6 maxRepairs=2; models: claude-opus-5-5, gpt-6.2-sol
+    Protected paths (enforce): none
+    Readiness: nothing needed
+    - T1: write it
+        runs [c]: ["node","-e","process.exit(0)"]
+    WARNING: checks are declared but no protectedPaths: an executor could edit the files its own checks run
+    (node:11734) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0100/project-director/tests/v0.10.0.test.ts:563:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 2
+# fail 29
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8890.936462
+exit=1

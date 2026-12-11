@@ -1,0 +1,29 @@
+# RED F5 on untouched 0.11.2 (src/cli.ts furnish as released); harness: tests/v0.11.3.test.ts copied in. 2026-12-07T10:42:51Z node v22.23.5
+TAP version 13
+# Subtest: F5: refresh keeps a changed SKILL.md byte for byte as SKILL.md.before-refresh and adds nothing beside an unchanged one
+not ok 1 - F5: refresh keeps a changed SKILL.md byte for byte as SKILL.md.before-refresh and adds nothing beside an unchanged one
+  ---
+  duration_ms: 603.636549
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:269:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/tmp/director-mgr-Wrkama/manager-my-app/.claude/skills/director-run/SKILL.md.before-refresh'"
+  code: 'ENOENT'
+  stack: |-
+    Object.openSync (node:fs:560:18)
+    readFileSync (node:fs:444:35)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:276:22)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 918.272375

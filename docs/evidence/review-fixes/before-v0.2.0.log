@@ -1,0 +1,29 @@
+# New v0.2.1 tests run against the unmodified v0.2.0 source (2026-12-02T14:32:42Z)
+ok 1 - environment id is read from every link shape T3 has been seen to use
+ok 2 - a clean manager folder adopts a project from T3 and leads a plan to the end; the project folder is never written
+ok 3 - a copied manager folder is refused; a second project gets its own manager with its own record
+not ok 4 - a delivered task whose receipt was lost cannot be declared "not delivered" once the thread outgrew one read, and is not sent twice
+not ok 5 - "not delivered" is accepted as proven when no run has started in the thread since the send
+not ok 6 - a run that T3 leaves in status "error" does not stay running: the manager is told and the task has an exit
+not ok 7 - the manager session can be replaced by another session of the management project, and by nothing else
+not ok 8 - absence is proven only by an unchanged run count or a history that reaches back before the send; otherwise it is unknown
+not ok 9 - the owner cannot record "not delivered" as verified when T3 cannot prove it, and no second copy of the task is sent
+not ok 10 - "not delivered" is verified when T3 proves it, and an adapter that cannot prove absence is never assumed to
+not ok 11 - a run that T3 reports as error or rolled back is terminal, not running
+not ok 12 - an unrecognized status that persists past the stall threshold becomes a resolvable owner question
+ok 13 - a status that recovers before the threshold raises nothing
+not ok 14 - a replacement manager session is checked against the management project, not the target project
+not ok 15 - a file added under a protected path stops the task before any check runs
+ok 16 - a task that is meant to add a check declares it, and work outside protected paths is unaffected
+# tests 16
+# pass 5
+# fail 11
+# property test (20 sequences) against v0.2.0 source
+not ok 1 - property: under random faults no step breaks safety, and the owner can always get out (20 sequences)
+    Property failed after 4 tests
+    Counterexample: [[{"k":"lostbeat","via":"tick"},{"k":"reopen"},{"k":"lostbeat","via":"tick"},{"k":"tick"},{"k":"beat","exec":"good","review":"good"}]]
+
+# Reading this log
+# - Tests 4, 6, 7 (CLI) and 8-12, 14, 15 fail on v0.2.0 for behaviour: they are the four reviewed cases.
+# - Test 5 fails on v0.2.0 only because the output wording "(verified by T3)" did not exist; v0.2.0 already accepted that case.
+# - The property counterexample is the reviewed case 1: receipt lost, history outgrows one read, owner says "not delivered".

@@ -1,0 +1,100 @@
+# RED F3 on untouched 0.11.2 (src/director.ts publish as released); harness: tests/v0.11.3.test.ts, and tests/delivery-lab.ts with the gh stand-in's counted refusal of pr edit (refuseEdits), and tests/delivery-crash.test.ts with scenario g, copied in. 2026-12-07T10:42:20Z node v22.23.5
+TAP version 13
+# Subtest: F3: a refused description update is told, not recorded as done: deliver updates the same pull request afterwards, and only one exists
+not ok 1 - F3: a refused description update is told, not recorded as done: deliver updates the same pull request afterwards, and only one exists
+  ---
+  duration_ms: 1027.35382
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:233:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + undefined
+    - {
+    -   describes: undefined,
+    -   editFailed: true,
+    -   head: '65c5139b59b625467e32e3526a2508ddd309c0a0'
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    head: '65c5139b59b625467e32e3526a2508ddd309c0a0'
+    editFailed: true
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:242:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: F3: one failure event per head, however many times the edit is tried and refused
+not ok 2 - F3: one failure event per head, however many times the edit is tried and refused
+  ---
+  duration_ms: 990.335723
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:256:1'
+  failureType: 'testCodeFailure'
+  error: 'tried again at each step: 1'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:263:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2293.850499
+
+# RED F3, the crash sweep's scenario g (CRASH_SWEEP=all, only g): its run without a stop
+TAP version 13
+# Subtest: C1-C3 crash sweep, g: amendment after completion, mode pr, the first update of the pull request's description refused (tried again, the same pull request): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+not ok 1 - C1-C3 crash sweep, g: amendment after completion, mode pr, the first update of the pull request's description refused (tried again, the same pull request): every stop, then a new process; one commit per task, record = Git, base unmoved, nothing blocked by a stop
+  ---
+  duration_ms: 2159.964545
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/delivery-crash.test.ts:290:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    the scenario itself (no stop) breaks an invariant
+    + actual - expected
+    
+    + [
+    +   'the pull request body is not the final report',
+    +   "the pull request body does not name T2's commit"
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'the pull request body is not the final report'
+    1: "the pull request body does not name T2's commit"
+  operator: 'deepStrictEqual'
+  stack: |-
+    sweep (file:///home/claude/scratch/v0113-work/red/tests/delivery-crash.test.ts:260:10)
+    async TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/delivery-crash.test.ts:292:23)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2421.039883

@@ -1,0 +1,26 @@
+# New v0.2.3 tests (real T3 0.1.13 output) run against the unmodified v0.2.2 source (2026-12-02T17:21:29Z)
+  "version": "0.2.2",
+ok 1 - environment id is read from every link shape T3 has been seen to use
+ok 2 - a clean manager folder adopts a project from T3 and leads a plan to the end; the project folder is never written
+ok 3 - a copied manager folder is refused; a second project gets its own manager with its own record
+ok 4 - a delivered task whose receipt was lost cannot be declared "not delivered" once the thread outgrew one read, and is not sent twice
+ok 5 - "not delivered" is accepted as proven when no run has started in the thread since the send
+ok 6 - a run that T3 leaves in status "error" does not stay running: the manager is told and the task has an exit
+ok 7 - the manager session can be replaced by another session of the management project, and by nothing else
+not ok 8 - an executor that stops to ask the owner: the waiting manager is told to go to the owner, and the plan carries on after the answer
+  actual:
+not ok 9 - an executor that stops to ask the owner while the manager has ended its turn: the relay sends the manager one message
+  expected: 1
+  actual: 0
+ok 10 - a session whose id T3 percent-encodes in its link is adopted and used; the same id in another environment is still refused
+ok 11 - a delivered task with a lost receipt and a prompt more than 100 messages back is collected without the owner
+not ok 12 - T3 0.1.13: the four moments of a run are each read for what they are
+  expected: 'waiting'
+  actual: 'running'
+ok 13 - T3 0.1.13: ids, links, run counts and markers have the shape the adapter relies on
+not ok 14 - T3 0.1.13 replayed through the engine: working, question open, answered, done; one alert and no second send
+  expected: 'blocked_external'
+  actual: 'running'
+# tests 14
+# pass 10
+# fail 4

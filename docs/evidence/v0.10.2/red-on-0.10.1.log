@@ -1,0 +1,146 @@
+TAP version 13
+# Subtest: L1: the rule-question paragraph asks what must have happened in the end, and keeps the two rules and their checks apart
+not ok 1 - L1: the rule-question paragraph asks what must have happened in the end, and keeps the two rules and their checks apart
+  ---
+  duration_ms: 1.374587
+  type: 'test'
+  location: '/home/claude/work/before0102/project-director/tests/v0.10.2.test.ts:16:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /interruption, a retry or a resume/. Input:
+    
+    'The rule question (v0.10.1). For each task ask once: what rule must stay true if the input changes, the request is repeated, or the work is interrupted and resumed? "None" is an acceptable answer; write it as such and do not invent one. Order of events is the same question: for a repeat, an interruption or a resume the check is "do it twice / stop in the middle and continue, then compare". When there is a rule, it becomes a criterion stated as the rule (not as a test\'s name), and its check is a property test written with the project\'s own test tooling and run as a machine check, bounded (a fixed number of generated cases and a time limit, so it stays a narrow check of that task). Whether it deserves one depends on what a wrong result costs and on how many distinct cases the rule must hold for, not on how often the part is used: a one-off data migration can deserve it more than a button used every day; a rule a handful of examples settles does not. The test\'s path goes in `protectedPaths` from the start, and the one task that creates it carries `allowProtected` for that path, so protection does not stop it creating its own check; no later task gets `allowProtected` for it, so none can weaken it to pass. That makes the creating task\'s review the only moment the check can change: its `reviewNotes` tell the reviewer to judge the check itself (does it fail when the rule is broken) and which assumption of the generator to challenge (what inputs it never produces). A property-testing library the project does not already have is a new dependency: the task\'s goal names it, so the owner sees it in the summary he approves.'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'The rule question (v0.10.1). For each task ask once: what rule must stay true if the input changes, the request is repeated, or the work is interrupted and resumed? "None" is an acceptable answer; write it as such and do not invent one. Order of events is the same question: for a repeat, an interruption or a resume the check is "do it twice / stop in the middle and continue, then compare". When there is a rule, it becomes a criterion stated as the rule (not as a test\'s name), and its check is a property test written with the project\'s own test tooling and run as a machine check, bounded (a fixed number of generated cases and a time limit, so it stays a narrow check of that task). Whether it deserves one depends on what a wrong result costs and on how many distinct cases the rule must hold for, not on how often the part is used: a one-off data migration can deserve it more than a button used every day; a rule a handful of examples settles does not. The test\'s path goes in `protectedPaths` from the start, and the one task that creates it carries `allowProtected` for that path, so protection does not stop it creating its own check; no later task gets `allowProtected` for it, so none can weaken it to pass. That makes the creating task\'s review the only moment the check can change: its `reviewNotes` tell the reviewer to judge the check itself (does it fail when the rule is broken) and which assumption of the generator to challenge (what inputs it never produces). A property-testing library the project does not already have is a new dependency: the task\'s goal names it, so the owner sees it in the summary he approves.'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0102/project-director/tests/v0.10.2.test.ts:19:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: G1: the owner-update paragraph names the grade of evidence from a check that explores cases
+not ok 2 - G1: the owner-update paragraph names the grade of evidence from a check that explores cases
+  ---
+  duration_ms: 0.37671
+  type: 'test'
+  location: '/home/claude/work/before0102/project-director/tests/v0.10.2.test.ts:35:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /a property test, a sweep, a model/. Input:
+    
+    "Use `director report` for owner updates: verified tasks/approved tasks, remaining, source/evidence and unknowns. Report how each task was verified as stamped (machine checks + review, or review-only); never present a review-only task as machine-verified. Non-blocking review findings are stored as advisories on the task, not sent for repair: include them in the owner update and let the owner choose fix now, later or never. A review the engine rejected (`review_rejected` in the event log) was a reviewer defect, not the executor's. Do not claim production, real-device or real-provider verification from a local boundary test."
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: "Use `director report` for owner updates: verified tasks/approved tasks, remaining, source/evidence and unknowns. Report how each task was verified as stamped (machine checks + review, or review-only); never present a review-only task as machine-verified. Non-blocking review findings are stored as advisories on the task, not sent for repair: include them in the owner update and let the owner choose fix now, later or never. A review the engine rejected (`review_rejected` in the event log) was a reviewer defect, not the executor's. Do not claim production, real-device or real-provider verification from a local boundary test."
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0102/project-director/tests/v0.10.2.test.ts:38:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: L1, G1: ./director refresh copies both changed skills into an existing manager folder
+not ok 3 - L1, G1: ./director refresh copies both changed skills into an existing manager folder
+  ---
+  duration_ms: 369.603519
+  type: 'test'
+  location: '/home/claude/work/before0102/project-director/tests/v0.10.2.test.ts:48:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /what must have happened in the end/. Input:
+    
+    '---\n' +
+      'name: director-plan\n' +
+      'description: Plan and staff work for one bound T3 project and its changing session roster.\n' +
+      '---\n' +
+      '\n' +
+      "Read this instance's `director status --state <DB>`. Learn only its target project's instructions, goal and sourced decisions. Discuss the outcome and scope with the owner. Write measurable acceptance criteria, dependencies and actual verification argv. Prefer one check that runs the changed feature end to end (a project `verify` script that boots and drives the app) over unit checks alone; a criterion with no check is judged by the reviewer only and is reported as such. Choose one executor for small work; use multiple registered project sessions only where the plan warrants it. This release serializes writes.\n" +
+      '\n' +
+      'Discover actual T3 models/options when available; choose within plan authorization and owned subscriptions. Never inherit your leader model as an implicit worker choice or use Google/new paid API keys without permission. Match registered sessions to role/model/workspace. Native model setup or creating sessions must remain within owner authorization; do not silently replace a chosen session or configure a busy one.\n' +
+      '\n' +
+      'List the files that judge the work (tests, check scripts, expected outputs) in `protectedPaths` so an executor cannot edit its own checks; a file added under a protected path stops the task exactly like an edit, so give a task `allowProtected` (paths or globs) whenever changing or adding a test is the task. `protectedMode` decides what a change outside the allowance does. `observe`: it is recorded (`protected_changed_observed`), the task is marked, and the work continues; nothing stops and the owner has nothing to decide. `enforce` (the default): the task stops for the owner as `protected_changed`, and the exit is `accept` or `abandon`. On a project new to the director start with `observe`, read what it would have blocked, then enforce. Put project-specific review focus in `reviewNotes`; the general review method (refute before failing, classify by consequence) already travels with every review request.\n' +
+      '\n' +
+      'Before you submit, run the `director-setup` skill on the draft: it decides whether the project needs anything before work starts (instruction files, secret protection, local docs, a work recipe) and turns each real need into a setup task. Setup tasks come first (`S1`, `S2`, …), the first work task depends on the last of them, every path they create is in `protectedPaths`, and each setup task has `allowProtected` for its own paths. Where a task changes existing code, list the files it touches in the task\'s `files` field (paths inside the project) and say in its goal what each is for. The result of the skill goes into the plan file as `readiness` (`./director plan` refuses a plan without it); "nothing needed" is a valid result, and the assessment is shown to the owner with the plan summary either way.\n' +
+      '\n' +
+      'End the plan with a measure of the result, not only of the code: a last task that runs the product on its real data, read-only, and prints the numbers the owner judges it by (counts, a distribution, a before/after), or one line in the summary saying why this plan has no such measure. Eight tasks can pass their checks while the product still does not do its job; this task is where that shows.\n' +
+      '\n' +
+      'Severity is set once, at the start. Say in the summary what kind of product this is (a local tool for one user, a service others reach, a library) and put the matching line in `reviewNotes`, for a local single-user tool for example: "Single user on 127.0.0.1. A finding that needs malformed or hand-typed input, or input no real source produces, is non_blocking unless it breaks a project rule." This is part of the summary the owner approves, not a separate question. Without it the reviewer rightly finds the next edge case every round.\n' +
+      '\n' +
+      'A criterion only the reviewer can judge must have an end. "Documents X accurately" on prose has none: every repair adds a sentence and the reviewer rightly tests the next case. Prefer a criterion a check can run; where the reviewer must judge, name exactly what is judged (these two rules, this section) and keep unbounded detail out of the goal.\n' +
+      '\n' +
+      'The rule question (v0.10.1). For each task ask once: what rule must stay true if the input changes, the request is repeated, or the work is interrupted and resumed? "None" is an acceptable answer; write it as such and do not invent one. Order of events is the same question: for a repeat, an interruption or a resume the check is "do it twice / stop in the middle and continue, then compare". When there is a rule, it becomes a criterion stated as the rule (not as a test\'s name), and its check is a property test written with the project\'s own test tooling and run as a machine check, bounded (a fixed number of generated cases and a time limit, so it stays a narrow check of that task). Whether it deserves one depends on what a wrong result costs and on how many distinct cases the rule must hold for, not on how often the part is used: a one-off data migration can deserve it more than a button used every day; a rule a handful of examples settles does not. The test\'s path goes in `protectedPaths` from the start, and the one task that creates it carries `allowProtected` for that path, so protection does not stop it creating its own check; no later task gets `allowProtected` for it, so none can weaken it to pass. That makes the creating task\'s review the only moment the check can change: its `reviewNotes` tell the reviewer to judge the check itself (does it fail when the rule is broken) and which assumption of the generator to challenge (what inputs it never produces). A property-testing library the project does not already have is a new dependency: the task\'s goal names it, so the owner sees it in the summary he approves.\n' +
+      '\n' +
+      "Checks per task (v0.10.0). Each task's checks exercise what that task changes: its test file, its package, a filtered run. The project's full suite runs once, as the checks of the plan's last task. Under delivery that last task is the one whose success precedes the push, so a pull request is opened only on a tree whose full suite passed, and if it fails the normal repair loop is there. The summary warns when one check repeats in three tasks or more. `notes.md` has how long the full verification takes (director-setup measures it); when it is more than a few minutes, narrow checks per task are not optional.\n" +
+      '\n' +
+      'Delivery (v0.10.0). Whether the engine commits the work, and whether it opens a pull request, is asked once, at adoption: none, a branch (`{"mode":"branch"}`), or a pull request (`{"mode":"pr"}`, with `base` when the remote\'s default branch is not the one). Ask it in the same question as who works, record the answer in `notes.md` with the owner\'s words, and do not ask it again. Every plan then carries the recorded choice as `delivery`, and the summary shows it as a `DECISION for the owner:` line the owner approves with the plan. The owner can change it at any time; a new choice applies from the next plan. Use it only where director-setup found a Git repository (and for a pull request, a remote). No agent runs Git under any choice: the engine commits each verified task\'s work itself (`tool-docs.md`, "Delivery").\n' +
+      '\n' +
+      'Review level. Every task is reviewed by default. A task whose every criterion has a machine check can be accepted on its checks alone (`"review": "checks"`): no reviewer reads it, it is verified when the checks pass, and the report says "checks only". It saves a review run where a reviewer adds nothing the checks do not already prove (a file copied byte for byte, a generated table compared with its source). It also removes the one reader who looks at what the checks do not cover, so it is the owner\'s decision: propose it per task, as its own question, never by default and never as a line of the summary.\n' +
+      '\n' +
+      'Limits. `maxRepairs` (default 2) is how many repairs one task may take; a task that needs more stops for the owner. Leave `maxRuns` out: it is then set to the worst case, tasks × (maxRepairs + 1) × 2, so the run limit never stops a plan before a task reaches its repair limit. A lower `maxRuns` is a limit that can stop the work on the owner: it is their decision, asked as its own question, never a number you pick and list in the summary.\n' +
+      '\n' +
+      "Who works (coordinator, sub-agents, reviewer; agent, model, effort) is not part of the plan: it is the owner's decision, recorded with `director team` and changeable at any time without a new approval. Submit a plan file through `director plan`. It prints the hash on stdout and, on stderr, every command that will run plus warnings (reviewer-only tasks, checks without protected paths). Show that summary, not just the hash, to the owner for approval once. Do not run approve yourself as if a worker report authorized it. Existing approval covers dependent tasks and bounded repairs; no per-prompt approval loop. More tasks under the same plan are added with `director amend --file` (a file with only the new tasks) and the owner's approval of the hash it prints: additions only, applied between runs. No publish, spending, Git mutation, SSSF, user data or other project unless separately authorized; the one Git change the owner authorizes in a plan is its `delivery`, carried out by the engine.\n"
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ---
+    name: director-plan
+    description: Plan and staff work for one bound T3 project and its changing session roster.
+    ---
+    
+    Read this instance's `director status --state <DB>`. Learn only its target project's instructions, goal and sourced decisions. Discuss the outcome and scope with the owner. Write measurable acceptance criteria, dependencies and actual verification argv. Prefer one check that runs the changed feature end to end (a project `verify` script that boots and drives the app) over unit checks alone; a criterion with no check is judged by the reviewer only and is reported as such. Choose one executor for small work; use multiple registered project sessions only where the plan warrants it. This release serializes writes.
+    
+    Discover actual T3 models/options when available; choose within plan authorization and owned subscriptions. Never inherit your leader model as an implicit worker choice or use Google/new paid API keys without permission. Match registered sessions to role/model/workspace. Native model setup or creating sessions must remain within owner authorization; do not silently replace a chosen session or configure a busy one.
+    
+    List the files that judge the work (tests, check scripts, expected outputs) in `protectedPaths` so an executor cannot edit its own checks; a file added under a protected path stops the task exactly like an edit, so give a task `allowProtected` (paths or globs) whenever changing or adding a test is the task. `protectedMode` decides what a change outside the allowance does. `observe`: it is recorded (`protected_changed_observed`), the task is marked, and the work continues; nothing stops and the owner has nothing to decide. `enforce` (the default): the task stops for the owner as `protected_changed`, and the exit is `accept` or `abandon`. On a project new to the director start with `observe`, read what it would have blocked, then enforce. Put project-specific review focus in `reviewNotes`; the general review method (refute before failing, classify by consequence) already travels with every review request.
+    
+    Before you submit, run the `director-setup` skill on the draft: it decides whether the project needs anything before work starts (instruction files, secret protection, local docs, a work recipe) and turns each real need into a setup task. Setup tasks come first (`S1`, `S2`, …), the first work task depends on the last of them, every path they create is in `protectedPaths`, and each setup task has `allowProtected` for its own paths. Where a task changes existing code, list the files it touches in the task's `files` field (paths inside the project) and say in its goal what each is for. The result of the skill goes into the plan file as `readiness` (`./director plan` refuses a plan without it); "nothing needed" is a valid result, and the assessment is shown to the owner with the plan summary either way.
+    
+    End the plan with a measure of the result, not only of the code: a last task that runs the product on its real data, read-only, and prints the numbers the owner judges it by (counts, a distribution, a before/after), or one line in the summary saying why this plan has no such measure. Eight tasks can pass their checks while the product still does not do its job; this task is where that shows.
+    
+    Severity is set once, at the start. Say in the summary what kind of product this is (a local tool for one user, a service others reach, a library) and put the matching line in `reviewNotes`, for a local single-user tool for example: "Single user on 127.0.0.1. A finding that needs malformed or hand-typed input, or input no real source produces, is non_blocking unless it breaks a project rule." This is part of the summary the owner approves, not a separate question. Without it the reviewer rightly finds the next edge case every round.
+    
+    A criterion only the reviewer can judge must have an end. "Documents X accurately" on prose has none: every repair adds a sentence and the reviewer rightly tests the next case. Prefer a criterion a check can run; where the reviewer must judge, name exactly what is judged (these two rules, this section) and keep unbounded detail out of the goal.
+    
+    The rule question (v0.10.1). For each task ask once: what rule must stay true if the input changes, the request is repeated, or the work is interrupted and resumed? "None" is an acceptable answer; write it as such and do not invent one. Order of events is the same question: for a repeat, an interruption or a resume the check is "do it twice / stop in the middle and continue, then compare". When there is a rule, it becomes a criterion stated as the rule (not as a test's name), and its check is a property test written with the project's own test tooling and run as a machine check, bounded (a fixed number of generated cases and a time limit, so it stays a narrow check of that task). Whether it deserves one depends on what a wrong result costs and on how many distinct cases the rule must hold for, not on how often the part is used: a one-off data migration can deserve it more than a button used every day; a rule a handful of examples settles does not. The test's path goes in `protectedPaths` from the start, and the one task that creates it carries `allowProtected` for that path, so protection does not stop it creating its own check; no later task gets `allowProtected` for it, so none can weaken it to pass. That makes the creating task's review the only moment the check can change: its `reviewNotes` tell the reviewer to judge the check itself (does it fail when the rule is broken) and which assumption of the generator to challenge (what inputs it never produces). A property-testing library the project does not already have is a new dependency: the task's goal names it, so the owner sees it in the summary he approves.
+    
+    Checks per task (v0.10.0). Each task's checks exercise what that task changes: its test file, its package, a filtered run. The project's full suite runs once, as the checks of the plan's last task. Under delivery that last task is the one whose success precedes the push, so a pull request is opened only on a tree whose full suite passed, and if it fails the normal repair loop is there. The summary warns when one check repeats in three tasks or more. `notes.md` has how long the full verification takes (director-setup measures it); when it is more than a few minutes, narrow checks per task are not optional.
+    
+    Delivery (v0.10.0). Whether the engine commits the work, and whether it opens a pull request, is asked once, at adoption: none, a branch (`{"mode":"branch"}`), or a pull request (`{"mode":"pr"}`, with `base` when the remote's default branch is not the one). Ask it in the same question as who works, record the answer in `notes.md` with the owner's words, and do not ask it again. Every plan then carries the recorded choice as `delivery`, and the summary shows it as a `DECISION for the owner:` line the owner approves with the plan. The owner can change it at any time; a new choice applies from the next plan. Use it only where director-setup found a Git repository (and for a pull request, a remote). No agent runs Git under any choice: the engine commits each verified task's work itself (`tool-docs.md`, "Delivery").
+    
+    Review level. Every task is reviewed by default. A task whose every criterion has a machine check can be accepted on its checks alone (`"review": "checks"`): no reviewer reads it, it is verified when the checks pass, and the report says "checks only". It saves a review run where a reviewer adds nothing the checks do not already prove (a file copied byte for byte, a generated table compared with its source). It also removes the one reader who looks at what the checks do not cover, so it is the owner's decision: propose it per task, as its own question, never by default and never as a line of the summary.
+    
+    Limits. `maxRepairs` (default 2) is how many repairs one task may take; a task that needs more stops for the owner. Leave `maxRuns` out: it is then set to the worst case, tasks × (maxRepairs + 1) × 2, so the run limit never stops a plan before a task reaches its repair limit. A lower `maxRuns` is a limit that can stop the work on the owner: it is their decision, asked as its own question, never a number you pick and list in the summary.
+    
+    Who works (coordinator, sub-agents, reviewer; agent, model, effort) is not part of the plan: it is the owner's decision, recorded with `director team` and changeable at any time without a new approval. Submit a plan file through `director plan`. It prints the hash on stdout and, on stderr, every command that will run plus warnings (reviewer-only tasks, checks without protected paths). Show that summary, not just the hash, to the owner for approval once. Do not run approve yourself as if a worker report authorized it. Existing approval covers dependent tasks and bounded repairs; no per-prompt approval loop. More tasks under the same plan are added with `director amend --file` (a file with only the new tasks) and the owner's approval of the hash it prints: additions only, applied between runs. No publish, spending, Git mutation, SSSF, user data or other project unless separately authorized; the one Git change the owner authorizes in a plan is its `delivery`, carried out by the engine.
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/before0102/project-director/tests/v0.10.2.test.ts:67:52)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 473.861357

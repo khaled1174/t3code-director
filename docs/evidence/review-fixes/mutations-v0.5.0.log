@@ -1,0 +1,37 @@
+A1 accepted is not settled: dependents never start: killed
+A2 a failed machine check can be accepted: killed
+A3 a review of unchecked work can be accepted: SURVIVED the first run; killed after a forged record with real passing evidence and sound=false was added
+A4 missing evidence does not matter: killed
+A5 a changed project can be accepted: killed
+A6 acceptance recorded as verified: killed
+A7 the repair limit cannot be accepted: killed
+A8 every failed review counts as sound: SURVIVED, and is an equivalent change: the engine refuses to send a review from a workspace other than the executor's ("review workspace must equal executor workspace", tried on 4 December 2026), and a changed source is drift before the verdict is read, so a failed review is never recorded unsound. The field stays as a second lock; the check that reads it is A3
+A9 failed checks are not marked: killed
+A10 a new report keeps the old failure: killed
+A11 dispatch still wants every dependency verified: killed
+A12 the plan is complete only when all are verified: killed
+A13 the report counts an accepted task as verified: killed
+A14 accept offered at every repair limit: killed
+A15 an accepted task blocks the next plan: killed
+A16 an accepted task still needs runs: killed
+A17 accept without the owner's reason: killed
+A18 the owner's words are not kept: killed
+A19 no event for an acceptance: killed
+A20 next step never offers accept when runs are short: killed
+A21 the relay keeps waiting on an accepted plan: SURVIVED the first run; killed after the watch loop on a finished plan was timed
+N1 events from before the owner asked are announced: killed
+N2 routine events are announced: killed
+N3 an event is announced again: killed
+N4 notifications on without the owner's words: killed
+N5 a failed command recorded as sent: killed
+N6 the relay loop tells nobody: killed
+N7 announced while off: killed
+N8 the end of a plan hides what the owner accepted: killed
+N9 a plan standing still is not announced: killed
+N10 any command shape accepted: killed
+N11 turning off keeps the command: killed
+B1 every busy cycle recorded as an error: killed
+B2 lasting busy never recorded: killed
+B3 busy printed as an error: killed
+First run: 32 of 35 killed, 3 survived. Two were untested cases, now tested and killed; one (A8) is an equivalent change, explained above. Result: 34 killed, 1 equivalent.
+Run on a separate copy of the tree. An earlier attempt ran in the working tree and was cut off by a time limit in the middle of A1, leaving that one line changed; it was found at once by a checksum of the source, restored, and the runner moved to a copy.

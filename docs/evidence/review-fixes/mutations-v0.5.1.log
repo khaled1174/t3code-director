@@ -1,0 +1,37 @@
+P1 the plan command takes a plan with no readiness: killed
+P2 an empty readiness summary is accepted: killed
+P3 readiness may name a task that is not in the plan: killed
+P4 the summary does not show the readiness items: killed
+P5 any path is accepted as a task file: killed
+P6 the reviewer is handed the files: killed
+P7 the coordinator is not handed the files: killed
+P8 the report is not asked for again: killed
+P9 an unreadable report is not remembered: killed
+P10 the re-ask is repeated on every later send: killed
+P11 the contract does not say the report was unreadable: killed
+P12 a missing readiness is not warned about: killed
+P13 duplicate files accepted: killed
+P14 the summary does not show task files: killed
+G1 Git is not noted when a task is sent: killed
+G2 a new commit is not seen: killed
+G3 a branch change is not seen: killed
+G4 a Git change cannot be accepted: killed
+G5 a Git change can be retried away: killed
+G6 a folder that is not a repository gets a Git state: killed
+G7 the branch is not read: killed
+G8 the report has no exit for a Git change: killed
+G9 the detail does not say what changed: killed
+R1 unreported and not-changed swapped: killed
+R2 a mismatch leaves no event: killed
+R3 an exact report is recorded as a mismatch: killed
+R4 ./ paths are not normalised: killed
+R5 the files at send time are not remembered: killed
+R6 the coordinator is not asked for its files: killed
+R7 the brief hides the comparison: killed
+R8 non-strings in the reported files are kept: killed
+N12 a stop read from a result is not told to the owner: killed
+N13 the same stop is told twice: killed
+N14 another task's stop is settled as a twin: killed
+N15 another reason is settled as a twin: killed
+35/35 killed
+Run on a separate copy of the tree; each mutant ran tests/phase2.test.ts (or tests/owner-notify.test.ts for N*) against one changed line. All killed on the first run.

@@ -1,0 +1,200 @@
+# red run on an untouched 0.12.4 copy (/home/claude/scratch/v0125-work/base/project-director; src identical to /home/claude/work/pkg38/project-director/src), with the final tests/v0.12.5.test.ts and the extended tests/delivery-lab.ts copied in; 2026-12-09T05:08:26Z
+TAP version 13
+# (node:3964) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: B1: the description's closing sentence says how each task was in fact verified (a review without checks; checks alone), and only that
+not ok 1 - B1: the description's closing sentence says how each task was in fact verified (a review without checks; checks alone), and only that
+  ---
+  duration_ms: 1159.925191
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:332:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Plan: to main
+    Plan hash: 9a41e9b0d6c4be9319ab23b1a9d04cdeb8bdbe0fba1fcd706d5819733873c72c
+    
+    ### T1: work T1
+    - Commit: e745e80a14a1
+    - Machine checks passed: 0
+    - Review: review-only
+    - Reviewer advisory (non-blocking): a name could be clearer
+    
+    ### T2: work T2
+    - Commit: 3f2804b4221e
+    - Machine checks passed: 1 (0.2 s)
+    - Review: checks-only
+    
+    Total machine-check time: 0.2 s
+    
+    This work was produced by AI agents under Project Director: each task passed its machine checks and an independent review (or the owner accepted it, where said above) before the director committed it. Merging is the owner's decision.
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:338:48)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: B2: one protected file named "and 9 more" is a file: the report names it and counts no more; brief shows it
+not ok 2 - B2: one protected file named "and 9 more" is a file: the report names it and counts no more; brief shows it
+  ---
+  duration_ms: 422.325272
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:349:1'
+  failureType: 'testCodeFailure'
+  error: 'T1: awaiting_owner — protected_changed (، و9 أخرى ← كلها في ./director status --json (protectedChanged))'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'T1: awaiting_owner — protected_changed (، و9 أخرى ← كلها في ./director status --json (protectedChanged))'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:359:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B2: a list written by 0.12.4 is read by the rule that wrote it; a list with its count field is never parsed
+not ok 3 - B2: a list written by 0.12.4 is read by the rule that wrote it; a list with its count field is never parsed
+  ---
+  duration_ms: 0.865332
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:366:1'
+  failureType: 'testCodeFailure'
+  error: 'D.readCut is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:368:22)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B3: resolve names two unread sessions and points to the command that prints all four
+not ok 4 - B3: resolve names two unread sessions and points to the command that prints all four
+  ---
+  duration_ms: 361.145908
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:406:1'
+  failureType: 'testCodeFailure'
+  error: 'A in undefined'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:416:50)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B4: without gh, the printed push command survives a shell (a path with spaces, a branch with \#) and the link encodes the branch
+not ok 5 - B4: without gh, the printed push command survives a shell (a path with spaces, a branch with \#) and the link encodes the branch
+  ---
+  duration_ms: 562.154153
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:425:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    git -C /tmp/pd lab 3964 1796792908790/project push -u origin refs/heads/feature/issue#17:refs/heads/feature/issue#17
+    + actual - expected
+    
+      [
+        '-C',
+    +   '/tmp/pd',
+    +   'lab',
+    +   '3964',
+    +   '1796792908790/project',
+    -   '/tmp/pd lab 3964 1796792908790/project',
+        'push',
+        '-u',
+        'origin',
+        'refs/heads/feature/issue#17:refs/heads/feature/issue#17'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '-C'
+    1: '/tmp/pd lab 3964 1796792908790/project'
+    2: 'push'
+    3: '-u'
+    4: 'origin'
+    5: 'refs/heads/feature/issue#17:refs/heads/feature/issue#17'
+  actual:
+    0: '-C'
+    1: '/tmp/pd'
+    2: 'lab'
+    3: '3964'
+    4: '1796792908790/project'
+    5: 'push'
+    6: '-u'
+    7: 'origin'
+    8: 'refs/heads/feature/issue#17:refs/heads/feature/issue#17'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:432:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B5: a record file made by another process meanwhile is not taken and not removed, also when an upgrade refuses this one
+not ok 6 - B5: a record file made by another process meanwhile is not taken and not removed, also when an upgrade refuses this one
+  ---
+  duration_ms: 12.574108
+  type: 'test'
+  location: '/home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:440:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /already has a project/. Input:
+    
+    'Error: marked later'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'marked later'
+  stack: |-
+    O.Director.upgradeCheck (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:452:85)
+    Director.checkWrites (file:///home/claude/scratch/v0125-work/base/project-director/src/director.ts:682:69)
+    Director.tx (file:///home/claude/scratch/v0125-work/base/project-director/src/director.ts:685:104)
+    Director.bind (file:///home/claude/scratch/v0125-work/base/project-director/src/director.ts:692:10)
+    Module.createRecord (file:///home/claude/scratch/v0125-work/base/project-director/src/director.ts:640:15)
+    file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:453:27
+    getActual (node:assert:609:5)
+    Function.throws (node:assert:757:24)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:453:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0125-work/base/project-director/tests/v0.12.5.test.ts:453:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: B5: two processes creating the same record at once: one creates it, the other is told a record exists, and the record is whole
+ok 7 - B5: two processes creating the same record at once: one creates it, the other is told a record exists, and the record is whole
+  ---
+  duration_ms: 1527.318054
+  type: 'test'
+  ...
+# Subtest: B5 (guard): after a refusal that left no file, the record is created; init creates one too
+ok 8 - B5 (guard): after a refusal that left no file, the record is created; init creates one too
+  ---
+  duration_ms: 545.565661
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 2
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4878.018971

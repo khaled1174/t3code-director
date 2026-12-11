@@ -1,0 +1,91 @@
+TAP version 13
+# (node:409) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the sequence found at the install: a writer seen at work is not forgotten when T3 stops answering; nothing is sent until T3 answers and it has finished
+not ok 1 - the sequence found at the install: a writer seen at work is not forgotten when T3 stops answering; nothing is sent until T3 answers and it has finished
+  ---
+  duration_ms: 296.40152
+  type: 'test'
+  location: '/home/claude/work/project-director/tests/install-0.8.1.test.ts:54:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///home/claude/work/project-director/tests/install-0.8.1.test.ts:62:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: the machine checks wait too while T3 does not answer for an earlier run that was never proven finished, and say why
+not ok 2 - the machine checks wait too while T3 does not answer for an earlier run that was never proven finished, and say why
+  ---
+  duration_ms: 266.11213
+  type: 'test'
+  location: '/home/claude/work/project-director/tests/install-0.8.1.test.ts:71:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the checks did not run on files that may still be written
+    + actual - expected
+    
+    + '20a5cc7d-67aa-4d70-ab68-6a28f1726a4e'
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: '20a5cc7d-67aa-4d70-ab68-6a28f1726a4e'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/work/project-director/tests/install-0.8.1.test.ts:75:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: what the owner already said is not asked again: a run settled with --unverified because its session cannot be read does not hold the work while it stays unreadable
+ok 3 - what the owner already said is not asked again: a run settled with --unverified because its session cannot be read does not hold the work while it stays unreadable
+  ---
+  duration_ms: 258.181102
+  type: 'test'
+  ...
+# Subtest: a session that is gone for good has an exit, and it is the owner's: said once, recorded as their word, and a writer T3 shows at work still holds the work
+not ok 4 - a session that is gone for good has an exit, and it is the owner's: said once, recorded as their word, and a writer T3 shows at work still holds the work
+  ---
+  duration_ms: 269.931206
+  type: 'test'
+  location: '/home/claude/work/project-director/tests/install-0.8.1.test.ts:92:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /T3 answers for this run's session now; there is nothing to settle/. Input:
+    
+    'Error: attempt already settled'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'attempt already settled'
+  stack: |-
+    file:///home/claude/work/project-director/src/director.ts:952:43
+    Director.lease (file:///home/claude/work/project-director/src/director.ts:489:22)
+    Director.resolveAttempt (file:///home/claude/work/project-director/src/director.ts:948:133)
+    TestContext.<anonymous> (file:///home/claude/work/project-director/tests/install-0.8.1.test.ts:97:30)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  operator: 'rejects'
+  stack: |-
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///home/claude/work/project-director/tests/install-0.8.1.test.ts:97:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 1
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1247.580443

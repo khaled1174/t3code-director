@@ -1,0 +1,59 @@
+TAP version 13
+# (node:24223) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: property: the map learns only from verified work, never sends a path that is gone, and its part stays within its bound (12 sequences, seeded)
+not ok 1 - property: the map learns only from verified work, never sends a path that is gone, and its part stays within its bound (12 sequences, seeded)
+  ---
+  duration_ms: 5980.444124
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/properties.test.ts:504:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Property failed after 5 tests
+    { seed: 120120, path: "4", endOnFailure: true }
+    Counterexample: [[{__proto__:null,"k":"review","verdict":"pass","wrong":"entry"},{"k":"review","verdict":"fail","wrong":"entry"},{__proto__:null,"k":"files","side":"root","del":3,"edit":5,"make":1},{"k":"newPlan"},{"k":"retry"},{"k":"review","verdict":"fail","wrong":"offer"},{"k":"beat","side":"root","del":1,"edit":5,"make":1,"offers":[{"about":"lib/c.js","note":"A third fact about this file."},{"about":"lib","note":"A third fact about this file."},{__proto__:null,"about":"src/b.js","note":"Every command lives in its own file."}],"verdict":"pass","wrong":"entry"},{__proto__:null,"k":"review","verdict":"inconclusive","wrong":"offer"},{__proto__:null,"k":"acceptbeat","side":"wt","offers":[{"about":"src/b.js","note":"The module keeps its state in one closure."},{"about":"lib/c.js","note":"Every command lives in its own file."}]},{"k":"beat","side":"wt","del":0,"edit":5,"make":2,"offers":[{"about":"lib/c.js","note":"A third fact about this file."},{"about":"lib","note":"A third fact about this file."},{"about":"src/a.js","note":"The module keeps its state in one closure."}],"verdict":"pass","wrong":"junk"},{"k":"work","side":"root","pass":false,"offers":[{"about":"e.txt","note":"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"},{"about":"src/b.js","note":"Bound in parser.ts:44."},{"about":"lib/c.js","note":"The module keeps its state in one closure."},{__proto__:null,"about":"src/a.js","note":"A long but valid note: wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"}]},{"k":"files","side":"root","del":4,"edit":3,"make":1},{"k":"review","verdict":"pass","wrong":"none"},{__proto__:null,"k":"work","side":"wt","pass":true,"offers":null}]]
+    Shrunk 0 time(s)
+    Got AssertionError [ERR_ASSERTION]: a map part named a path that was not there, or was over its bound
+    + actual - expected
+    
+    + [
+    +   "src/a.js was sent to wreview while it was not in that session's folder"
+    + ]
+    - []
+    
+        at mapSafety (file:///home/claude/scratch/v0122-work/red0121/tests/properties.test.ts:493:10)
+        at file:///home/claude/scratch/v0122-work/red0121/tests/properties.test.ts:509:76
+        at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        at async AsyncProperty.run (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:1241:19)
+        at async asyncPropertyExecution (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2604:14)
+        at async asyncRunIt (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2597:15)
+        at async TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/properties.test.ts:506:3)
+        at async Test.run (node:internal/test_runner/test:1054:7)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+    
+    Encountered failures were:
+    - [[{__proto__:null,"k":"review","verdict":"pass","wrong":"entry"},{"k":"review","verdict":"fail","wrong":"entry"},{__proto__:null,"k":"files","side":"root","del":3,"edit":5,"make":1},{"k":"newPlan"},{"k":"retry"},{"k":"review","verdict":"fail","wrong":"offer"},{"k":"beat","side":"root","del":1,"edit":5,"make":1,"offers":[{"about":"lib/c.js","note":"A third fact about this file."},{"about":"lib","note":"A third fact about this file."},{__proto__:null,"about":"src/b.js","note":"Every command lives in its own file."}],"verdict":"pass","wrong":"entry"},{__proto__:null,"k":"review","verdict":"inconclusive","wrong":"offer"},{__proto__:null,"k":"acceptbeat","side":"wt","offers":[{"about":"src/b.js","note":"The module keeps its state in one closure."},{"about":"lib/c.js","note":"Every command lives in its own file."}]},{"k":"beat","side":"wt","del":0,"edit":5,"make":2,"offers":[{"about":"lib/c.js","note":"A third fact about this file."},{"about":"lib","note":"A third fact about this file."},{"about":"src/a.js","note":"The module keeps its state in one closure."}],"verdict":"pass","wrong":"junk"},{"k":"work","side":"root","pass":false,"offers":[{"about":"e.txt","note":"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"},{"about":"src/b.js","note":"Bound in parser.ts:44."},{"about":"lib/c.js","note":"The module keeps its state in one closure."},{__proto__:null,"about":"src/a.js","note":"A long but valid note: wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"}]},{"k":"files","side":"root","del":4,"edit":3,"make":1},{"k":"review","verdict":"pass","wrong":"none"},{__proto__:null,"k":"work","side":"wt","pass":true,"offers":null}]]
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    mapSafety (file:///home/claude/scratch/v0122-work/red0121/tests/properties.test.ts:493:10)
+    file:///home/claude/scratch/v0122-work/red0121/tests/properties.test.ts:509:76
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async AsyncProperty.run (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:1241:19)
+    async asyncPropertyExecution (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2604:14)
+    async asyncRunIt (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2597:15)
+    async TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/properties.test.ts:506:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+    buildError (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2496:55)
+    asyncThrowIfFailed (file:///home/claude/work/opus122/project-director/node_modules/fast-check/lib/fast-check.js:2509:8)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6185.135493

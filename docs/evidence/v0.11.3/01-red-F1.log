@@ -1,0 +1,201 @@
+# RED F1 on untouched 0.11.2 (src, docs/install as released); harness: tests/v0.11.3.test.ts copied in. 2026-12-07T10:41:44Z node v22.23.5
+TAP version 13
+# Subtest: F1: the check reads the holder and the rows together after its wait: an attempt recorded while it waited is counted and refuses the install
+not ok 1 - F1: the check reads the holder and the rows together after its wait: an attempt recorded while it waited is counted and refuses the install
+  ---
+  duration_ms: 1386.845084
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:50:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the check must refuse: /tmp/pd-v0113-e2vWRZ/m: tasks {}; unsettled attempts 0; checks running 0; relay not running
+    
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:65:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: F1: --hold holds every named record: a command that starts work says instance busy and records nothing; after SIGTERM the same command runs
+not ok 2 - F1: --hold holds every named record: a command that starts work says instance busy and records nothing; after SIGTERM the same command runs
+  ---
+  duration_ms: 2973.364697
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:70:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    /tmp/director-mgr-yb4nUx/manager-my-app: tasks {"ready":2}; unsettled attempts 0; checks running 0; relay not running
+    /tmp/director-mgr-CNnk5C/manager-my-app: tasks {"ready":2}; unsettled attempts 0; checks running 0; relay not running
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:73:56)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: F1: --hold lets go when its stdin closes and on SIGINT
+not ok 3 - F1: --hold lets go when its stdin closes and on SIGINT
+  ---
+  duration_ms: 60.671246
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:90:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    /tmp/pd-v0113-32zM1q/m: tasks {}; unsettled attempts 0; checks running 0; relay not running
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:93:39)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: F1: --hold refuses and holds nothing when one of two managers has a running attempt, a live holder, or a live relay
+not ok 4 - F1: --hold refuses and holds nothing when one of two managers has a running attempt, a live holder, or a live relay
+  ---
+  duration_ms: 64.882355
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:99:1'
+  failureType: 'testCodeFailure'
+  error: 'a running attempt'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    /tmp/pd-v0113-LmSnaZ/one: tasks {}; unsettled attempts 0; checks running 0; relay not running
+    /tmp/pd-v0113-LmSnaZ/two: tasks {}; unsettled attempts 1; checks running 0; relay not running
+      attempt A9 (execute of T1) is running
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:111:49)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: F1: --hold refuses a record without a lease table and creates nothing
+not ok 5 - F1: --hold refuses a record without a lease table and creates nothing
+  ---
+  duration_ms: 70.941863
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:118:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /has no lease table/. Input:
+    
+    '/tmp/pd-v0113-zTa05C/old: the record could not be read: no such table: lease\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    /tmp/pd-v0113-zTa05C/old: the record could not be read: no such table: lease
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:123:110)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: F1: a holder killed with SIGKILL leaves a row the engine ignores: the next command is not refused
+not ok 6 - F1: a holder killed with SIGKILL leaves a row the engine ignores: the next command is not refused
+  ---
+  duration_ms: 1649.383757
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:129:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    /tmp/director-mgr-YQfXFK/manager-my-app: tasks {"ready":2}; unsettled attempts 0; checks running 0; relay not running
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:132:45)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: F1: the install script: relays stopped, hold, backup, patch, compare, release, refresh; the holder ends on every exit
+not ok 7 - F1: the install script: relays stopped, hold, backup, patch, compare, release, refresh; the holder ends on every exit
+  ---
+  duration_ms: 0.618186
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:140:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/home/claude/scratch/v0113-work/red/docs/install/install-0.11.3.sh'"
+  code: 'ENOENT'
+  stack: |-
+    readFileSync (node:fs:440:20)
+    text (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:18:29)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3.test.ts:141:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 0
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6462.07645
+
+# RED F1, second run: the script test reading 0.11.2's own script (install-0.11.2.sh; its name and TARGET adapted in a harness copy, tests/v0.11.3-script-on-0.11.2.test.ts, removed afterwards)
+TAP version 13
+# Subtest: F1: the install script: relays stopped, hold, backup, patch, compare, release, refresh; the holder ends on every exit
+not ok 1 - F1: the install script: relays stopped, hold, backup, patch, compare, release, refresh; the holder ends on every exit
+  ---
+  duration_ms: 2.260524
+  type: 'test'
+  location: '/home/claude/scratch/v0113-work/red/tests/v0.11.3-script-on-0.11.2.test.ts:140:1'
+  failureType: 'testCodeFailure'
+  error: 'the script has: preinstall-check.mjs" --hold "$@"'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    at (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3-script-on-0.11.2.test.ts:143:79)
+    TestContext.<anonymous> (file:///home/claude/scratch/v0113-work/red/tests/v0.11.3-script-on-0.11.2.test.ts:144:49)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 342.287297

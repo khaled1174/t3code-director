@@ -1,0 +1,65 @@
+TAP version 13
+# (node:19673) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: C2: a rejected id that is both offered and stored removes the offer and the entry, with both events; the verdict is unchanged
+not ok 1 - C2: a rejected id that is both offered and stored removes the offer and the entry, with both events; the verdict is unchanged
+  ---
+  duration_ms: 583.276908
+  type: 'test'
+  location: '/home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:284:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the stored entry is gone
+    + actual - expected
+    
+    + {
+    +   about: 'src/a.js',
+    +   attempt: '3b254a36-3eaf-4587-9b00-bca0e56836a3',
+    +   confirmedAt: '2026-12-08T06:19:38.121Z',
+    +   count: 1,
+    +   id: '11e55e50ed71',
+    +   kind: 'file',
+    +   learnedAt: '2026-12-08T06:19:38.121Z',
+    +   mtimeMs: 1796710777837.0857,
+    +   note: 'Configuration is read once in src/a.js at start.',
+    +   plan: '0bf861141320db1d47df25e206145cd94dbe0defaa5789260ac682a53cf57426',
+    +   sha256: '87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7',
+    +   size: 2,
+    +   task: 'T1',
+    +   verified: 'reviewed'
+    + }
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual:
+    id: '11e55e50ed71'
+    about: 'src/a.js'
+    note: 'Configuration is read once in src/a.js at start.'
+    kind: 'file'
+    sha256: '87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7'
+    size: 2
+    mtimeMs: 1796710777837.0857
+    task: 'T1'
+    plan: '0bf861141320db1d47df25e206145cd94dbe0defaa5789260ac682a53cf57426'
+    attempt: '3b254a36-3eaf-4587-9b00-bca0e56836a3'
+    learnedAt: '2026-12-08T06:19:38.121Z'
+    confirmedAt: '2026-12-08T06:19:38.121Z'
+    verified: 'reviewed'
+    count: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0122-work/red0121/tests/v0.12.2.test.ts:293:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 736.902922

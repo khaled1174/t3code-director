@@ -1,0 +1,38 @@
+TAP version 13
+# (node:13912) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: property: under random faults no step breaks safety, and the owner can always get out (300 sequences)
+not ok 1 - property: under random faults no step breaks safety, and the owner can always get out (300 sequences)
+  ---
+  duration_ms: 104187.221724
+  type: 'test'
+  location: '/home/claude/work/project-director/tests/properties.test.ts:276:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Property failed after 180 tests
+    { seed: 1100058938, path: "179:0:0:1:1", endOnFailure: true }
+    Counterexample: [[{"k":"team","task":null,"to":"codex"},{"k":"acceptbeat","task":"T1"},{"k":"acceptbeat","task":"T1"},{"k":"tick"},{"k":"act","exec":"invalid","review":"good"}]]
+    Shrunk 4 time(s)
+    
+    Encountered failures were:
+    - [[{__proto__:null,"k":"team","task":null,"to":"none"},{"k":"lostbeat","via":"mgr"},{"k":"tick"},{"k":"team","task":null,"to":"opus"},{"k":"acceptbeat","task":"T1"},{"k":"acceptbeat","task":"T1"},{"k":"tick"},{"k":"act","exec":"invalid","review":"passblocking"}]]
+    - [[{"k":"team","task":null,"to":"opus"},{"k":"acceptbeat","task":"T1"},{"k":"acceptbeat","task":"T1"},{"k":"tick"},{"k":"act","exec":"invalid","review":"passblocking"}]]
+    - [[{"k":"team","task":null,"to":"codex"},{"k":"acceptbeat","task":"T1"},{"k":"acceptbeat","task":"T1"},{"k":"tick"},{"k":"act","exec":"invalid","review":"passblocking"}]]
+    - [[{"k":"team","task":null,"to":"codex"},{"k":"acceptbeat","task":"T1"},{"k":"acceptbeat","task":"T1"},{"k":"tick"},{"k":"act","exec":"invalid","review":"good"}]]
+    - [[{"k":"team","task":null,"to":"codex"},{"k":"acceptbeat","task":"T1"},{"k":"acceptbeat","task":"T1"},{"k":"tick"},{"k":"act","exec":"invalid","review":"good"}]]
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    buildError (file:///home/claude/work/project-director/node_modules/fast-check/lib/fast-check.js:2497:16)
+    asyncThrowIfFailed (file:///home/claude/work/project-director/node_modules/fast-check/lib/fast-check.js:2509:8)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 104335.723728
+exit 1

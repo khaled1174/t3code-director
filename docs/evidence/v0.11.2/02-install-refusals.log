@@ -1,0 +1,28 @@
+$ bash --version | head -1
+GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)
+$ bash -n install-0.11.2.sh
+exit=0
+$ bash install-0.11.2.sh
+usage: bash install-0.11.2.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]
+  PACKAGE_FOLDER  the installed Project Director package
+  MANAGER_FOLDER  a manager folder that uses it (none, one or more)
+exit=2
+$ bash install-0.11.2.sh <empty folder>
+== 1. What is installed
+
+STOPPED: there is no package at notpkg
+Nothing after this point was done.
+exit=1
+$ bash install-0.11.2.sh <a package that is not Project Director> <manager>
+== 1. What is installed
+
+STOPPED: /home/claude/scratch/v0112-work/otherpkg holds a package, but not Project Director
+Nothing after this point was done.
+exit=1
+$ PD_HERE=<a folder with no patch> bash install-0.11.2.sh <the 0.11.1 package>   (no manager folders)
+== 1. What is installed
+installed: 0.11.1   target: 0.11.2   node: v22.23.5   managers: 0
+
+STOPPED: there is no patch from 0.11.1 to 0.11.2 in /home/claude/scratch/v0112-work/emptyhere
+Nothing after this point was done.
+exit=1

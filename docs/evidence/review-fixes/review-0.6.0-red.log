@@ -1,0 +1,934 @@
+TAP version 13
+# (node:17784) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 1: a pass that carries a finding the reviewer itself called blocking is not a pass, with or without evidence, and opens nothing
+not ok 1 - 1: a pass that carries a finding the reviewer itself called blocking is not a pass, with or without evidence, and opens nothing
+  ---
+  duration_ms: 284.360276
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:25:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"severity":"blocking","criterion":"AC1","claim":"the result is wrong"}
+    + actual - expected
+    
+    + 'verified_done'
+    - 'reported_done'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'reported_done'
+  actual: 'verified_done'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:30:40)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: 2: a verdict that is not a verdict, or is about another version, counts no repair and gives the owner nothing to accept
+not ok 2 - 2: a verdict that is not a verdict, or is about another version, counts no repair and gives the owner nothing to accept
+  ---
+  duration_ms: 291.070047
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:45:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a fail about another source
+    + actual - expected
+    
+    + 'needs_fix'
+    - 'reported_done'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'reported_done'
+  actual: 'needs_fix'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:58:40)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 3: an owner's accept that lands while a repair is being sent wins: the repair is not sent
+not ok 3 - 3: an owner's accept that lands while a repair is being sent wins: the repair is not sent
+  ---
+  duration_ms: 310.563533
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:67:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:73:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 4: the ninth named sub-agent is looked at like the first eight, and one that cannot be read holds the result
+not ok 4 - 4: the ninth named sub-agent is looked at like the first eight, and one that cannot be read holds the result
+  ---
+  duration_ms: 16.128774
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:101:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    all nine were asked about
+    
+    8 !== 9
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 9
+  actual: 8
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:108:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 4: the engine does not start the checks while a named sub-agent is unread, and after the stall threshold it asks the owner
+not ok 5 - 4: the engine does not start the checks while a named sub-agent is unread, and after the stall threshold it asks the owner
+  ---
+  duration_ms: 260.822836
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:123:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the report waits
+    + actual - expected
+    
+    + 'reported_done'
+    - 'running'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'running'
+  actual: 'reported_done'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:131:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 5: "no sub-agents" for one task overrides the plan's sub-agents for that task only
+not ok 6 - 5: "no sub-agents" for one task overrides the plan's sub-agents for that task only
+  ---
+  duration_ms: 12.402042
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:142:1'
+  failureType: 'testCodeFailure'
+  error: 'invalid sub-agents'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    text (file:///home/claude/scratch/red060/src/director.ts:117:69)
+    spec (file:///home/claude/scratch/red060/src/director.ts:232:64)
+    Director.setTeam (file:///home/claude/scratch/red060/src/director.ts:237:5)
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:145:124)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+  ...
+# Subtest: 5, command line: team --task T1 --no-subagents reaches the coordinator as "do it yourself", and the report says so
+not ok 7 - 5, command line: team --task T1 --no-subagents reaches the coordinator as "do it yourself", and the report says so
+  ---
+  duration_ms: 1152.103734
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:156:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'subagents')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:164:186)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 6: a choice the owner made for one task stays with its plan: another plan that reuses the id starts without it
+not ok 8 - 6: a choice the owner made for one task stays with its plan: another plan that reuses the id starts without it
+  ---
+  duration_ms: 14.886963
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:171:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + {
+    +   T1: {
+    +     session: 'worker2',
+    +     subagents: {
+    +       text: 'OLD plan specialists'
+    +     }
+    +   }
+    + }
+    - {}
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    T1:
+      subagents:
+        text: 'OLD plan specialists'
+      session: 'worker2'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:176:74)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 7: the session the owner chose for a task is used on every path, and nothing is substituted when it is gone
+not ok 9 - 7: the session the owner chose for a task is used on every path, and nothing is substituted when it is gone
+  ---
+  duration_ms: 22.99138
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:188:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    tick --advance (and watch --lead engine)
+    + actual - expected
+    
+    + 'worker'
+    - 'worker2'
+             ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'worker2'
+  actual: 'worker'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:193:74)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 8: each new wait of the same run is its own alert; polling the same wait is not
+not ok 10 - 8: each new wait of the same run is its own alert; polling the same wait is not
+  ---
+  duration_ms: 37.547153
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:208:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the second question is told
+    
+    1 !== 2
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:216:128)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 9: a notice from a plan that has been replaced never reaches the manager as a move in the new plan
+not ok 11 - 9: a notice from a plan that has been replaced never reaches the manager as a move in the new plan
+  ---
+  duration_ms: 271.397449
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:224:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the notice says which plan it is about
+    + actual - expected
+    
+    + undefined
+    - '0d7c00914963cda68e2a25d1f5e3b022a01bfc153f3918a0ca0eb0320dbd03f5'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '0d7c00914963cda68e2a25d1f5e3b022a01bfc153f3918a0ca0eb0320dbd03f5'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:231:180)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 9: adding tasks is the same plan: a notice still owed moves with it and is delivered
+not ok 12 - 9: adding tasks is the same plan: a notice still owed moves with it and is delivered
+  ---
+  duration_ms: 283.779501
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:246:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(f.d.all('inbox').filter((e     ) => owed.some((o     ) => o.id === e.id)).every((e     ) => e.planHash === h))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:253:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 10: the relay waits for the completion notice by the clock, whatever its interval
+not ok 13 - 10: the relay waits for the completion notice by the clock, whatever its interval
+  ---
+  duration_ms: 0.479015
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:258:1'
+  failureType: 'testCodeFailure'
+  error: 'cycles times interval left at once with a 60-second interval'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    import { readFileSync, existsSync, realpathSync, mkdirSync, readdirSync, writeFileSync, copyFileSync, chmodSync, openSync, closeSync, unlinkSync } from 'node:fs';
+    import { spawn, spawnSync } from 'node:child_process';
+    import { resolve, dirname, basename, join } from 'node:path';
+    import { fileURLToPath } from 'node:url';
+    import { Director, describePlan, describeAmendment, worstCaseRuns, SETTLED, CLOSED } from './director.ts';
+    import { sourcePolicy } from './evidence.ts';
+    import type { Resolution, Notify } from './director.ts';
+    import { CliAdapter } from './t3.ts';
+    
+    const args=process.argv.slice(2),command=args.shift();
+    const flag=(name:string)=>{const i=args.indexOf('--'+name);if(i<0)return undefined;return args[i+1]};
+    const has=(name:string)=>args.includes('--'+name);
+    function file(name:string){const p=flag(name);if(!p)throw new Error(`--${name} file is required`);return JSON.parse(readFileSync(p,'utf8'));}
+    function required(name:string){const v=flag(name);if(!v)throw new Error(`--${name} is required`);return v;}
+    const PACKAGE=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+    const list=(name:string)=>(flag(name)??'').split(',').map(x=>x.trim()).filter(Boolean);
+    /** The manager's own words for a run: inline, or from a file when the prompt is long. */
+    function direction(){
+     const f=flag('direction-file'),inline=flag('direction');
+     if(f&&has('direction'))throw new Error('pass --direction-file or --direction, not both');
+     const v=f?readFileSync(f,'utf8'):inline;
+     // An empty direction is almost always a shell that ate it (backticks or $(...) inside double quotes run as commands).
+     if((f||has('direction'))&&(typeof v!=='string'||!v.trim()||(!f&&v.startsWith('--'))))throw new Error('the direction is empty: write it to a file and pass --direction-file (inside double quotes the shell runs backticks and $(...) as commands and drops the words)');
+     return v;}
+    /** A manager's office for one project: instructions, skills, an empty record, and a command pinned to that record. */
+    function scaffold(dir:string){
+     if(existsSync(dir)&&readdirSync(dir).length)throw new Error('directory exists and is not empty; a manager folder starts clean');
+     mkdirSync(join(dir,'instance'),{recursive:true,mode:0o700});mkdirSync(join(dir,'plans'),{recursive:true});
+     writeFileSync(join(dir,'.gitignore'),'instance/\n');
+     return furnish(dir);
+    }
+    /** Instructions, skills and the pinned command. Safe to run again on an existing manager folder: the record and the plans are not touched. */
+    function furnish(dir:string){
+     const template=join(PACKAGE,'templates','manager');
+     for(const [from,to] of [['AGENTS.md','AGENTS.md'],['AGENTS.md','CLAUDE.md'],['README.md','README.md'],['tool-docs.md','tool-docs.md']]){
+      const target=join(dir,to),next=readFileSync(join(template,from),'utf8');
+      if(existsSync(target)&&readFileSync(target,'utf8')!==next)copyFileSync(target,target+'.before-refresh');
+      writeFileSync(target,next);}
+     // The notebook is the manager's own writing: created once, never replaced.
+     if(!existsSync(join(dir,'notes.md')))copyFileSync(join(template,'notes.md'),join(dir,'notes.md'));
+     for(const skill of ['director-plan','director-setup','director-run','director-verify']){mkdirSync(join(dir,'.claude','skills',skill),{recursive:true});copyFileSync(join(PACKAGE,'skills',skill,'SKILL.md'),join(dir,'.claude','skills',skill,'SKILL.md'));}
+     const quoted="'"+PACKAGE.replace(/'/g,`'\\''`)+"'";
+     writeFileSync(join(dir,'director'),`#!/bin/sh
+    # This manager's own command. It always uses the record in this folder and no other.
+    # Another project gets its own manager: ${'`'}director new --dir <folder>${'`'}. Copying this folder does not make one.
+    DIR="$(cd "$(dirname "$0")" && pwd -P)"
+    for a in "$@"; do [ "$a" = "--state" ] && { echo "director: this command is pinned to $DIR/instance; do not pass --state" >&2; exit 2; }; done
+    exec ${quoted}/bin/director "$@" --state "$DIR/instance/state.sqlite"
+    `);chmodSync(join(dir,'director'),0o755);
+     return dir;
+    }
+    const relayFile=(state:string)=>join(dirname(state),'relay.json');
+    function relayPid(state:string):number|null{try{const r=JSON.parse(readFileSync(relayFile(state),'utf8'));process.kill(r.pid,0);return r.pid}catch{return null}}
+    const unfinished=(d:Director)=>{const c=d.get('control'),tasks=d.currentTasks();return !!c?.approved&&!c.paused&&c.approved===d.get('plan')?.hash&&tasks.length>0&&!tasks.every((t:any)=>CLOSED.includes(t.state));};
+    /**
+     * The relay wakes a manager that has ended its turn. Nobody should have to remember to start it or keep a terminal open for it:
+     * every command the manager runs on an approved, unfinished plan makes sure one is alive. It uses no model and exits when the plan is done.
+     */
+    function ensureRelay(state:string,d:Director){
+     if(process.env.DIRECTOR_NO_RELAY||!unfinished(d)||relayPid(state))return;
+     const log=openSync(join(dirname(state),'relay.log'),'a');
+     try{const child=spawn(process.execPath,['--experimental-strip-types','--no-warnings',fileURLToPath(import.meta.url),'watch','--relay','--state',state],{detached:true,stdio:['ignore',log,log],cwd:dirname(state)});
+      child.unref();if(child.pid)writeFileSync(relayFile(state),JSON.stringify({pid:child.pid,startedAt:new Date().toISOString()}));}finally{closeSync(log)}
+    }
+    // What the owner can do next for each reason. A state with no listed exit is a bug.
+    const EXIT:Record<string,string>={
+     delivery_unknown:'اقرأ الجلسة في T3 أولًا: إن وصلت المهمة → resolve --task ID --as stopped|finished --reason "…"؛ إن لم تصل → --as not-delivered (يُقبل فقط إذا أثبت T3 الغياب، وإلا أضف --unverified فيُسجَّل قرارك أنت)',
+     newer_or_missing_run:'resolve --task ID --as finished|stopped --reason "…"',
+     run_unknown:'resolve --task ID --as finished|stopped --reason "…"',
+     idle_without_result:'resolve --task ID --as finished|stopped --reason "…"',
+     ended_without_result:'انتهى دور المنسّق بلا تقرير ولم يوقظه T3 بعد. افتح جلسته وجلسات وكلائه الفرعيين في T3: إن كان وكيل فرعي ما زال يعمل فانتظر، والمتابعة تكمل تلقائيًا حين يصل التقرير؛ إن انتهى العمل ولم يُكتب تقرير → resolve --task ID --as finished|stopped --reason "…"',
+     team_unavailable:'وكيل أو موديل أو مستوى جهد اخترته غير متاح للمنسّق. قل للمدير ماذا يستخدم بدله (يسجّله بـteam)، ثم retry --task ID',
+     input_required:'الوكيل توقف ينتظر إجابتك داخل جلسته في T3. افتح الجلسة وأجب؛ المتابعة تكمل تلقائيًا بعدها',
+     unrecognized_status:'T3 يعرض حالة لا يعرفها المحرك (في التفاصيل) وقد طال بقاؤها. افتح الجلسة: إن كانت تعمل فانتظر؛ إن توقفت → resolve --task ID --as stopped|finished --reason "…"',
+     run_unavailable:'T3 غير مقروء الآن؛ يُعاد تلقائيًا، وإن طال: resolve',
+     receipt_unavailable:'T3 غير مقروء الآن؛ يُعاد تلقائيًا، وإن طال: resolve',
+     transport_unavailable:'retry --task ID بعد عودة T3',
+     source_drift:'accept --task ID --reason "…" بعد مراجعة الملفات المذكورة، أو abandon',
+     protected_changed:'accept --task ID --reason "…" بعد مراجعة الفرق، أو abandon',
+     git_changed:'المنفّذ غيّر Git (commit أو فرع) والمطلوب ألا يمسّه. راجع ما في التفاصيل: accept --task ID --reason "…" إن قبلته (تُعاد الفحوص والمراجعة)، أو أعِد Git كما كان بيدك ثم accept، أو abandon',
+     review_inconclusive:'retry --task ID بعد تمكين المراجع من التحقق',
+     repair_limit:'abandon --reason "…" ثم خطة جديدة بحدود أو مهمة أضيق',
+     repair_limit_acceptable:'إن قبل المالك العمل كما هو وملاحظة المراجع مسجّلة: accept --task ID --reason "…" (الفحوص الآلية ناجحة)؛ أو abandon --reason "…" ثم خطة جديدة بحدود أو مهمة أضيق',
+     run_limit:'abandon --reason "…" ثم خطة جديدة',
+     quota:'retry --task ID بعد توفر الحصة',external:'retry --task ID بعد زوال العائق الخارجي',check_environment:'retry --task ID بعد إصلاح بيئة الفحص',check_interrupted:'retry --task ID',
+     check_process_unresolved:'انتظر سكون عملية الفحص ثم tick',cancelled:'retry --task ID',invalid_or_failed_result:'retry --task ID',invalid_result:'retry --task ID',provider_error:'retry --task ID',
+    };
+    // Every blocked task gets its exit printed. A reason the table does not know (a worker's own words) is still retryable once quiescent.
+    function exit(t:any,d?:Director){if(t.state==='abandoned')return '';
+     const hint=(t.reason==='repair_limit'&&d&&!d.unacceptable(t,{source:false})?EXIT.repair_limit_acceptable:undefined)??EXIT[t.reason]??(t.state==='delivery_unknown'?EXIT.delivery_unknown+' (إن لم تُحسم تلقائيًا)':['blocked_external','awaiting_owner'].includes(t.state)?(t.quiescent?'retry --task ID':'ينتظر سكون عمل جارٍ؛ إن طال: resolve --task ID'):'');
+     return hint?`\n   ← ${hint.replace('ID',t.id)}`:'';}
+    function stamp(t:any){const v=t.verification;if(!v)return '';
+     const how=v.kind==='owner-accepted'?`قبلها المالك وملاحظة المراجع الحاجبة قائمة؛ فحوص آلية: ${v.machineChecks}${v.uncheckedCriteria?.length?`؛ معايير بلا فحص آلي: ${v.uncheckedCriteria.length}`:''}`:v.kind==='review-only'?'مراجع فقط، بلا فحص آلي':`فحوص آلية: ${v.machineChecks} + مراجع${v.uncheckedCriteria?.length?`؛ معايير بلا فحص آلي: ${v.uncheckedCriteria.length}`:''}`;
+     const notes=v.advisories?`؛ ملاحظات غير حاجبة: ${v.advisories}`:'';
+     const guard=({clean:'',['none-declared']:'؛ بلا مسارات محمية',['observed-changes']:'؛ تغيّرت مسارات محمية (observe)',['owner-accepted']:'؛ تغيير محمي قبله المالك'} as any)[v.protected]??'';
+     return ` [${how}${guard}${notes}]`;}
+    function teamLines(t:any):string[]{
+     const sub=(x:any)=>x?x.text:'لا أحد؛ المنسّق ينفّذ بنفسه',own=Object.entries(t.tasks??{}) as [string,any][];
+     return [`الفريق (قرار المالك): الوكلاء الفرعيون: ${sub(t.subagents)}${t.coordinator?`؛ المنسّق: ${t.coordinator}`:''}${t.reviewer?`؛ المراجع: ${t.reviewer}`:''}`,
+      ...own.map(([id,x])=>`   ${id}: ${[x.subagents?`وكلاء فرعيون: ${x.subagents.text}`:'',x.session?`جلسة: ${x.session}`:''].filter(Boolean).join('؛ ')}`)];
+    }
+    /** The run account, and the owner's exits when the limit cannot cover what is left. Printed before anything is spent, not after the limit is hit. */
+    function runLines(d:Director,s:any):string[]{
+     const r=d.runs();if(!r||!s.tasks.length||s.tasks.every((t:any)=>CLOSED.includes(t.state)))return [];
+     const worst=worstCaseRuns(s.tasks.length,s.plan.spec.maxRepairs),lines=[`التشغيلات: ${r.used} من ${r.max}${r.max<worst?` (الحد أقل من أسوأ حالة: ${worst})`:''}`];
+     if(r.short)lines.push(`   ← الباقي (${r.left}) لا يكفي لإتمام الخطة حتى بلا أي إصلاح جديد (يلزم ${r.needed} على الأقل). القرار للمالك، والمخارج المتاحة هي: (1) صرف الباقي بالترتيب ثم abandon --reason "…" وخطة جديدة لما بقي؛ (2) abandon --reason "…" الآن ثم خطة جديدة.${(()=>{const t=s.tasks.find((x:any)=>x.state==='needs_fix'&&!d.unacceptable(x,{source:false}));return t?` (3) إن قبل المالك ${t.id} كما هي وملاحظة المراجع مسجّلة: accept --task ${t.id} --reason "…"، وبعدها يبدأ ما يعتمد عليها.`:' لا يوجد accept لهذه الحالة.'})()}`);
+     return lines;}
+    /** Which fingerprint policy the project runs under, because the two treat files the app writes at run time differently. */
+    function policyLines(s:any):string[]{
+     const ws=s.sessions.find((x:any)=>x.active&&x.role==='executor')?.workspace??s.binding?.workspaceRoots?.[0];if(!ws)return [];
+     const p=sourcePolicy(ws);
+     return [p==='git'?'البصمة: وضع Git؛ ما تستثنيه .gitignore لا يُحسب تغيّرًا في المصدر.'
+      :p==='filesystem'?'البصمة: بلا Git؛ كل ملف داخل المشروع يُحسب (عدا node_modules وdist وbuild وcoverage ومجلدات الكاش)، فأي ملف يكتبه التطبيق أو الفحوص داخل المشروع يظهر source_drift. .gitignore لا أثر لها في هذا الوضع.'
+      :'البصمة: مجلد المشروع غير مقروء الآن.'];}
+    /** The program that tells the owner. Theirs if they gave one; on macOS a system notification; elsewhere none until they give one. */
+    function ownerCommand(cfg:any):string[]|null{
+     if(cfg.argv?.length)return cfg.argv;
+     // The text and the title are passed as arguments to the script's run handler, never spliced into it.
+     if(process.platform==='darwin')return ['osascript','-e','on run argv','-e','display notification (item 1 of argv) with title (item 2 of argv) sound name "Glass"','-e','end run'];
+     return null;}
+    function ownerText(d:Director,e:any):string{
+     const tasks=d.currentTasks();
+     if(e.type==='plan_complete'){const taken=tasks.filter((t:any)=>t.state==='accepted').length;return `اكتملت الخطة: ${tasks.filter((t:any)=>t.state==='verified_done').length} من ${tasks.length} مثبتة${taken?`، و${taken} قبلتها أنت بملاحظة قائمة`:''}.`;}
+     if(e.type==='manager_idle')return `الخطة واقفة عند ${e.taskId??'مهمة'} ولا شيء يعمل. المدير قد يكون ينتظر ردك في جلسته.`;
+     if(e.reason==='input_required')return `${e.taskId??'مهمة'}: وكيل يسأل سؤالًا داخل جلسته في T3 وينتظر جوابك.`;
+     return `${e.taskId??'الخطة'}: تحتاج قرارك (${e.reason??'needs_owner'}). افتح جلسة المدير.`;}
+    /** One notification per event, outside T3. A command that fails is recorded and never stops the relay. */
+    function tellOwner(d:Director){
+     const cfg=d.ownerNotify();if(!cfg.on)return;
+     const base=ownerCommand(cfg),title=`Project Director — ${basename(d.binding().root??'')||d.binding().projectId}`;
+     for(const owed of d.owedToOwner()){
+      const e=d.get('inbox',owed.id);if(!e||e.ownerNotified)continue; // told already as the twin of an earlier one in this pass
+      const text=ownerText(d,e);let result:'sent'|'failed'|'no_command'='sent';
+      if(!base)result='no_command';
+      else{try{const r=spawnSync(base[0],[...base.slice(1),text,title],{timeout:10000,stdio:'ignore',env:{...process.env,DIRECTOR_NOTIFY_TEXT:text,DIRECTOR_NOTIFY_TITLE:title,DIRECTOR_NOTIFY_KIND:e.type,DIRECTOR_NOTIFY_TASK:e.taskId??''}});if(r.error||r.status!==0)result='failed';}catch{result='failed'}}
+      d.markOwnerNotified(e.id,result);}}
+    function notifyLines(d:Director):string[]{const c=d.ownerNotify();return c.on?[`تنبيه المالك خارج T3: مفعّل (${c.argv?.length?'أمر المالك: '+c.argv[0]:process.platform==='darwin'?'إشعار النظام':'لا أمر على هذا النظام؛ حدّد واحدًا بـ notify --on --command'})`]:[];}
+    function report(d:Director){const s=d.status(),live=s.tasks.filter((t:any)=>t.state!=='abandoned'),done=live.filter((t:any)=>t.state==='verified_done'),taken=live.filter((t:any)=>t.state==='accepted'),
+      weak=done.filter((t:any)=>t.verification?.kind==='review-only').length,dropped=s.tasks.length-live.length,
+      open=s.attempts.filter((a:any)=>['prepared','unknown','running'].includes(a.state)&&a.planHash===s.plan?.hash),
+      undelivered=s.inbox.filter((e:any)=>e.notification==='undelivered').length,odd=[...new Set(s.events.filter((e:any)=>e.type==='unrecognized_status').map((e:any)=>e.status))];
+     return [`مدير مشروع واحد — ${s.binding?.projectId??'غير مربوط'}`,
+      `الحالة: ${s.control?.paused?'متوقف مؤقتًا':'نشط'}؛ الخطة: ${s.control?.approved?'معتمدة':'غير معتمدة'}`,
+      `تقدم الخطة المثبت: ${done.length}/${live.length}${weak?` (منها بمراجع فقط: ${weak})`:''}${taken.length?`؛ قبلها المالك بملاحظة قائمة: ${taken.length}`:''}${dropped?`؛ ملغاة: ${dropped}`:''}`,
+      ...(d.amendment()?[`إضافة مهام تنتظر موافقة المالك: ${d.amendment()!.added.join(', ')} ← approve --hash ${d.amendment()!.hash} --owner-said "…"`]:[]),
+      ...runLines(d,s),
+      ...s.tasks.map((t:any)=>`${t.id}: ${t.state}${stamp(t)}${t.reason&&t.state!=='abandoned'?' — '+t.reason:''}${Array.isArray(t.detail)&&t.detail.length?` (${t.detail.slice(0,5).join(', ')}${t.detail.length>5?'…':''})`:''}${exit(t,d)}`),
+      ...(open.length?[`محاولات غير محسومة: ${open.map((a:any)=>`${a.id} (${a.taskId}/${a.kind}/${a.state})`).join(', ')}`]:[]),
+      ...(undelivered?[`إشعارات لم يثبت وصولها للمدير: ${undelivered}`]:[]),
+      ...(odd.length?[`حالات T3 غير معروفة للموصل (عوملت كتشغيل جارٍ): ${odd.join(', ')}`]:[]),
+      `الجلسات النشطة: ${s.sessions.filter((x:any)=>x.active).map((x:any)=>`${x.threadId} (${x.role}${x.model?'، '+x.model:''})`).join(', ')}`,
+      ...teamLines(d.team()),
+      ...policyLines(s),
+      ...d.notCovered().map(g=>`حماية لا تلزم كل الفريق: ${g.need}${g.task?` (${g.task})`:''} تلزم جلسات Claude فقط؛ لا تلزم: ${g.notBound.join('؛ ')}`),
+      ...notifyLines(d),
+      'المستوى: محروس، وليس عزلًا مفروضًا ضد مستخدم الجهاز نفسه.'].join('\n');
+    }
+    async function main(){
+     if(!command||command==='help'){console.log(`Project Director v0.6.0 (guarded) — a manager leads one project
+    Inside a manager folder use ./director (pinned to that folder). Otherwise pass --state /absolute/state.sqlite.
+    
+    Set up
+      new --dir FOLDER                       create a clean manager folder for one project
+      refresh                                update an existing manager folder's instructions, skills and command (its notes.md is never touched)
+      adopt --project FOLDER --executor THREAD[,..] --reviewer THREAD[,..] [--manager THREAD] [--allow-worktree]
+                                             run by the manager session: binds the real project, environment and models from T3
+      session-add --thread ID --role executor|reviewer | session-retire --thread ID | session-sync --thread ID | manager --thread ID
+    Team: who works. The owner's decision, in their words; changes at any time and applies from the next send
+      team                                   show it
+      team [--task ID] [--subagents TEXT [--target JSON] | --no-subagents] [--session THREAD] [--coordinator TEXT] [--reviewer TEXT]
+           [--clear FIELD[,FIELD]] --owner-said "WORDS"     --no-subagents: the coordinator does the work itself (never write "none" as TEXT)
+    Plan (owner approves once)
+      plan --file plan.json (summary on stderr, hash on stdout) | plan-show
+      amend --file tasks.json                 add tasks to the approved plan: {"tasks":[...]}. Prints what is added and a hash; nothing changes
+                                             until the owner approves that hash. Additions only; applied between runs
+      approve --hash SHA256 [--owner-said "WORDS"]   in a terminal by the owner, or by the manager with the owner's words from the chat
+    Manager loop
+      dispatch --task ID [--thread ID] [--direction-file PATH | --direction TEXT]   send a task or a repair (prefer the file: a shell alters quoted text)
+      verify   --task ID [--thread ID] [--direction-file PATH | --direction TEXT]   request the independent review
+      collect [--task ID]                    gather the finished run, run the machine checks, print the evidence
+      brief --task ID                        everything recorded about one task
+      retry --task ID | checks --task ID
+    Relay: wakes a manager that ended its turn. Started automatically by the manager's commands; exits when the plan is done
+      watch --stop | watch [--lead manager|engine] [--interval SECONDS] [--ticks N] [--notify decisions|exceptions|all]
+      tick [--collect | --advance] [--notify ...]
+    Owner
+      status [--json] | report | pause | resume | revoke
+      notify [--on [--command JSON-ARRAY] | --off] --owner-said "WORDS" | notify --test | notify
+                                             tell the owner outside T3 when they are needed (macOS: a system notification). Off by default
+      resolve --task ID|--attempt ID --as not-delivered|stopped|finished --reason WHY [--unverified]
+      accept --task ID --reason WHY          source drift or a protected-path change (verified again), or a reviewer's blocking finding on work
+                                             whose machine checks pass (the task becomes "accepted", with the finding on record)
+      abandon --reason WHY | rehome --reason WHY
+    No service is installed, nothing is written into the target project, and no Git mutation is performed.`);return;}
+     if(command==='new'){const dir=scaffold(resolve(required('dir')));
+      console.log(`Manager folder created: ${dir}\nNext: make it a T3 project, open a session there (the manager), and give it the goal. It will run ./director adopt.\nThe target project is not touched.`);return;}
+     const state=resolve(required('state'));
+     if(command==='refresh'){const home=dirname(state),dir=basename(home)==='instance'?dirname(home):home;
+      if(!existsSync(join(dir,'director')))throw new Error('not a manager folder: run this as ./director refresh inside one');
+      furnish(dir);console.log(`Instructions, skills and command refreshed from ${PACKAGE}. The record and the plans were not touched. Tell the manager session to re-read AGENTS.md.`);return;}
+     const creating=command==='init'||command==='adopt';
+     if(!creating&&!existsSync(state))throw new Error('this manager has no record yet; adopt a project first');
+     if(creating&&existsSync(state))throw new Error('this manager already has a project; another project gets its own manager folder (director new)');
+     if(command==='adopt'){
+      // The manager walks into the project once: what it binds comes from T3 itself, not from identifiers typed by hand.
+      const root=realpathSync(required('project')),home=dirname(state),managerDir=realpathSync(flag('manager-dir')??(basename(home)==='instance'?dirname(home):home));
+      const probe=new Director(':memory:'),t3=new CliAdapter(probe);
+      try{
+       const see=async(id:string)=>{try{return await t3.describe(id)}catch(e:any){throw new Error(/^mcp:launch:/.test(id)?`${id} is a launch reference, not a thread id (${e.message}). List the project's threads and use the id shown there`:e.message)}};
+       let managerId=flag('manager');
+       if(!managerId){let mine:any[]=[];try{mine=(await t3.threadsIn(managerDir)).filter((x:any)=>!x.archived)}catch{}
+        if(mine.length!==1)throw new Error(mine.length?`this manager folder has ${mine.length} sessions; pass --manager with your own thread id (${mine.map((x:any)=>x.threadId).join(', ')})`:`T3 lists no session for ${managerDir}: make this folder a T3 project and open a session in it; that session is the manager`);
+        managerId=mine[0].threadId as string;}
+       const manager=await see(managerId),workers:any[]=[];
+       for(const [role,ids] of [['executor',list('executor')],['reviewer',list('reviewer')]] as const){if(!ids.length)throw new Error(`--${role} is required`);for(const id of ids)workers.push({role,...await see(id)});}
+       const target=workers[0];
+       for(const w of workers){
+        if(w.projectId!==target.projectId)throw new Error(`session ${w.threadId} belongs to another project; a manager has exactly one`);
+        if(w.environmentId!==target.environmentId||manager.environmentId!==target.environmentId)throw new Error('sessions are in different T3 environments');
+        if(w.archived)throw new Error(`session ${w.threadId} is archived`);
+        w.workspace=realpathSync(w.worktreePath??root);
+        if(w.workspace!==root&&!has('allow-worktree'))throw new Error(`session ${w.threadId} works in ${w.workspace}, not in the project folder. The reviewer must see the files the executor writes: put both on the project folder, or pass --allow-worktree when they share this worktree`);
+       }
+       if(manager.projectId===target.projectId)throw new Error('the manager session is inside the target project; it needs its own project folder');
+       const executors=workers.filter(w=>w.role==='executor'),stray=workers.find(w=>w.role==='reviewer'&&!executors.some(e=>e.workspace===w.workspace));
+       if(stray)throw new Error(`reviewer ${stray.threadId} works in ${stray.workspace}; no executor writes there, so it would review other files`);
+       const binding={environmentId:target.environmentId,projectId:target.projectId,root,manager:{threadId:manager.threadId,projectId:manager.projectId,workspace:managerDir},
+        workspaceRoots:[...new Set(workers.map(w=>w.workspace).filter(w=>w!==root))],sessions:workers.map(w=>({threadId:w.threadId,projectId:w.projectId,workspace:w.workspace,role:w.role,model:w.model}))};
+       probe.bind(binding as any);await t3.inspect(manager.threadId);for(const w of workers)await t3.inspect(w.threadId);
+       mkdirSync(home,{recursive:true,mode:0o700});const created=new Director(state);try{created.bind(binding as any);created.setHome(home)}finally{created.close()}
+       const sameModel=workers.filter(w=>w.role==='reviewer').some(r=>executors.some(e=>e.model&&e.model===r.model));
+       if(sameModel)console.error('WARNING: a reviewer runs the same model as an executor. A different model family shares fewer blind spots.');
+       console.log(JSON.stringify({adopted:root,projectId:target.projectId,manager:manager.threadId,sessions:workers.map(w=>({thread:w.threadId,role:w.role,model:w.model??null,folder:w.workspace})),paused:true,next:'submit the plan with plan --file, show the owner the summary, and approve with --owner-said once they say yes in the chat'},null,2));
+      }finally{probe.close()}
+      return;
+     }
+     if(command==='init'){
+      const b=file('binding'),probe=new Director(':memory:');
+      try{probe.bind(b);if(!has('offline')){const transport=new CliAdapter(probe);await transport.inspect(b.manager.threadId);for(const s of b.sessions)await transport.inspect(s.threadId)}}finally{probe.close()}
+      const created=new Director(state);try{created.bind(b)}finally{created.close()}
+      console.log(JSON.stringify({bound:b.projectId,paused:true,liveChecked:!has('offline')}));return;
+     }
+     const d=new Director(state,{readOnly:['status','report','plan-show','brief'].includes(command)}),a=new CliAdapter(d);
+     try{
+      // A copied manager folder would be a second driver of the same project. It is refused until the owner says the move was deliberate.
+      const born=d.home();if(born&&command!=='rehome'&&born!==realpathSync(dirname(state)))throw new Error(`this record was created in ${born}. A copied manager folder is not a new manager: create one with \`director new\`. If you moved the folder on purpose, run rehome --reason`);
+      const relayNote=()=>!unfinished(d)||process.env.DIRECTOR_NO_RELAY?'':`\nالمتابعة التلقائية: ${relayPid(state)?'تعمل':'متوقفة (تعود مع أول أمر يشغّله المدير)'}`;
+      const sent=(x:any)=>console.log(JSON.stringify({attemptId:x.id,taskId:x.taskId,kind:x.kind,session:x.threadId,state:x.state,runId:x.runId,next:x.runId?`wait for this run to finish (t3_thread_wait runId=${x.runId}), then ./director collect --task ${x.taskId}`:`delivery not confirmed; ./director report`},null,2));
+      switch(command){
+       case 'rehome':{const reason=required('reason');d.setHome(dirname(state));d.event('rehomed',{from:born,to:realpathSync(dirname(state)),reason});console.log('Record now belongs to this folder');break;}
+       case 'brief':console.log(JSON.stringify(d.brief(required('task')),null,2));break;
+       case 'collect':{
+        // The manager is awake and waiting in its own turn: gather the result, run the machine checks, print the evidence. No wake-up message is sent.
+        for(let i=0;i<3;i++){await d.tick(a,{collect:true,notify:'none'});if(!d.currentTasks().some((t:any)=>t.state==='reported_done'&&!t.checkEvidence))break;}
+        const tasks=d.currentTasks(),open=d.all('attempt').find((x:any)=>['prepared','unknown','running'].includes(x.state)&&x.planHash===d.get('plan')?.hash);
+        const id=flag('task')??open?.taskId??tasks.find((t:any)=>!SETTLED.includes(t.state)&&(t.executionId||t.reviewId))?.id??tasks.filter((t:any)=>t.executionId).pop()?.id;
+        // A manager whose wait timed out asks here what to do. "Wait again" is the wrong answer when the run is waiting for the owner:
+        // the manager would wait forever, and a wake-up message would only queue behind its own turn. So this output is the alert.
+        const held=open?d.task(open.taskId):null,transient=['run_unavailable','receipt_unavailable'].includes(held?.reason);
+        if(open&&held.state==='blocked_external'&&held.reason&&!transient)console.log(JSON.stringify({needsOwner:{taskId:open.taskId,kind:open.kind,session:open.threadId,runId:open.runId,reason:held.reason,...(held.detail?{detail:held.detail}:{})},
+          next:held.reason==='input_required'?`Stop waiting and tell the owner now: the agent in session ${open.threadId} asked a question and is waiting for their answer inside that session in T3. Do not answer for them and do not send the task again. After they answer: t3_thread_wait runId=${open.runId}, then ./director collect --task ${open.taskId}`
+            :`Stop waiting and tell the owner now: ${open.kind} of ${open.taskId} in session ${open.threadId} needs them (${held.reason}); ./director report names the exit. Do not send the task again.`},null,2));
+        else if(open)console.log(JSON.stringify({stillRunning:{attemptId:open.id,taskId:open.taskId,kind:open.kind,session:open.threadId,runId:open.runId,state:open.state},next:!open.runId?'delivery not confirmed yet; ./director report':open.team?`the coordinator ends its turn while a sub-agent works and T3 wakes it when the sub-agent finishes; wait with t3_thread_wait threadId=${open.threadId} untilDelegatedWorkSettled=true (no runId), then ./director collect`:`wait again (t3_thread_wait runId=${open.runId}), then ./director collect`},null,2));
+        else if(id)console.log(JSON.stringify(d.brief(id),null,2));else console.log(JSON.stringify({next:d.nextStep(undefined)},null,2));
+        break;}
+       case 'session-sync':{const id=required('thread'),live=await a.inspect(id),was=d.get('session',id)?.model;d.syncSessionModel(id,live.model);console.log(`Session ${id}: model ${was??'unrecorded'} -> ${live.model??'unreported'}`);break;}
+       case 'team':{
+        // Who works is the owner's decision. Shown to anyone; changed only with the owner's words, at any time, without touching the plan.
+        const change:any={},task=flag('task');if(task)change.task=task;
+        if(has('subagents')){let target:any;if(has('target')){try{target=JSON.parse(required('target'))}catch{throw new Error('--target must be JSON: the object your delegation tool takes, for example {"providerInstanceId":"...","model":"...","options":{"effort":"high"}}')}}
+         change.subagents={text:required('subagents'),...(target!==undefined?{target}:{})};}
+        else if(has('target'))throw new Error('--target goes with --subagents');
+        if(has('no-subagents')){if(has('subagents'))throw new Error('pass --subagents or --no-subagents, not both');change.subagents=null;}
+        for(const k of ['coordinator','reviewer','session'])if(has(k))change[k]=required(k);
+        for(const k of list('clear')){if(!['subagents','coordinator','reviewer','session'].includes(k))throw new Error('--clear takes subagents, coordinator, reviewer or session');change[k]=null;}
+        const changed=Object.keys(change).some(k=>k!=='task');
+        if(changed)d.setTeam(change,flag('owner-said')??'');else if(task)throw new Error('say what to change for this task: --subagents, --no-subagents, --session or --clear');
+        const gap=d.notCovered();
+        console.log(JSON.stringify({team:d.team(),...(changed?{applies:'from the next send; a run in flight is not changed, and the plan and its approval are untouched'}:{}),...(gap.length?{notCovered:gap,tellTheOwner:'these protections of the plan are enforced for Claude sessions only; the members listed are not bound by them (an instruction line still asks them, and is followed, not enforced)'}:{})},null,2));break;}
+       case 'session-add':{
+        if(has('thread')){
+         // Read from T3, as adopt does: the manager gives a thread and a role, never a hand-written record.
+         const id=required('thread'),role=required('role'),b=d.binding();if(!['executor','reviewer'].includes(role))throw new Error('--role is executor or reviewer');
+         const info=await a.describe(id);if(info.projectId!==b.projectId)throw new Error(`session ${id} belongs to another project; a manager has exactly one`);
+         if(info.environmentId!==b.environmentId)throw new Error('session is in a different T3 environment');if(info.archived)throw new Error(`session ${id} is archived`);
+         const workspace=realpathSync(info.worktreePath??b.root);
+         if(workspace!==b.root&&!has('allow-worktree'))throw new Error(`session ${id} works in ${workspace}, not in the project folder. Put it on the project folder, or pass --allow-worktree when the reviewer shares that worktree`);
+         const s:any={threadId:id,projectId:info.projectId,workspace,role,model:info.model};await a.readExpected(id,{...s,environmentId:b.environmentId},0);
+         d.registerSession(s,{authorizeWorkspace:workspace!==b.root});console.log(JSON.stringify({registered:id,role,model:info.model??null,folder:workspace}));break;}
+        const s=file('file'),b=d.binding();if(s.projectId!==b.projectId)throw new Error('foreign project');s.workspace=realpathSync(s.workspace);const live=await a.readExpected(s.threadId,{...s,environmentId:b.environmentId},0);if(has('allow-worktree')&&!live.thread.worktreePath)throw new Error('T3 did not attest an exact worktree path');d.registerSession(s,{authorizeWorkspace:has('allow-worktree')});console.log('Session registered');break;}
+       case 'session-retire':d.retireSession(required('thread'));console.log('Session retired; active remote work is not canceled');break;
+       case 'manager':{const b=d.binding(),id=required('thread');await a.readExpected(id,{...b.manager,threadId:id,environmentId:b.environmentId},0);d.setManager(id);console.log('Manager destination changed');break;}
+       // The owner approves a hash; show what that hash will run before it is approved. Summary on stderr keeps stdout = hash.
+       case 'plan':{const input=file('file');
+        // The owner approves the plan and what the project was found to need together. A plan that does not say is not ready to show them.
+        if(input?.readiness===undefined)throw new Error('the plan has no "readiness": run the director-setup skill on the draft and record its result in the plan file, {"summary":"...","items":[{"need":"...","saw":"...","task":"S1","binds":"any agent"}]}. "nothing needed" with an empty items list is a valid assessment');
+        const h=d.setPlan(input);console.error(describePlan(d.get('plan').spec,h));console.log(h);break;}
+       case 'plan-show':{const p=d.get('plan');if(!p)throw new Error('no plan');console.log(describePlan(p.spec,p.hash));break;}
+       case 'approve':{const h=required('hash'),said=flag('owner-said')?.trim(),p=d.get('plan');
+        // Approval is the owner's. They can give it in the chat; then their words go on the record next to the plan they approved.
+        if(!process.stdin.isTTY&&!said)throw new Error('approval is the owner\'s. Manager: show the owner the plan summary; when they approve in the chat, run this with --owner-said "<their exact words>". Owner: or run it yourself in a terminal');
+        const am=d.amendment();if(am?.hash===h){console.error(describeAmendment(am,p.spec,d.currentTasks().filter((t:any)=>t.reason==='run_limit').map((t:any)=>t.id)));d.approve(h,said?{via:'chat',said}:{via:'terminal'});console.log(`Additions approved: ${am.added.join(', ')} are in the plan`);break;}
+        if(p?.hash===h)console.error(describePlan(p.spec,h));d.approve(h,said?{via:'chat',said}:{via:'terminal'});console.log('Plan approved');break;}
+       case 'amend':{
+        // Tasks added to the plan the owner already approved. This only prepares them: the owner approves the printed hash like a plan.
+        const h=d.prepareAmendment(file('file'));console.error(describeAmendment(d.amendment()!,d.get('plan').spec,d.currentTasks().filter((t:any)=>t.reason==='run_limit').map((t:any)=>t.id)));console.log(h);break;}
+       case 'resolve':{const as=required('as') as Resolution,reason=required('reason');let id=flag('attempt');
+        if(!id){const task=required('task'),open=d.all('attempt').filter((x:any)=>x.taskId===task&&x.planHash===d.get('plan')?.hash&&['prepared','unknown','running'].includes(x.state));if(open.length!==1)throw new Error(open.length?'several unsettled attempts; pass --attempt':'no unsettled attempt for this task');id=open[0].id;}
+        const r=await d.resolveAttempt(id!,as,reason,a,{unverified:has('unverified')});console.log(`Attempt ${r.id} resolved as ${as} (${has('unverified')?'YOUR DECISION, not verified by T3':'verified by T3'}); task ${r.taskId} is now ${d.task(r.taskId).state}`);break;}
+       case 'accept':console.log(d.accept(required('task'),required('reason'))==='findings'?'Accepted by the owner with the reviewer\'s blocking finding kept on record. The task is `accepted`, not verified; tasks that depend on it can start':'Accepted; independent checks and review will run again on the accepted source');break;
+       case 'abandon':d.abandon(required('reason'));console.log('Plan abandoned and paused; history kept. Submit and approve a new plan to continue');break;
+       case 'pause':d.pause();console.log('Paused: no new worker or reviewer runs');break;
+       case 'resume':d.resume();console.log('Resumed; existing runs reconcile before new dispatch');break;
+       case 'revoke':d.revoke();console.log('Authorization revoked; remote jobs are not claimed stopped');break;
+       case 'retry':d.retry(required('task'));console.log('Quiescent task ready for retry');break;
+       case 'dispatch':sent(await d.dispatch(required('task'),flag('thread')??null,a,{direction:direction()}));break;
+       case 'verify':sent(await d.dispatchReview(required('task'),flag('thread')??null,a,{direction:direction()}));break;
+       case 'checks':console.log(JSON.stringify(await d.runChecks(required('task'))));break;
+       case 'tick':{const notify=(flag('notify')??'all') as Notify;if(!['all','exceptions','decisions','none'].includes(notify))throw new Error('invalid notify');await d.tick(a,{advance:has('advance'),collect:has('collect'),notify});console.log(report(d));break;}
+       case 'watch':{
+        if(has('stop')){const pid=relayPid(state);if(pid){process.kill(pid,'SIGTERM');console.log(`Relay ${pid} stopped`)}else console.log('No relay is running');break;}
+        const relay=has('relay'),other=relayPid(state);
+        if(other&&other!==process.pid){if(relay)break;throw new Error(`a relay is already running for this manager (pid ${other}); it was started automatically. Stop it with ./director watch --stop`);}
+        const max=flag('ticks')?Number(flag('ticks')):Infinity;if(!(max>0))throw new Error('invalid ticks');
+        const interval=flag('interval')?Number(flag('interval')):Number(process.env.DIRECTOR_RELAY_INTERVAL??5);if(!(interval>=1&&interval<=600))throw new Error('invalid interval (1-600 seconds)');
+        // The manager leads by default: the relay gathers evidence and wakes it at each decision. --lead engine restores automatic sequencing.
+        const lead=flag('lead')??'manager';if(!['manager','engine'].includes(lead))throw new Error('invalid lead (manager or engine)');
+        const notify=(flag('notify')??(lead==='manager'?'decisions':'exceptions')) as Notify;if(!['all','exceptions','decisions'].includes(notify))throw new Error('invalid notify');
+        let stopped=false,last='',lingering=0,busy=0;const stop=()=>{stopped=true};process.on('SIGINT',stop);process.on('SIGTERM',stop);
+        writeFileSync(relayFile(state),JSON.stringify({pid:process.pid,startedAt:new Date().toISOString()}));
+        try{for(let i=0;i<max&&!stopped;i++){
+          // A manager in its own turn collects for itself; a wake-up then would queue behind that turn and arrive stale. Wake only a sleeping one.
+          try{await d.tick(a,lead==='engine'?{advance:true,notify}:{collect:true,notify,whenIdle:true});}catch(e:any){
+            // The manager ran a command at the same moment: not an error. Try again next cycle; say so once if it lasts.
+            if(String(e.message)==='instance busy'){if(++busy===12)d.event('relay_error',{error:'instance busy for 12 cycles in a row'});}
+            else{busy=0;d.event('relay_error',{error:String(e.message).slice(0,300)});console.error(e.message);}
+            if(String(e.message)==='instance busy'){if(i+1<max&&!stopped)await new Promise(r=>setTimeout(r,interval*1000));continue;}}
+          busy=0;try{tellOwner(d)}catch(e:any){d.event('owner_notify_failed',{result:'error',error:String(e.message).slice(0,200)});}
+          const now=report(d);if(!relay||now!==last){console.log(now);last=now;}
+          // Done when the plan is done and its last event has reached the manager (or after a minute of trying).
+          const tasks=d.currentTasks(),over=tasks.length>0&&tasks.every((t:any)=>CLOSED.includes(t.state)),owed=d.all('inbox').some((e:any)=>['pending','unknown'].includes(e.notification));
+          if(over&&(!owed||!relay||++lingering*interval>=60))break;
+          if(relay&&!over&&!unfinished(d))break;
+          if(i+1<max&&!stopped)await new Promise(r=>setTimeout(r,interval*1000));
+        }}finally{process.off('SIGINT',stop);process.off('SIGTERM',stop);try{if(JSON.parse(readFileSync(relayFile(state),'utf8')).pid===process.pid)unlinkSync(relayFile(state))}catch{}}break;
+       }
+       case 'notify':{
+        // Whether the owner is told outside T3 is theirs to say. Shown to anyone; changed only with their words.
+        if(has('on')&&has('off'))throw new Error('pass --on or --off, not both');
+        if(has('on')||has('off')){let argv:any;if(has('command')){try{argv=JSON.parse(required('command'))}catch{throw new Error('--command must be a JSON array, for example \'["say","Project Director needs you"]\'; the text and the title are added as the last two arguments')}}
+         const c=d.setOwnerNotify({on:has('on'),...(argv!==undefined?{argv}:{})},flag('owner-said')??'');
+         if(c.on&&!ownerCommand(c))console.error('No default notification on this system: pass --command with the program to run.');}
+        else if(has('test')){const c=d.ownerNotify(),base=ownerCommand(c);if(!c.on)throw new Error('notifications are off: notify --on --owner-said "..." first');if(!base)throw new Error('no command to run on this system: notify --on --command \'[...]\' --owner-said "..."');
+         const r=spawnSync(base[0],[...base.slice(1),'اختبار: هكذا يصلك التنبيه حين يحتاجك المدير.','Project Director'],{timeout:10000,stdio:'ignore'});if(r.error||r.status!==0)throw new Error(`the notification command failed (${r.error?.message??'exit '+r.status})`);}
+        console.log(JSON.stringify({notify:d.ownerNotify(),tells:'a task that needs the owner, a finished plan, and a plan standing still with nothing running; once per event, from the relay'},null,2));break;}
+       case 'status':console.log(has('json')?JSON.stringify(d.status(),null,2):report(d)+relayNote());break;
+       case 'report':console.log(report(d)+relayNote());break;
+       default:throw new Error('unknown command; run help');
+      }
+      // Any command the manager runs on a live plan keeps the relay alive. No one starts it by hand.
+      if(['approve','dispatch','verify','collect','retry','resume','accept','resolve','checks'].includes(command!))ensureRelay(state,d);
+     }finally{d.close()}
+    }
+    main().catch(e=>{console.error(`director: ${e.message}`);process.exitCode=1;});
+    
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:260:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 10, command line: with a 60-second interval the relay is still there after the plan ends with its notice unconfirmed
+not ok 14 - 10, command line: with a 60-second interval the relay is still there after the plan ends with its notice unconfirmed
+  ---
+  duration_ms: 2413.817986
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:264:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the relay had not left by itself: [0,null,"es وdist وbuild وcoverage ومجلدات الكاش)، فأي ملف يكتبه التطبيق أو الفحوص داخل المشروع يظهر source_drift. .gitignore لا أثر لها في هذا الوضع.\nالمستوى: محروس، وليس عزلًا مفروضًا ضد مستخدم الجهاز نفسه.\n"]
+    + actual - expected
+    
+    + undefined
+    - 'ETIMEDOUT'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'ETIMEDOUT'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:278:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 11: what is still needed is counted from where a stopped task resumes
+not ok 15 - 11: what is still needed is counted from where a stopped task resumes
+  ---
+  duration_ms: 269.361395
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:282:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    only the review is left: one run, and one is left
+    + actual - expected
+    
+      {
+        left: 1,
+        max: 3,
+    +   needed: 2,
+    +   short: true,
+    -   needed: 1,
+    -   short: false,
+        used: 2
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    max: 3
+    used: 2
+    left: 1
+    needed: 1
+    short: false
+  actual:
+    max: 3
+    used: 2
+    left: 1
+    needed: 2
+    short: true
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:289:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 12: a read that failed once does not leave the task "unavailable" after the run is seen running again
+not ok 16 - 12: a read that failed once does not leave the task "unavailable" after the run is seen running again
+  ---
+  duration_ms: 35.678938
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:303:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    execute
+    + actual - expected
+    
+      [
+    +   'blocked_external',
+    +   'run_unavailable'
+    -   'running',
+    -   null
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'running'
+    1: ~
+  actual:
+    0: 'blocked_external'
+    1: 'run_unavailable'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:310:61)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 13: Arabic text survives the T3 connector and the check runner when a character is cut between two chunks
+not ok 17 - 13: Arabic text survives the T3 connector and the check runner when a character is cut between two chunks
+  ---
+  duration_ms: 223.295315
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:320:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    cut after byte 3
+    + actual - expected
+    
+      {
+        'المعيار الأول': 'نجح — ✓',
+    +   '��نفيذ': true
+    -   'تنفيذ': true
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    تنفيذ: true
+    المعيار الأول: 'نجح — ✓'
+  actual:
+    ��نفيذ: true
+    المعيار الأول: 'نجح — ✓'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:324:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 14: a record made with init --binding knows its folder, so a copy of it is refused like any copied manager
+not ok 18 - 14: a record made with init --binding knows its folder, so a copy of it is refused like any copied manager
+  ---
+  duration_ms: 438.278713
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:330:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a copy is a second driver of the same project
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:338:77)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 15: after a deliberate move the manager session's folder moves with the record
+not ok 19 - 15: after a deliberate move the manager session's folder moves with the record
+  ---
+  duration_ms: 994.30584
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:343:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /the manager session's folder was updated with it/. Input:
+    
+    'Record now belongs to this folder\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Record now belongs to this folder
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:349:110)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 16: the end of a long failing output is what the executor gets, with a line saying the middle was cut
+not ok 20 - 16: the end of a long failing output is what the executor gets, with a line saying the middle was cut
+  ---
+  duration_ms: 0.530524
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:358:1'
+  failureType: 'testCodeFailure'
+  error: 'kept is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:359:13)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 17: the plan example in the README is accepted by plan --file as it is printed
+not ok 21 - 17: the plan example in the README is accepted by plan --file as it is printed
+  ---
+  duration_ms: 929.652545
+  type: 'test'
+  location: '/home/claude/scratch/red060/tests/review-0.6.0.test.ts:371:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    director: the plan has no "readiness": run the director-setup skill on the draft and record its result in the plan file, {"summary":"...","items":[{"need":"...","saw":"...","task":"S1","binds":"any agent"}]}. "nothing needed" with an empty items list is a valid assessment
+    (node:18681) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/red060/tests/review-0.6.0.test.ts:377:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 0
+# fail 21
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8425.33237
+exit 1
+v0.6.0: exit 1 kept 65536 has the reason: false

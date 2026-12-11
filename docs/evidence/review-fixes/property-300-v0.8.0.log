@@ -1,0 +1,25 @@
+# npm run test:property (PROP_RUNS=300), final tree: 2026-12-05T00:04:42Z, node v22.23.5, tree /home/claude/work/opus8/project-director
+
+> project-director@0.8.0 test:property
+> PROP_RUNS=300 node --experimental-strip-types --test tests/properties.test.ts
+
+TAP version 13
+# (node:29057) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# \# property outcomes: {"verified":270,"abandoned":30,"withAnAcceptedTask":41,"withAnAddedTask":30,"addedTaskVerified":22,"withASubAgent":69,"withAnOwnerSettledSubAgentStop":51,"withASecondPlan":105,"withASendPastAHiddenWriter":15,"withAnEarlierWriterClosedAtASend":27,"withASendRefusedForAnEarlierWriter":9}
+# Subtest: property: under random faults no step breaks safety, and the owner can always get out (300 sequences)
+ok 1 - property: under random faults no step breaks safety, and the owner can always get out (300 sequences)
+  ---
+  duration_ms: 219988.658351
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 220184.808359
+# exit 0

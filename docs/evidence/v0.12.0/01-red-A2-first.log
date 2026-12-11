@@ -1,0 +1,30 @@
+TAP version 13
+# (node:1002) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: A2: learning costs nothing: the same run with no learned, a valid one and a malformed one ends with the same states and the same count of runs
+not ok 1 - A2: learning costs nothing: the same run with no learned, a valid one and a malformed one ends with the same states and the same count of runs
+  ---
+  duration_ms: 3288.565345
+  type: 'test'
+  location: '/home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:325:1'
+  failureType: 'testCodeFailure'
+  error: 'the valid run learned (0 entries), so the comparison is not of empty maps'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/scratch/v0120-work/red/tests/v0.12.0.test.ts:354:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3478.562524
