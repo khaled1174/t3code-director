@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 264" width="620" height="264" role="img" aria-labelledby="title desc">
+  <title id="title">The manager workspace and target project</title>
+  <desc id="desc">In the manager workspace, the manager directs the engine, which keeps the SQLite record. In the target project, the engine dispatches to the coordinator and requests reviews in a separate session. The coordinator delegates to sub-agents.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M1 1 8 5 1 9" fill="none" stroke="#91611d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="620" height="264" rx="15" fill="#f6f4ef"/>
+  <g fill="#fcfbf8" stroke="#d9d6cd">
+    <rect x="16.5" y="16.5" width="247" height="231" rx="12"/>
+    <rect x="337.5" y="16.5" width="266" height="231" rx="12"/>
+  </g>
+  <g font-family="system-ui, sans-serif" font-size="18" font-weight="650" fill="#343b40">
+    <text x="33" y="48">Manager workspace</text>
+    <text x="355" y="48">Target project</text>
+  </g>
+  <g fill="none" stroke="#91611d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)">
+    <path d="M140 124 V158"/>
+    <path d="M246 188 H292 V91 H350"/>
+    <path d="M246 196 H312 V211 H350"/>
+    <path d="M470 115 V128"/>
+  </g>
+  <g fill="#fff" stroke="#c8c6bd">
+    <rect x="33" y="68" width="213" height="56" rx="8"/>
+    <rect x="355" y="68" width="231" height="47" rx="8"/>
+    <rect x="389" y="133" width="163" height="37" rx="18"/>
+    <rect x="355" y="187" width="231" height="48" rx="8"/>
+  </g>
+  <rect x="33" y="164" width="213" height="62" rx="8" fill="#262e32"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="#20282b">
+    <g font-size="21" font-weight="650">
+      <text x="140" y="102">Manager</text>
+      <text x="471" y="99">Coordinator</text>
+      <text x="471" y="219">Reviewer</text>
+      <text x="140" y="191" fill="#fff">Director engine</text>
+    </g>
+    <text x="140" y="213" font-size="15" fill="#ece5d5">SQLite record</text>
+    <text x="471" y="158" font-size="17">Sub-agents</text>
+  </g>
+</svg>

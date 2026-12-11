@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 228" width="620" height="228" role="img" aria-labelledby="title desc">
+  <title id="title">The full-review path for a task with machine checks</title>
+  <desc id="desc">Work is reported, then checked by the engine. Passing checks lead to a separate review. A failed check or a blocking review leads to repair and a new report, within the plan limits. A passing review verifies the task.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M1 1 8 5 1 9" fill="none" stroke="#e6ad55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="620" height="228" rx="15" fill="#242b2e"/>
+  <g fill="none" stroke="#e6ad55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)">
+    <path d="M162 61 H221"/>
+    <path d="M384 61 H441"/>
+    <path d="M302 91 V155"/>
+    <path d="M515 91 V155"/>
+    <path d="M452 80 V121 H368 V155"/>
+    <path d="M225 185 H91 V96"/>
+  </g>
+  <g fill="#30393d" stroke="#758087">
+    <rect x="20" y="32" width="142" height="58" rx="9"/>
+    <rect x="226" y="32" width="158" height="58" rx="9"/>
+    <rect x="446" y="32" width="151" height="58" rx="9"/>
+    <rect x="226" y="161" width="158" height="47" rx="9"/>
+  </g>
+  <rect x="446" y="161" width="151" height="47" rx="9" fill="#f2c47e"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle">
+    <g fill="#f8f6f1" font-size="20" font-weight="650">
+      <text x="91" y="68">Report</text>
+      <text x="305" y="68">Run checks</text>
+      <text x="521" y="68">Review</text>
+      <text x="305" y="191">Repair</text>
+      <text x="521" y="191" fill="#202629">Verified</text>
+    </g>
+    <g fill="#eadac0" font-size="15" font-weight="500">
+      <text x="413" y="46">pass</text>
+      <text x="279" y="128">fail</text>
+      <text x="409" y="111">blocking</text>
+      <text x="544" y="129">pass</text>
+      <text x="139" y="172">retry</text>
+    </g>
+  </g>
+</svg>

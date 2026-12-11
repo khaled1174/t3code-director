@@ -1,95 +1,72 @@
 # Project Director for T3 Code
 
-**A manager agent that runs one software project for you across [T3 Code](https://github.com/pingdotgg/t3code) sessions.** It plans the work, sends each task to a coordinator, checks the evidence itself, gets a review from a different model, and delivers the result as a branch or a pull request. You approve the plan once, and it comes back to you only when a decision is yours.
+Give a T3 manager a project folder and a goal. It turns the goal into tasks, coordinates the coding sessions, checks their work and can deliver the verified changes on a branch or in a pull request. You approve the plan and decide what gets merged.
 
-![version](https://img.shields.io/badge/version-0.13.3-blue) ![node](https://img.shields.io/badge/node-22.x-green) ![licence](https://img.shields.io/badge/licence-MIT-lightgrey) ![runtime dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Full guide](docs/GUIDE.md) · [الدليل بالعربية](docs/ar/README.md)
 
-> Coding agents write code faster than anyone can check it. Project Director moves the checking out of the agents' hands: an engine that keeps its own record decides whether a task is done, from evidence it gathered, before anything leaves your machine.
-
----
-
-## How it works
-
-```mermaid
-flowchart LR
-    You(["You"]) -- "goal · «approved» · decisions" --> M["Manager<br/>(its own folder, outside the project)"]
-    M -- "./director" --> E[("Engine<br/>record · checks · gate")]
-    E -- "one task at a time" --> C["Coordinator<br/>T3 session"]
-    C --> S1["Sub-agent"]
-    C --> S2["Sub-agent"]
-    C -- "report" --> E
-    E -- "evidence" --> R["Reviewer<br/>another model family"]
-    R -- "verdict" --> E
-    E -- "verified tasks" --> D["Branch or<br/>pull request"]
-    D -. "you merge" .-> You
-```
-
-1. **You give the goal.** The manager writes a plan: tasks, the files each may touch, an automated check for each, and the rule each must keep. It asks you **who does the work** (coordinator, sub-agents, reviewer: agent, model and effort) and records your answer in your words.
-2. **You say «موافق» / "approved" once.** Nothing is sent before.
-3. **Each task goes to the coordinator,** which hands it to sub-agents. When it reports, the engine runs the task's checks itself and compares the files that really changed with the ones the report names.
-4. **A reviewer from another model family** reads the evidence and the diff and gives a verdict. A task that fails is sent back with the findings, up to a repair limit.
-5. **Verified tasks are delivered:** each one committed on a branch, and, if you chose it, pushed and opened as a pull request. **Merging is always yours.**
-
-You hear from it when the plan needs your decision (a third repair on the same task, a stop it cannot clear, a run budget that would run short) and when the plan is complete — on the Mac, or on your phone through [ntfy](docs/notify-channels.md).
-
-## What it does, and what stays yours
-
-| The manager and the engine | You |
-|---|---|
-| Write the plan, the prompts and the repairs | Approve the plan, once |
-| Run every task's checks themselves | Choose who does the work, and change it whenever you like |
-| Compare what really changed with what the report says | Decide at a third repair, or when a limit would stop the work |
-| Get an independent review for every task | Merge the pull request |
-| Commit, push and open the pull request (only for a plan you approved with delivery) | Deploy, buy, or add keys: never done without you |
-| Keep a record of every run, verdict and decision | Read `./director report` whenever you want the truth |
+![Three tracks carry ceramic tiles through a single illuminated inspection gate.](docs/assets/readme/director-cover.svg)
 
 ## Quick start
 
-**Paste one text, choose no folder.** Copy the whole of [`prompts/start.txt`](prompts/start.txt) into any T3 session and send it as it is. The agent asks you one question (your project's folder and the goal), then gets Project Director into `~/t3code-director` if it is not there yet, makes the project's manager folder in `~/director-managers/`, registers it in T3, opens the manager's session, and gives you its link. From then on you talk only to the manager.
+1. **Open a T3 Code session** and paste the contents of the [starter prompt](prompts/start.txt). When it asks, give it the path to your project and describe the outcome you want.
+2. **Follow the link to your manager session.** The setup creates a separate manager folder. In the new session, choose the coordinator, sub-agents and reviewer, then read the proposed tasks and checks.
+3. **Reply `approved` or `موافق`** when the plan matches your goal. For a first run, choose `branch` delivery to inspect the commits locally. You can choose `pr` delivery for a later plan.
 
-**By hand:**
+For example, try a goal with an observable result: *“An empty CSV file should produce a zero-row summary. Add a regression test and deliver the change on a local branch.”*
+
+### Requirements
+
+Use macOS, Node.js **22.22.3 or later in the 22.x line**, Git and [T3 Code](https://github.com/pingdotgg/t3code) with your chosen agents signed in. The engine uses Node’s built-in SQLite. The default T3 CLI path is `~/.t3/bin/t3`, configurable with `T3_BIN`. For pull-request delivery, sign in to the GitHub CLI (`gh`) as well.
+
+<details>
+<summary><strong>Set up the manager from a terminal</strong></summary>
+
+Clone Project Director once per machine. Create a separate manager folder for each project.
 
 ```sh
 git clone https://github.com/khaled1174/t3code-director "$HOME/t3code-director"
 "$HOME/t3code-director/bin/director" new --dir "$HOME/director-managers/my-app"
 ```
 
-Add the new folder to T3 as a project, open a session in it, and send: *Start. Project folder: /path/to/my-app. The goal: …*
+Add the new manager folder as a project in T3 Code. Open a session there and send it your target project’s path and goal. For an existing installation, follow the [update procedure](docs/GUIDE.md#getting-started) to refresh its managers.
 
-Installed **once per machine, not once per project.** Nothing of the manager goes into your project: its folder is outside on purpose, because its record changes all the time and the engine reads every change in the project folder as the team's work.
+</details>
 
-**For a first real project,** start with `"delivery": {"mode": "branch"}` (committed on a branch, nothing pushed) and move to `"pr"` once you have seen a plan through. [The guide](docs/GUIDE.md#your-first-real-run) has the checklist.
+## How it works
 
-## Requirements
+One manager looks after **one target project**. Its folder holds the plan and SQLite record. The coordinator and reviewer work in separate sessions bound to the target project, so you can replace a session and keep the plan.
 
-- **macOS** (Linux: the test suite only, no live run yet) with **Node 22** (22.22.3 or a later 22.x). No other runtime dependency: the engine uses Node's built-in SQLite.
-- **[T3 Code](https://github.com/pingdotgg/t3code)** with its CLI (`~/.t3/bin/t3`, or set `T3_BIN`), and the agents you want to use signed in there.
-- **`git`**, and **`gh` signed in** for pull-request delivery.
-- `npm ci && npm test` installs the development tools and runs the suite; neither is needed to run it.
+![The manager directs the engine in its own workspace. The engine dispatches work to a coordinator with sub-agents and requests evidence review in a separate target-project session.](docs/assets/readme/session-map.svg)
 
-## Is it safe?
+### How a task earns approval
 
-It is **guarded, not sandboxed.** Be clear about the difference:
+When the coordinator reports back, the engine compares the reported files with the actual changes and runs the plan’s machine checks on that source. In a full review, a separate reviewer examines the evidence and the diff. A blocking finding goes back to the coordinator for repair, subject to the plan’s limits.
 
-- **Enforced by the engine:** no task is done without its checks passing on the engine's own run; a task that changed a protected file (the tests that judge it) is stopped before its checks run; nothing is pushed, and no pull request is opened or edited, except through one gate that re-reads the remote first; secrets are refused at commit; no agent runs Git.
-- **Asked of the agents, and detected when broken:** the manager does not write into the project; your words are recorded verbatim before an approval counts. An agent that breaks its instructions is caught at review, not prevented.
-- **Not a security boundary:** the agents run under your account with your permissions. Do not point it at anything you would not let a coding agent touch.
+![Full-review loop. The coordinator reports, the engine checks the source, and the reviewer judges the evidence. A failed check or blocking finding leads to repair and a fresh report. A passing review leads to verification.](docs/assets/readme/task-review.svg)
 
-## What has been tested, and what has not
+The owner can also approve a **checks-only** task when every acceptance criterion has a matching machine check. Run `./director report` from the manager folder to see how each task was verified and which decision, if any, needs your attention.
 
-- **963 tests** (property tests over random sequences, a crash at every stop of the delivery path, red-first reproductions of every review finding), run on Linux and on macOS.
-- **Live:** plans run end to end in T3 0.1.13 on two projects, and a pull request delivered on a real GitHub repository on 11 December 2026 (two tasks, four runs, no repair).
-- **Not yet tried:** Node 24, T3 versions other than 0.1.13, a live run on Linux or Windows, a notification reaching a phone, and large projects with many tasks.
+### Delivery and control
+
+| Plan choice | What happens |
+| --- | --- |
+| `branch` | The engine commits verified tasks to a local branch. You inspect the result there. |
+| `pr` | The engine checks the remote, pushes the delivery branch and opens or updates a GitHub pull request. You decide when to merge. |
+
+The engine checks session routing and detects changes to protected files. In enforcement mode, an unapproved change to a protected file stops the task before its checks run. Agents still run with your operating-system permissions. See the [protection rules and their limits](docs/GUIDE.md#the-check-is-kept-out-of-reach-of-what-it-checks).
+
+## Project evidence
+
+The v0.13.3 release records **923 passing tests, 40 skipped and zero failures** in its 963-test run. The project also records end-to-end trials on T3 Code 0.1.13. Live operation on Linux and Windows, newer Node major versions and larger projects remain unverified. See the [release verification](docs/DESIGN-0.13.3.md) and [live trial history](CHANGELOG.md#the-first-live-trials).
 
 ## Documentation
 
-- **[docs/GUIDE.md](docs/GUIDE.md)** — the full guide: the manager loop, the plan format, the review protocol, delivery, every stop and the way out of it.
-- **[CHANGELOG.md](CHANGELOG.md)** — what each version changed, and the evidence.
-- **[docs/DESIGN.md](docs/DESIGN.md)** and the `DESIGN-x.md` notes — why it is built this way.
-- **[docs/ar/](docs/ar/)** — the original Arabic documents.
+| If you want to… | Open |
+| --- | --- |
+| Run your first project or resolve a stop | [Operator guide](docs/GUIDE.md) |
+| Read the workflow in Arabic | [دليل التشغيل بالعربية](docs/ar/README.md) |
+| Understand sessions and delegation | [Roles and relationships](docs/RELATIONSHIPS.md) |
+| Set up Mac or phone notifications | [Notification channels](docs/notify-channels.md) |
+| Inspect design decisions and release history | [Design](docs/DESIGN.md) · [Changelog](CHANGELOG.md) |
 
-**Updating** a machine that already has managers: run the install script of the new version (`docs/install/install-<version>.sh`). It tests a patched copy before it touches anything, stops what must be stopped, and refreshes the managers you name. A `git pull` alone does none of that.
-
-## Licence
-
-MIT; see [LICENSE](LICENSE). Project Director is an independent project, not affiliated with or endorsed by the makers of T3 Code.
+Project Director is an independent project for T3 Code. [MIT license](LICENSE)
