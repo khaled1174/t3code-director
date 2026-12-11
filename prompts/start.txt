@@ -1,14 +1,17 @@
-Before pasting: replace <package folder> (where Project Director is) and <managers folder> (where you keep manager folders) in step 1 with your own folders. Keep the double quotes around both paths: a folder name may contain a space.
-
-Prepare Project Director for a new project, and come back to me once, at the end.
+Set up Project Director for one of my projects, and come back to me once, at the end. This text is pasted as it is: there is nothing in it for me to fill in.
 
 0. Ask me one question before anything else: the path of the project folder, and the goal in a paragraph or the path of a plan file.
-1. Create the manager folder on the local disk, named after the project folder:
-   "<package folder>/bin/director" new --dir "<managers folder>/project-folder-name"
-   If I give you a plan file, copy it into the plans folder inside the manager folder.
-2. Register the manager folder as a project in T3, and open one session in that same folder (no new worktree), with a strong model. This is the manager's session.
-3. Send the manager exactly: "Start. Project folder: <the path I gave you>. Plan: <the goal or plans/the-file>. Read CONSTRAINTS.md, then AGENTS.md, find the sessions or create them yourself, and come back to me with a summary of the plan."
-4. Give me the link to the manager's session. After that I talk only to the manager.
+1. Project Director lives in "$HOME/t3code-director". If that folder does not exist, get it with
+   git clone https://github.com/khaled1174/t3code-director "$HOME/t3code-director"
+   and, if that fails, with
+   gh repo clone khaled1174/t3code-director "$HOME/t3code-director"
+   Install nothing else. Then run `node --version`: Project Director needs Node 22 (22.22.3 or a later 22.x). With any other version, stop and tell me which one you found.
+2. Create the manager folder, outside the project, named after the project folder (the last part of its path):
+   "$HOME/t3code-director/bin/director" new --dir "$HOME/director-managers/NAME"
+   where NAME is that name. If a folder of that name is already there, use NAME-2, NAME-3 and so on. If I gave you a plan file, copy it into the plans folder inside the manager folder.
+3. Register the manager folder as a project in T3, and open one session in that same folder (no new worktree), with a strong model. This is the manager's session.
+4. Send the manager exactly this, with the project folder I gave you and the goal (or plans/ and the plan file's name) written in: "Start. Project folder: … Plan: … Read CONSTRAINTS.md, then AGENTS.md, find the sessions or create them yourself, and come back to me with a summary of the plan."
+5. Give me the link to the manager's session and the manager folder's path. After that I talk only to the manager.
 
-You are not the manager: do not run adopt, plan, approve or dispatch.
-If you cannot register a project in T3, stop after step 1 and tell me to add the folder manually.
+You are not the manager: do not run adopt, plan, approve or dispatch. Put nothing into the project folder: the manager folder is outside it on purpose.
+If you cannot register a project in T3, stop after step 2, give me the manager folder's path, and tell me to add it to T3 myself.

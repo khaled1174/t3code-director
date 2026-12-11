@@ -21,13 +21,20 @@ Project Director is an independent project. It is not affiliated with or endorse
 
 ## Install
 
-Install it **once per machine, not once per project.** Each project gets a manager folder of its own, outside the project, with one command (below, "Getting started"); nothing of the manager is ever written into the project.
+**The short way: paste one text, choose no folder.** Copy the whole of [`prompts/start.txt`](prompts/start.txt) into any T3 session and send it as it is. The agent asks you one question (your project's folder and the goal), then gets Project Director into `~/t3code-director` if it is not there yet, makes the project's manager folder in `~/director-managers/`, registers it in T3, opens the manager's session, and gives you its link. From then on you talk only to the manager.
+
+Project Director is installed **once per machine, not once per project**, and nothing of it goes into your project: the manager folder is outside the project on purpose (the manager's own record changes all the time, and the engine reads every change in the project folder as the work of the team).
+
+**By hand, if you prefer:**
 
 ```sh
-git clone https://github.com/khaled1174/t3code-director "/Volumes/work/project/project-director"
+git clone https://github.com/khaled1174/t3code-director "$HOME/t3code-director"
+"$HOME/t3code-director/bin/director" new --dir "$HOME/director-managers/my-app"
 ```
 
-Write your own folder in place of `/Volumes/work/project/project-director`, here and in the commands below. To update a copy that is already installed and has managers, run the install script of the new version (`docs/install/install-<version>.sh`): it tests a patched copy before it touches anything, stops what must be stopped, and refreshes the managers you name. A `git pull` alone does none of that.
+Then add the new manager folder to T3 as a project, open a session in it, and give it your project folder and the goal (below, "Getting started").
+
+**Updating** a copy that already has managers: run the install script of the new version (`docs/install/install-<version>.sh`): it tests a patched copy before it touches anything, stops what must be stopped, and refreshes the managers you name. A `git pull` alone does none of that.
 
 ## Requirements
 
@@ -54,7 +61,7 @@ bin/director help
 
 The program's path, with `bin/director`, is inside one pair of double quotes, and so is the folder after `--dir` (and after `cd` above), so that a folder with a space in its name works. Add the new folder as a project in T3 and open a session in it. This is the manager session.
 
-**Or leave the setup to an agent:** paste the text of `prompts/start.txt` into any T3 session you have (such as the Doug session). It asks you one question (the project folder and the goal), then creates the manager folder, registers it in T3, opens the manager session, sends it the start message, and gives you its link. Before you paste it, replace its two places `<package folder>` and `<managers folder>` with your own folders, as its first line says; whatever else is between `< >` the agent fills from your answer. The manager reads `CONSTRAINTS.md` first, and proposes the guard task (`./director guard-task`) in the first plan if the coordinator is Claude.
+**Or leave the setup to an agent:** paste the text of `prompts/start.txt` into any T3 session you have, as it is: there is nothing in it to fill in. It asks you one question (the project folder and the goal), then gets Project Director into `~/t3code-director` if it is not there yet, creates the manager folder in `~/director-managers/`, registers it in T3, opens the manager session, sends it the start message, and gives you its link.
 
 **Then one message to the manager:**
 
