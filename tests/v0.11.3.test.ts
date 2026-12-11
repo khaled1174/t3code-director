@@ -328,7 +328,7 @@ test('F5: refresh keeps a changed SKILL.md byte for byte as SKILL.md.before-refr
 // ------------------------------------------------------------------ D3: the guide's cycle, run as written
 // The guide's example of the manager loop is run line by line on a real manager folder: its directions pass the engine's form check.
 test('D3: the guide\'s manager loop runs as written: each direction file it fills is accepted by the engine', () => {
-  const guide = text('README.md'), at = guide.indexOf('## The manager loop'), block = /```sh\n([\s\S]*?)```/.exec(guide.slice(at))![1];
+  const guide = text('docs/GUIDE.md'), at = guide.indexOf('## The manager loop'), block = /```sh\n([\s\S]*?)```/.exec(guide.slice(at))![1];
   assert.doesNotMatch(block, /--direction "/, 'no inline direction in the example');
   const l = lab();
   try {

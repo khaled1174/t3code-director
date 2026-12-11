@@ -447,7 +447,7 @@ console.log('written');`;
     // The fixture is the 0.7.0 engine as released.
     const sums = readFileSync(join(root, 'tests', 'fixtures', 'director-0.7.0', 'SHA256SUMS'), 'utf8');
     assert.match(sums, /^777ea064969c57ac51ec5479ad137068d3a06e85dd9e992304da5128c55b0a5b {2}director\.ts$/m);
-    assert.match(text('README.md'), /0\.7\.0 is now the supported upgrade point/);
+    assert.match(text('CHANGELOG.md'), /0\.7\.0 is now the supported upgrade point/);   // since the README split: the version history is in CHANGELOG.md
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

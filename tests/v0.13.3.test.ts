@@ -239,7 +239,7 @@ test('C2: a watch that does not die: the install says what it tried and what it 
 });
 // C (3): README says more about the replace guarantee than the design note does.
 test('C3: README says of a refresh exactly what the design note says: before the renames nothing changes; among them some files may be replaced, the index last, and refresh again completes it', () => {
-  const readme = text('README.md').replace(/\s+/g, ' ');
+  const readme = text('docs/GUIDE.md').replace(/\s+/g, ' ');
   assert.doesNotMatch(readme, /so a refresh that fails on the way changes nothing/, 'not the wider claim');
   assert.match(readme, /a failure before the renames begin changes no file; a failure among the renames can leave some files replaced and others not, the index last, and running `\.\/director refresh` again completes it/);
 });
@@ -546,7 +546,7 @@ test('D: every sentence this version adds or changes in what people read is list
 });
 // D: the README's part for a first real run.
 test('D: README has a part for a first real run: branch mode, what to look at once, the report is the truth, a failed test at install, the limits', () => {
-  const r = text('README.md'), part = r.slice(r.indexOf('## Your first real run'), r.indexOf('## The manager loop'));
+  const r = text('docs/GUIDE.md'), part = r.slice(r.indexOf('## Your first real run'), r.indexOf('## The manager loop'));
   assert.ok(part.length > 200, 'the part exists, before the manager loop');
   for (const re of [/`branch` delivery mode/, /version line/, /`guides\/`/, /relay is running/, /`\.\/director report` is the truth; a notification is only a nudge/, /Run the same line again/, /The limits that stay/]) assert.match(part, re);
 });

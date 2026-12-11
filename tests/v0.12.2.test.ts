@@ -675,7 +675,7 @@ test('F: the skill warning says an amendment adds new tasks with the new text an
 
 // F: the guide's examples quote the folder after --dir and after cd, so a folder with a space works when copied.
 test('F: the guide\'s examples put the folder after --dir and after cd in double quotes', () => {
-  for (const f of ['README.md', 'docs/ar/README.md', 'templates/manager/README.md', 'docs/ar/templates/manager/README.md']) {
+  for (const f of ['README.md', 'docs/GUIDE.md', 'docs/ar/README.md', 'templates/manager/README.md', 'docs/ar/templates/manager/README.md']) {
     const lines = readFileSync(join(ROOT, f), 'utf8').split('\n').filter(l => /(^|\s)cd [~/<]|--dir [^"\s]/.test(l) || /(^|\s)(cd|--dir) "/.test(l));
     for (const l of lines) { assert.doesNotMatch(l, /(^|\s)cd [~/<]/, `${f}: ${l}`); assert.doesNotMatch(l, /--dir [~/<]/, `${f}: ${l}`); }
     assert.ok(lines.length > 0, `${f} has an example`);

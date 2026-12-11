@@ -276,7 +276,7 @@ test('team, command line: plan says what was not carried over, so the manager as
     mk('second'); const r = l.director('plan', '--file', file); assert.equal(r.status, 0, r.stderr);
     assert.match(r.stderr, /NOTE: the team the owner chose for the previous plan does not apply to this one \(sub-agents: Codex gpt-6\.2-sol at high effort\)/); assert.match(r.stderr, /ask the owner who works on this plan/);
     assert.equal(JSON.parse(l.director('team').stdout).team.subagents, undefined);
-    const readme = readFileSync(join(root, 'README.md'), 'utf8'); assert.match(readme, /No default and no choice carries over from an earlier plan/, 'what the guide has always said');
+    const readme = readFileSync(join(root, 'docs', 'GUIDE.md'), 'utf8'); assert.match(readme, /No default and no choice carries over from an earlier plan/, 'what the guide has always said');
     assert.match(readFileSync(join(root, 'templates', 'manager', 'guides', 'team.md'), 'utf8'), /Who works is chosen per plan/);   // v0.13.0: its guide
   } finally { l.cleanup(); }
 });

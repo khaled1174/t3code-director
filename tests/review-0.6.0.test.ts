@@ -390,7 +390,7 @@ test('16: the end of a long failing output is what the executor gets, with a lin
 });
 
 test('17: the plan example in the README is accepted by plan --file as it is printed', () => {
-  const readme = readFileSync(join(root, 'README.md'), 'utf8'), at = readme.indexOf('## The plan'), from = readme.indexOf('```json', at), to = readme.indexOf('```', from + 7); assert.ok(at > 0 && from > at && to > from);
+  const readme = readFileSync(join(root, 'docs', 'GUIDE.md'), 'utf8'), at = readme.indexOf('## The plan'), from = readme.indexOf('```json', at), to = readme.indexOf('```', from + 7); assert.ok(at > 0 && from > at && to > from);
   const l = lab();
   try {
     assert.equal(l.run(bin, 'new', '--dir', l.mgr).status, 0); assert.equal(l.director('adopt', '--project', l.project, '--executor', 'W', '--reviewer', 'R', '--manager', 'M').status, 0);
