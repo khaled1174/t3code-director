@@ -764,3 +764,11 @@ Done on the builder's finished tree, before packaging.
     rule for such a description (unproven, written again at the next delivery step) is 0.12.2's and is kept. Both of the builder's questions answered: the departures stay. Final runs on the lead's
     tree: the design note, "Figures (the lead's final runs)".
 
+
+## 11 December 2026 — v0.13.4: the same program, formatted
+
+1. **The owner's word** (11 December 2026): «نعم وكل أوبس وبعدها تحقق منه» [yes, assign it to Opus, then verify it]. The plan: `docs/PLAN-0.13.4.md`. The settings, the proof, the tests changed, the sizes, the departure and the questions: `docs/DESIGN-0.13.4.md`.
+2. **The formatter**: Prettier 3.10.2 pinned in `devDependencies`; `.prettierrc.json` chosen by formatting copies of 0.13.3 with each alternative and counting the changes; `.prettierignore` keeps `tests/fixtures/` as written (the SHA-pinned engines of 0.5.1 and 0.7.0, and the script that made 0.13.3's records).
+3. **The proof** (`docs/evidence/v0.13.4/same-program.ts`): all 79 files, the code and the comments the same, but the 14 declared files (13 tests, and `help`'s version line in `src/cli.ts`); six failing runs on changed copies.
+4. **The tests**: the full suite on the formatted tree before any test changed: 6 failing, all tests that read source text; each changed to find the same thing, each with a mutant caught before and after (`docs/evidence/v0.13.4/test-mutants.txt`). Seven more change only the version or the install script's name.
+5. **Release**: 0.13.4; `install-0.13.4.sh` (renamed from 0.13.3's, the version alone changed); CHANGELOG; the root AGENTS.md line on `npm run format`. Final runs: `docs/DESIGN-0.13.4.md`, "Figures".

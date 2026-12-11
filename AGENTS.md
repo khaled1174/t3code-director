@@ -13,3 +13,4 @@ Build a guarded director for exactly one target T3 project and a changing roster
 - Keep the package small. Production source is TypeScript running on Node 22 with type stripping. No required third-party runtime dependencies. No secrets in the repository, prompts or reports.
 - A worker report is unverified. Only independently captured check evidence on the resulting source and a separate verifier session can complete a task.
 - Run glen commands on their own, not piped or chained.
+- Run `npm run format` before a change is handed over (Prettier, pinned in package.json; `npm run format:check` names a file that is not formatted). No test may need Prettier.

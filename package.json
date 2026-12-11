@@ -1,6 +1,6 @@
 {
   "name": "project-director",
-  "version": "0.13.3",
+  "version": "0.13.4",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -17,11 +17,14 @@
     "director": "node --experimental-strip-types src/cli.ts",
     "demo": "node --experimental-strip-types examples/demo.ts",
     "test:property": "PROP_RUNS=300 node --experimental-strip-types --test tests/properties.test.ts",
-    "test:crash": "CRASH_SWEEP=all node --experimental-strip-types --test tests/delivery-crash.test.ts"
+    "test:crash": "CRASH_SWEEP=all node --experimental-strip-types --test tests/delivery-crash.test.ts",
+    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"examples/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"examples/**/*.ts\""
   },
   "devDependencies": {
     "@types/node": "22.20.7",
     "fast-check": "4.11.0",
+    "prettier": "3.10.2",
     "typescript": "5.9.3"
   }
 }

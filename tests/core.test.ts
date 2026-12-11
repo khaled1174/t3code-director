@@ -10,11 +10,20 @@ test('one project accepts replacement sessions and persists the authoritative ro
   const root = mkdtempSync(join(tmpdir(), 'director-'));
   try {
     let d = new Director(join(root, 'state.sqlite'));
-    d.bind({ environmentId: 'env', projectId: 'project-1', root,
+    d.bind({
+      environmentId: 'env',
+      projectId: 'project-1',
+      root,
       manager: { threadId: 'manager', projectId: 'management', workspace: root },
-      sessions: [{ threadId: 'old', projectId: 'project-1', workspace: root, role: 'executor' },
-        { threadId: 'review', projectId: 'project-1', workspace: root, role: 'reviewer' }] });
-    assert.throws(() => d.registerSession({ threadId: 'foreign', projectId: 'project-2', workspace: root, role: 'executor' }), /project/);
+      sessions: [
+        { threadId: 'old', projectId: 'project-1', workspace: root, role: 'executor' },
+        { threadId: 'review', projectId: 'project-1', workspace: root, role: 'reviewer' }
+      ]
+    });
+    assert.throws(
+      () => d.registerSession({ threadId: 'foreign', projectId: 'project-2', workspace: root, role: 'executor' }),
+      /project/
+    );
     d.retireSession('old');
     d.registerSession({ threadId: 'new', projectId: 'project-1', workspace: root, role: 'executor' });
     d.close();
@@ -22,5 +31,7 @@ test('one project accepts replacement sessions and persists the authoritative ro
     assert.equal(d.status().sessions.find(s => s.threadId === 'old')?.active, false);
     assert.equal(d.status().sessions.find(s => s.threadId === 'new')?.active, true);
     d.close();
-  } finally { rmSync(root, { recursive: true, force: true }); }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

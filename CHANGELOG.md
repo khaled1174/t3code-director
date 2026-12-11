@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.3, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.4, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,16 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.13.4 — the same program, formatted so that a person or a model can read it, 11 December 2026
+
+The owner's word, on 11 December 2026: «نعم وكل أوبس وبعدها تحقق منه» [yes, assign it to Opus, then verify it], after the lead's account of why `src/director.ts` was hard to read (270,309 characters, 70 lines over 300 characters). The plan: `docs/PLAN-0.13.4.md`. The settings, the proof, the tests changed and the sizes: `docs/DESIGN-0.13.4.md`.
+
+**Formatting only.** Every `.ts` file under `src/`, `tests/` and `examples/` is formatted by Prettier 3.10.2, pinned as a development dependency, with a config chosen to change as little as possible (`.prettierrc.json`: width 120, two spaces, single quotes, semicolons, no trailing commas, `x => …`). `npm run format` writes it and `npm run format:check` checks it; no test needs Prettier, so an install that runs the tests with an older `node_modules` is not affected. The old engines kept under `tests/fixtures/` (with their SHA-256) are not formatted. Comments longer than the width and long strings are left whole. Nothing the program does changes: no behaviour, message, state, command, option or file name. **A machine on 0.13.3 need not install 0.13.4**: the program is the same.
+
+**The proof.** `docs/evidence/v0.13.4/same-program.ts` parses every file of 0.13.3 and of 0.13.4 with the TypeScript compiler, prints each without comments and compares the two texts, and compares the comments in order (read with the compiler's scanner). What a formatter may change without changing the program (line breaks, trailing commas, how a string is quoted, parentheses the structure does not need) is set aside in both and counted. The result: the code and the comments are the same in every file, but 14 changed by hand, whose every changed line it prints: six tests that read the source as text, changed only so that they find the same thing, each still catching a mutant it caught before; seven that name the version or the install script; and the version in the first line of `help`. The script fails when one token, one comment word, a template's text, parentheses that matter or a string's value is changed, and names the file.
+
+**Evidence:** `docs/evidence/v0.13.4/` (the proof's output, its failing runs, the mutants of the changed tests). The whole suite on the final files: 963 tests, 923 passing, 40 skipped, none failed; a clean type check; `npm run test:property`: the three properties pass; `npm run test:crash`: 1255 single stops and 3188 pairs, none broke an invariant (the same figures as 0.13.3).
 
 ### v0.13.3 — you are told once when a decision is yours, and not when it is no longer, 10 December 2026
 

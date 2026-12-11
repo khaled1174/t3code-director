@@ -6,7 +6,12 @@ import { record } from './delivery-lab.ts';
 
 const [file, kind, id] = process.argv.slice(2);
 const d = new Director(file);
-const r = record(d, kind ? { kind: kind as any, id } : null, () => { process.kill(process.pid, 'SIGKILL'); for (;;) { /* the signal is on its way */ } });
+const r = record(d, kind ? { kind: kind as any, id } : null, () => {
+  process.kill(process.pid, 'SIGKILL');
+  for (;;) {
+    /* the signal is on its way */
+  }
+});
 await d.deliver();
 d.close();
 console.log(JSON.stringify(r.seen));

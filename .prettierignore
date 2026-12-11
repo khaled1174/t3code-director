@@ -1,0 +1,3 @@
+# The engines of 0.5.1 and 0.7.0 as released (their SHA-256 in SHA256SUMS beside them) and the script that made the
+# records of 0.13.3: kept as they were written and run, not formatted (docs/DESIGN-0.13.4.md).
+tests/fixtures/

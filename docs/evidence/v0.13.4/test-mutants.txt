@@ -1,0 +1,33 @@
+== T1-relay-5000 review-0.6.0 '10': the relay's wait loses 1 second (5000 -> 4000)
+  before (0.13.3 test, 0.13.3 source + mutant): # pass 0 # fail 1 error: |-
+  after  (0.13.4 test, formatted source + formatted mutant): # pass 0 # fail 1 error: |-
+== T2-relay-cycles review-0.6.0 '10' (negative): a wait counted in cycles times the interval comes back
+  before (0.13.3 test, 0.13.3 source + mutant): # pass 0 # fail 1 error: 'cycles times interval left at once with a 60-second interval'
+  after  (0.13.4 test, formatted source + formatted mutant): # pass 0 # fail 1 error: 'cycles times interval left at once with a 60-second interval'
+  after, with the 0.13.3 test only formatted (not adapted): # pass 0 # fail 1 error: |-
+== T3-gate-text review-0.6.5 'texts': the owner's text for subagents_unknown is reworded
+  before (0.13.3 test, 0.13.3 source + mutant): # pass 0 # fail 1 error: |-
+  after  (0.13.4 test, formatted source + formatted mutant): # pass 0 # fail 1 error: |-
+== T4-excluded news-radar 'items 27 to 33' (31): the fingerprint skips a name tool-docs.md does not name
+  before (0.13.3 test, 0.13.3 source + mutant): # pass 0 # fail 1 error: 'tool-docs.md does not name vendor, which the fingerprint skips'
+  after  (0.13.4 test, formatted source + formatted mutant): # pass 0 # fail 1 error: 'tool-docs.md does not name vendor, which the fingerprint skips'
+== T5-map-name v0.12.0 M7: a method the engine map names is renamed (tryDue -> tryNow)
+  before (0.13.3 test, 0.13.3 source + mutant): # pass 0 # fail 1 error: 'the relay: tryDue():boolean no longer occurs in src/director.ts'
+  after  (0.13.4 test, formatted source + formatted mutant): # pass 0 # fail 1 error: 'the relay: tryDue():boolean no longer occurs in src/director.ts'
+== T6-door-count v0.12.4 'A' (count): a second gh pr create in src/delivery.ts
+  before (0.13.3 test, 0.13.3 source + mutant): # pass 0 # fail 1 error: |-
+  after  (0.13.4 test, formatted source + formatted mutant): # pass 0 # fail 1 error: |-
+  after, with the 0.13.3 test only formatted (not adapted): # pass 0 # fail 1 error: |-
+== T7-door-elsewhere v0.12.4 'A' (negative): src/cli.ts runs gh pr edit itself
+  before (0.13.3 test, 0.13.3 source + mutant): # pass 0 # fail 1 error: 'cli.ts'
+  after  (0.13.4 test, formatted source + formatted mutant): # pass 0 # fail 1 error: 'cli.ts'
+  after, with the 0.13.3 test only formatted (not adapted): # pass 0 # fail 1 error: |-
+== T8-test-title v0.13.0 E2: the test a row names is renamed (covers -> handles)
+  before (0.13.3 test, 0.13.3 source + mutant): # pass 0 # fail 1 error: `line 98 ("never for a failed machine check (the command refuses)"): the test "acceptance covers a reviewer's finding and nothing else: failed checks, an
+  after  (0.13.4 test, formatted source + formatted mutant): # pass 0 # fail 1 error: `line 98 ("never for a failed machine check (the command refuses)"): the test "acceptance covers a reviewer's finding and nothing else: failed checks, an
+T2 formatted mutant: old negative regex matches: false | new: true
+T6 formatted mutant: old count of ['pr', 'create': 0 | new: 2
+T7 formatted mutant: old negative regex matches: false | new: true
+== T9-install-sentence v0.13.3 D: a sentence row 6 lists as present is taken out of the install script
+  before (0.13.3 test, 0.13.3 source + mutant): # pass 0 # fail 1 error: "row 6: «with the installed package's own command» in `docs/install/install-0.13.3.sh`"
+  after  (0.13.4 test, formatted source + formatted mutant): # pass 0 # fail 1 error: "row 6: «with the installed package's own command» in `docs/install/install-0.13.3.sh`"

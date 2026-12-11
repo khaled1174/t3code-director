@@ -1,6 +1,15 @@
 // The scripted `t3` and a manager folder beside a small project: shared by the tests that drive the real command line.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, realpathSync, chmodSync, renameSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  rmSync,
+  realpathSync,
+  chmodSync,
+  renameSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,24 +40,74 @@ else if(a[1]==='send'){const t=w.threads[a[2]];if(!t)fail('thread not found');co
 else fail('unknown thread command');
 `;
 export function lab() {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'director-mgr-'))), project = join(root, 'my-app'), mgr = join(root, 'manager-my-app');
-  mkdirSync(project); writeFileSync(join(project, 'app.txt'), 'the product');
-  const t3 = join(root, 't3'), world = join(root, 'world.json'); writeFileSync(t3, FAKE_T3); chmodSync(t3, 0o755);
-  const thread = (id: string, projectId: string, path: string, model: string, link: string) => ({ threadId: id, projectId, title: id, link, status: 'completed', latestRunId: null, activeRunId: null, model, worktreePath: null, archived: false, pendingRequestCount: 0, blockedOnThreadWait: false, pendingBackgroundTasks: [], _path: path });
-  writeFileSync(world, JSON.stringify({ messages: {}, threads: {
-    M: thread('M', 'p-manager', mgr, 'claude-opus-5-5', 't3-thread://v2/env-1/M'),
-    M2: thread('M2', 'p-manager', mgr, 'claude-opus-5-5', 't3-thread://v2/env-1/M2'),
-    W: thread('W', 'p-app', project, 'claude-opus-5-5', '[Coordinator](t3-thread://v2/env-1/W)'),
-    R: thread('R', 'p-app', project, 'gpt-6.2-sol', 'https://app.example/threads/env-1/R'),
-    R2: thread('R2', 'p-app', project, 'claude-opus-5-5', 't3code://threads/env-1/R2'),
-    // Ids and hosted links as T3 0.1.13 was seen to produce them: the id has a colon, the link percent-encodes it.
-    'mcp:W9': thread('mcp:W9', 'p-app', project, 'claude-opus-5-5', 'https://app.example/threads/env-1/mcp%3AW9'),
-    'mcp:E2': thread('mcp:E2', 'p-app', project, 'claude-opus-5-5', 'https://app.example/threads/env-2/mcp%3AE2'),
-    X: thread('X', 'p-other', join(root, 'other'), 'gpt-6.2-sol', 't3-thread://v2/env-1/X') } }));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'director-mgr-'))),
+    project = join(root, 'my-app'),
+    mgr = join(root, 'manager-my-app');
+  mkdirSync(project);
+  writeFileSync(join(project, 'app.txt'), 'the product');
+  const t3 = join(root, 't3'),
+    world = join(root, 'world.json');
+  writeFileSync(t3, FAKE_T3);
+  chmodSync(t3, 0o755);
+  const thread = (id: string, projectId: string, path: string, model: string, link: string) => ({
+    threadId: id,
+    projectId,
+    title: id,
+    link,
+    status: 'completed',
+    latestRunId: null,
+    activeRunId: null,
+    model,
+    worktreePath: null,
+    archived: false,
+    pendingRequestCount: 0,
+    blockedOnThreadWait: false,
+    pendingBackgroundTasks: [],
+    _path: path
+  });
+  writeFileSync(
+    world,
+    JSON.stringify({
+      messages: {},
+      threads: {
+        M: thread('M', 'p-manager', mgr, 'claude-opus-5-5', 't3-thread://v2/env-1/M'),
+        M2: thread('M2', 'p-manager', mgr, 'claude-opus-5-5', 't3-thread://v2/env-1/M2'),
+        W: thread('W', 'p-app', project, 'claude-opus-5-5', '[Coordinator](t3-thread://v2/env-1/W)'),
+        R: thread('R', 'p-app', project, 'gpt-6.2-sol', 'https://app.example/threads/env-1/R'),
+        R2: thread('R2', 'p-app', project, 'claude-opus-5-5', 't3code://threads/env-1/R2'),
+        // Ids and hosted links as T3 0.1.13 was seen to produce them: the id has a colon, the link percent-encodes it.
+        'mcp:W9': thread('mcp:W9', 'p-app', project, 'claude-opus-5-5', 'https://app.example/threads/env-1/mcp%3AW9'),
+        'mcp:E2': thread('mcp:E2', 'p-app', project, 'claude-opus-5-5', 'https://app.example/threads/env-2/mcp%3AE2'),
+        X: thread('X', 'p-other', join(root, 'other'), 'gpt-6.2-sol', 't3-thread://v2/env-1/X')
+      }
+    })
+  );
   // The self-starting relay is off for the scripted tests and switched on by the tests that are about it.
   const env: Record<string, any> = { ...process.env, T3_BIN: t3, FAKE_T3_WORLD: world, DIRECTOR_NO_RELAY: '1' };
   const run = (cmd: string, ...args: string[]) => spawnSync(cmd, args, { encoding: 'utf8', env });
-  const write = (change: (w: any) => void) => { const w = JSON.parse(readFileSync(world, 'utf8')); change(w); writeFileSync(world + '.test.tmp', JSON.stringify(w)); renameSync(world + '.test.tmp', world); };
-  const live = (...args: string[]) => spawnSync(join(mgr, 'director'), args, { encoding: 'utf8', env: { ...env, DIRECTOR_NO_RELAY: '', DIRECTOR_RELAY_INTERVAL: '1' } });
-  return { root, project, mgr, world, run, write, live, faulty: (fault: Record<string, string>, ...args: string[]) => spawnSync(join(mgr, 'director'), args, { encoding: 'utf8', env: { ...env, ...fault } }), director: (...args: string[]) => run(join(mgr, 'director'), ...args), read: () => JSON.parse(readFileSync(world, 'utf8')), cleanup: () => rmSync(root, { recursive: true, force: true }) };
+  const write = (change: (w: any) => void) => {
+    const w = JSON.parse(readFileSync(world, 'utf8'));
+    change(w);
+    writeFileSync(world + '.test.tmp', JSON.stringify(w));
+    renameSync(world + '.test.tmp', world);
+  };
+  const live = (...args: string[]) =>
+    spawnSync(join(mgr, 'director'), args, {
+      encoding: 'utf8',
+      env: { ...env, DIRECTOR_NO_RELAY: '', DIRECTOR_RELAY_INTERVAL: '1' }
+    });
+  return {
+    root,
+    project,
+    mgr,
+    world,
+    run,
+    write,
+    live,
+    faulty: (fault: Record<string, string>, ...args: string[]) =>
+      spawnSync(join(mgr, 'director'), args, { encoding: 'utf8', env: { ...env, ...fault } }),
+    director: (...args: string[]) => run(join(mgr, 'director'), ...args),
+    read: () => JSON.parse(readFileSync(world, 'utf8')),
+    cleanup: () => rmSync(root, { recursive: true, force: true })
+  };
 }

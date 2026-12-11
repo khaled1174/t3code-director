@@ -29,7 +29,11 @@ test('L1: the rule-question paragraph asks what must have happened in the end, a
   // "None" stays acceptable for both questions.
   assert.equal([...sec.matchAll(/"None" is an acceptable answer/g)].length, 2);
   // Still only fields the engine has.
-  for (const f of sec.matchAll(/`([a-zA-Z]+)`/g)) assert.ok(['protectedPaths', 'allowProtected', 'reviewNotes'].includes(f[1]), `names only existing plan fields: ${f[1]}`);
+  for (const f of sec.matchAll(/`([a-zA-Z]+)`/g))
+    assert.ok(
+      ['protectedPaths', 'allowProtected', 'reviewNotes'].includes(f[1]),
+      `names only existing plan fields: ${f[1]}`
+    );
 });
 
 test('G1: the owner-update paragraph names the grade of evidence from a check that explores cases', () => {
@@ -46,25 +50,41 @@ test('G1: the owner-update paragraph names the grade of evidence from a check th
 });
 
 test('L1, G1: ./director refresh copies both changed skills into an existing manager folder', () => {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'pd-c0102-'))), m = join(dir, 'm'), cli = join(ROOT, 'src', 'cli.ts');
-  const run = (...a: string[]) => spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', cli, ...a], { encoding: 'utf8', env: { ...process.env, DIRECTOR_NO_RELAY: '1' } });
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'pd-c0102-'))),
+    m = join(dir, 'm'),
+    cli = join(ROOT, 'src', 'cli.ts');
+  const run = (...a: string[]) =>
+    spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', cli, ...a], {
+      encoding: 'utf8',
+      env: { ...process.env, DIRECTOR_NO_RELAY: '1' }
+    });
   try {
     assert.equal(run('new', '--dir', m).status, 0);
     const cases: [string, (s: string) => string | undefined, RegExp][] = [
       ['director-plan', planPara, /what must have happened in the end/],
-      ['director-verify', reportPara, /exhaustive, every case of a finite set/],
+      ['director-verify', reportPara, /exhaustive, every case of a finite set/]
     ];
     for (const [name, para, phrase] of cases) {
       const installed = join(m, '.claude', 'skills', name, 'SKILL.md');
       // An older text: this version's without the paragraph that changed.
-      const p = para(skill(name)); assert.ok(p);
-      const old = skill(name).split('\n').filter(l => l !== p).join('\n').replace(/\n\n\n/g, '\n\n');
-      writeFileSync(installed, old); assert.doesNotMatch(readFileSync(installed, 'utf8'), phrase);
+      const p = para(skill(name));
+      assert.ok(p);
+      const old = skill(name)
+        .split('\n')
+        .filter(l => l !== p)
+        .join('\n')
+        .replace(/\n\n\n/g, '\n\n');
+      writeFileSync(installed, old);
+      assert.doesNotMatch(readFileSync(installed, 'utf8'), phrase);
     }
-    const r = run('refresh', '--state', join(m, 'instance', 'state.sqlite')); assert.equal(r.status, 0, r.stderr);
+    const r = run('refresh', '--state', join(m, 'instance', 'state.sqlite'));
+    assert.equal(r.status, 0, r.stderr);
     for (const [name, , phrase] of cases) {
       const installed = readFileSync(join(m, '.claude', 'skills', name, 'SKILL.md'), 'utf8');
-      assert.equal(installed, skill(name)); assert.match(installed, phrase);
+      assert.equal(installed, skill(name));
+      assert.match(installed, phrase);
     }
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
