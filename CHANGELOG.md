@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.4, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.5, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,16 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.13.5 — what the manager writes down when work fails, and checks that fail first, 12 December 2026
+
+Three ideas of a small kit of agent instructions, adapted to the manager's own files; nothing goes into the project, and the engine is unchanged (`docs/DESIGN-0.13.5.md`).
+
+- **A reason for each task not done.** When a task ends without being done, the manager writes in its notebook the engine's stop sentence, the runs used, and one reason: unclear request, no way to check, or model limit, taken from the record and not from the executor's account (`guides/stops.md`).
+- **The owner's corrections.** When the owner asks to undo or redo verified work, the manager first writes what was wrong and which criterion or check let it through, in the notebook's bounded section on what the project taught.
+- **Checks first.** For each task the manager goes through the cases the change must handle (normal use, wrong input, limits, repeats, a failing dependency, who may use it), and a check that can run before the work must fail first, for the reason the task removes (the plan skill).
+
+Upgrading from 0.13.3 or 0.13.4: the install script refreshes the managers' guides, `AGENTS.md` and skills; each notebook stays as it is, and the guide says to add the new heading when it is missing.
 
 ### v0.13.4 — the same program, formatted so that a person or a model can read it, 11 December 2026
 

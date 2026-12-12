@@ -1554,7 +1554,7 @@ test("D2, D3, D9, V1 (red): the command line: warnings at submission, refusal at
     r = l.director('deliver', '--status');
     assert.equal(r.status, 1);
     assert.match(l.director('help').stdout, /deliver \[--status\]/);
-    assert.match(l.director('help').stdout, /v0\.13\.4/);
+    assert.match(l.director('help').stdout, /v0\.13\.5/);
   } finally {
     l.cleanup();
   }

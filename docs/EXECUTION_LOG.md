@@ -772,3 +772,12 @@ Done on the builder's finished tree, before packaging.
 3. **The proof** (`docs/evidence/v0.13.4/same-program.ts`): all 79 files, the code and the comments the same, but the 14 declared files (13 tests, and `help`'s version line in `src/cli.ts`); six failing runs on changed copies.
 4. **The tests**: the full suite on the formatted tree before any test changed: 6 failing, all tests that read source text; each changed to find the same thing, each with a mutant caught before and after (`docs/evidence/v0.13.4/test-mutants.txt`). Seven more change only the version or the install script's name.
 5. **Release**: 0.13.4; `install-0.13.4.sh` (renamed from 0.13.3's, the version alone changed); CHANGELOG; the root AGENTS.md line on `npm run format`. Final runs: `docs/DESIGN-0.13.4.md`, "Figures".
+
+## 12 December 2026 — v0.13.5: what the manager writes down when work fails, and checks that fail first
+
+1. **The owner's word** (12 December 2026): «طيب وائمها» [then adapt it], after the lead's reading of the "agents-ambition" kit.
+2. **Done by the lead, no builder:** the manager's guides, notebook template, `AGENTS.md` and plan skill; no change to `src/` but the
+   version in `help`. `docs/DESIGN-0.13.5.md` says what was kept, what was left and why.
+3. **Tests:** `tests/v0.13.5.test.ts` (four); the whole suite, the type check and the format check on the final files (figures in the
+   delivery report).
+

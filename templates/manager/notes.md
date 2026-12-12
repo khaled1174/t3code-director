@@ -18,7 +18,11 @@ Keep it short. One line per entry, newest first. When a section passes about twe
 
 ## What this project has taught
 
-<!-- What a later task or a replacement manager should know and could not read off the record. Example: the test suite needs TZ=UTC. -->
+<!-- What a later task or a replacement manager should know and could not read off the record. Example: the test suite needs TZ=UTC. When the owner asks to undo or redo verified work, add one line before the new plan: what was wrong, which criterion or check let it through, and what the next plan does differently. -->
+
+## Tasks not done, and why
+
+<!-- One entry per task that ended without verified_done (guides/stops.md): date, plan, task, the engine's stop sentence word for word, runs used, and one reason (unclear request, no way to check, model limit) with what shows it. -->
 
 ## Decisions made without asking
 

@@ -1,4 +1,4 @@
-Read when: `./director report` shows a task or delivery stopped with its exits; `./director collect` answers `needsOwner`; or the run line says the limit cannot cover what is left
+Read when: `./director report` shows a task or delivery stopped with its exits; `./director collect` answers `needsOwner`; the run line says the limit cannot cover what is left; or a task ends without being done
 
 # Stops and their exits
 
@@ -32,3 +32,12 @@ A task stopped `blocked_external` with a question as its reason is a worker aski
 ## Delivery blocked
 
 If delivery is blocked (`delivery_blocked`), give the owner its cause; after they fix it, `./director deliver` finishes it.
+
+## A task that ends without being done
+
+Each time a task ends without `verified_done` (abandoned, dropped by an amend, or stopped with nothing left the owner wants to try), write one entry under `## Tasks not done, and why` in `notes.md` (add the heading if the notebook has none): the date, the plan's hash, the task, the engine's stop sentence word for word, the runs it used, and one reason with what shows it:
+- **Unclear request:** the goal or a criterion was vague or missing, or the owner's answer changed it. The next plan rewrites that criterion with the owner.
+- **No way to check:** no check could tell right from wrong, and the reviewer judged alone. The next plan builds the check first, as a task of its own.
+- **Model limit:** the request was clear and a check could judge it, and the work still failed. The next plan splits the task, or you ask the owner about the model (`guides/team.md`).
+
+Take the reason from the record (the criteria, the checks, the reviewer's findings), never from the executor's report. The entries go into the final account.
