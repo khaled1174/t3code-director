@@ -5,9 +5,10 @@ import { realpathSync } from 'node:fs';
 import type { Director, Adapter, Observation, Before, Absence } from './director.ts';
 import { retryTime, NotSent } from './director.ts';
 
-type Call = (args: string[], input?: string) => Promise<any>;
+/** `text`: the command prints text, not JSON (`t3 --version`); its standard output is returned as it is. */
+type Call = (args: string[], input?: string, options?: { text?: boolean }) => Promise<any>;
 export function cliCall(binary: string): Call {
-  return (args, input) =>
+  return (args, input, options) =>
     new Promise((resolve, reject) => {
       const p = spawn(binary, args, { shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
       let out = '',
@@ -47,6 +48,10 @@ export function cliCall(binary: string): Call {
       p.on('close', code => {
         if (code !== 0) {
           end(new Error(`T3 CLI exit ${code}: ${err.replace(/https?:\/\/\S+/g, '[url]').slice(-500)}`));
+          return;
+        }
+        if (options?.text) {
+          end(undefined, out);
           return;
         }
         try {
@@ -211,11 +216,45 @@ function childState(id: string, y: any, parent: string, projectId: string): Kid 
   if (OVER.has(status)) return { id, title, state: 'quiet', ...items };
   return unread(`is in a status the record does not know as finished (${status.slice(0, 40) || 'none'})`);
 }
+/**
+ * v0.13.6: the T3 versions this engine was verified with, each from its source at the release tag (docs/T3-0.1.16-COMPAT.md), and what
+ * an absent `pendingBackgroundTasks` and an absent `blockedOnThreadWait` in `t3 thread show --json` mean there. `omitsEmpty`: the version
+ * leaves them out when there is none (0.1.16: OrchestratorMcpService.ts, threadDetail, lines 1232-1233), so absent is `[]` and `false`.
+ * The others always print both (threadBackgroundWork): absent there is not something they do, and stays unknown. A nightly is listed only
+ * when its tag names the same commit as the release. Any other version, or one that could not be read: absent is unknown, as before.
+ */
+export const T3_VERIFIED: Readonly<Record<string, { omitsEmpty: boolean }>> = {
+  '0.1.13': { omitsEmpty: false },
+  '0.1.13-nightly.20261126.5305': { omitsEmpty: false },
+  '0.1.14': { omitsEmpty: false },
+  '0.1.14-nightly.20261205.5772': { omitsEmpty: false },
+  '0.1.15': { omitsEmpty: false },
+  '0.1.15-nightly.20261208.5887': { omitsEmpty: false },
+  '0.1.16': { omitsEmpty: true },
+  '0.1.16-nightly.20261212.6106': { omitsEmpty: true }
+};
+const VERIFIED_LIST = Object.keys(T3_VERIFIED)
+  .filter(v => !v.includes('-'))
+  .join(', ');
+/**
+ * The version `t3 --version` prints: `t3 v0.1.16` (0.1.15 and 0.1.16, cliVersion.ts; it says it prints what Effect's `Command.run` prints,
+ * which is what 0.1.13 and 0.1.14 use), with colour codes only on a terminal. Anything else is not a version: null.
+ */
+export function parseT3Version(text: unknown): string | null {
+  if (typeof text !== 'string') return null;
+  const m = /^(?:t3[ \t]+)?v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(text.replace(/\x1b\[[0-9;]*m/g, '').trim());
+  return m ? m[1] : null;
+}
+/** Why an absent `pendingBackgroundTasks` is not read as none: one sentence for the manager, naming the version or that it was not read. */
+function unverifiedT3(version: string | null) {
+  return `${version ? `T3 ${version} is not a version this engine was verified with` : 'the T3 version could not be read (`t3 --version`)'} (verified: ${VERIFIED_LIST}), so its silence on background work is not read as none: a stop for the owner (update Project Director, or use a verified T3), never a reason to send outside the record or to wrap \`t3\``;
+}
 const waitingText = (k: Kid) => `sub-agent session ${k.id}${k.title ? ` (${k.title})` : ''} is waiting for the owner`;
 export class CliAdapter implements Adapter {
   director: Director;
   call: Call;
   proven = new Map<string, number>();
+  private t3: { version: string | null; at: number } | null = null;
   constructor(director: Director, options: { call?: Call; binary?: string } = {}) {
     this.director = director;
     this.call = options.call ?? cliCall(options.binary ?? process.env.T3_BIN ?? join(homedir(), '.t3', 'bin', 't3'));
@@ -268,6 +307,42 @@ export class CliAdapter implements Adapter {
     }
     return { ...x, workspace, environmentId: env };
   }
+  /**
+   * v0.13.6: the version of the \`t3\` this adapter calls, through the same call as everything else. Read once per process, and only when
+   * a field whose absence depends on it is absent; a version that could not be read is asked again after a minute (a relay lives long).
+   */
+  async t3Version(): Promise<string | null> {
+    if (this.t3 && (this.t3.version !== null || Date.now() - this.t3.at < 60000)) return this.t3.version;
+    let version: string | null = null;
+    try {
+      version = parseT3Version(await this.call(['--version'], undefined, { text: true }));
+    } catch {
+      /* a missing binary, a non-zero exit: unknown */
+    }
+    this.t3 = { version, at: Date.now() };
+    return version;
+  }
+  /**
+   * What a \`thread show\` says about the thread's background work. A present field is read as it is on every version. An absent one is none
+   * only on a version that leaves it out when empty (T3_VERIFIED); otherwise it is unknown, and \`why\` says so in the manager's words.
+   */
+  async background(t: any): Promise<{ live: boolean | null; blocked: any; why?: string }> {
+    const has = (k: string) => !!t && typeof t === 'object' && Object.prototype.hasOwnProperty.call(t, k);
+    let live: boolean | null = Array.isArray(t?.pendingBackgroundTasks) ? t.pendingBackgroundTasks.length > 0 : null,
+      blocked = t?.blockedOnThreadWait ?? null,
+      why: string | undefined;
+    // The version is asked for only when the field that decides work is absent; for \`blockedOnThreadWait\` alone (it decides nothing that
+    // \`pendingRequestCount\` does not, and is kept as what T3 said) a version already read is used, and none is asked for.
+    if (!has('pendingBackgroundTasks') || (!has('blockedOnThreadWait') && this.t3?.version)) {
+      const version = has('pendingBackgroundTasks') ? this.t3!.version : await this.t3Version(),
+        known = version !== null ? T3_VERIFIED[version] : undefined;
+      if (known?.omitsEmpty) {
+        if (!has('pendingBackgroundTasks')) live = false;
+        if (!has('blockedOnThreadWait')) blocked = false;
+      } else if (!has('pendingBackgroundTasks') && !known) why = unverifiedT3(version);
+    }
+    return { live, blocked, ...(why ? { why } : {}) };
+  }
   /** What T3 itself says about a thread that is not registered yet: used once, to adopt a project without hand-written identifiers. */
   /** The threads T3 lists for the project rooted at this folder. */
   async threadsIn(folder: string): Promise<any[]> {
@@ -293,7 +368,8 @@ export class CliAdapter implements Adapter {
   }
   async inspect(threadId: string) {
     const x = await this.read(threadId, 0),
-      t = x.thread;
+      t = x.thread,
+      bg = await this.background(t);
     return {
       threadId: t.threadId,
       projectId: t.projectId,
@@ -302,7 +378,10 @@ export class CliAdapter implements Adapter {
       status: t.status,
       model: t.model,
       archived: t.archived,
-      hasLiveChildren: Array.isArray(t.pendingBackgroundTasks) ? t.pendingBackgroundTasks.length > 0 : null,
+      hasLiveChildren: bg.live,
+      ...(bg.why ? { backgroundUnknown: bg.why } : {}),
+      // v0.13.6: T3 0.1.16's \`thread send\` answers an open question with the message instead of starting a run (cli/thread.ts, 1173-1188).
+      pendingRequestCount: typeof t.pendingRequestCount === 'number' ? t.pendingRequestCount : undefined,
       runCount: typeof t.runCount === 'number' ? t.runCount : undefined,
       latestRunId: typeof t.latestRunId === 'string' ? t.latestRunId : t.latestRunId === null ? null : undefined
     };
@@ -315,6 +394,10 @@ export class CliAdapter implements Adapter {
     }
     if (!prompt.startsWith(marker + '\n')) throw new NotSent('missing dispatch marker');
     const r = await this.call(['thread', 'send', threadId, '-', '--json'], prompt);
+    if (r?.delivery === 'answered')
+      throw new Error(
+        'T3 took the dispatch as the answer to a question open in the session, not as a new run (T3 0.1.16 does this); read the session in T3'
+      );
     if (r.threadId !== threadId || typeof r.runId !== 'string' || !r.runId)
       throw new Error('T3 receipt missing exact run id');
     return { threadId, runId: r.runId };
@@ -400,21 +483,23 @@ export class CliAdapter implements Adapter {
     const proof = history ? { history, ...(markOf(x) ? { historyMark: markOf(x) } : {}) } : {};
     const t = x.thread,
       msgs: any[] = x.messages ?? [],
-      children = Array.isArray(t.pendingBackgroundTasks) ? t.pendingBackgroundTasks.length > 0 : null;
+      bg = await this.background(t),
+      children = bg.live,
+      unsaid = bg.why ? { backgroundUnknown: bg.why } : {};
     // While an agent's question or approval card is open, T3 0.1.13 keeps status "running" and the run active; the one field that
     // changes is pendingRequestCount (tests/fixtures/t3-0.1.13, files 01 and 02). Where T3 reports that count it alone says whether
     // someone is being asked: a waiting-like status with no request open is a thread waiting for its delegated work, not for a person
     // (first live delegation, files 07-10). The status is the signal only for a T3 that reports no count. A thread blocked on a thread
     // it is waiting for (file 05) is working, not asking.
     const pending = typeof t.pendingRequestCount === 'number' ? t.pendingRequestCount : null;
-    const asking = pending !== null ? pending > 0 : ASKING.has(t.status) && t.blockedOnThreadWait !== true;
+    const asking = pending !== null ? pending > 0 : ASKING.has(t.status) && bg.blocked !== true;
     const seen = {
       status: typeof t.status === 'string' ? t.status.slice(0, 60) : null,
       activeRunId: t.activeRunId ?? null,
       latestRunId: t.latestRunId ?? null,
       runCount: typeof t.runCount === 'number' ? t.runCount : null,
       pendingRequestCount: pending,
-      blockedOnThreadWait: t.blockedOnThreadWait ?? null
+      blockedOnThreadWait: bg.blocked
     };
     // T3's delegate_task is asynchronous: the coordinator ends its turn and T3 starts a new run in the same thread when the sub-agent
     // finishes ("Completion wakes this thread"). Such a wake run has no user message. Runs after the followed one that nobody
@@ -482,6 +567,7 @@ export class CliAdapter implements Adapter {
         runId,
         status: 'unknown',
         hasLiveChildren: busy ? true : children,
+        ...(busy ? {} : unsaid),
         reason: 'newer_or_missing_run',
         seen,
         ...proof,
@@ -565,7 +651,7 @@ export class CliAdapter implements Adapter {
     // Idle with this run's result is finished. Idle with a platform error is failed. Idle with neither is not provable here:
     // the engine waits out its stall threshold (the run may not have started) and then asks the owner.
     if (idle && !result && !x.error)
-      return { runId, status: 'unknown', hasLiveChildren: children, reason: 'idle_without_result', seen };
+      return { runId, status: 'unknown', hasLiveChildren: children, ...unsaid, reason: 'idle_without_result', seen };
     const status: Observation['status'] = known ?? (idle ? (result ? 'completed' : 'failed') : 'running'),
       platformStatus =
         !known && !idle && typeof t.status === 'string' && !LIVE.has(t.status) ? t.status.slice(0, 60) : undefined;
@@ -574,6 +660,7 @@ export class CliAdapter implements Adapter {
       runId,
       status,
       hasLiveChildren: children,
+      ...unsaid,
       result,
       resultRunId,
       unreadableReport,

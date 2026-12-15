@@ -781,3 +781,52 @@ Done on the builder's finished tree, before packaging.
 3. **Tests:** `tests/v0.13.5.test.ts` (four); the whole suite, the type check and the format check on the final files (figures in the
    delivery report).
 
+
+## 15 December 2026 — v0.13.6: Project Director on T3 Code 0.1.16
+
+1. **The owner's word** (15 December 2026): «نعم. وكل أوبيس خليه يشتغل عليه.» [yes; hand it to Opus]. The plan: `docs/PLAN-0.13.6.md`;
+   what was built and why: `docs/DESIGN-0.13.6.md`; the field-by-field comparison: `docs/T3-0.1.16-COMPAT.md`.
+2. **Source read, never run**: T3 Code at `v0.1.13`, `v0.1.16` (given), and `v0.1.14`, `v0.1.15` (shallow clones of the tags, same
+   untrusted folder) for the version table. Nothing from them was built, installed or copied.
+3. **Engine** (`src/t3.ts`, `src/director.ts`): `t3 --version` read as text through the adapter's call, only when
+   `pendingBackgroundTasks` is absent; `T3_VERIFIED` (0.1.13-0.1.15 always print, 0.1.16 omits when empty); the refusal names an
+   unverified or unread version (`sessionFor`, `resolve`, `judgeWriters`; `pick` keeps 480 characters of a reason); no send into a
+   session with `pendingRequestCount` above zero; an `answered` receipt named as such.
+4. **Fixtures and tests**: `tests/fixtures/t3-0.1.16/` (nine outputs and `version.txt`, derived from source, README says so);
+   `tests/v0.13.6.test.ts` (nine). Earlier tests changed only for the version and the install script's name (`v0.11.0`, `v0.11.3` F1,
+   which adds `install-0.13.5.sh` to the replaced scripts, `publish-clean`, `review-0.7.0`, `news-radar`, `phase3`, `v0.10.0`).
+5. **Red on 0.13.5**: the new file on 0.13.5's `src/` (the two new names exported as inert stubs so it loads): 7 of 9 fail; the two that
+   pass are the fixtures' shape and "a present, non-empty field is refused as before" (which must hold on both, and is killed by M13).
+6. **Mutants** (each on its own copy of `src/` and `tests/`, the 0.13.6 file run; script `/home/claude/scratch/m136/run-mutants.sh`),
+   all killed:
+   - M1 the gate never opens (0.1.16 absent stays unknown): 4 fail, among them the owner's case (dispatch proceeds).
+   - M2 the gate always open (absent = none on every version): 3 fail (unknown and unverified versions, 0.1.13 absent, a fake without `--version`).
+   - M3 the version never parsed: 6 fail.
+   - M4 `cliCall` ignores `{ text }` (parses JSON): 1 fails (the version through a real process).
+   - M5 no version sentence: 2 fail.
+   - M6 no refusal with a question open: 1 fails.
+   - M7 an `answered` receipt not named: 1 fails.
+   - M8 `pick` cuts a reason at 160 again: 1 fails.
+   - M9 the version read at every look (no cache): 1 fails.
+   - M10 the table says 0.1.16 always prints: 5 fail.
+   - M11 a version not in the table taken as omitting: 1 fails.
+   - M12 `blockedOnThreadWait` not filled on 0.1.16: 1 fails.
+   - M13 a present field on 0.1.16 read as none: 1 fails ("refused as before").
+7. **Release**: 0.13.6 in `package.json`, `package-lock.json` (twice), `help`'s first line, `docs/GUIDE.md`'s "look once" line;
+   `docs/install/install-0.13.6.sh` renamed from 0.13.5's, its four version lines; `docs/expertise/engine.json` (two file names, one
+   entry, the about line); CHANGELOG; the manager's sentence in `guides/stops.md` and `skills/director-run`.
+8. **Two earlier tests caught the builder's first wording** on the full run: `review-0.6.5` (review 5, c) reads the writers gate's
+   sentence, and `v0.12.0` M7 bounds a map note at 300 characters. The gate now keeps its 0.13.5 sentence and adds the version after it;
+   the note was shortened. No earlier test was changed for it. The mutants were run again on the final source: the same results.
+9. **Figures** (final tree, nothing edited during the run; log `/home/claude/scratch/logs136/final.log`): `npm test` 976 tests, 936
+   pass, 0 fail, 40 skipped (15 min 47 s); `npx tsc --noEmit` clean; `npm run format:check` clean. Not run: `npm run test:property`
+   (300 sequences), `npm run test:crash`, any live T3.
+
+### Lead's verification of 0.13.6, 15 December 2026
+
+Four mutants of the lead's own, against tests/v0.13.6.test.ts: every verified version read as omitting (killed), the version pattern unanchored at
+its end (killed), an `answered` receipt thrown as NotSent (survived: the test compared `e.name`, which is `Error` for NotSent too), an unread
+version kept for ever (survived: nothing tested the minute). The lead changed the receipt assertion to `instanceof NotSent` and added the
+minute to the version-read test; both mutants are killed now. The 0.1.16 release build prints the release version: its workflow aligns the
+package versions before building (`.github/workflows/release.yml`, "Align package versions to release version"), a strong inference that
+`t3 --version` prints `t3 v0.1.16` on the owner's Mac; the live check confirms it.

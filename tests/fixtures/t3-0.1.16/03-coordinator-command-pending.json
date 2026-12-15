@@ -1,0 +1,53 @@
+{
+  "thread": {
+    "threadId": "mcp:00000000-0000-4000-8000-000000000c16",
+    "projectId": "00000000-0000-4000-8000-0000000000a1",
+    "title": "Coordinator",
+    "link": "https://app.t3.codes/threads/00000000-0000-4000-8000-0000000000e1/mcp%3A00000000-0000-4000-8000-000000000c16",
+    "createdBy": "user",
+    "creationSource": "web",
+    "status": "completed",
+    "latestRunId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
+    "activeRunId": null,
+    "providerInstanceId": "claudeAgent",
+    "model": "claude-sonnet-5-5",
+    "runtimeMode": "full-access",
+    "interactionMode": "default",
+    "linkedPullRequest": null,
+    "titleRegeneration": null,
+    "branch": null,
+    "worktreePath": null,
+    "parentThreadId": null,
+    "relationshipToParent": null,
+    "runCount": 1,
+    "itemCount": 6,
+    "pendingRequestCount": 0,
+    "archived": false,
+    "settled": false,
+    "settledAt": null,
+    "snoozed": false,
+    "snoozedUntil": null,
+    "pendingBackgroundTasks": [
+      {
+        "taskId": "bg-1",
+        "kind": "command",
+        "description": "npm run dev"
+      }
+    ],
+    "createdAt": "2026-12-14T09:00:00.000Z",
+    "updatedAt": "2026-12-14T09:20:00.000Z"
+  },
+  "messages": [
+    {
+      "role": "user",
+      "runId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
+      "text": "[DIRECTOR:0000000000000000000000000000000000000000000000000000000000000016:T1:00000000-0000-4000-8000-0000000000a1]\n<task>\n...\n</task>"
+    },
+    {
+      "role": "assistant",
+      "runId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
+      "text": "{\"taskId\":\"T1\",\"attemptId\":\"00000000-0000-4000-8000-0000000000a1\",\"status\":\"reported_done\",\"summary\":\"done\",\"changedFiles\":[]}"
+    }
+  ],
+  "error": null
+}

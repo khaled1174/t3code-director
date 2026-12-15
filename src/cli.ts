@@ -478,7 +478,7 @@ function report(d: Director) {
 }
 async function main() {
   if (!command || command === 'help') {
-    console.log(`Project Director v0.13.5 (guarded) — a manager leads one project
+    console.log(`Project Director v0.13.6 (guarded) — a manager leads one project
 Inside a manager folder use ./director (pinned to that folder). Otherwise pass --state /absolute/state.sqlite.
 
 Set up

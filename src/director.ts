@@ -103,6 +103,10 @@ export type SessionSnapshot = {
   model?: string;
   archived?: boolean;
   hasLiveChildren: boolean | null;
+  /** v0.13.6: why `hasLiveChildren` is unknown when T3 left the field out and its version is not one verified to mean none (src/t3.ts). */
+  backgroundUnknown?: string;
+  /** Requests open in the session (questions, approvals), where T3 reports the count. */
+  pendingRequestCount?: number;
   /** How many runs the thread has had and which was the last: the anchor that later proves whether a send arrived. */
   runCount?: number;
   latestRunId?: string | null;
@@ -114,6 +118,8 @@ export type Observation = {
   runId: string;
   status: 'running' | 'completed' | 'failed' | 'interrupted' | 'waiting' | 'unknown';
   hasLiveChildren: boolean | null;
+  /** v0.13.6: as in SessionSnapshot. */
+  backgroundUnknown?: string;
   result?: any;
   reason?: string;
   retryAt?: string;
@@ -956,7 +962,9 @@ export function judgeWriters(
         : `T3 does not show how this run ended (${obs.reason ?? 'not shown'})`
     );
   if (obs.hasLiveChildren === null && ['completed', 'failed', 'interrupted'].includes(obs.status))
-    why.push('T3 did not say whether the coordinator session has background work pending');
+    why.push(
+      `T3 did not say whether the coordinator session has background work pending${obs.backgroundUnknown ? `: ${obs.backgroundUnknown}` : ''}`
+    );
   why.push(...(obs.subagentsUnknown ?? []));
   if (said?.malformed)
     why.push("the report's `subagents` is not a list of session ids, so which sub-agents it used is not known");
@@ -2219,7 +2227,14 @@ export class Director {
     )
       throw new Error('live session project/workspace changed');
     if (!IDLE.includes(live.status) || live.hasLiveChildren !== false)
-      throw new Error('session busy or descendants unknown');
+      throw new Error(
+        `session busy or descendants unknown${live.hasLiveChildren === null && live.backgroundUnknown ? `: ${live.backgroundUnknown}` : ''}`
+      );
+    // v0.13.6: a send to a session with a question open is not a new run on every T3 (0.1.16 answers the question with it), so none goes.
+    if ((live.pendingRequestCount ?? 0) > 0)
+      throw new Error(
+        `session has ${live.pendingRequestCount} question(s) or approval(s) open in T3; they are answered there, in T3, before anything is sent to it`
+      );
     if (s.model && live.model !== s.model) throw new Error('session model changed; update its explicit registration');
     const allowed = this.get('plan')?.spec.allowedModels;
     if (allowed?.length && !allowed.includes(live.model)) throw new Error('model not approved');
@@ -2296,7 +2311,7 @@ export class Director {
         return { session: candidate, why };
       } catch (e: any) {
         if (e.message === 'paused' || e.message === 'plan not approved') throw e;
-        why.push(`${candidate.threadId}: ${String(e.message).slice(0, 160)}`);
+        why.push(`${candidate.threadId}: ${String(e.message).slice(0, 480)}`);
       }
     }
     return { session: null as any, why };
@@ -4111,7 +4126,7 @@ export class Director {
           throw new Error('live thread identity changed');
         if (!IDLE.includes(live.status) || live.hasLiveChildren !== false)
           throw new Error(
-            'thread still busy or descendants unknown; wait or stop it in T3, or use unverified with a reason if it can no longer be read'
+            `thread still busy or descendants unknown; wait or stop it in T3, or use unverified with a reason if it can no longer be read${live.hasLiveChildren === null && live.backgroundUnknown ? ` (${live.backgroundUnknown})` : ''}`
           );
         if (!runId) {
           const receipt = await adapter.reconcile(a.threadId, a.marker);

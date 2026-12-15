@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.5, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.6, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,16 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.13.6 — Project Director on T3 Code 0.1.16, 15 December 2026
+
+T3 Code 0.1.16 leaves out of `t3 thread show --json` whether a session has background work when it has none; 0.13.5 read that silence as "not known" and refused every dispatch (`session busy or descendants unknown`). Nothing was sent; no project was touched (`docs/DESIGN-0.13.6.md`).
+
+- **The engine knows which T3 it calls.** It reads `t3 --version` when that field is missing, and reads the silence as "none" only on a T3 version whose source shows it means none (0.1.16). 0.1.13 to 0.1.15 always print the field. Any other version, or one that cannot be read, is refused as before, now with one sentence that names the version and says it is a stop for the owner: update Project Director or use a verified T3, never send another way or wrap `t3`.
+- **Every field the engine reads, compared.** `docs/T3-0.1.16-COMPAT.md`: 0.1.13 against 0.1.16, with file and line in both. One more change came out of it: 0.1.16's `thread send` answers an open question with the message instead of starting a run, so nothing is sent to a session with a question or approval open (it is answered in T3 first).
+- **A live check for the owner**, read only: `docs/live-check-t3-0.1.16.md`.
+
+**Established locally only**, against outputs built from T3 0.1.16's source (`tests/fixtures/t3-0.1.16/`), not captured from a running T3. **Not run on live T3 0.1.16.**
 
 ### v0.13.5 — what the manager writes down when work fails, and checks that fail first, 12 December 2026
 
