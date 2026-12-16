@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.7, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.8, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,10 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.13.8 — `git-init` on macOS, 16 December 2026
+
+- The install of 0.13.7 on the owner's Mac stopped at its own test run, before anything was installed: one `git-init` test failed there and nowhere else. The engine keeps the project folder by its real path; macOS's temporary folders sit behind a link (`/var` is `/private/var`), and the record of a started `git-init` was compared by the path as written. It is now compared by real path, and the test runs here with a temporary folder behind a link, as on macOS.
 
 ### v0.13.7 — `git-init`: the owner's decision to keep a new project in Git, 16 December 2026
 

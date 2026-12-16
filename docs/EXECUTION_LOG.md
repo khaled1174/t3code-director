@@ -839,3 +839,12 @@ package versions before building (`.github/workflows/release.yml`, "Align packag
 3. **Tests:** tests/v0.13.7.test.ts, five; five mutants killed (docs/DESIGN-0.13.7.md). The full suite, the type check and the format
    check on the final files: figures in the delivery report.
 
+## 16 December 2026 — v0.13.8: git-init on macOS
+
+1. **What happened:** the owner ran install-0.13.7.sh; its test run on a copy failed one test (v0.13.7 C, the resumed first attempt:
+   "is already a Git repository"), and the install stopped before writing anything, as designed. The binding keeps `realpathSync(root)`;
+   the test recorded `git_init_started` under the path as given, and macOS's temporary folder is a link (`/var` → `/private/var`).
+2. **Reproduced here** by running tests/v0.13.7.test.ts with TMPDIR behind a symbolic link: the same failure, word for word.
+3. **Fix (the lead):** `gitInit` compares the recorded folder and the bound one by real path. The same file passes with TMPDIR behind a
+   link and without. Release as 0.13.8, since 0.13.7 is published.
+

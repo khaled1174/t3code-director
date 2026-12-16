@@ -209,7 +209,7 @@ test('item 27, command line: --no-subagents clears, a "none" text is refused wit
     assert.equal(r.status, 0, r.stderr);
     assert.equal(JSON.parse(r.stdout).team.subagents, undefined);
     assert.match(l.director('help').stdout, /--no-subagents/);
-    assert.match(l.director('help').stdout, /v0\.13\.7/);
+    assert.match(l.director('help').stdout, /v0\.13\.8/);
   } finally {
     l.cleanup();
   }

@@ -4392,7 +4392,15 @@ export class Director {
     if (top.ok) {
       const at = top.out.trim(),
         here = realpathSync(root) === realpathSync(at),
-        mine = this.all('event').some(e => e.type === 'git_init_started' && e.root === root);
+        // By real path: a folder behind a link (macOS's /var is /private/var) is the same folder (v0.13.8).
+        real = (p: unknown) => {
+          try {
+            return realpathSync(String(p));
+          } catch {
+            return null;
+          }
+        },
+        mine = this.all('event').some(e => e.type === 'git_init_started' && real(e.root) === realpathSync(root));
       if (here && mine && !G.headOf(root)) resumed = true;
       else
         throw new Error(

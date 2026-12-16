@@ -139,6 +139,7 @@ test('C: the default branch the owner configured is kept; a first attempt that s
     writeFileSync(withIdentity, '[user]\n\tname = Owner\n\temail = owner@example.invalid\n');
     // As a first attempt that stopped after `git init`: its start recorded, the repository made, no commit.
     project(g.project);
+    // Recorded under the path as given, which may be a link to the folder the binding holds (macOS's /var is /private/var).
     g.d.tx(() => g.d.event('git_init_started', { root: g.project, by: said }));
     git(g.project, 'init', '--quiet', '--initial-branch=work');
     const r = g.d.gitInit(said);
