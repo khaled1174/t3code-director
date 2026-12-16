@@ -9,12 +9,14 @@ import {
   rmSync,
   rmdirSync,
   openSync,
-  closeSync
+  closeSync,
+  readdirSync,
+  writeFileSync
 } from 'node:fs';
 import { dirname, basename, relative, isAbsolute, sep, join, posix } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { fingerprint, executeCheck, groupAlive, gitState } from './evidence.ts';
+import { fingerprint, executeCheck, groupAlive, gitState, excluded as NEVER_READ } from './evidence.ts';
 import * as G from './delivery.ts';
 
 export type Session = {
@@ -174,6 +176,9 @@ export class NotSent extends Error {
 export type Resolution = 'not-delivered' | 'stopped' | 'finished';
 const IDLE = ['idle', 'completed', 'failed', 'error', 'errored', 'interrupted', 'cancelled', 'rolled_back'];
 const UNSETTLED = ['prepared', 'unknown', 'running'];
+/** v0.13.7: what a git-init that stopped after `git init` leaves, and the way on. */
+const GIT_INIT_LEFT = (root: string) =>
+  `${root} is a Git repository with no commit yet; nothing else was changed. Run git-init again to finish, or the owner removes ${root}/.git by hand`;
 // Reasons that say "the run could not be read", not "the run stopped". A later read that shows it running clears them.
 const UNREAD = ['run_unavailable', 'run_unknown', 'idle_without_result', 'newer_or_missing_run'];
 // Progress events a sequencing engine does not need a manager turn for; exceptions and plan completion always notify.
@@ -4359,6 +4364,103 @@ export class Director {
       reviewAttemptId: f.reviewAttemptId,
       sourceHash: f.sourceHash
     });
+  }
+  /**
+   * v0.13.7: the owner's decision to keep a project that is not a Git repository in Git. The engine, never an agent, runs `git init` and
+   * commits what the project holds as its first commit, so a plan can deliver on a branch. Secrets and the names the fingerprint never reads
+   * stay out of it through `.git/info/exclude`, inside `.git`: no file of the project is written. Refused while any task is between its run
+   * and its settlement: in a repository the fingerprint is read through Git, so its hash changes at `git init`, and such a task would read
+   * as drifted. A first attempt that stopped after `git init` (no commit yet, recorded as started here) is taken up again, not refused.
+   */
+  gitInit(by: { via: 'terminal' | 'chat'; said?: string }) {
+    if (by.via === 'chat') text(by.said, 'owner words');
+    const root = this.binding().root,
+      nothing = 'nothing was done';
+    if (
+      this.all('attempt').some(a => UNSETTLED.includes(a.state)) ||
+      this.all('check-job').some(j => ['prepared', 'started'].includes(j.state))
+    )
+      throw new Error(`a run or a machine check is in flight; ${nothing}. Run git-init once they have settled`);
+    const mid = this.currentTasks().filter(t => !CLOSED.includes(t.state) && !['ready', 'needs_fix'].includes(t.state));
+    if (mid.length)
+      throw new Error(
+        `${mid.map(t => `${t.id} (${t.state})`).join(', ')} ${mid.length > 1 ? 'are' : 'is'} between a run and its settlement, and \`git init\` changes how the project's fingerprint is read, so ${mid.length > 1 ? 'they' : 'it'} would read as drifted; ${nothing}. Run git-init when every task is settled or not started`
+      );
+    const top = G.git(root, ['rev-parse', '--show-toplevel']);
+    if (top.missing) throw new Error(`git is not installed on this machine; ${nothing}`);
+    let resumed = false;
+    if (top.ok) {
+      const at = top.out.trim(),
+        here = realpathSync(root) === realpathSync(at),
+        mine = this.all('event').some(e => e.type === 'git_init_started' && e.root === root);
+      if (here && mine && !G.headOf(root)) resumed = true;
+      else
+        throw new Error(
+          `${root} is ${here ? 'already a Git repository' : `inside the Git repository ${at}`}; ${nothing}${here ? '' : ': a repository inside another one is not made'}`
+        );
+    } else if (!/not a git repository/i.test(top.err))
+      throw new Error(`git could not tell whether ${root} is a repository (${G.tail(top, 2).join(' / ')}); ${nothing}`);
+    const who = ['user.name', 'user.email'].filter(k => !G.git(root, ['config', '--get', k]).out.trim());
+    if (who.length)
+      throw new Error(
+        `no Git identity for commits (${who.join(', ')} not set); ${nothing}. The owner sets it once: git config --global user.name "NAME" and git config --global user.email "EMAIL" (for GitHub, the account's no-reply address)`
+      );
+    if (!resumed) {
+      this.tx(() => this.event('git_init_started', { root, by }));
+      const named = G.git(root, ['config', '--get', 'init.defaultBranch']).out.trim(),
+        r = G.git(root, ['init', '--quiet', ...(named ? [] : ['--initial-branch=main'])]);
+      if (!r.ok) throw new Error(`git init failed: ${G.tail(r, 3).join(' / ')}`);
+    }
+    // What stays out: the names the fingerprint never reads, anywhere (so a later node_modules is not an untracked change either), and
+    // each file that looks like a secret, by its exact path. Written once, below any lines the owner put there.
+    const kept: string[] = [],
+      walk = (rel: string) => {
+        for (const e of readdirSync(join(root, rel), { withFileTypes: true })) {
+          const n = rel ? `${rel}/${e.name}` : e.name;
+          if (e.name === '.git') continue;
+          if (NEVER_READ.has(e.name)) kept.push(e.isDirectory() ? `${n}/` : n);
+          else if (e.isDirectory()) walk(n);
+          else if (G.secretPath(n)) kept.push(n);
+        }
+      },
+      esc = (p: string) => p.replace(/[\\*?[\]!#]/g, c => `\\${c}`);
+    walk('');
+    const exclude = join(root, '.git', 'info', 'exclude'),
+      mark = '# Project Director git-init (v0.13.7): kept out of the first commit';
+    mkdirSync(dirname(exclude), { recursive: true });
+    const had = existsSync(exclude) ? readFileSync(exclude, 'utf8') : '';
+    if (!had.includes(mark))
+      writeFileSync(
+        exclude,
+        `${had}${had && !had.endsWith('\n') ? '\n' : ''}${mark}\n${[...NEVER_READ]
+          .filter(x => x !== '.git')
+          .map(x => esc(x))
+          .concat(kept.filter(k => G.secretPath(k)).map(k => `/${esc(k)}`))
+          .join('\n')}\n`
+      );
+    const add = G.git(root, ['add', '--all', '--', '.']);
+    if (!add.ok) throw new Error(`git add failed: ${G.tail(add, 3).join(' / ')}. ${GIT_INIT_LEFT(root)}`);
+    const staged = G.git(root, ['diff', '--cached', '--name-only', '-z']).out.split('\0').filter(Boolean),
+      leaked = staged.filter(G.secretPath);
+    if (leaked.length) {
+      G.git(root, ['reset', '--quiet']);
+      throw new Error(
+        `${leaked.length} file(s) that look like secrets would be committed (${leaked.slice(0, 5).join(', ')}); ${GIT_INIT_LEFT(root)}`
+      );
+    }
+    const c = G.git(root, ['commit', '--quiet', '--no-verify', '--allow-empty', '--cleanup=whitespace', '-F', '-'], {
+      input: `Baseline: the project before Project Director\n\nThe project as it stood when its owner chose to keep it in Git.\n\nDirector-Init: ${new Date(this.now()).toISOString()}\n`
+    });
+    if (!c.ok) throw new Error(`git commit failed: ${G.tail(c, 3).join(' / ')}. ${GIT_INIT_LEFT(root)}`);
+    const out = {
+      commit: G.headOf(root),
+      branch: G.branchOf(root),
+      files: staged.length,
+      keptOut: kept,
+      dirty: G.dirty(root)
+    };
+    this.tx(() => this.event('git_init', { root, by, ...out, keptOut: kept.slice(0, 50) }));
+    return out;
   }
   /** Close a plan that cannot continue, keeping its history, so a new plan can be approved in the same database. */
   abandon(reason: string) {

@@ -32,7 +32,7 @@ Each holds in every state, with its reason.
 - Never pass a direction inline with `--direction "…"`: inside double quotes your shell runs backticks and `$(…)` as commands, in your folder, and drops those words from what is sent. Write it to a file and pass `--direction-file`.
 - Never re-send the task while a sub-agent may still be writing, because two writers would work in the project at once: the record refuses it too (`retry`, `dispatch` and `resolve` while a sub-agent it knows is at work), and it cannot refuse for one it does not know.
 - Propose `accept` on the merits of the finding, never to save runs, and never run it on your own judgement, because it is the owner's decision, recorded with their words.
-- You never run git or gh yourself (`tool-docs.md`, "Delivery"), because `./director` makes the branch, the commits and the pull request itself and never discards work.
+- You never run git or gh yourself (`tool-docs.md`, "Delivery"), because `./director` makes the branch, the commits and the pull request itself and never discards work. A project that is not in Git becomes one only through `./director git-init`, the owner's decision recorded with `--owner-said` and their words like `approve`.
 - You never write the skill into the project yourself, because a project skill is written by a setup task of a plan the owner approved.
 - You never add a note to the project map; there is no command for it, because what the coordinator needs for one run goes in the direction, and what must hold for the project goes in the next plan.
 - Always send through `./director dispatch` and `./director verify`, never with `t3_thread_send` directly: a send that is not in the record cannot be recovered, verified or continued by your replacement.

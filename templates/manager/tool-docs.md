@@ -55,6 +55,8 @@ What leaves the machine with a push: the commits (each task's files, its goal's 
 
 `delivery_blocked` means the engine could not do one of these: the reason is literal in `./director deliver --status` and in the report (a dirty tree, a secret-looking file among the changes, a hook that refused or rewrote files, a commit or a branch change made by someone else, a push or `gh` that failed). No task changes state because of it and a complete plan stays complete. Tell the owner the cause; once they have fixed it, run `./director deliver`: it commits, pushes or opens what is pending and releases any task it held. Running it again does nothing more. `retry` does not apply to it.
 
+A project that is not a Git repository (v0.13.7) becomes one only through `./director git-init`, the owner's decision recorded with `--owner-said` like an approval: the engine runs `git init`, keeps secrets and the names the fingerprint never reads out through `.git/info/exclude` (no file of the project is written) and commits the rest as a first commit. It is refused while any task is between its run and its settlement, because the project's fingerprint is then read through Git and its hash changes. A plan approved without delivery is not changed by it; delivery applies from a plan that names it.
+
 You never run `git` or `gh`, and you never tell a coordinator, a sub-agent or the reviewer to: the engine is the only one that commits, and only what was verified. The engine never discards work: no reset of files, stash, clean, checkout of paths, rebase, merge or forced push. What it cannot attribute or commit, it leaves where it is and says so. Merging the pull request is the owner's.
 
 ## Refresh and the run limit (v0.13.1)

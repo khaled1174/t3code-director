@@ -3,7 +3,8 @@ import { readdirSync, readFileSync, realpathSync, statSync, existsSync, lstatSyn
 import { join, relative, isAbsolute } from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 
-const excluded = new Set([
+/** Names the fingerprint never reads, at any depth. Exported (v0.13.7) for `git-init`, which keeps the same names out of the first commit. */
+export const excluded = new Set([
   '.git',
   '.director',
   'node_modules',

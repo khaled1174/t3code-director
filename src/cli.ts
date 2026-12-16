@@ -478,7 +478,7 @@ function report(d: Director) {
 }
 async function main() {
   if (!command || command === 'help') {
-    console.log(`Project Director v0.13.6 (guarded) — a manager leads one project
+    console.log(`Project Director v0.13.7 (guarded) — a manager leads one project
 Inside a manager folder use ./director (pinned to that folder). Otherwise pass --state /absolute/state.sqlite.
 
 Set up
@@ -501,6 +501,8 @@ Plan (owner approves once)
   amend --file tasks.json                 add tasks to the approved plan: {"tasks":[...]}. Prints what is added and a hash; nothing changes
                                          until the owner approves that hash. Additions only; applied between runs
   approve --hash SHA256 [--owner-said "WORDS"]   in a terminal by the owner, or by the manager with the owner's words from the chat
+  git-init [--owner-said "WORDS"]       the owner's decision: make a project that is not in Git a repository with one first commit of what it
+                                         holds (secrets and caches kept out in .git/info/exclude), so plans can deliver; refused mid-task
 Manager loop
   dispatch --task ID [--thread ID] [--direction-file PATH | --direction TEXT]   send a task or a repair (prefer the file: a shell alters quoted text)
   verify   --task ID [--thread ID] [--direction-file PATH | --direction TEXT]   request the independent review
@@ -1211,6 +1213,27 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
             : 'Accepted; independent checks and review will run again on the accepted source'
         );
         break;
+      case 'git-init': {
+        // v0.13.7: the owner's decision, like an approval: in a terminal, or by the manager with the owner's words from the chat.
+        const said = flag('owner-said')?.trim();
+        if (!process.stdin.isTTY && !said)
+          throw new Error(
+            'making the project a Git repository is the owner\'s decision. Manager: ask the owner in the chat; when they say yes, run this with --owner-said "<their exact words>". Owner: or run it yourself in a terminal'
+          );
+        const r = d.gitInit(said ? { via: 'chat', said } : { via: 'terminal' });
+        console.log(
+          [
+            `The project is a Git repository: branch ${r.branch ?? '(none)'}, first commit ${r.commit?.slice(0, 12) ?? '(none)'} with ${r.files} file${r.files === 1 ? '' : 's'}.`,
+            r.keptOut.length
+              ? `Kept out of it (.git/info/exclude, nothing in the project was written): ${r.keptOut.slice(0, 20).join(', ')}${r.keptOut.length > 20 ? ', …' : ''}`
+              : 'Nothing was kept out of it.',
+            r.dirty.length
+              ? `Not clean afterwards (${r.dirty.length}): ${r.dirty.slice(0, 10).join(', ')}; delivery needs a clean tree: the owner commits or ignores them`
+              : 'The working tree is clean. A plan can now name delivery ("branch" or "pr"); the plan in force is not changed.'
+          ].join('\n')
+        );
+        break;
+      }
       case 'abandon':
         d.abandon(required('reason'));
         console.log('Plan abandoned and paused; history kept. Submit and approve a new plan to continue');

@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.6, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.7, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,12 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.13.7 — `git-init`: the owner's decision to keep a new project in Git, 16 December 2026
+
+- A project that is not a Git repository becomes one through `./director git-init`, the owner's decision recorded with their words like an approval. The engine, never an agent, runs `git init` and commits what the project holds as a first commit, so plans can deliver on a branch or as a pull request.
+- Secrets and caches stay out of it through `.git/info/exclude`: no file of the project is written. No hook runs, and the commit carries none of the owner's words.
+- Refused, with nothing done, while a task is between its run and its settlement (the project's fingerprint is read through Git once it is a repository), in or inside an existing repository, and without a Git identity.
 
 ### v0.13.6 — Project Director on T3 Code 0.1.16, 15 December 2026
 

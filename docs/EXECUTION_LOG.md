@@ -830,3 +830,12 @@ version kept for ever (survived: nothing tested the minute). The lead changed th
 minute to the version-read test; both mutants are killed now. The 0.1.16 release build prints the release version: its workflow aligns the
 package versions before building (`.github/workflows/release.yml`, "Align package versions to release version"), a strong inference that
 `t3 --version` prints `t3 v0.1.16` on the owner's Mac; the live check confirms it.
+
+## 16 December 2026 — v0.13.7: `git-init`
+
+1. **The owner's word** (16 December 2026): «نعم» [yes], to a command that makes a new project a Git repository on the owner's decision.
+2. **Done by the lead, no builder.** `Director.gitInit` (src/director.ts), the `git-init` command and its help line (src/cli.ts), the
+   fingerprint's unread names exported (src/evidence.ts), and one sentence each in the plan skill, `tool-docs.md` and `AGENTS.md`.
+3. **Tests:** tests/v0.13.7.test.ts, five; five mutants killed (docs/DESIGN-0.13.7.md). The full suite, the type check and the format
+   check on the final files: figures in the delivery report.
+
