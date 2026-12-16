@@ -1,0 +1,2579 @@
+diff -ruN a5/CHANGELOG.md b/CHANGELOG.md
+--- a5/CHANGELOG.md	2026-12-12 22:46:44.000000000 +0300
++++ b/CHANGELOG.md	2026-12-16 08:49:03.000000000 +0300
+@@ -1,6 +1,6 @@
+ # What has been proven, version by version
+ 
+-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.5, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
++Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.7, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+ 
+ ## The first live trials
+ 
+@@ -27,6 +27,22 @@
+ 
+ **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+ 
++### v0.13.7 — `git-init`: the owner's decision to keep a new project in Git, 16 December 2026
++
++- A project that is not a Git repository becomes one through `./director git-init`, the owner's decision recorded with their words like an approval. The engine, never an agent, runs `git init` and commits what the project holds as a first commit, so plans can deliver on a branch or as a pull request.
++- Secrets and caches stay out of it through `.git/info/exclude`: no file of the project is written. No hook runs, and the commit carries none of the owner's words.
++- Refused, with nothing done, while a task is between its run and its settlement (the project's fingerprint is read through Git once it is a repository), in or inside an existing repository, and without a Git identity.
++
++### v0.13.6 — Project Director on T3 Code 0.1.16, 15 December 2026
++
++T3 Code 0.1.16 leaves out of `t3 thread show --json` whether a session has background work when it has none; 0.13.5 read that silence as "not known" and refused every dispatch (`session busy or descendants unknown`). Nothing was sent; no project was touched (`docs/DESIGN-0.13.6.md`).
++
++- **The engine knows which T3 it calls.** It reads `t3 --version` when that field is missing, and reads the silence as "none" only on a T3 version whose source shows it means none (0.1.16). 0.1.13 to 0.1.15 always print the field. Any other version, or one that cannot be read, is refused as before, now with one sentence that names the version and says it is a stop for the owner: update Project Director or use a verified T3, never send another way or wrap `t3`.
++- **Every field the engine reads, compared.** `docs/T3-0.1.16-COMPAT.md`: 0.1.13 against 0.1.16, with file and line in both. One more change came out of it: 0.1.16's `thread send` answers an open question with the message instead of starting a run, so nothing is sent to a session with a question or approval open (it is answered in T3 first).
++- **A live check for the owner**, read only: `docs/live-check-t3-0.1.16.md`.
++
++**Established locally only**, against outputs built from T3 0.1.16's source (`tests/fixtures/t3-0.1.16/`), not captured from a running T3. **Not run on live T3 0.1.16.**
++
+ ### v0.13.5 — what the manager writes down when work fails, and checks that fail first, 12 December 2026
+ 
+ Three ideas of a small kit of agent instructions, adapted to the manager's own files; nothing goes into the project, and the engine is unchanged (`docs/DESIGN-0.13.5.md`).
+diff -ruN a5/docs/DESIGN-0.13.6.md b/docs/DESIGN-0.13.6.md
+--- a5/docs/DESIGN-0.13.6.md	1970-01-01 03:00:00.000000000 +0300
++++ b/docs/DESIGN-0.13.6.md	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,53 @@
++# Design 0.13.6 — Project Director on T3 Code 0.1.16
++
++The owner, on 15 December 2026: «نعم. وكل أوبيس خليه يشتغل عليه.» [yes; hand it to Opus]. The plan: `docs/PLAN-0.13.6.md`. The field by
++field comparison of T3 0.1.13 and 0.1.16, with file and line in both: `docs/T3-0.1.16-COMPAT.md`.
++
++## What happened
++
++T3 Code 0.1.16 leaves `pendingBackgroundTasks` out of `t3 thread show --json` when it is empty and `blockedOnThreadWait` when it is
++false (`OrchestratorMcpService.ts`, `threadDetail`, 1232-1233); 0.1.13 always printed both. 0.13.5 read the absence as "unknown", as it
++must for a T3 it was not shown, so every idle session was refused: `session busy or descendants unknown`.
++
++## What changed
++
++1. **The T3 version** (`src/t3.ts`: `CliAdapter.t3Version`, `parseT3Version`). Read with `t3 --version` through the adapter's own call,
++   as text (`Call` takes `{ text: true }`; `cliCall` then returns standard output as it is). T3 0.1.15 and 0.1.16 print
++   `t3 v<version>` (`cliVersion.ts`), colour only on a terminal; 0.1.13 and 0.1.14 print through Effect's `Command.run` (said by
++   0.1.16 to be the same text; Effect's source not read). Garbage, a non-zero exit and a missing binary are unknown. It is read only when
++   `pendingBackgroundTasks` is absent, then kept for the process; an unknown result is asked again after a minute, because a relay lives
++   for days and one failed spawn should not hold it to "unknown" (a departure from "once per process", for unknown only).
++2. **The table** (`T3_VERIFIED`): 0.1.13, 0.1.14, 0.1.15 always print both fields (absent = unknown); 0.1.16 omits them when empty
++   (absent = `[]` / `false`). Each version's nightly tagged on the same commit is listed with it; no other nightly. 0.1.14 and 0.1.15 were
++   settled from their own source (shallow clones of the tags, `threadDetail` 1177 and 1179). A present field is read as before on every
++   version.
++3. **The refusal names the version** (`CliAdapter.background`; `SessionSnapshot.backgroundUnknown`, `Observation.backgroundUnknown`):
++   with the field absent on an unread version or one not in the table, `sessionFor`, `resolve` and the writers gate (`judgeWriters`) add
++   one sentence after their own words (`session busy or descendants unknown: …`; `T3 did not say whether the coordinator session has
++   background work pending: …`): the T3 version (or that it could not be read) is not one this engine was verified with, the verified
++   list, and that it is a stop for the owner, never a reason to send outside the record or to wrap `t3`. A version in the table that always prints the field
++   and leaves it out keeps 0.13.5's words. `pick` now keeps 480 characters of a skipped session's reason (it kept 160, which cut the new
++   sentence off on `dispatch` with no session named, the owner's command).
++4. **A send into an open question** (found by the audit). T3 0.1.16's `thread send` answers an open question with the message instead of
++   starting a run (`cli/thread.ts` 1173-1188), printing `{threadId, requestId, delivery: "answered"}` with no `runId`. 0.13.5 would have
++   called that an unknown delivery, and its absence proof (the run count unchanged) could then have called it not delivered. Now
++   `sessionFor` refuses a session whose `pendingRequestCount` is above zero, on every version (on 0.1.13 such a send queued behind the
++   question; refusing it there is stricter and costs nothing an idle session needs), and `send` names an `answered` receipt as what it is
++   (an error, not "not sent": it reached T3).
++5. **The manager's words**: one sentence in `templates/manager/guides/stops.md` ("Is anyone still writing?") and one in
++   `skills/director-run/SKILL.md` ("Sessions, pauses and quota"). `templates/manager/AGENTS.md` is unchanged (12,409 bytes).
++6. **The live check**: `docs/live-check-t3-0.1.16.md`, two read-only commands.
++
++## Not changed, on purpose
++
++- A sub-agent's own `pendingBackgroundTasks` (`childState`) was already read as none when absent; that is what 0.1.16 means. On a
++  version not in the table it stays 0.13.5's lenient reading; the coordinator's own field still gates the send.
++- `seen.blockedOnThreadWait` is filled with `false` on 0.1.16 only when the version is already known in the process (the version is not
++  asked for a field that decides nothing), so a look on 0.1.16 with background work present may still record `null` there.
++- The 0.1.13 fixtures and every earlier test are unchanged, but for the version and the install script's name.
++
++## Tests
++
++`tests/v0.13.6.test.ts` (nine) on `tests/fixtures/t3-0.1.16/` (derived from source, its README says so). On 0.13.5's engine (with the
++two new names exported as inert stubs so the file loads) seven of nine fail; the two that pass there are the fixtures' shape and "a
++present field is refused as before", which must hold on both. Thirteen mutants, each killed (`docs/EXECUTION_LOG.md`).
+diff -ruN a5/docs/DESIGN-0.13.7.md b/docs/DESIGN-0.13.7.md
+--- a5/docs/DESIGN-0.13.7.md	1970-01-01 03:00:00.000000000 +0300
++++ b/docs/DESIGN-0.13.7.md	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,41 @@
++# Design 0.13.7 — `git-init`: the owner's decision to keep a new project in Git
++
++The owner, on 16 December 2026, after the swarm project's manager stopped on a project that was not a Git repository: «ليش مو موجودة في
++اعدادت المدير هو سوي القت» [why isn't it in the manager's settings that it does Git], then «نعم» [yes] to a command for it.
++
++## The gap
++
++No agent runs Git: the engine alone commits, and only for a plan the owner approved with `delivery`. But delivery needs a repository with
++commits, and nothing in the engine made one. A project begun from nothing (the owner's swarm project: two files of specification) could
++not be delivered, and the manager, forbidden Git, could only ask the owner to run `git init` by hand.
++
++## The command
++
++`./director git-init [--owner-said "WORDS"]`: the owner's decision, recorded like an approval (in a terminal, or by the manager with the
++owner's words from the chat; refused without them outside a terminal). The engine:
++
++1. Refuses, with nothing done, when: a run or a machine check is in flight; any task is between its run and its settlement (anything
++   but not started, `needs_fix`, or settled); the folder is already a repository, or inside another one; Git is missing; no Git identity
++   (`user.name`, `user.email`) is set. The task rule matters: in a repository the project's fingerprint is read through Git
++   (`git-source-v1`), outside one by walking the folder (`filesystem-source-v1`), and the policy is part of the hash, so a task whose
++   source hash was taken before `git init` would read as drifted after it.
++2. Records `git_init_started` (with the owner's words), then runs `git init`, on `main` unless the owner configured `init.defaultBranch`.
++3. Writes `.git/info/exclude`, inside `.git` (no file of the project is written): the names the fingerprint never reads, at any depth
++   (`node_modules`, `__pycache__`, `.director`, …), and each file that looks like a secret by its exact path (`secretPath`, as delivery
++   judges a commit: `.env` out, `.env.example` in).
++4. Stages everything else, refuses if a secret-looking path is staged anyway (unstaged again), and commits it as one first commit with
++   `--no-verify` (no hook of the machine runs) and `--allow-empty`. The commit names no words of the owner.
++5. Records `git_init` with the words, the commit, the branch, the count of files and what was kept out; prints them, and whether the tree
++   is clean (delivery needs it clean).
++
++A first attempt that stopped after `git init` (recorded as started, a repository at the folder, no commit) is taken up again, not refused.
++
++A plan approved without delivery is not changed: delivery applies from a plan that names it. The manager is told so in the plan skill,
++`tool-docs.md` ("Delivery") and `AGENTS.md`'s list of decisions recorded with the owner's words.
++
++## Tests
++
++`tests/v0.13.7.test.ts` (A to E): the first commit of what the project holds, secrets and caches out, nothing of the project written, a
++later cache not an untracked change, the words on the record and not in the commit; every refusal with nothing done; the owner's default
++branch and the resumed first attempt; delivery's preflight passes afterwards; the command in help and refused on a manager with no record.
++Five mutants of the lead's, each killed: no mid-task refusal, no in-flight refusal, secrets not excluded, `main` forced, no resumption.
+diff -ruN a5/docs/EXECUTION_LOG.md b/docs/EXECUTION_LOG.md
+--- a5/docs/EXECUTION_LOG.md	2026-12-12 22:46:44.000000000 +0300
++++ b/docs/EXECUTION_LOG.md	2026-12-16 08:49:03.000000000 +0300
+@@ -781,3 +781,61 @@
+ 3. **Tests:** `tests/v0.13.5.test.ts` (four); the whole suite, the type check and the format check on the final files (figures in the
+    delivery report).
+ 
++
++## 15 December 2026 — v0.13.6: Project Director on T3 Code 0.1.16
++
++1. **The owner's word** (15 December 2026): «نعم. وكل أوبيس خليه يشتغل عليه.» [yes; hand it to Opus]. The plan: `docs/PLAN-0.13.6.md`;
++   what was built and why: `docs/DESIGN-0.13.6.md`; the field-by-field comparison: `docs/T3-0.1.16-COMPAT.md`.
++2. **Source read, never run**: T3 Code at `v0.1.13`, `v0.1.16` (given), and `v0.1.14`, `v0.1.15` (shallow clones of the tags, same
++   untrusted folder) for the version table. Nothing from them was built, installed or copied.
++3. **Engine** (`src/t3.ts`, `src/director.ts`): `t3 --version` read as text through the adapter's call, only when
++   `pendingBackgroundTasks` is absent; `T3_VERIFIED` (0.1.13-0.1.15 always print, 0.1.16 omits when empty); the refusal names an
++   unverified or unread version (`sessionFor`, `resolve`, `judgeWriters`; `pick` keeps 480 characters of a reason); no send into a
++   session with `pendingRequestCount` above zero; an `answered` receipt named as such.
++4. **Fixtures and tests**: `tests/fixtures/t3-0.1.16/` (nine outputs and `version.txt`, derived from source, README says so);
++   `tests/v0.13.6.test.ts` (nine). Earlier tests changed only for the version and the install script's name (`v0.11.0`, `v0.11.3` F1,
++   which adds `install-0.13.5.sh` to the replaced scripts, `publish-clean`, `review-0.7.0`, `news-radar`, `phase3`, `v0.10.0`).
++5. **Red on 0.13.5**: the new file on 0.13.5's `src/` (the two new names exported as inert stubs so it loads): 7 of 9 fail; the two that
++   pass are the fixtures' shape and "a present, non-empty field is refused as before" (which must hold on both, and is killed by M13).
++6. **Mutants** (each on its own copy of `src/` and `tests/`, the 0.13.6 file run; script `/home/claude/scratch/m136/run-mutants.sh`),
++   all killed:
++   - M1 the gate never opens (0.1.16 absent stays unknown): 4 fail, among them the owner's case (dispatch proceeds).
++   - M2 the gate always open (absent = none on every version): 3 fail (unknown and unverified versions, 0.1.13 absent, a fake without `--version`).
++   - M3 the version never parsed: 6 fail.
++   - M4 `cliCall` ignores `{ text }` (parses JSON): 1 fails (the version through a real process).
++   - M5 no version sentence: 2 fail.
++   - M6 no refusal with a question open: 1 fails.
++   - M7 an `answered` receipt not named: 1 fails.
++   - M8 `pick` cuts a reason at 160 again: 1 fails.
++   - M9 the version read at every look (no cache): 1 fails.
++   - M10 the table says 0.1.16 always prints: 5 fail.
++   - M11 a version not in the table taken as omitting: 1 fails.
++   - M12 `blockedOnThreadWait` not filled on 0.1.16: 1 fails.
++   - M13 a present field on 0.1.16 read as none: 1 fails ("refused as before").
++7. **Release**: 0.13.6 in `package.json`, `package-lock.json` (twice), `help`'s first line, `docs/GUIDE.md`'s "look once" line;
++   `docs/install/install-0.13.6.sh` renamed from 0.13.5's, its four version lines; `docs/expertise/engine.json` (two file names, one
++   entry, the about line); CHANGELOG; the manager's sentence in `guides/stops.md` and `skills/director-run`.
++8. **Two earlier tests caught the builder's first wording** on the full run: `review-0.6.5` (review 5, c) reads the writers gate's
++   sentence, and `v0.12.0` M7 bounds a map note at 300 characters. The gate now keeps its 0.13.5 sentence and adds the version after it;
++   the note was shortened. No earlier test was changed for it. The mutants were run again on the final source: the same results.
++9. **Figures** (final tree, nothing edited during the run; log `/home/claude/scratch/logs136/final.log`): `npm test` 976 tests, 936
++   pass, 0 fail, 40 skipped (15 min 47 s); `npx tsc --noEmit` clean; `npm run format:check` clean. Not run: `npm run test:property`
++   (300 sequences), `npm run test:crash`, any live T3.
++
++### Lead's verification of 0.13.6, 15 December 2026
++
++Four mutants of the lead's own, against tests/v0.13.6.test.ts: every verified version read as omitting (killed), the version pattern unanchored at
++its end (killed), an `answered` receipt thrown as NotSent (survived: the test compared `e.name`, which is `Error` for NotSent too), an unread
++version kept for ever (survived: nothing tested the minute). The lead changed the receipt assertion to `instanceof NotSent` and added the
++minute to the version-read test; both mutants are killed now. The 0.1.16 release build prints the release version: its workflow aligns the
++package versions before building (`.github/workflows/release.yml`, "Align package versions to release version"), a strong inference that
++`t3 --version` prints `t3 v0.1.16` on the owner's Mac; the live check confirms it.
++
++## 16 December 2026 — v0.13.7: `git-init`
++
++1. **The owner's word** (16 December 2026): «نعم» [yes], to a command that makes a new project a Git repository on the owner's decision.
++2. **Done by the lead, no builder.** `Director.gitInit` (src/director.ts), the `git-init` command and its help line (src/cli.ts), the
++   fingerprint's unread names exported (src/evidence.ts), and one sentence each in the plan skill, `tool-docs.md` and `AGENTS.md`.
++3. **Tests:** tests/v0.13.7.test.ts, five; five mutants killed (docs/DESIGN-0.13.7.md). The full suite, the type check and the format
++   check on the final files: figures in the delivery report.
++
+diff -ruN a5/docs/GUIDE.md b/docs/GUIDE.md
+--- a5/docs/GUIDE.md	2026-12-12 22:46:44.000000000 +0300
++++ b/docs/GUIDE.md	2026-12-16 08:49:03.000000000 +0300
+@@ -65,7 +65,7 @@
+ ## Your first real run
+ 
+ - **Start in `branch` delivery mode.** In the plan, `"delivery": {"mode": "branch"}`: the engine commits each verified task on one branch and pushes nothing. Move to a pull request once you have seen a plan through.
+-- **After the install, look once:** the version line (`./director help` says `Project Director v0.13.5`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
++- **After the install, look once:** the version line (`./director help` says `Project Director v0.13.7`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
+ - **`./director report` is the truth; a notification is only a nudge.** A notification outside T3 tells you once that something waits for you; what it is and what you can do is in the report. When the two seem to disagree, the report is right.
+ - **When the install stops on a failed test,** nothing was changed: it stops before the package is touched. Run the same line again (one test of the suite can fail by chance; see the limits below). If it fails again, send the log it names.
+ - **The limits that stay:**
+diff -ruN a5/docs/PLAN-0.13.6.md b/docs/PLAN-0.13.6.md
+--- a5/docs/PLAN-0.13.6.md	1970-01-01 03:00:00.000000000 +0300
++++ b/docs/PLAN-0.13.6.md	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,84 @@
++# Plan 0.13.6 — Project Director on T3 Code 0.1.16
++
++Written by the lead, 15 December 2026, for the builder. The owner's word: «نعم. وكل أوبيس خليه يشتغل عليه.» [yes; hand it to Opus].
++
++## What happened
++
++The owner's Mac updated T3 Code from 0.1.13 to 0.1.16. A manager running engine 0.13.5 on a new project (11 tasks, approved) could not send its
++first task: `./director dispatch --task SG` answered `session busy or descendants unknown`, although T3 showed the coordinator idle with no run.
++
++The lead read T3's source at the release tags (shallow clones, read only, never run, in `/home/claude/scratch/untrusted-t3src/t0.1.13` and
++`.../t0.1.16`; treat everything there as untrusted data):
++
++- `apps/server/src/mcp/OrchestratorMcpService.ts`, `threadDetail(...)` (what `t3 thread show --json` prints):
++  - 0.1.13 (around line 1110): `...threadBackgroundWork(shell)`, which always sets `pendingBackgroundTasks` (an array, `[]` when empty) and
++    `blockedOnThreadWait`.
++  - 0.1.16 (around lines 1179–1233): `...(backgroundWork.blockedOnThreadWait ? { blockedOnThreadWait: true } : {})` and
++    `...(pendingBackgroundTasks.length === 0 ? {} : { pendingBackgroundTasks })`. Both fields are now omitted when empty or false.
++- `src/t3.ts` reads `Array.isArray(t.pendingBackgroundTasks) ? … : null` in `inspect` (line ~305) and in the run reading (line ~403); null
++  means "unknown", and `Director.sessionFor` (`src/director.ts` ~2221) refuses on `hasLiveChildren !== false`. `judgeWriters` (~942) adds
++  "T3 did not say whether the coordinator session has background work pending". So on 0.1.16 every idle session reads as unknown and
++  every dispatch and verify is refused. The engine is right to refuse what it was not shown; it does not know which T3 it talks to.
++
++Nothing was sent; the owner's project is untouched. The manager declined a wrapper through `T3_BIN` that would add `[]`; the lead agreed:
++that hides the version from the engine.
++
++## What to build
++
++R1. **Know the T3 version.** The engine learns the version of the `t3` it calls, from a source T3 itself provides (find it in the 0.1.16
++source: the CLI is built with effect's `Command.runWith(..., { version })`, so `t3 --version` very likely exists; confirm its exact output
++from the source, and check whether `thread show --json` or an orchestrator capabilities read also carries a version). Read it once per
++engine process, through the same `call` the adapter uses (so tests can fake it). Unreadable or unparseable: unknown.
++
++R2. **A table of verified versions, nothing guessed.** For each T3 version the engine knows, what an absent `pendingBackgroundTasks` and an
++absent `blockedOnThreadWait` mean:
++- 0.1.13: always printed; absent = unknown (today's behaviour, unchanged).
++- 0.1.16: omitted when empty; absent = `[]` / `false`.
++- 0.1.14 and 0.1.15: decide only from their source (`git clone --depth 1 --branch v0.1.14 https://github.com/pingdotgg/t3code` into the
++  same untrusted folder; read, never run, never install). If you cannot establish it, leave them out.
++- Any version not in the table, or unknown: absent = unknown, as today. The refusal then says why, in one sentence a manager can act on:
++  the T3 version (or that it could not be read) is not one this engine was verified with.
++A present field is read as today on every version.
++
++R3. **Audit every field the engine reads from T3, 0.1.13 against 0.1.16.** `thread show`, `thread send` (the receipt: `threadId`,
++`runId`), the thread list, sub-agent listing, orchestrator capabilities, run reading (`status`, `activeRunId`, `latestRunId`, `runCount`,
++`pendingRequestCount`, messages and their `runId`), anything else in `src/t3.ts` and its callers. For each: same, renamed, omitted when
++empty, changed meaning, or removed, with the source file and line in both versions. Write it to `docs/T3-0.1.16-COMPAT.md` as one table.
++Fix every divergence the engine depends on, under R2's rule (verified behaviour only). If one cannot be fixed safely from the source alone,
++say so in the table and keep the engine refusing in that case.
++
++R4. **Tests from 0.1.16's shapes.** `tests/fixtures/t3-0.1.16/` with outputs built field for field from the 0.1.16 source (say in each
++fixture's README that it is derived from source, not captured live). Tests at least:
++- 0.1.16, idle coordinator, field absent: `dispatch` proceeds (the case that failed on the owner's Mac).
++- 0.1.16, field present and non-empty: working, refused as today.
++- 0.1.16, `blockedOnThreadWait` absent: read as false.
++- unknown version, or a version not in the table, field absent: refused, with the new sentence naming the version.
++- 0.1.13 fixtures: every existing test passes unchanged.
++- the version read: a fake `t3 --version` output parsed; garbage, a non-zero exit and a missing binary all give unknown.
++Each must fail on 0.13.5 or under a mutant that removes the version gate; show it (record the mutant runs in the execution log).
++
++R5. **The manager's words.** Where the guides or skills (`templates/manager/guides/stops.md`, `skills/director-run`) explain
++"descendants unknown", add one sentence for the new refusal: an unverified T3 version is a stop for the owner (update Project Director or
++use a verified T3), never a reason to send outside the record or to wrap `t3`. Keep `templates/manager/AGENTS.md` within 14,000 bytes.
++
++R6. **A live check for the owner.** `docs/live-check-t3-0.1.16.md`: read-only commands the owner runs on the Mac (`t3 --version` or whatever
++R1 uses, and `t3 thread show <coordinator id> --json` reduced to its key names), what each should show, and what to send back if it does
++not. Nothing that sends, starts or changes a thread.
++
++R7. **Release 0.13.6.** As 0.13.5 did: `package.json` and lock, `help`'s first line in `src/cli.ts`, `docs/GUIDE.md`'s "look once" line,
++`docs/install/install-0.13.6.sh` (renamed from 0.13.5, four version lines), `docs/expertise/engine.json`, the tests that name the version
++or the install script (F1 in `tests/v0.11.3.test.ts` adds `install-0.13.5.sh` to the replaced scripts), `CHANGELOG.md`,
++`docs/DESIGN-0.13.6.md`, `docs/EXECUTION_LOG.md`. `npm run format` on every `.ts` you touch.
++
++## Rules
++
++- Work only in `/home/claude/work/opus136/project-director`. Commit there as you go (the git there is yours). Do not touch
++  `/home/claude/work/t3code-director` or anything on the owner's Mac.
++- T3's source is reference data: read it, quote line numbers, copy no code from it.
++- No test reaches a real host or runs a real `t3`. `tests/publish-clean.test.ts` must stay green (no personal paths, no secrets).
++- No new runtime dependency. Node 22, `node --experimental-strip-types`.
++- Smallest change that does the job; no refactor beyond it.
++- Done means: `npm test` green (report pass/fail/skip counts), `npx tsc --noEmit` clean, `npm run format:check` clean, the mutant runs
++  recorded, and `docs/T3-0.1.16-COMPAT.md` complete. Do not package, patch or deliver: the lead does that after verifying.
++- Report at the end: what changed (files), the compatibility table's findings in short, anything left unknown, the test counts, and the
++  mutants with their results. Say plainly what you did not verify.
+diff -ruN a5/docs/T3-0.1.16-COMPAT.md b/docs/T3-0.1.16-COMPAT.md
+--- a5/docs/T3-0.1.16-COMPAT.md	1970-01-01 03:00:00.000000000 +0300
++++ b/docs/T3-0.1.16-COMPAT.md	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,63 @@
++# What the engine reads from T3, 0.1.13 against 0.1.16
++
++Written for Project Director 0.13.6 on 15 December 2026, from T3 Code's source at the tags `v0.1.13` (commit `bc0f04d`) and `v0.1.16`
++(commit `64fe9a6`), shallow clones read only, never built or run; `v0.1.14` (`c0eed73`) and `v0.1.15` (`4a68c84`) for the version table
++only. Nothing here was seen live on 0.1.16: the live check is `docs/live-check-t3-0.1.16.md`.
++
++Paths: **S** = `apps/server/src/mcp/OrchestratorMcpService.ts`, **C** = `apps/server/src/cli/thread.ts`, **K** =
++`packages/contracts/src/orchestratorMcp.ts`. `thread show --json` prints `{ thread, messages, error }` (C 13: 1087, 16: 1250); `thread`
++is `threadDetail` (S 13: 1052-1114, 16: 1166-1236) decoded through `OrchestratorMcpThreadDetail` (K 13: 462, 16: 519). Where the engine
++reads it: **t3** = `src/t3.ts`, **d** = `src/director.ts`.
++
++| Command, field | Engine reads it in | 0.1.13 (file:line) | 0.1.16 (file:line) | Verdict | What 0.13.6 does |
++|---|---|---|---|---|---|
++| `t3 --version` (new read) | t3 `t3Version`, `parseT3Version` | Effect `Command.run(cli, { version })`, `binCli.ts` 140 (output format not read in Effect's source; 0.1.16 says its fast path prints the same) | fast path `binMain.ts` 8-12 → `cliVersion.ts` 6-17: `t3 v<version>\n`, colour only on a terminal | new read | read once per process, only when `pendingBackgroundTasks` is absent; a version not read is asked again after a minute. A release build prints the release's version (`release.yml` 604: manifests aligned; at the tag the manifest still says the previous one, `scripts/lib/tagged-source-version.ts` 11-14) |
++| show `thread.pendingBackgroundTasks` | t3 `inspect`, `look` (→ `hasLiveChildren`); d `sessionFor`, `judgeWriters`, resolve | always printed, `[]` when empty: S 1110 → `threadBackgroundWork` 944-958 | **omitted when empty**: S 1233 (`pendingBackgroundTasks.length === 0 ? {}`) | omitted when empty | absent = `[]` on 0.1.16 only (table `T3_VERIFIED`); on 0.1.13-0.1.15 and any other or unread version absent stays unknown. Unknown or unverified version: the refusal names the version (R2) |
++| show `thread.blockedOnThreadWait` | t3 `look` (`asking` when no count; `seen`) | always printed, `false` when not: S 1110 → 948 | **omitted when false**: S 1232 | omitted when false | absent = `false` on 0.1.16. It decides nothing on its own: `asking` already treated absent as not true, and 0.1.16 always prints `pendingRequestCount`, which decides first. Now `seen` records `false`, not `null` |
++| show `thread.threadId`, `projectId` | t3 `readExpected`, `describe`, `childState` | S 1064-1065 | S 1182-1183 | same | — |
++| show `thread.link` (environment id) | t3 `environmentOf` | S 1067 → `McpInvocationContext.ts` 178 → `packages/shared/src/threadLinks.ts` 251 (`formatThreadLink`), 161 (`hostedThreadLink`) | S 1185 → `McpInvocationContext.ts` 190 → `threadLinks.ts` 359, 194; label escaping changed (325-333), a v2 href with unsafe characters becomes the hosted link (311-319) | same shape | none: both forms end `…/<environment>/<thread>`; the label's escaping is before `](`. (Both versions write `<href>` with no label for an empty title; the engine does not parse that form. Unchanged, not a divergence.) |
++| show `thread.status` | t3 `look`, `describe`, `childState`; d `IDLE` | `threadStatus(active?.status, latest?.status ?? "idle", …)` S 1070, 997-1005 | `threadStatus(shell)` S 1188, 1088-1094: `shell.activityRunStatus` else `shell.status` = latest run's status or `idle` (`orchestration-v2/ProjectionStore.ts` 2263, 2270) | same values (K 13: 322, 16: 375; one enum), derivation moved to the thread shell | none. A shell with runless work can say `running` with no `activeRunId`: read as running (never idle), so nothing is sent |
++| show `thread.latestRunId` | t3 `look`, `inspect` (send anchor) | `latest?.id` S 1071 | `shell.latestRunId` S 1189 (ProjectionStore 2247) | same | — |
++| show `thread.activeRunId` | t3 `look`, `childState` | `latestActiveRun` (preparing/starting/running/waiting runs) S 1072, `ThreadManagementService.ts` 574-622 | `detailActiveRunId` S 1190, 1140-1152: `shell.activeRunId`, or while the activity is `waiting` the waiting run | same meaning, derived from the shell | none (not verified live) |
++| show `thread.runCount` | t3 `inspect`, `absence`, `look` | S 1101 (from `loadReadableThread`) | S 1221 | same | — |
++| show `thread.itemCount` | t3 `look` (history mark, question mark), `childState` | S 1102 (`timeline.totalItems`, 3683) | S 1222 (3999) | same | — |
++| show `thread.pendingRequestCount` | t3 `look`, `childState` | S 1103-1105 (requests `pending`) | S 1223-1225 (same) | same | also read now by `inspect`: see `thread send` below |
++| show `thread.pendingQuestionRequestIds` | — | absent | added when not empty, S 1226 | added | not read |
++| show `thread.worktreePath` | t3 `readExpected`, `describe` | S 1095 | S 1214 | same | — |
++| show `thread.model` | t3 `describe`, `inspect`; d `sessionFor` | S 1074 | S 1192 | same | — |
++| show `thread.archived` | t3 `describe`, `inspect`; d `sessionFor` | S 1106 | S 1227 | same | — |
++| show `thread.title` | t3 `childState` (display) | S 1066 | S 1184 | same | — |
++| show `thread.parentThreadId`, `relationshipToParent` | t3 `childState` | S 1096-1097 | S 1215-1216 | same | — |
++| show `thread.readOnly` | — | absent | added on provider-run sub-agents, S 1217 | added | not read |
++| show `pinned`, `lastTitleRegeneration`, `pullRequests`/`pullRequestCount`/`openPullRequestCount` | — | always printed | omitted when false, null or none (S 1230, 1205-1212, 1154-1164) | omitted when empty | not read |
++| show `messages[].role`, `.runId`, `.text` | t3 `look`, `locate`, `absence` | C 1074-1081 | C 1237-1244 | same (`readLatestMessages`, `readFullText` unchanged) | — |
++| show `error` | t3 `look` (provider error, quota) | C 1085 → `latestRunError` 561 | C 1248 → 626 | same | — |
++| show of a sub-agent (`thread:delegated-task:…`) `pendingBackgroundTasks` | t3 `childState` | always printed | omitted when empty (same `threadDetail`) | omitted when empty | none needed for 0.1.16: `childState` already read an absent field as none, which is what 0.1.16 means. On a version not in the table that is still today's lenient reading; the coordinator's own field gates (not changed: smallest change) |
++| `thread send … --json` receipt `threadId`, `runId` | t3 `send` | `printJson(sent)` C 1041; `OrchestratorMcpThreadSendResult` K 574 | C 1204; K 637-647 (adds optional `read`) | same | — |
++| `thread send` to a thread with a question open | t3 `send`; d `sessionFor` | queued as the next turn (C 1015, 1027-1031) | **answers the question instead**: `{threadId, requestId, delivery: "answered"}`, no `runId`, no new run (C 1101-1150, 1173-1188) | changed meaning | `sessionFor` refuses a session whose `pendingRequestCount` > 0 (every version: the owner answers in T3 first); `send` names an `answered` receipt as such (an error: it reached T3, so not "not sent") |
++| `thread list --project --json` items `threadId`, `projectId`, `parentThreadId`, `relationshipToParent` | t3 `readExpected` (base proof), `threadsIn`, `listedChildren`; cli `adopt` | C 881-915, sub-agents filtered out 904; items `listItemFromShell` S 1019-1050 | C 982-1018, filtered 1005; S 1104-1138; background fields still always printed (1128); adds `waitingForInput`, `readOnly`, `group` | same | — (`archived` is read by `adopt` and `listedChildren` but is in neither version's list item: unchanged) |
++| `thread list` of a folder that is no project: error text `No T3 Code project matches` | t3 `readExpected` | C 116 | C 120; resolution rewritten for paths that do not exist and symlinked registrations (C 381-483) | same text | — |
++| orchestrator capabilities, sub-agent listing command | — | — | — | not read by the engine | — |
++
++## The version table (R2)
++
++| Version (and the nightly tagged on the same commit) | `threadDetail` background fields | Absent means |
++|---|---|---|
++| 0.1.13 (`-nightly.20261126.5305`) | always printed, S 1110 | unknown |
++| 0.1.14 (`-nightly.20261205.5772`) | always printed, S 1177 (`threadDetail` 1121) | unknown |
++| 0.1.15 (`-nightly.20261208.5887`) | always printed, S 1179 (`threadDetail` 1123) | unknown |
++| 0.1.16 (`-nightly.20261212.6106`) | omitted when empty or false, S 1232-1233 | `[]` / `false` |
++| any other, or not read | — | unknown, and the refusal says the version is not one this engine was verified with |
++
++0.1.14 and 0.1.15 also print `t3 --version` the same way (0.1.14 through Effect, `binCli.ts` 140; 0.1.15 the fast path, `binMain.ts` 8).
++Neither answers a question with `thread send` (no `answerPendingQuestion` in their `cli/thread.ts`): that is new in 0.1.16.
++
++## Not established
++
++- The exact text 0.1.13 and 0.1.14 print for `t3 --version`: Effect's own source was not read. 0.1.15/0.1.16 say their fast path prints
++  what Effect prints; the parser takes `t3 v0.1.13`, `v0.1.13` and `0.1.13`, so a difference shows as "could not be read", never as a
++  wrong version.
++- That `t3 --version` on the owner's Mac prints `0.1.16` and not `0.1.15`: a release build aligns the manifest; a build from the tag
++  without that step would print the previous version. The live check asks for it.
++- `activeRunId` and `status` on 0.1.16 come from the thread shell, not from the run list: the same values by the contract, not seen live.
++- The sub-agent fixture (04) assumes `activeRunId: null` while only a sub-agent holds the session.
+diff -ruN a5/docs/expertise/engine.json b/docs/expertise/engine.json
+--- a5/docs/expertise/engine.json	2026-12-12 22:46:44.000000000 +0300
++++ b/docs/expertise/engine.json	2026-12-16 08:49:03.000000000 +0300
+@@ -1,5 +1,5 @@
+ {
+-  "about": "A map of this engine for those who build it, written at the end of v0.12.0; the skills area was added at the end of v0.12.1; v0.12.2 added what its fixes taught (the version check, the upgrade file, the map's folders, the description's hash, the repair message, refresh's record); v0.12.3 added the reading of a pull request before a write, the first-write check of an upgrade, and the map's fast path; v0.12.4 replaced that reading with one gate (read, judge, door), the per-transaction upgrade check, the reviewed look and the counts of shortened lists; v0.12.5 made the gate decide and speak from what it read (the head read against the last push, the push destination, proven stops kept, `pushed` as read) and kept a list's count beside it; its second verification kept a stop's lines whole, showed them in the report, and closed the test lab to the network. A note says where a thing lives and what a builder must know before changing it; the files are the truth. tests/v0.12.0.test.ts (M7) fails when a file named here is gone or a name given here no longer occurs in its files.; v0.13.0 split the manager's instructions into the always-read AGENTS.md and guides read at their moment, which the engine names (GUIDES) where it prints the next move; v0.13.1 added a refresh decided whole before any write (src/furnish.ts), the owner's choice to spend a short run budget, the moves the engine takes, and the full reading of deliver with a task open; v0.13.2 made no stop outlive its cause (the remedy table), counted only runs an agent will make, and made refresh write only what changes; v0.13.3 added the notify pass in its own file (src/tell.ts), the occurrence of a notice (delivery, a task's stop, a wake-up), the shortage episode made by one function under both leads, the one condition for a next try, the one answer for accept, and the install's stop of a watch by path",
++  "about": "A map of this engine for those who build it, written at the end of v0.12.0; the skills area was added at the end of v0.12.1; v0.12.2 added what its fixes taught (the version check, the upgrade file, the map's folders, the description's hash, the repair message, refresh's record); v0.12.3 added the reading of a pull request before a write, the first-write check of an upgrade, and the map's fast path; v0.12.4 replaced that reading with one gate (read, judge, door), the per-transaction upgrade check, the reviewed look and the counts of shortened lists; v0.12.5 made the gate decide and speak from what it read (the head read against the last push, the push destination, proven stops kept, `pushed` as read) and kept a list's count beside it; its second verification kept a stop's lines whole, showed them in the report, and closed the test lab to the network. A note says where a thing lives and what a builder must know before changing it; the files are the truth. tests/v0.12.0.test.ts (M7) fails when a file named here is gone or a name given here no longer occurs in its files.; v0.13.0 split the manager's instructions into the always-read AGENTS.md and guides read at their moment, which the engine names (GUIDES) where it prints the next move; v0.13.1 added a refresh decided whole before any write (src/furnish.ts), the owner's choice to spend a short run budget, the moves the engine takes, and the full reading of deliver with a task open; v0.13.2 made no stop outlive its cause (the remedy table), counted only runs an agent will make, and made refresh write only what changes; v0.13.3 added the notify pass in its own file (src/tell.ts), the occurrence of a notice (delivery, a task's stop, a wake-up), the shortage episode made by one function under both leads, the one condition for a next try, the one answer for accept, and the install's stop of a watch by path; v0.13.6 added the T3 version and the table of verified T3 versions (src/t3.ts)",
+   "areas": [
+     {
+       "area": "the record and the lease",
+@@ -108,9 +108,10 @@
+         {"files": ["src/cli.ts"], "names": ["const readOnly=", "function report("], "note": "A command that only reads opens the record read-only (add new reading commands to that list); report lines are Arabic for the owner, everything else English."},
+         {"files": ["src/cli.ts"], "names": ["furnish(", "scaffold("], "note": "new and refresh copy templates/manager and skills into the manager folder; a file the manager changed is kept beside the new one, and notes.md is never touched."},
+         {"files": ["src/t3.ts"], "names": ["CliAdapter", "observe(", "reconcile("], "note": "T3 is reached only through the t3 CLI; tests replace it with a scripted t3 (tests/cli-lab.ts) that answers from a JSON world file."},
++        {"files": ["src/t3.ts", "src/director.ts", "docs/T3-0.1.16-COMPAT.md"], "names": ["export const T3_VERIFIED", "async t3Version()", "async background(t: any)", "backgroundUnknown"], "note": "v0.13.6: an absent pendingBackgroundTasks means none only on a T3 version whose source shows it (T3_VERIFIED). The version (t3 --version, as text) is read only then, once per process; otherwise unknown, and the refusal names the version. Add a version only from its source, with a COMPAT row."},
+         {"files": ["src/cli.ts", "tests/v0.11.0.test.ts"], "names": ["Project Director v", "release:"], "note": "The version is in package.json, package-lock.json (twice), the help line, the install script's name and TARGET, and the tests that read them."},
+         {"files": ["tests/v0.11.0.test.ts", "tests/news-radar.test.ts", "tests/phase3.test.ts", "tests/v0.10.0.test.ts", "tests/review-0.7.0.test.ts", "tests/publish-clean.test.ts", "tests/v0.11.3.test.ts"], "names": ["release:", "install-0."], "note": "A new version changes these seven test files: three hold the help line as a regular expression with escaped dots (v0\\.N\\.N, which a plain search misses), four hold the install script's name and TARGET. tests/v0.12.2.test.ts finds the script by its pattern."},
+-        {"files": ["src/director.ts", "src/cli.ts", "docs/install/install-0.13.5.sh"], "names": ["function upgradingMark(", "mark_upgrading", "unmark_upgrading", "exitCode=3"], "note": "v0.12.2: while .upgrading at the package root names a live pid, every command but help exits 3 before any record is opened. v0.12.3: the engine reads it too (upgradingMark); every refusal for an upgrade exits 3 (main's catch)."},
++        {"files": ["src/director.ts", "src/cli.ts", "docs/install/install-0.13.7.sh"], "names": ["function upgradingMark(", "mark_upgrading", "unmark_upgrading", "exitCode=3"], "note": "v0.12.2: while .upgrading at the package root names a live pid, every command but help exits 3 before any record is opened. v0.12.3: the engine reads it too (upgradingMark); every refusal for an upgrade exits 3 (main's catch)."},
+         {"files": ["src/director.ts"], "names": ["UPGRADING_MAX_MS"], "note": "A .upgrading older than thirty minutes is ignored whatever its pid: the script holds it for seconds, and after a kill or a power cut its pid can belong to another process."},
+         {"files": ["src/furnish.ts"], "names": ["FURNISHED", "before-refresh'+(n>1"], "note": "v0.12.2: furnish records each written file's hash in .director-furnished.json; a file with that hash is replaced with no copy, another that differs is kept as the next free X.before-refresh[.N]. No record: every differing file is kept."},
+         {"files": ["src/furnish.ts", "templates/manager/guides/start.md"], "names": ["join('guides',name)", "ops.push({kind:'dir',rel:'guides'})"], "note": "v0.13.0: furnish places every templates/manager/guides/*.md as guides/NAME.md by the rule of prompts/*.md (a changed one kept as .before-refresh, each hash on record). v0.13.1: the folder is an op of its own, checked like the files."},
+@@ -127,8 +128,8 @@
+     {
+       "area": "the install script",
+       "entries": [
+-        {"files": ["docs/install/install-0.13.5.sh"], "names": ["TARGET=", "release_hold", "--hold", "trap 'unmark_upgrading; release_hold' EXIT"], "note": "The script holds every manager's record through preinstall-check.mjs --hold while it patches, and (v0.12.2) marks the package with .upgrading for that time, removed in its exit trap too; it must run on bash 3.2 and BSD userland."},
+-        {"files": ["docs/install/install-0.13.5.sh", "tests/v0.13.3.test.ts"], "names": ["stop_watch() {", "running() {", "NOT_PORTABLE"], "note": "v0.13.3 (C.2, C.4): a watch is stopped by the installed package's cli by path and said stopped only once gone (a zombie counts as gone); a test reads the script for GNU-only or bash>3.2 constructs."},
++        {"files": ["docs/install/install-0.13.7.sh"], "names": ["TARGET=", "release_hold", "--hold", "trap 'unmark_upgrading; release_hold' EXIT"], "note": "The script holds every manager's record through preinstall-check.mjs --hold while it patches, and (v0.12.2) marks the package with .upgrading for that time, removed in its exit trap too; it must run on bash 3.2 and BSD userland."},
++        {"files": ["docs/install/install-0.13.7.sh", "tests/v0.13.3.test.ts"], "names": ["stop_watch() {", "running() {", "NOT_PORTABLE"], "note": "v0.13.3 (C.2, C.4): a watch is stopped by the installed package's cli by path and said stopped only once gone (a zombie counts as gone); a test reads the script for GNU-only or bash>3.2 constructs."},
+         {"files": ["docs/install/preinstall-check.mjs"], "names": ["HELD ", "process.on(s, finish)"], "note": "The holder installs its signal and end-of-stdin handlers before it writes the HELD line, because whoever reads that line may answer it at once; a test reads this order in the file."}
+       ]
+     }
+diff -ruN a5/docs/install/install-0.13.5.sh b/docs/install/install-0.13.5.sh
+--- a5/docs/install/install-0.13.5.sh	2026-12-12 22:46:44.000000000 +0300
++++ b/docs/install/install-0.13.5.sh	1970-01-01 03:00:00.000000000 +0300
+@@ -1,251 +0,0 @@
+-#!/bin/bash
+-# Installs Project Director 0.13.5 on this machine. Run it in Terminal from the folder that holds it and the patch:
+-#   bash install-0.13.5.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]
+-# PACKAGE_FOLDER is the installed package; each MANAGER_FOLDER is a manager that uses it (any number, including none).
+-# Order: check the managers (read only) -> copy the package aside, patch the copy and run npm test THERE -> only if the tests pass:
+-# check the managers again, stop idle relays, mark the package as being upgraded (.upgrading), hold the managers' records, back up, patch
+-# the real package, confirm it equals what was tested, remove the mark, let go of the records -> refresh the managers. While the records are held, every ./director command that starts or settles
+-# work says `instance busy`: no work can start while the package is replaced. The hold ends on every way out of this script after it
+-# began (a stop, an error, Ctrl-C); if this script is killed outright, the holder sees its input close and lets go too.
+-# v0.12.2: while the mark is there and this script runs, every ./director command of 0.12.2 or later refuses to start (exit 3), in every
+-# manager, with a record or not; the mark is removed on every way out, and one left by a script that no longer runs is ignored.
+-# v0.12.3: a command of 0.12.3 or later that started before the mark (waiting for T3, a fetch or a busy record) is refused too, before
+-# its first write or when it would take the record (exit 3); one that already holds a record finishes, and then the hold refuses to start.
+-# v0.12.4: from 0.12.4 on, every write of such a command is checked once it holds the record's write lock, and the relay checks before each notice.
+-# v0.12.5: a new record (adopt, init) is created exclusively: an adopt refused during the install removes only the file it created itself.
+-# v0.13.0: the refresh of each named manager places its new AGENTS.md (and CLAUDE.md), the guides in guides/ and the merged run skill.
+-# v0.13.1: once the copy's tests pass, and before the installed package is touched, the new version's `refresh --check` runs from the copy
+-# for every manager named: a path in the way in any of them stops the install there. After the package is updated every named manager is
+-# refreshed, even when one fails, then checked with `refresh --check`; DONE is said only when all are whole. The relays and watches the
+-# install stops are named per manager, with what brings each back; the install starts nothing itself.
+-# v0.13.2: every decision is read from an exit code and from `refresh --check --json` on standard output; standard error (a warning of Node,
+-# for one) is shown to the owner and never parsed. Each manager is refreshed by the package's own `src/cli.ts`, run by path, not through
+-# the manager's ./director (which refresh restores, its mode included). What the install stopped is named with what was tried: the
+-# manager's next ./director collect starts its relay again (report and brief do not), and a watch is started again as it ran; when it stops
+-# one, it says at once how to start it again if this install does not finish.
+-# v0.13.3: a relay or a watch is stopped through the installed package's own `src/cli.ts watch --stop`, run by path (as the refresh is),
+-# never through the manager folder's ./director (which may have lost its execute bit); then the process is read, and "stopped" is said only
+-# once it is gone. One still running after ten seconds is named with its pid and what was tried, and the install stops before the package
+-# is touched.
+-# The managers share one package folder, so that folder is not touched until the new code has passed its tests on this machine.
+-# It stops at the first step that fails and says so. PD_HERE overrides the folder that holds the patch (default: this script's folder).
+-set -euo pipefail
+-TARGET="0.13.5"
+-usage() { printf '%s\n' "usage: bash install-0.13.5.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]" "  PACKAGE_FOLDER  the installed Project Director package" "  MANAGER_FOLDER  a manager folder that uses it (none, one or more)"; }
+-if [ "$#" -lt 1 ] || [ -z "$1" ]; then usage; exit 2; fi
+-PKG="$1"; shift
+-# From here "$@" holds the manager folders; it is only expanded when there is at least one (bash 3.2 with set -u).
+-HERE="${PD_HERE:-$(cd "$(dirname "$0")" && pwd)}"
+-STAMP="$(date +%Y%m%d-%H%M%S)"
+-LOG="$HERE/npm-test-$STAMP.log"
+-STAGE="$HERE/stage-$STAMP"
+-
+-say() { printf '%s\n' "$*"; }
+-stop() { say ""; say "STOPPED: $*"; say "Nothing after this point was done."; said_stopped; exit 1; }
+-# v0.13.1 (F): what this script stopped, one line per manager: "FOLDER|relay|PID|" or "FOLDER|watch|PID|OPTIONS". It starts none of them again.
+-# v0.13.2 (C.5): only what was tried is said. The relay: the manager's next ./director collect starts it (tests/v0.13.2.test.ts runs it and
+-# sees it start); report and brief do not start it. A watch: started again by whoever ran it, with the options it ran with.
+-STOPPED_LINES=""
+-watch_again() { printf '%s' "(cd '$1' && ./director watch$2)"; }
+-said_stopped() {
+-  [ -n "$STOPPED_LINES" ] || return 0
+-  say ""; say "What this install stopped, and what brings it back (the install starts nothing itself):"
+-  printf '%s' "$STOPPED_LINES" | while IFS='|' read -r SM SK SP SO; do
+-    [ -n "$SM" ] || continue
+-    if [ "$SK" = "watch" ]; then say "  $SM: a watch (pid $SP), stopped: whoever ran it starts it again, as it ran: $(watch_again "$SM" "$SO")"
+-    else say "  $SM: its relay (pid $SP), stopped: the manager's next ./director collect starts the relay again; report and brief do not start it."; fi
+-  done
+-}
+-version() { node -p "require(process.argv[1]).version" "$1/package.json"; }
+-# v0.13.3 (C.2): stop_watch MANAGER PID: asks the installed package's own cli, by path, to stop the manager's relay or watch, then reads
+-# whether the process is gone (up to ten seconds). Exit 0 only when it is gone.
+-# running PID: the process is there and has not ended (a process that ended and that its parent has not yet collected shows Z in ps: gone).
+-running() { kill -0 "$1" 2>/dev/null || return 1; case "$(ps -o stat= -p "$1" 2>/dev/null)" in Z*) return 1;; esac; return 0; }
+-stop_watch() {
+-  local N=0
+-  node --experimental-strip-types --no-warnings "$PKG/src/cli.ts" watch --stop --state "$1/instance/state.sqlite" || true
+-  while running "$2"; do N=$((N + 1)); [ "$N" -le 20 ] || return 1; sleep 0.5; done
+-  return 0
+-}
+-# The holder of the managers' records (preinstall-check.mjs --hold), once started: its pid, its output, and the pipe that is its input.
+-HOLDPID=""; HOLDOUT=""; HOLDFIFO=""; HOLDRC=0
+-# Ends the holder: it removes its own rows and exits. Safe to call more than once, and called on every exit (the trap below).
+-release_hold() {
+-  [ -n "$HOLDPID" ] || return 0
+-  kill -TERM "$HOLDPID" 2>/dev/null || true
+-  exec 3>&- || true
+-  HOLDRC=0; wait "$HOLDPID" 2>/dev/null || HOLDRC=$?
+-  HOLDPID=""; rm -f "$HOLDFIFO"
+-  say "the managers' records are no longer held (holder exit $HOLDRC)"
+-}
+-# v0.12.2: the mark that the package is being replaced, at its root: this script's pid, the time and the target. Written right before the
+-# hold; removed after the compare, before the records are let go and the managers refreshed, and on every exit (the trap below).
+-UPMARK=""
+-mark_upgrading() {
+-  UPMARK="$PKG/.upgrading"
+-  printf '{ "pid": %s, "at": "%s", "target": "%s" }\n' "$$" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$TARGET" > "$UPMARK"
+-}
+-unmark_upgrading() {
+-  [ -n "$UPMARK" ] || return 0
+-  rm -f "$UPMARK"; UPMARK=""
+-}
+-trap 'unmark_upgrading; release_hold' EXIT
+-trap 'say ""; say "STOPPED: interrupted."; exit 130' INT TERM HUP
+-
+-say "== 1. What is installed"
+-[ -f "$PKG/package.json" ] || stop "there is no package at $PKG"
+-PKG="$(cd "$PKG" && pwd)"
+-command -v node >/dev/null || stop "node is not on the PATH of this Terminal"
+-case "$(node -v)" in v22.*) ;; *) stop "this package needs Node 22; this Terminal has $(node -v)";; esac
+-[ "$(node -p "require(process.argv[1]).name" "$PKG/package.json")" = "project-director" ] || stop "$PKG holds a package, but not Project Director"
+-CUR="$(version "$PKG")"
+-say "installed: $CUR   target: $TARGET   node: $(node -v)   managers: $#"
+-if [ "$CUR" = "$TARGET" ]; then stop "the package is already $TARGET. To refresh the managers only, run ./director refresh in each manager folder"; fi
+-PATCH="$HERE/project-director-v$CUR-to-v$TARGET.patch"
+-[ -f "$PATCH" ] || stop "the patch this install needs is missing: $(basename "$PATCH") is not in $HERE. The patches are delivered beside the archive, not in it: put that file in $HERE (beside this script), then run this again"
+-[ -d "$PKG/node_modules" ] || stop "$PKG has no node_modules (the tests need it). In that folder run: npm ci"
+-
+-say ""; say "== 2. The managers, read only (they share this package)"
+-if [ "$#" -gt 0 ]; then
+-  set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP.txt" 2>&1; RC=$?; set -e
+-  cat "$HERE/preinstall-$STAMP.txt"
+-  [ "$RC" = "0" ] || stop "a manager has a run or a check in flight, a command holds its record, or its record (or a row in it) could not be read (see above). Let it finish (or settle it with the manager), then run this again."
+-else
+-  say "no manager folder was named: nothing to check"
+-fi
+-
+-say ""; say "== 3. Patch a copy and test it. The installed package is not touched in this step."
+-mkdir "$STAGE"
+-tar -cf - --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")" | tar -xf - -C "$STAGE"
+-S="$STAGE/$(basename "$PKG")"
+-ln -s "$PKG/node_modules" "$S/node_modules"
+-(cd "$S" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch does not apply cleanly to what is installed. The package was not changed. (The copy is in $STAGE.)"
+-(cd "$S" && patch -p1 -E < "$PATCH" > /dev/null)
+-[ "$(version "$S")" = "$TARGET" ] || stop "after patching, the copy says $(version "$S"), not $TARGET. The package was not changed."
+-say "npm test on the copy (a few minutes). Full output: $LOG"
+-set +e; (cd "$S" && npm test > "$LOG" 2>&1); RC=$?; set -e
+-grep -E '^# (tests|pass|fail)' "$LOG" || true
+-if [ "$RC" != "0" ]; then
+-  grep -E '^not ok' "$LOG" | head -20 || true
+-  stop "npm test FAILED on the copy. The installed package is still $CUR and was not touched. No manager was refreshed. Send the log: $LOG"
+-fi
+-# v0.13.1 (A4): the new version's refresh, checked from the tested copy for every manager named, before the installed package is touched.
+-# It writes nothing; a path in the way of what refresh places (a file where it needs a folder, a folder where it writes a file) stops here.
+-# v0.13.2 (C.2, C.4): a read-only file it must change too. Decided from the exit code and the JSON on standard output (`check` below);
+-# standard error is shown, never parsed.
+-# check CLI MANAGER: refresh --check --json by CLI (a package's src/cli.ts) for MANAGER. Sets CHECKED to `whole` (exit 0 and nothing in the
+-# way or left to write), `changes` (exit 0, something left to write), `conflicts` (exit 1, something in the way), or `unread` (any other
+-# exit, or an answer that is not the JSON expected). What it names is shown, one line each.
+-CHECKED=""
+-check() {
+-  local JF EF RC OUT
+-  JF="$HERE/check-$STAMP-$$.json"; EF="$HERE/check-$STAMP-$$.err"
+-  set +e; node --experimental-strip-types --no-warnings "$1" refresh --check --json --state "$2/instance/state.sqlite" > "$JF" 2> "$EF"; RC=$?; set -e
+-  if [ -s "$EF" ]; then say "  (printed on standard error, shown and not read:)"; sed 's/^/    /' "$EF"; fi
+-  OUT="$(node -e 'let j;try{j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))}catch(e){j=null}if(!j||!Array.isArray(j.conflicts)||!Array.isArray(j.changes)){console.log("unread");process.exit(0)}for(const c of j.conflicts)console.log("  in the way: "+c);for(const c of j.changes)console.log("  to write: "+c);console.log(j.conflicts.length?"conflicts":j.changes.length?"changes":"whole")' "$JF")"
+-  rm -f "$JF" "$EF"
+-  printf '%s\n' "$OUT" | sed '$d'
+-  CHECKED="$(printf '%s\n' "$OUT" | tail -n 1)"
+-  case "$RC:$CHECKED" in 0:whole|0:changes|1:conflicts) ;; *) say "  the check could not be read (exit $RC)"; CHECKED="unread";; esac
+-}
+-if [ "$#" -gt 0 ]; then
+-  say ""; say "the managers as this version would refresh them (read only):"
+-  BAD=""
+-  for M in "$@"; do
+-    say "$M:"; check "$S/src/cli.ts" "$M"
+-    # Before the package is touched, what is left to write is what the install is for; only what is in the way (or no answer) stops it.
+-    case "$CHECKED" in whole|changes) ;; *) BAD="$BAD $M";; esac
+-  done
+-  [ -z "$BAD" ] || stop "a refresh by $TARGET could not be whole in:$BAD (the paths in the way are named above, each with what to do: a read-only file is made writable or moved, anything else moved to another name). The installed package is still $CUR and was not touched. Then run this again."
+-fi
+-
+-say ""; say "== 4. The managers again (minutes have passed), stop relays that are idle, then hold the managers' records"
+-if [ "$#" -gt 0 ]; then
+-  set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP-b.txt" 2>&1; RC=$?; set -e
+-  cat "$HERE/preinstall-$STAMP-b.txt"
+-  [ "$RC" = "0" ] || stop "work started in a manager while the tests ran. The installed package is still $CUR. Let it finish, then run this again."
+-  for M in "$@"; do
+-    if grep -qxF "RELAY $M" "$HERE/preinstall-$STAMP-b.txt"; then
+-      # v0.13.1 (F): which it is, by its command line: the relay (watch --relay, started by the manager's commands) or a watch someone ran.
+-      PID="$(node -e 'try{process.stdout.write(String(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).pid))}catch(e){}' "$M/instance/relay.json")"
+-      ARGS="$(ps -o args= -p "$PID" 2>/dev/null || true)"; OPTS=""
+-      KIND="relay"; case "$ARGS" in *" watch --relay"*) KIND="relay";; *" watch"*) KIND="watch"; OPTS="${ARGS#* watch}"; OPTS="${OPTS%% --state *}";; esac
+-      # v0.13.3 (C.2): through the package's own cli by path, and "stopped" only once the process is gone (0.13.2 ran the folder's ./director,
+-      # which the system refused when it had lost its execute bit, and said "stopped" all the same).
+-      if ! stop_watch "$M" "$PID"; then
+-        say "$M: tried to stop its $KIND (pid $PID) with the installed package's own command (node $PKG/src/cli.ts watch --stop), and after ten seconds pid $PID is still running."
+-        stop "the $KIND of $M (pid $PID) is still running. The installed package is still $CUR and was not touched. Stop it yourself (kill $PID), then run this again."
+-      fi
+-      # v0.13.2 (C.5): said at the moment it is stopped, so that it can be started again if this install does not finish.
+-      if [ "$KIND" = "watch" ]; then say "$M: a watch (pid $PID) is stopped now. If this install does not finish, start it again yourself, as it ran: $(watch_again "$M" "$OPTS")"
+-      else say "$M: its relay (pid $PID) is stopped now. If this install does not finish, the manager's next ./director collect starts it again (report and brief do not)."; fi
+-      STOPPED_LINES="$STOPPED_LINES$M|$KIND|$PID|$OPTS
+-"
+-    fi
+-  done
+-  sleep 2
+-  mark_upgrading
+-  # The holder's input is a pipe this script keeps open on descriptor 3: when the script ends in any way, the pipe closes and the holder
+-  # lets go. It prints one line starting with HELD once every record is held, or explains and exits when one cannot be.
+-  HOLDFIFO="$HERE/hold-$STAMP.fifo"; HOLDOUT="$HERE/hold-$STAMP.txt"
+-  mkfifo "$HOLDFIFO"
+-  node --no-warnings "$HERE/preinstall-check.mjs" --hold "$@" < "$HOLDFIFO" > "$HOLDOUT" 2>&1 &
+-  HOLDPID=$!
+-  exec 3> "$HOLDFIFO"
+-  # Here and in step 5 the commands run with descriptor 3 closed (bash keeps its own copy out of their reach): only this script holds the
+-  # holder's pipe, so the hold ends with the script even if one of them is still running.
+-  N=0
+-  until grep -q '^HELD ' "$HOLDOUT" 2>/dev/null; do
+-    if grep -q '^NOT HELD' "$HOLDOUT" 2>/dev/null || ! kill -0 "$HOLDPID" 2>/dev/null; then cat "$HOLDOUT"; release_hold; stop "a manager's record could not be held: a relay is still running, work started in the meantime, or the record could not be read (see above). The installed package is still $CUR."; fi
+-    N=$((N + 1)); [ "$N" -le 240 ] || { cat "$HOLDOUT"; release_hold; stop "the managers' records were not held within 120 seconds. The installed package is still $CUR."; }
+-    sleep 0.5
+-  done 3>&-
+-  cat "$HOLDOUT"
+-else
+-  say "no manager folder was named: nothing to check, no relay to stop and nothing to hold"
+-  mark_upgrading
+-fi
+-
+-say ""; say "== 5. Back up, then patch the installed package"
+-{
+-BACKUP="$HERE/package-$CUR-before-$TARGET-$STAMP.tgz"
+-tar -czf "$BACKUP" --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")"
+-say "backup: $BACKUP"
+-(cd "$PKG" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch applied to the copy but not to the installed package (it changed in the meantime?). The package was not changed."
+-# The hold must still be there when the package changes (a Ctrl-C that a command survived ends the holder, not always this script).
+-if [ -n "$HOLDPID" ] && ! kill -0 "$HOLDPID" 2>/dev/null; then stop "the hold on the managers' records ended before the package was patched (see $HOLDOUT). The package was not changed."; fi
+-(cd "$PKG" && patch -p1 -E < "$PATCH" > /dev/null)
+-if [ "$(version "$PKG")" != "$TARGET" ] || ! diff -r "$PKG/src" "$S/src" > /dev/null || ! diff -r "$PKG/templates" "$S/templates" > /dev/null || ! diff -r "$PKG/bin" "$S/bin" > /dev/null || ! diff -r "$PKG/skills" "$S/skills" > /dev/null; then
+-  (cd "$PKG" && patch -p1 -R -E < "$PATCH" > /dev/null) || stop "the installed package does not match what was tested, and the patch could not be taken back out. Restore from $BACKUP. No manager was refreshed."
+-  stop "the installed package did not match what was tested, so the patch was taken back out: it is $(version "$PKG") again. No manager was refreshed."
+-fi
+-say "installed package is $TARGET and its src, templates, bin and skills are identical to the copy that passed the tests"
+-unmark_upgrading
+-} 3>&-
+-
+-say ""; say "== 6. Refresh the managers, once their records are let go (instructions, skills, command; notes.md and the record are not touched)"
+-release_hold
+-if [ "$#" -gt 0 ]; then
+-  # v0.13.1 (A4): every named manager is refreshed, even when one fails; then each is checked: nothing left to write, every guide present.
+-  # v0.13.2 (C.4): by the installed package's own src/cli.ts, run by path (a ./director that lost its execute bit is restored by it), and
+-  # decided from exit codes and the JSON answer (`check`), never from text that standard error may come before.
+-  for M in "$@"; do node --experimental-strip-types --no-warnings "$PKG/src/cli.ts" refresh --state "$M/instance/state.sqlite" || say "refresh failed in $M (above)"; done
+-  NOTWHOLE=""
+-  for M in "$@"; do
+-    say "$M:"; check "$PKG/src/cli.ts" "$M"
+-    if [ "$CHECKED" = "whole" ]; then say "$M: whole"; else say "$M: not whole (above)"; NOTWHOLE="$NOTWHOLE $M"; fi
+-  done
+-else
+-  say "no manager folder was named: nothing to refresh"
+-fi
+-rm -rf "$STAGE"
+-if [ -n "${NOTWHOLE:-}" ]; then
+-  say ""; say "NOT DONE: Project Director $TARGET is installed and its tests passed on this machine, but these managers are not whole:$NOTWHOLE"
+-  say "Each one's lines above name what is in the way. Move it to another name, then run ./director refresh in that folder."
+-  said_stopped
+-  exit 1
+-fi
+-
+-say ""; say "DONE: Project Director $TARGET is installed, its tests passed on this machine before it was installed, and the $# named manager folder(s) are refreshed."
+-say "Next: tell each manager session to re-read CONSTRAINTS.md and AGENTS.md (the text is in the chat). A CONSTRAINTS.md the owner already edited is kept; refresh put this version's text beside it as CONSTRAINTS.md.new."
+-said_stopped
+diff -ruN a5/docs/install/install-0.13.7.sh b/docs/install/install-0.13.7.sh
+--- a5/docs/install/install-0.13.7.sh	1970-01-01 03:00:00.000000000 +0300
++++ b/docs/install/install-0.13.7.sh	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,251 @@
++#!/bin/bash
++# Installs Project Director 0.13.7 on this machine. Run it in Terminal from the folder that holds it and the patch:
++#   bash install-0.13.7.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]
++# PACKAGE_FOLDER is the installed package; each MANAGER_FOLDER is a manager that uses it (any number, including none).
++# Order: check the managers (read only) -> copy the package aside, patch the copy and run npm test THERE -> only if the tests pass:
++# check the managers again, stop idle relays, mark the package as being upgraded (.upgrading), hold the managers' records, back up, patch
++# the real package, confirm it equals what was tested, remove the mark, let go of the records -> refresh the managers. While the records are held, every ./director command that starts or settles
++# work says `instance busy`: no work can start while the package is replaced. The hold ends on every way out of this script after it
++# began (a stop, an error, Ctrl-C); if this script is killed outright, the holder sees its input close and lets go too.
++# v0.12.2: while the mark is there and this script runs, every ./director command of 0.12.2 or later refuses to start (exit 3), in every
++# manager, with a record or not; the mark is removed on every way out, and one left by a script that no longer runs is ignored.
++# v0.12.3: a command of 0.12.3 or later that started before the mark (waiting for T3, a fetch or a busy record) is refused too, before
++# its first write or when it would take the record (exit 3); one that already holds a record finishes, and then the hold refuses to start.
++# v0.12.4: from 0.12.4 on, every write of such a command is checked once it holds the record's write lock, and the relay checks before each notice.
++# v0.12.5: a new record (adopt, init) is created exclusively: an adopt refused during the install removes only the file it created itself.
++# v0.13.0: the refresh of each named manager places its new AGENTS.md (and CLAUDE.md), the guides in guides/ and the merged run skill.
++# v0.13.1: once the copy's tests pass, and before the installed package is touched, the new version's `refresh --check` runs from the copy
++# for every manager named: a path in the way in any of them stops the install there. After the package is updated every named manager is
++# refreshed, even when one fails, then checked with `refresh --check`; DONE is said only when all are whole. The relays and watches the
++# install stops are named per manager, with what brings each back; the install starts nothing itself.
++# v0.13.2: every decision is read from an exit code and from `refresh --check --json` on standard output; standard error (a warning of Node,
++# for one) is shown to the owner and never parsed. Each manager is refreshed by the package's own `src/cli.ts`, run by path, not through
++# the manager's ./director (which refresh restores, its mode included). What the install stopped is named with what was tried: the
++# manager's next ./director collect starts its relay again (report and brief do not), and a watch is started again as it ran; when it stops
++# one, it says at once how to start it again if this install does not finish.
++# v0.13.3: a relay or a watch is stopped through the installed package's own `src/cli.ts watch --stop`, run by path (as the refresh is),
++# never through the manager folder's ./director (which may have lost its execute bit); then the process is read, and "stopped" is said only
++# once it is gone. One still running after ten seconds is named with its pid and what was tried, and the install stops before the package
++# is touched.
++# The managers share one package folder, so that folder is not touched until the new code has passed its tests on this machine.
++# It stops at the first step that fails and says so. PD_HERE overrides the folder that holds the patch (default: this script's folder).
++set -euo pipefail
++TARGET="0.13.7"
++usage() { printf '%s\n' "usage: bash install-0.13.7.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]" "  PACKAGE_FOLDER  the installed Project Director package" "  MANAGER_FOLDER  a manager folder that uses it (none, one or more)"; }
++if [ "$#" -lt 1 ] || [ -z "$1" ]; then usage; exit 2; fi
++PKG="$1"; shift
++# From here "$@" holds the manager folders; it is only expanded when there is at least one (bash 3.2 with set -u).
++HERE="${PD_HERE:-$(cd "$(dirname "$0")" && pwd)}"
++STAMP="$(date +%Y%m%d-%H%M%S)"
++LOG="$HERE/npm-test-$STAMP.log"
++STAGE="$HERE/stage-$STAMP"
++
++say() { printf '%s\n' "$*"; }
++stop() { say ""; say "STOPPED: $*"; say "Nothing after this point was done."; said_stopped; exit 1; }
++# v0.13.1 (F): what this script stopped, one line per manager: "FOLDER|relay|PID|" or "FOLDER|watch|PID|OPTIONS". It starts none of them again.
++# v0.13.2 (C.5): only what was tried is said. The relay: the manager's next ./director collect starts it (tests/v0.13.2.test.ts runs it and
++# sees it start); report and brief do not start it. A watch: started again by whoever ran it, with the options it ran with.
++STOPPED_LINES=""
++watch_again() { printf '%s' "(cd '$1' && ./director watch$2)"; }
++said_stopped() {
++  [ -n "$STOPPED_LINES" ] || return 0
++  say ""; say "What this install stopped, and what brings it back (the install starts nothing itself):"
++  printf '%s' "$STOPPED_LINES" | while IFS='|' read -r SM SK SP SO; do
++    [ -n "$SM" ] || continue
++    if [ "$SK" = "watch" ]; then say "  $SM: a watch (pid $SP), stopped: whoever ran it starts it again, as it ran: $(watch_again "$SM" "$SO")"
++    else say "  $SM: its relay (pid $SP), stopped: the manager's next ./director collect starts the relay again; report and brief do not start it."; fi
++  done
++}
++version() { node -p "require(process.argv[1]).version" "$1/package.json"; }
++# v0.13.3 (C.2): stop_watch MANAGER PID: asks the installed package's own cli, by path, to stop the manager's relay or watch, then reads
++# whether the process is gone (up to ten seconds). Exit 0 only when it is gone.
++# running PID: the process is there and has not ended (a process that ended and that its parent has not yet collected shows Z in ps: gone).
++running() { kill -0 "$1" 2>/dev/null || return 1; case "$(ps -o stat= -p "$1" 2>/dev/null)" in Z*) return 1;; esac; return 0; }
++stop_watch() {
++  local N=0
++  node --experimental-strip-types --no-warnings "$PKG/src/cli.ts" watch --stop --state "$1/instance/state.sqlite" || true
++  while running "$2"; do N=$((N + 1)); [ "$N" -le 20 ] || return 1; sleep 0.5; done
++  return 0
++}
++# The holder of the managers' records (preinstall-check.mjs --hold), once started: its pid, its output, and the pipe that is its input.
++HOLDPID=""; HOLDOUT=""; HOLDFIFO=""; HOLDRC=0
++# Ends the holder: it removes its own rows and exits. Safe to call more than once, and called on every exit (the trap below).
++release_hold() {
++  [ -n "$HOLDPID" ] || return 0
++  kill -TERM "$HOLDPID" 2>/dev/null || true
++  exec 3>&- || true
++  HOLDRC=0; wait "$HOLDPID" 2>/dev/null || HOLDRC=$?
++  HOLDPID=""; rm -f "$HOLDFIFO"
++  say "the managers' records are no longer held (holder exit $HOLDRC)"
++}
++# v0.12.2: the mark that the package is being replaced, at its root: this script's pid, the time and the target. Written right before the
++# hold; removed after the compare, before the records are let go and the managers refreshed, and on every exit (the trap below).
++UPMARK=""
++mark_upgrading() {
++  UPMARK="$PKG/.upgrading"
++  printf '{ "pid": %s, "at": "%s", "target": "%s" }\n' "$$" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$TARGET" > "$UPMARK"
++}
++unmark_upgrading() {
++  [ -n "$UPMARK" ] || return 0
++  rm -f "$UPMARK"; UPMARK=""
++}
++trap 'unmark_upgrading; release_hold' EXIT
++trap 'say ""; say "STOPPED: interrupted."; exit 130' INT TERM HUP
++
++say "== 1. What is installed"
++[ -f "$PKG/package.json" ] || stop "there is no package at $PKG"
++PKG="$(cd "$PKG" && pwd)"
++command -v node >/dev/null || stop "node is not on the PATH of this Terminal"
++case "$(node -v)" in v22.*) ;; *) stop "this package needs Node 22; this Terminal has $(node -v)";; esac
++[ "$(node -p "require(process.argv[1]).name" "$PKG/package.json")" = "project-director" ] || stop "$PKG holds a package, but not Project Director"
++CUR="$(version "$PKG")"
++say "installed: $CUR   target: $TARGET   node: $(node -v)   managers: $#"
++if [ "$CUR" = "$TARGET" ]; then stop "the package is already $TARGET. To refresh the managers only, run ./director refresh in each manager folder"; fi
++PATCH="$HERE/project-director-v$CUR-to-v$TARGET.patch"
++[ -f "$PATCH" ] || stop "the patch this install needs is missing: $(basename "$PATCH") is not in $HERE. The patches are delivered beside the archive, not in it: put that file in $HERE (beside this script), then run this again"
++[ -d "$PKG/node_modules" ] || stop "$PKG has no node_modules (the tests need it). In that folder run: npm ci"
++
++say ""; say "== 2. The managers, read only (they share this package)"
++if [ "$#" -gt 0 ]; then
++  set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP.txt" 2>&1; RC=$?; set -e
++  cat "$HERE/preinstall-$STAMP.txt"
++  [ "$RC" = "0" ] || stop "a manager has a run or a check in flight, a command holds its record, or its record (or a row in it) could not be read (see above). Let it finish (or settle it with the manager), then run this again."
++else
++  say "no manager folder was named: nothing to check"
++fi
++
++say ""; say "== 3. Patch a copy and test it. The installed package is not touched in this step."
++mkdir "$STAGE"
++tar -cf - --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")" | tar -xf - -C "$STAGE"
++S="$STAGE/$(basename "$PKG")"
++ln -s "$PKG/node_modules" "$S/node_modules"
++(cd "$S" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch does not apply cleanly to what is installed. The package was not changed. (The copy is in $STAGE.)"
++(cd "$S" && patch -p1 -E < "$PATCH" > /dev/null)
++[ "$(version "$S")" = "$TARGET" ] || stop "after patching, the copy says $(version "$S"), not $TARGET. The package was not changed."
++say "npm test on the copy (a few minutes). Full output: $LOG"
++set +e; (cd "$S" && npm test > "$LOG" 2>&1); RC=$?; set -e
++grep -E '^# (tests|pass|fail)' "$LOG" || true
++if [ "$RC" != "0" ]; then
++  grep -E '^not ok' "$LOG" | head -20 || true
++  stop "npm test FAILED on the copy. The installed package is still $CUR and was not touched. No manager was refreshed. Send the log: $LOG"
++fi
++# v0.13.1 (A4): the new version's refresh, checked from the tested copy for every manager named, before the installed package is touched.
++# It writes nothing; a path in the way of what refresh places (a file where it needs a folder, a folder where it writes a file) stops here.
++# v0.13.2 (C.2, C.4): a read-only file it must change too. Decided from the exit code and the JSON on standard output (`check` below);
++# standard error is shown, never parsed.
++# check CLI MANAGER: refresh --check --json by CLI (a package's src/cli.ts) for MANAGER. Sets CHECKED to `whole` (exit 0 and nothing in the
++# way or left to write), `changes` (exit 0, something left to write), `conflicts` (exit 1, something in the way), or `unread` (any other
++# exit, or an answer that is not the JSON expected). What it names is shown, one line each.
++CHECKED=""
++check() {
++  local JF EF RC OUT
++  JF="$HERE/check-$STAMP-$$.json"; EF="$HERE/check-$STAMP-$$.err"
++  set +e; node --experimental-strip-types --no-warnings "$1" refresh --check --json --state "$2/instance/state.sqlite" > "$JF" 2> "$EF"; RC=$?; set -e
++  if [ -s "$EF" ]; then say "  (printed on standard error, shown and not read:)"; sed 's/^/    /' "$EF"; fi
++  OUT="$(node -e 'let j;try{j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))}catch(e){j=null}if(!j||!Array.isArray(j.conflicts)||!Array.isArray(j.changes)){console.log("unread");process.exit(0)}for(const c of j.conflicts)console.log("  in the way: "+c);for(const c of j.changes)console.log("  to write: "+c);console.log(j.conflicts.length?"conflicts":j.changes.length?"changes":"whole")' "$JF")"
++  rm -f "$JF" "$EF"
++  printf '%s\n' "$OUT" | sed '$d'
++  CHECKED="$(printf '%s\n' "$OUT" | tail -n 1)"
++  case "$RC:$CHECKED" in 0:whole|0:changes|1:conflicts) ;; *) say "  the check could not be read (exit $RC)"; CHECKED="unread";; esac
++}
++if [ "$#" -gt 0 ]; then
++  say ""; say "the managers as this version would refresh them (read only):"
++  BAD=""
++  for M in "$@"; do
++    say "$M:"; check "$S/src/cli.ts" "$M"
++    # Before the package is touched, what is left to write is what the install is for; only what is in the way (or no answer) stops it.
++    case "$CHECKED" in whole|changes) ;; *) BAD="$BAD $M";; esac
++  done
++  [ -z "$BAD" ] || stop "a refresh by $TARGET could not be whole in:$BAD (the paths in the way are named above, each with what to do: a read-only file is made writable or moved, anything else moved to another name). The installed package is still $CUR and was not touched. Then run this again."
++fi
++
++say ""; say "== 4. The managers again (minutes have passed), stop relays that are idle, then hold the managers' records"
++if [ "$#" -gt 0 ]; then
++  set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP-b.txt" 2>&1; RC=$?; set -e
++  cat "$HERE/preinstall-$STAMP-b.txt"
++  [ "$RC" = "0" ] || stop "work started in a manager while the tests ran. The installed package is still $CUR. Let it finish, then run this again."
++  for M in "$@"; do
++    if grep -qxF "RELAY $M" "$HERE/preinstall-$STAMP-b.txt"; then
++      # v0.13.1 (F): which it is, by its command line: the relay (watch --relay, started by the manager's commands) or a watch someone ran.
++      PID="$(node -e 'try{process.stdout.write(String(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).pid))}catch(e){}' "$M/instance/relay.json")"
++      ARGS="$(ps -o args= -p "$PID" 2>/dev/null || true)"; OPTS=""
++      KIND="relay"; case "$ARGS" in *" watch --relay"*) KIND="relay";; *" watch"*) KIND="watch"; OPTS="${ARGS#* watch}"; OPTS="${OPTS%% --state *}";; esac
++      # v0.13.3 (C.2): through the package's own cli by path, and "stopped" only once the process is gone (0.13.2 ran the folder's ./director,
++      # which the system refused when it had lost its execute bit, and said "stopped" all the same).
++      if ! stop_watch "$M" "$PID"; then
++        say "$M: tried to stop its $KIND (pid $PID) with the installed package's own command (node $PKG/src/cli.ts watch --stop), and after ten seconds pid $PID is still running."
++        stop "the $KIND of $M (pid $PID) is still running. The installed package is still $CUR and was not touched. Stop it yourself (kill $PID), then run this again."
++      fi
++      # v0.13.2 (C.5): said at the moment it is stopped, so that it can be started again if this install does not finish.
++      if [ "$KIND" = "watch" ]; then say "$M: a watch (pid $PID) is stopped now. If this install does not finish, start it again yourself, as it ran: $(watch_again "$M" "$OPTS")"
++      else say "$M: its relay (pid $PID) is stopped now. If this install does not finish, the manager's next ./director collect starts it again (report and brief do not)."; fi
++      STOPPED_LINES="$STOPPED_LINES$M|$KIND|$PID|$OPTS
++"
++    fi
++  done
++  sleep 2
++  mark_upgrading
++  # The holder's input is a pipe this script keeps open on descriptor 3: when the script ends in any way, the pipe closes and the holder
++  # lets go. It prints one line starting with HELD once every record is held, or explains and exits when one cannot be.
++  HOLDFIFO="$HERE/hold-$STAMP.fifo"; HOLDOUT="$HERE/hold-$STAMP.txt"
++  mkfifo "$HOLDFIFO"
++  node --no-warnings "$HERE/preinstall-check.mjs" --hold "$@" < "$HOLDFIFO" > "$HOLDOUT" 2>&1 &
++  HOLDPID=$!
++  exec 3> "$HOLDFIFO"
++  # Here and in step 5 the commands run with descriptor 3 closed (bash keeps its own copy out of their reach): only this script holds the
++  # holder's pipe, so the hold ends with the script even if one of them is still running.
++  N=0
++  until grep -q '^HELD ' "$HOLDOUT" 2>/dev/null; do
++    if grep -q '^NOT HELD' "$HOLDOUT" 2>/dev/null || ! kill -0 "$HOLDPID" 2>/dev/null; then cat "$HOLDOUT"; release_hold; stop "a manager's record could not be held: a relay is still running, work started in the meantime, or the record could not be read (see above). The installed package is still $CUR."; fi
++    N=$((N + 1)); [ "$N" -le 240 ] || { cat "$HOLDOUT"; release_hold; stop "the managers' records were not held within 120 seconds. The installed package is still $CUR."; }
++    sleep 0.5
++  done 3>&-
++  cat "$HOLDOUT"
++else
++  say "no manager folder was named: nothing to check, no relay to stop and nothing to hold"
++  mark_upgrading
++fi
++
++say ""; say "== 5. Back up, then patch the installed package"
++{
++BACKUP="$HERE/package-$CUR-before-$TARGET-$STAMP.tgz"
++tar -czf "$BACKUP" --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")"
++say "backup: $BACKUP"
++(cd "$PKG" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch applied to the copy but not to the installed package (it changed in the meantime?). The package was not changed."
++# The hold must still be there when the package changes (a Ctrl-C that a command survived ends the holder, not always this script).
++if [ -n "$HOLDPID" ] && ! kill -0 "$HOLDPID" 2>/dev/null; then stop "the hold on the managers' records ended before the package was patched (see $HOLDOUT). The package was not changed."; fi
++(cd "$PKG" && patch -p1 -E < "$PATCH" > /dev/null)
++if [ "$(version "$PKG")" != "$TARGET" ] || ! diff -r "$PKG/src" "$S/src" > /dev/null || ! diff -r "$PKG/templates" "$S/templates" > /dev/null || ! diff -r "$PKG/bin" "$S/bin" > /dev/null || ! diff -r "$PKG/skills" "$S/skills" > /dev/null; then
++  (cd "$PKG" && patch -p1 -R -E < "$PATCH" > /dev/null) || stop "the installed package does not match what was tested, and the patch could not be taken back out. Restore from $BACKUP. No manager was refreshed."
++  stop "the installed package did not match what was tested, so the patch was taken back out: it is $(version "$PKG") again. No manager was refreshed."
++fi
++say "installed package is $TARGET and its src, templates, bin and skills are identical to the copy that passed the tests"
++unmark_upgrading
++} 3>&-
++
++say ""; say "== 6. Refresh the managers, once their records are let go (instructions, skills, command; notes.md and the record are not touched)"
++release_hold
++if [ "$#" -gt 0 ]; then
++  # v0.13.1 (A4): every named manager is refreshed, even when one fails; then each is checked: nothing left to write, every guide present.
++  # v0.13.2 (C.4): by the installed package's own src/cli.ts, run by path (a ./director that lost its execute bit is restored by it), and
++  # decided from exit codes and the JSON answer (`check`), never from text that standard error may come before.
++  for M in "$@"; do node --experimental-strip-types --no-warnings "$PKG/src/cli.ts" refresh --state "$M/instance/state.sqlite" || say "refresh failed in $M (above)"; done
++  NOTWHOLE=""
++  for M in "$@"; do
++    say "$M:"; check "$PKG/src/cli.ts" "$M"
++    if [ "$CHECKED" = "whole" ]; then say "$M: whole"; else say "$M: not whole (above)"; NOTWHOLE="$NOTWHOLE $M"; fi
++  done
++else
++  say "no manager folder was named: nothing to refresh"
++fi
++rm -rf "$STAGE"
++if [ -n "${NOTWHOLE:-}" ]; then
++  say ""; say "NOT DONE: Project Director $TARGET is installed and its tests passed on this machine, but these managers are not whole:$NOTWHOLE"
++  say "Each one's lines above name what is in the way. Move it to another name, then run ./director refresh in that folder."
++  said_stopped
++  exit 1
++fi
++
++say ""; say "DONE: Project Director $TARGET is installed, its tests passed on this machine before it was installed, and the $# named manager folder(s) are refreshed."
++say "Next: tell each manager session to re-read CONSTRAINTS.md and AGENTS.md (the text is in the chat). A CONSTRAINTS.md the owner already edited is kept; refresh put this version's text beside it as CONSTRAINTS.md.new."
++said_stopped
+diff -ruN a5/docs/live-check-t3-0.1.16.md b/docs/live-check-t3-0.1.16.md
+--- a5/docs/live-check-t3-0.1.16.md	1970-01-01 03:00:00.000000000 +0300
++++ b/docs/live-check-t3-0.1.16.md	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,42 @@
++# Live check: T3 Code 0.1.16 as Project Director 0.13.6 reads it
++
++For the owner, on the Mac where T3 Code was updated. Two commands, both **read only**: none sends a message, starts, stops or changes a
++thread. Run them in Terminal. Replace `<coordinator id>` with the thread id of the session `./director dispatch` refused (the executor
++the manager registered; `./director report` names it).
++
++If your `t3` is not on the PATH, use the one the engine uses: `~/.t3/bin/t3` (or the path in `T3_BIN` if you set one).
++
++## 1. The version
++
++```sh
++t3 --version
++```
++
++**Should show** one line: `t3 v0.1.16` (a nightly shows `t3 v0.1.16-nightly.20261212.6106`; the colours of a terminal do not matter).
++
++## 2. The coordinator, reduced to its key names (idle, before anything is sent)
++
++```sh
++t3 thread show <coordinator id> --messages 0 --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s),t=x.thread;console.log(JSON.stringify({keys:Object.keys(t),status:t.status,activeRunId:t.activeRunId,runCount:t.runCount,pendingRequestCount:t.pendingRequestCount,pendingBackgroundTasks:t.pendingBackgroundTasks??"(absent)",blockedOnThreadWait:t.blockedOnThreadWait??"(absent)",top:Object.keys(x)},null,1))})'
++```
++
++It prints only key names and six state values: no message text, no paths.
++
++**Should show**, for an idle coordinator: `status` `idle` (never run) or `completed`; `activeRunId` `null`; `pendingRequestCount` `0`;
++`pendingBackgroundTasks` and `blockedOnThreadWait` both `(absent)`; `top` is `["thread","messages","error"]`; and `keys` include
++`threadId`, `projectId`, `link`, `status`, `latestRunId`, `activeRunId`, `model`, `worktreePath`, `runCount`, `itemCount`,
++`pendingRequestCount`, `archived`, and do **not** include `pendingBackgroundTasks` or `blockedOnThreadWait`.
++
++## What to send back if it does not match
++
++Copy and send the output of 1 and 2 as they are (they hold no message text and no paths), and say which line differs:
++
++- step 1 prints anything other than `t3 v0.1.16…` (for example `t3 v0.1.15`, or an error): the engine will refuse every dispatch with
++  the sentence that the T3 version is not one it was verified with, or could not be read; that is correct, and the version line is what
++  the lead needs;
++- step 2 shows `pendingBackgroundTasks` or `blockedOnThreadWait` present on an idle coordinator, `top` other than the three names, or a
++  key from the list missing;
++- the coordinator is not idle (`status` other than `idle` or `completed`, or `activeRunId` set): wait for it, then run 2 again.
++
++Do not wrap `t3`, do not send the task another way, and do not edit the record: an unverified T3 is a stop until Project Director is
++updated or a verified T3 is in use.
+diff -ruN a5/package-lock.json b/package-lock.json
+--- a5/package-lock.json	2026-12-12 22:46:44.000000000 +0300
++++ b/package-lock.json	2026-12-16 08:49:03.000000000 +0300
+@@ -1,12 +1,12 @@
+ {
+   "name": "project-director",
+-  "version": "0.13.5",
++  "version": "0.13.7",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "project-director",
+-      "version": "0.13.5",
++      "version": "0.13.7",
+       "license": "MIT",
+       "bin": {
+         "director": "bin/director"
+diff -ruN a5/package.json b/package.json
+--- a5/package.json	2026-12-12 22:46:44.000000000 +0300
++++ b/package.json	2026-12-16 08:49:03.000000000 +0300
+@@ -1,6 +1,6 @@
+ {
+   "name": "project-director",
+-  "version": "0.13.5",
++  "version": "0.13.7",
+   "private": true,
+   "license": "MIT",
+   "type": "module",
+diff -ruN a5/skills/director-plan/SKILL.md b/skills/director-plan/SKILL.md
+--- a5/skills/director-plan/SKILL.md	2026-12-12 22:46:44.000000000 +0300
++++ b/skills/director-plan/SKILL.md	2026-12-16 08:49:03.000000000 +0300
+@@ -27,7 +27,7 @@
+ 
+ Checks per task (v0.10.0). Each task's checks exercise what that task changes: its test file, its package, a filtered run. The project's full suite runs once, as the checks of the plan's last task. Under delivery that last task is the one whose success precedes the push, so a pull request is opened only on a tree whose full suite passed, and if it fails the normal repair loop is there. The summary warns when one check repeats in three tasks or more. `notes.md` has how long the full verification takes (director-setup measures it); when it is more than a few minutes, narrow checks per task are not optional.
+ 
+-Delivery (v0.10.0). Whether the engine commits the work, and whether it opens a pull request, is asked once, at adoption: none, a branch (`{"mode":"branch"}`), or a pull request (`{"mode":"pr"}`, with `base` when the remote's default branch is not the one). Ask it in the same question as who works, record the answer in `notes.md` with the owner's words, and do not ask it again. Every plan then carries the recorded choice as `delivery`, and the summary shows it as a `DECISION for the owner:` line the owner approves with the plan. The owner can change it at any time; a new choice applies from the next plan. Use it only where director-setup found a Git repository (and for a pull request, a remote). No agent runs Git under any choice: the engine commits each verified task's work itself (`tool-docs.md`, "Delivery").
++Delivery (v0.10.0). Whether the engine commits the work, and whether it opens a pull request, is asked once, at adoption: none, a branch (`{"mode":"branch"}`), or a pull request (`{"mode":"pr"}`, with `base` when the remote's default branch is not the one). Ask it in the same question as who works, record the answer in `notes.md` with the owner's words, and do not ask it again. Every plan then carries the recorded choice as `delivery`, and the summary shows it as a `DECISION for the owner:` line the owner approves with the plan. The owner can change it at any time; a new choice applies from the next plan. Use it only where director-setup found a Git repository (and for a pull request, a remote). A project that is not in Git yet (v0.13.7): put the owner one question with the same one, whether the engine should make it a repository; on yes, run `./director git-init --owner-said "<their words>"` before the plan is submitted. It commits what the project holds as a first commit, keeping secrets and caches out, and is refused while a task is between its run and its settlement. Never `git init` by hand or through an agent. No agent runs Git under any choice: the engine commits each verified task's work itself (`tool-docs.md`, "Delivery").
+ 
+ Review level. Every task is reviewed by default. A task whose every criterion has a machine check can be accepted on its checks alone (`"review": "checks"`): no reviewer reads it, it is verified when the checks pass, and the report says "checks only". It saves a review run where a reviewer adds nothing the checks do not already prove (a file copied byte for byte, a generated table compared with its source). It also removes the one reader who looks at what the checks do not cover, so it is the owner's decision: propose it per task, as its own question, never by default and never as a line of the summary.
+ 
+diff -ruN a5/skills/director-run/SKILL.md b/skills/director-run/SKILL.md
+--- a5/skills/director-run/SKILL.md	2026-12-12 22:46:44.000000000 +0300
++++ b/skills/director-run/SKILL.md	2026-12-16 08:49:03.000000000 +0300
+@@ -32,6 +32,6 @@
+ 
+ ## Sessions, pauses and quota
+ 
+-The project is fixed; its sessions change. Validate a new session's live project/environment/workspace through session-add, and retire obsolete destinations. Retirement is not remote cancellation. Never replace a worker while its run or descendants are unproven stopped. Late results belong to their original task and attempt.
++The project is fixed; its sessions change. Validate a new session's live project/environment/workspace through session-add, and retire obsolete destinations. Retirement is not remote cancellation. Never replace a worker while its run or descendants are unproven stopped. A refusal that names an unverified or unreadable T3 version is a stop for the owner (update Project Director or use a verified T3), never a reason to send outside the record or to wrap `t3`. Late results belong to their original task and attempt.
+ 
+ Pause/revocation take priority. Quota is blocked_external, not a code failure or repair. Do not invent a retry date, keep asking the provider or switch paid providers. On a real unresolved dependency or scope issue, send the owner one concise decision with evidence. A report that was written but could not be read (invalid JSON) stops the task like any failed result; after `retry`, the next send tells the session not to redo finished work and to send the result again, valid. `retry` after quota, transport or check-environment recovery is within your authority. Rounds should shrink: when a task returns to needs_fix with the same finding it had before, the last repair treated a symptom; say exactly what is still wrong in the next direction. When to stop and ask the owner is in `CONSTRAINTS.md`; otherwise continue the approved plan. Keep reports short and memory outside chat.
+diff -ruN a5/src/cli.ts b/src/cli.ts
+--- a5/src/cli.ts	2026-12-12 22:46:44.000000000 +0300
++++ b/src/cli.ts	2026-12-16 08:49:03.000000000 +0300
+@@ -478,7 +478,7 @@
+ }
+ async function main() {
+   if (!command || command === 'help') {
+-    console.log(`Project Director v0.13.5 (guarded) — a manager leads one project
++    console.log(`Project Director v0.13.7 (guarded) — a manager leads one project
+ Inside a manager folder use ./director (pinned to that folder). Otherwise pass --state /absolute/state.sqlite.
+ 
+ Set up
+@@ -501,6 +501,8 @@
+   amend --file tasks.json                 add tasks to the approved plan: {"tasks":[...]}. Prints what is added and a hash; nothing changes
+                                          until the owner approves that hash. Additions only; applied between runs
+   approve --hash SHA256 [--owner-said "WORDS"]   in a terminal by the owner, or by the manager with the owner's words from the chat
++  git-init [--owner-said "WORDS"]       the owner's decision: make a project that is not in Git a repository with one first commit of what it
++                                         holds (secrets and caches kept out in .git/info/exclude), so plans can deliver; refused mid-task
+ Manager loop
+   dispatch --task ID [--thread ID] [--direction-file PATH | --direction TEXT]   send a task or a repair (prefer the file: a shell alters quoted text)
+   verify   --task ID [--thread ID] [--direction-file PATH | --direction TEXT]   request the independent review
+@@ -1211,6 +1213,27 @@
+             : 'Accepted; independent checks and review will run again on the accepted source'
+         );
+         break;
++      case 'git-init': {
++        // v0.13.7: the owner's decision, like an approval: in a terminal, or by the manager with the owner's words from the chat.
++        const said = flag('owner-said')?.trim();
++        if (!process.stdin.isTTY && !said)
++          throw new Error(
++            'making the project a Git repository is the owner\'s decision. Manager: ask the owner in the chat; when they say yes, run this with --owner-said "<their exact words>". Owner: or run it yourself in a terminal'
++          );
++        const r = d.gitInit(said ? { via: 'chat', said } : { via: 'terminal' });
++        console.log(
++          [
++            `The project is a Git repository: branch ${r.branch ?? '(none)'}, first commit ${r.commit?.slice(0, 12) ?? '(none)'} with ${r.files} file${r.files === 1 ? '' : 's'}.`,
++            r.keptOut.length
++              ? `Kept out of it (.git/info/exclude, nothing in the project was written): ${r.keptOut.slice(0, 20).join(', ')}${r.keptOut.length > 20 ? ', …' : ''}`
++              : 'Nothing was kept out of it.',
++            r.dirty.length
++              ? `Not clean afterwards (${r.dirty.length}): ${r.dirty.slice(0, 10).join(', ')}; delivery needs a clean tree: the owner commits or ignores them`
++              : 'The working tree is clean. A plan can now name delivery ("branch" or "pr"); the plan in force is not changed.'
++          ].join('\n')
++        );
++        break;
++      }
+       case 'abandon':
+         d.abandon(required('reason'));
+         console.log('Plan abandoned and paused; history kept. Submit and approve a new plan to continue');
+diff -ruN a5/src/director.ts b/src/director.ts
+--- a5/src/director.ts	2026-12-12 22:46:44.000000000 +0300
++++ b/src/director.ts	2026-12-16 08:49:03.000000000 +0300
+@@ -9,12 +9,14 @@
+   rmSync,
+   rmdirSync,
+   openSync,
+-  closeSync
++  closeSync,
++  readdirSync,
++  writeFileSync
+ } from 'node:fs';
+ import { dirname, basename, relative, isAbsolute, sep, join, posix } from 'node:path';
+ import { createHash, randomUUID } from 'node:crypto';
+ import { fileURLToPath } from 'node:url';
+-import { fingerprint, executeCheck, groupAlive, gitState } from './evidence.ts';
++import { fingerprint, executeCheck, groupAlive, gitState, excluded as NEVER_READ } from './evidence.ts';
+ import * as G from './delivery.ts';
+ 
+ export type Session = {
+@@ -103,6 +105,10 @@
+   model?: string;
+   archived?: boolean;
+   hasLiveChildren: boolean | null;
++  /** v0.13.6: why `hasLiveChildren` is unknown when T3 left the field out and its version is not one verified to mean none (src/t3.ts). */
++  backgroundUnknown?: string;
++  /** Requests open in the session (questions, approvals), where T3 reports the count. */
++  pendingRequestCount?: number;
+   /** How many runs the thread has had and which was the last: the anchor that later proves whether a send arrived. */
+   runCount?: number;
+   latestRunId?: string | null;
+@@ -114,6 +120,8 @@
+   runId: string;
+   status: 'running' | 'completed' | 'failed' | 'interrupted' | 'waiting' | 'unknown';
+   hasLiveChildren: boolean | null;
++  /** v0.13.6: as in SessionSnapshot. */
++  backgroundUnknown?: string;
+   result?: any;
+   reason?: string;
+   retryAt?: string;
+@@ -168,6 +176,9 @@
+ export type Resolution = 'not-delivered' | 'stopped' | 'finished';
+ const IDLE = ['idle', 'completed', 'failed', 'error', 'errored', 'interrupted', 'cancelled', 'rolled_back'];
+ const UNSETTLED = ['prepared', 'unknown', 'running'];
++/** v0.13.7: what a git-init that stopped after `git init` leaves, and the way on. */
++const GIT_INIT_LEFT = (root: string) =>
++  `${root} is a Git repository with no commit yet; nothing else was changed. Run git-init again to finish, or the owner removes ${root}/.git by hand`;
+ // Reasons that say "the run could not be read", not "the run stopped". A later read that shows it running clears them.
+ const UNREAD = ['run_unavailable', 'run_unknown', 'idle_without_result', 'newer_or_missing_run'];
+ // Progress events a sequencing engine does not need a manager turn for; exceptions and plan completion always notify.
+@@ -956,7 +967,9 @@
+         : `T3 does not show how this run ended (${obs.reason ?? 'not shown'})`
+     );
+   if (obs.hasLiveChildren === null && ['completed', 'failed', 'interrupted'].includes(obs.status))
+-    why.push('T3 did not say whether the coordinator session has background work pending');
++    why.push(
++      `T3 did not say whether the coordinator session has background work pending${obs.backgroundUnknown ? `: ${obs.backgroundUnknown}` : ''}`
++    );
+   why.push(...(obs.subagentsUnknown ?? []));
+   if (said?.malformed)
+     why.push("the report's `subagents` is not a list of session ids, so which sub-agents it used is not known");
+@@ -2219,7 +2232,14 @@
+     )
+       throw new Error('live session project/workspace changed');
+     if (!IDLE.includes(live.status) || live.hasLiveChildren !== false)
+-      throw new Error('session busy or descendants unknown');
++      throw new Error(
++        `session busy or descendants unknown${live.hasLiveChildren === null && live.backgroundUnknown ? `: ${live.backgroundUnknown}` : ''}`
++      );
++    // v0.13.6: a send to a session with a question open is not a new run on every T3 (0.1.16 answers the question with it), so none goes.
++    if ((live.pendingRequestCount ?? 0) > 0)
++      throw new Error(
++        `session has ${live.pendingRequestCount} question(s) or approval(s) open in T3; they are answered there, in T3, before anything is sent to it`
++      );
+     if (s.model && live.model !== s.model) throw new Error('session model changed; update its explicit registration');
+     const allowed = this.get('plan')?.spec.allowedModels;
+     if (allowed?.length && !allowed.includes(live.model)) throw new Error('model not approved');
+@@ -2296,7 +2316,7 @@
+         return { session: candidate, why };
+       } catch (e: any) {
+         if (e.message === 'paused' || e.message === 'plan not approved') throw e;
+-        why.push(`${candidate.threadId}: ${String(e.message).slice(0, 160)}`);
++        why.push(`${candidate.threadId}: ${String(e.message).slice(0, 480)}`);
+       }
+     }
+     return { session: null as any, why };
+@@ -4111,7 +4131,7 @@
+           throw new Error('live thread identity changed');
+         if (!IDLE.includes(live.status) || live.hasLiveChildren !== false)
+           throw new Error(
+-            'thread still busy or descendants unknown; wait or stop it in T3, or use unverified with a reason if it can no longer be read'
++            `thread still busy or descendants unknown; wait or stop it in T3, or use unverified with a reason if it can no longer be read${live.hasLiveChildren === null && live.backgroundUnknown ? ` (${live.backgroundUnknown})` : ''}`
+           );
+         if (!runId) {
+           const receipt = await adapter.reconcile(a.threadId, a.marker);
+@@ -4345,6 +4365,103 @@
+       sourceHash: f.sourceHash
+     });
+   }
++  /**
++   * v0.13.7: the owner's decision to keep a project that is not a Git repository in Git. The engine, never an agent, runs `git init` and
++   * commits what the project holds as its first commit, so a plan can deliver on a branch. Secrets and the names the fingerprint never reads
++   * stay out of it through `.git/info/exclude`, inside `.git`: no file of the project is written. Refused while any task is between its run
++   * and its settlement: in a repository the fingerprint is read through Git, so its hash changes at `git init`, and such a task would read
++   * as drifted. A first attempt that stopped after `git init` (no commit yet, recorded as started here) is taken up again, not refused.
++   */
++  gitInit(by: { via: 'terminal' | 'chat'; said?: string }) {
++    if (by.via === 'chat') text(by.said, 'owner words');
++    const root = this.binding().root,
++      nothing = 'nothing was done';
++    if (
++      this.all('attempt').some(a => UNSETTLED.includes(a.state)) ||
++      this.all('check-job').some(j => ['prepared', 'started'].includes(j.state))
++    )
++      throw new Error(`a run or a machine check is in flight; ${nothing}. Run git-init once they have settled`);
++    const mid = this.currentTasks().filter(t => !CLOSED.includes(t.state) && !['ready', 'needs_fix'].includes(t.state));
++    if (mid.length)
++      throw new Error(
++        `${mid.map(t => `${t.id} (${t.state})`).join(', ')} ${mid.length > 1 ? 'are' : 'is'} between a run and its settlement, and \`git init\` changes how the project's fingerprint is read, so ${mid.length > 1 ? 'they' : 'it'} would read as drifted; ${nothing}. Run git-init when every task is settled or not started`
++      );
++    const top = G.git(root, ['rev-parse', '--show-toplevel']);
++    if (top.missing) throw new Error(`git is not installed on this machine; ${nothing}`);
++    let resumed = false;
++    if (top.ok) {
++      const at = top.out.trim(),
++        here = realpathSync(root) === realpathSync(at),
++        mine = this.all('event').some(e => e.type === 'git_init_started' && e.root === root);
++      if (here && mine && !G.headOf(root)) resumed = true;
++      else
++        throw new Error(
++          `${root} is ${here ? 'already a Git repository' : `inside the Git repository ${at}`}; ${nothing}${here ? '' : ': a repository inside another one is not made'}`
++        );
++    } else if (!/not a git repository/i.test(top.err))
++      throw new Error(`git could not tell whether ${root} is a repository (${G.tail(top, 2).join(' / ')}); ${nothing}`);
++    const who = ['user.name', 'user.email'].filter(k => !G.git(root, ['config', '--get', k]).out.trim());
++    if (who.length)
++      throw new Error(
++        `no Git identity for commits (${who.join(', ')} not set); ${nothing}. The owner sets it once: git config --global user.name "NAME" and git config --global user.email "EMAIL" (for GitHub, the account's no-reply address)`
++      );
++    if (!resumed) {
++      this.tx(() => this.event('git_init_started', { root, by }));
++      const named = G.git(root, ['config', '--get', 'init.defaultBranch']).out.trim(),
++        r = G.git(root, ['init', '--quiet', ...(named ? [] : ['--initial-branch=main'])]);
++      if (!r.ok) throw new Error(`git init failed: ${G.tail(r, 3).join(' / ')}`);
++    }
++    // What stays out: the names the fingerprint never reads, anywhere (so a later node_modules is not an untracked change either), and
++    // each file that looks like a secret, by its exact path. Written once, below any lines the owner put there.
++    const kept: string[] = [],
++      walk = (rel: string) => {
++        for (const e of readdirSync(join(root, rel), { withFileTypes: true })) {
++          const n = rel ? `${rel}/${e.name}` : e.name;
++          if (e.name === '.git') continue;
++          if (NEVER_READ.has(e.name)) kept.push(e.isDirectory() ? `${n}/` : n);
++          else if (e.isDirectory()) walk(n);
++          else if (G.secretPath(n)) kept.push(n);
++        }
++      },
++      esc = (p: string) => p.replace(/[\\*?[\]!#]/g, c => `\\${c}`);
++    walk('');
++    const exclude = join(root, '.git', 'info', 'exclude'),
++      mark = '# Project Director git-init (v0.13.7): kept out of the first commit';
++    mkdirSync(dirname(exclude), { recursive: true });
++    const had = existsSync(exclude) ? readFileSync(exclude, 'utf8') : '';
++    if (!had.includes(mark))
++      writeFileSync(
++        exclude,
++        `${had}${had && !had.endsWith('\n') ? '\n' : ''}${mark}\n${[...NEVER_READ]
++          .filter(x => x !== '.git')
++          .map(x => esc(x))
++          .concat(kept.filter(k => G.secretPath(k)).map(k => `/${esc(k)}`))
++          .join('\n')}\n`
++      );
++    const add = G.git(root, ['add', '--all', '--', '.']);
++    if (!add.ok) throw new Error(`git add failed: ${G.tail(add, 3).join(' / ')}. ${GIT_INIT_LEFT(root)}`);
++    const staged = G.git(root, ['diff', '--cached', '--name-only', '-z']).out.split('\0').filter(Boolean),
++      leaked = staged.filter(G.secretPath);
++    if (leaked.length) {
++      G.git(root, ['reset', '--quiet']);
++      throw new Error(
++        `${leaked.length} file(s) that look like secrets would be committed (${leaked.slice(0, 5).join(', ')}); ${GIT_INIT_LEFT(root)}`
++      );
++    }
++    const c = G.git(root, ['commit', '--quiet', '--no-verify', '--allow-empty', '--cleanup=whitespace', '-F', '-'], {
++      input: `Baseline: the project before Project Director\n\nThe project as it stood when its owner chose to keep it in Git.\n\nDirector-Init: ${new Date(this.now()).toISOString()}\n`
++    });
++    if (!c.ok) throw new Error(`git commit failed: ${G.tail(c, 3).join(' / ')}. ${GIT_INIT_LEFT(root)}`);
++    const out = {
++      commit: G.headOf(root),
++      branch: G.branchOf(root),
++      files: staged.length,
++      keptOut: kept,
++      dirty: G.dirty(root)
++    };
++    this.tx(() => this.event('git_init', { root, by, ...out, keptOut: kept.slice(0, 50) }));
++    return out;
++  }
+   /** Close a plan that cannot continue, keeping its history, so a new plan can be approved in the same database. */
+   abandon(reason: string) {
+     this.tx(() => {
+diff -ruN a5/src/evidence.ts b/src/evidence.ts
+--- a5/src/evidence.ts	2026-12-12 22:46:44.000000000 +0300
++++ b/src/evidence.ts	2026-12-16 08:49:03.000000000 +0300
+@@ -3,7 +3,8 @@
+ import { join, relative, isAbsolute } from 'node:path';
+ import { execFileSync, spawn } from 'node:child_process';
+ 
+-const excluded = new Set([
++/** Names the fingerprint never reads, at any depth. Exported (v0.13.7) for `git-init`, which keeps the same names out of the first commit. */
++export const excluded = new Set([
+   '.git',
+   '.director',
+   'node_modules',
+diff -ruN a5/src/t3.ts b/src/t3.ts
+--- a5/src/t3.ts	2026-12-12 22:46:44.000000000 +0300
++++ b/src/t3.ts	2026-12-16 08:49:03.000000000 +0300
+@@ -5,9 +5,10 @@
+ import type { Director, Adapter, Observation, Before, Absence } from './director.ts';
+ import { retryTime, NotSent } from './director.ts';
+ 
+-type Call = (args: string[], input?: string) => Promise<any>;
++/** `text`: the command prints text, not JSON (`t3 --version`); its standard output is returned as it is. */
++type Call = (args: string[], input?: string, options?: { text?: boolean }) => Promise<any>;
+ export function cliCall(binary: string): Call {
+-  return (args, input) =>
++  return (args, input, options) =>
+     new Promise((resolve, reject) => {
+       const p = spawn(binary, args, { shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
+       let out = '',
+@@ -49,6 +50,10 @@
+           end(new Error(`T3 CLI exit ${code}: ${err.replace(/https?:\/\/\S+/g, '[url]').slice(-500)}`));
+           return;
+         }
++        if (options?.text) {
++          end(undefined, out);
++          return;
++        }
+         try {
+           end(undefined, JSON.parse(out));
+         } catch {
+@@ -211,11 +216,45 @@
+   if (OVER.has(status)) return { id, title, state: 'quiet', ...items };
+   return unread(`is in a status the record does not know as finished (${status.slice(0, 40) || 'none'})`);
+ }
++/**
++ * v0.13.6: the T3 versions this engine was verified with, each from its source at the release tag (docs/T3-0.1.16-COMPAT.md), and what
++ * an absent `pendingBackgroundTasks` and an absent `blockedOnThreadWait` in `t3 thread show --json` mean there. `omitsEmpty`: the version
++ * leaves them out when there is none (0.1.16: OrchestratorMcpService.ts, threadDetail, lines 1232-1233), so absent is `[]` and `false`.
++ * The others always print both (threadBackgroundWork): absent there is not something they do, and stays unknown. A nightly is listed only
++ * when its tag names the same commit as the release. Any other version, or one that could not be read: absent is unknown, as before.
++ */
++export const T3_VERIFIED: Readonly<Record<string, { omitsEmpty: boolean }>> = {
++  '0.1.13': { omitsEmpty: false },
++  '0.1.13-nightly.20261126.5305': { omitsEmpty: false },
++  '0.1.14': { omitsEmpty: false },
++  '0.1.14-nightly.20261205.5772': { omitsEmpty: false },
++  '0.1.15': { omitsEmpty: false },
++  '0.1.15-nightly.20261208.5887': { omitsEmpty: false },
++  '0.1.16': { omitsEmpty: true },
++  '0.1.16-nightly.20261212.6106': { omitsEmpty: true }
++};
++const VERIFIED_LIST = Object.keys(T3_VERIFIED)
++  .filter(v => !v.includes('-'))
++  .join(', ');
++/**
++ * The version `t3 --version` prints: `t3 v0.1.16` (0.1.15 and 0.1.16, cliVersion.ts; it says it prints what Effect's `Command.run` prints,
++ * which is what 0.1.13 and 0.1.14 use), with colour codes only on a terminal. Anything else is not a version: null.
++ */
++export function parseT3Version(text: unknown): string | null {
++  if (typeof text !== 'string') return null;
++  const m = /^(?:t3[ \t]+)?v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(text.replace(/\x1b\[[0-9;]*m/g, '').trim());
++  return m ? m[1] : null;
++}
++/** Why an absent `pendingBackgroundTasks` is not read as none: one sentence for the manager, naming the version or that it was not read. */
++function unverifiedT3(version: string | null) {
++  return `${version ? `T3 ${version} is not a version this engine was verified with` : 'the T3 version could not be read (`t3 --version`)'} (verified: ${VERIFIED_LIST}), so its silence on background work is not read as none: a stop for the owner (update Project Director, or use a verified T3), never a reason to send outside the record or to wrap \`t3\``;
++}
+ const waitingText = (k: Kid) => `sub-agent session ${k.id}${k.title ? ` (${k.title})` : ''} is waiting for the owner`;
+ export class CliAdapter implements Adapter {
+   director: Director;
+   call: Call;
+   proven = new Map<string, number>();
++  private t3: { version: string | null; at: number } | null = null;
+   constructor(director: Director, options: { call?: Call; binary?: string } = {}) {
+     this.director = director;
+     this.call = options.call ?? cliCall(options.binary ?? process.env.T3_BIN ?? join(homedir(), '.t3', 'bin', 't3'));
+@@ -268,6 +307,42 @@
+     }
+     return { ...x, workspace, environmentId: env };
+   }
++  /**
++   * v0.13.6: the version of the \`t3\` this adapter calls, through the same call as everything else. Read once per process, and only when
++   * a field whose absence depends on it is absent; a version that could not be read is asked again after a minute (a relay lives long).
++   */
++  async t3Version(): Promise<string | null> {
++    if (this.t3 && (this.t3.version !== null || Date.now() - this.t3.at < 60000)) return this.t3.version;
++    let version: string | null = null;
++    try {
++      version = parseT3Version(await this.call(['--version'], undefined, { text: true }));
++    } catch {
++      /* a missing binary, a non-zero exit: unknown */
++    }
++    this.t3 = { version, at: Date.now() };
++    return version;
++  }
++  /**
++   * What a \`thread show\` says about the thread's background work. A present field is read as it is on every version. An absent one is none
++   * only on a version that leaves it out when empty (T3_VERIFIED); otherwise it is unknown, and \`why\` says so in the manager's words.
++   */
++  async background(t: any): Promise<{ live: boolean | null; blocked: any; why?: string }> {
++    const has = (k: string) => !!t && typeof t === 'object' && Object.prototype.hasOwnProperty.call(t, k);
++    let live: boolean | null = Array.isArray(t?.pendingBackgroundTasks) ? t.pendingBackgroundTasks.length > 0 : null,
++      blocked = t?.blockedOnThreadWait ?? null,
++      why: string | undefined;
++    // The version is asked for only when the field that decides work is absent; for \`blockedOnThreadWait\` alone (it decides nothing that
++    // \`pendingRequestCount\` does not, and is kept as what T3 said) a version already read is used, and none is asked for.
++    if (!has('pendingBackgroundTasks') || (!has('blockedOnThreadWait') && this.t3?.version)) {
++      const version = has('pendingBackgroundTasks') ? this.t3!.version : await this.t3Version(),
++        known = version !== null ? T3_VERIFIED[version] : undefined;
++      if (known?.omitsEmpty) {
++        if (!has('pendingBackgroundTasks')) live = false;
++        if (!has('blockedOnThreadWait')) blocked = false;
++      } else if (!has('pendingBackgroundTasks') && !known) why = unverifiedT3(version);
++    }
++    return { live, blocked, ...(why ? { why } : {}) };
++  }
+   /** What T3 itself says about a thread that is not registered yet: used once, to adopt a project without hand-written identifiers. */
+   /** The threads T3 lists for the project rooted at this folder. */
+   async threadsIn(folder: string): Promise<any[]> {
+@@ -293,7 +368,8 @@
+   }
+   async inspect(threadId: string) {
+     const x = await this.read(threadId, 0),
+-      t = x.thread;
++      t = x.thread,
++      bg = await this.background(t);
+     return {
+       threadId: t.threadId,
+       projectId: t.projectId,
+@@ -302,7 +378,10 @@
+       status: t.status,
+       model: t.model,
+       archived: t.archived,
+-      hasLiveChildren: Array.isArray(t.pendingBackgroundTasks) ? t.pendingBackgroundTasks.length > 0 : null,
++      hasLiveChildren: bg.live,
++      ...(bg.why ? { backgroundUnknown: bg.why } : {}),
++      // v0.13.6: T3 0.1.16's \`thread send\` answers an open question with the message instead of starting a run (cli/thread.ts, 1173-1188).
++      pendingRequestCount: typeof t.pendingRequestCount === 'number' ? t.pendingRequestCount : undefined,
+       runCount: typeof t.runCount === 'number' ? t.runCount : undefined,
+       latestRunId: typeof t.latestRunId === 'string' ? t.latestRunId : t.latestRunId === null ? null : undefined
+     };
+@@ -315,6 +394,10 @@
+     }
+     if (!prompt.startsWith(marker + '\n')) throw new NotSent('missing dispatch marker');
+     const r = await this.call(['thread', 'send', threadId, '-', '--json'], prompt);
++    if (r?.delivery === 'answered')
++      throw new Error(
++        'T3 took the dispatch as the answer to a question open in the session, not as a new run (T3 0.1.16 does this); read the session in T3'
++      );
+     if (r.threadId !== threadId || typeof r.runId !== 'string' || !r.runId)
+       throw new Error('T3 receipt missing exact run id');
+     return { threadId, runId: r.runId };
+@@ -400,21 +483,23 @@
+     const proof = history ? { history, ...(markOf(x) ? { historyMark: markOf(x) } : {}) } : {};
+     const t = x.thread,
+       msgs: any[] = x.messages ?? [],
+-      children = Array.isArray(t.pendingBackgroundTasks) ? t.pendingBackgroundTasks.length > 0 : null;
++      bg = await this.background(t),
++      children = bg.live,
++      unsaid = bg.why ? { backgroundUnknown: bg.why } : {};
+     // While an agent's question or approval card is open, T3 0.1.13 keeps status "running" and the run active; the one field that
+     // changes is pendingRequestCount (tests/fixtures/t3-0.1.13, files 01 and 02). Where T3 reports that count it alone says whether
+     // someone is being asked: a waiting-like status with no request open is a thread waiting for its delegated work, not for a person
+     // (first live delegation, files 07-10). The status is the signal only for a T3 that reports no count. A thread blocked on a thread
+     // it is waiting for (file 05) is working, not asking.
+     const pending = typeof t.pendingRequestCount === 'number' ? t.pendingRequestCount : null;
+-    const asking = pending !== null ? pending > 0 : ASKING.has(t.status) && t.blockedOnThreadWait !== true;
++    const asking = pending !== null ? pending > 0 : ASKING.has(t.status) && bg.blocked !== true;
+     const seen = {
+       status: typeof t.status === 'string' ? t.status.slice(0, 60) : null,
+       activeRunId: t.activeRunId ?? null,
+       latestRunId: t.latestRunId ?? null,
+       runCount: typeof t.runCount === 'number' ? t.runCount : null,
+       pendingRequestCount: pending,
+-      blockedOnThreadWait: t.blockedOnThreadWait ?? null
++      blockedOnThreadWait: bg.blocked
+     };
+     // T3's delegate_task is asynchronous: the coordinator ends its turn and T3 starts a new run in the same thread when the sub-agent
+     // finishes ("Completion wakes this thread"). Such a wake run has no user message. Runs after the followed one that nobody
+@@ -482,6 +567,7 @@
+         runId,
+         status: 'unknown',
+         hasLiveChildren: busy ? true : children,
++        ...(busy ? {} : unsaid),
+         reason: 'newer_or_missing_run',
+         seen,
+         ...proof,
+@@ -565,7 +651,7 @@
+     // Idle with this run's result is finished. Idle with a platform error is failed. Idle with neither is not provable here:
+     // the engine waits out its stall threshold (the run may not have started) and then asks the owner.
+     if (idle && !result && !x.error)
+-      return { runId, status: 'unknown', hasLiveChildren: children, reason: 'idle_without_result', seen };
++      return { runId, status: 'unknown', hasLiveChildren: children, ...unsaid, reason: 'idle_without_result', seen };
+     const status: Observation['status'] = known ?? (idle ? (result ? 'completed' : 'failed') : 'running'),
+       platformStatus =
+         !known && !idle && typeof t.status === 'string' && !LIVE.has(t.status) ? t.status.slice(0, 60) : undefined;
+@@ -574,6 +660,7 @@
+       runId,
+       status,
+       hasLiveChildren: children,
++      ...unsaid,
+       result,
+       resultRunId,
+       unreadableReport,
+diff -ruN a5/templates/manager/AGENTS.md b/templates/manager/AGENTS.md
+--- a5/templates/manager/AGENTS.md	2026-12-12 22:46:44.000000000 +0300
++++ b/templates/manager/AGENTS.md	2026-12-16 08:49:03.000000000 +0300
+@@ -32,7 +32,7 @@
+ - Never pass a direction inline with `--direction "…"`: inside double quotes your shell runs backticks and `$(…)` as commands, in your folder, and drops those words from what is sent. Write it to a file and pass `--direction-file`.
+ - Never re-send the task while a sub-agent may still be writing, because two writers would work in the project at once: the record refuses it too (`retry`, `dispatch` and `resolve` while a sub-agent it knows is at work), and it cannot refuse for one it does not know.
+ - Propose `accept` on the merits of the finding, never to save runs, and never run it on your own judgement, because it is the owner's decision, recorded with their words.
+-- You never run git or gh yourself (`tool-docs.md`, "Delivery"), because `./director` makes the branch, the commits and the pull request itself and never discards work.
++- You never run git or gh yourself (`tool-docs.md`, "Delivery"), because `./director` makes the branch, the commits and the pull request itself and never discards work. A project that is not in Git becomes one only through `./director git-init`, the owner's decision recorded with `--owner-said` and their words like `approve`.
+ - You never write the skill into the project yourself, because a project skill is written by a setup task of a plan the owner approved.
+ - You never add a note to the project map; there is no command for it, because what the coordinator needs for one run goes in the direction, and what must hold for the project goes in the next plan.
+ - Always send through `./director dispatch` and `./director verify`, never with `t3_thread_send` directly: a send that is not in the record cannot be recovered, verified or continued by your replacement.
+diff -ruN a5/templates/manager/guides/stops.md b/templates/manager/guides/stops.md
+--- a5/templates/manager/guides/stops.md	2026-12-12 22:46:44.000000000 +0300
++++ b/templates/manager/guides/stops.md	2026-12-16 08:49:03.000000000 +0300
+@@ -23,6 +23,7 @@
+ 
+ - **Before a run is taken as over, the record proves that nobody is still writing for it.** A report is taken, a failed or interrupted run is recorded as over (and `retry` offered), and `resolve` is recorded as verified by T3 only when the coordinator's turn is over and every sub-agent it started has finished: the ones it named with `DELEGATED-THREAD:` anywhere in the run, the ones its report lists, and any T3 lists under it. Where the record cannot prove it, only the owner can settle it (below), and a send is still refused while a sub-agent the record knows is at work. For a run sent with sub-agents that needs the whole history of the run read, not only the latest messages. While a sub-agent works, the task shows `running`; that is not a stop and needs nothing from you or the owner.
+ - `subagents_unknown` means the record could not prove that: `./director report` shows why under the task (a sub-agent session it could not read, or that T3 does not show as this coordinator's; the coordinator's history longer than T3 lets it read, or T3 not answering when it read it; a `subagents` list that is not a list of session ids). The checks have not started and nothing else is sent. The record reads again at every look and goes on by itself if it can prove it later. Look at the coordinator's session and its sub-agent sessions in T3, and tell the owner what you saw. If one is still working or asking, they wait. If all have finished, the owner's exit is `resolve --as finished` (the report is taken and the checks start) or `--as stopped`; it is recorded as the owner's decision, not as T3's proof, and it is refused while T3 shows a sub-agent at work. A report's empty list and a report with no list are judged alike.
++- `session busy or descendants unknown` followed by a sentence that the T3 version is not one this engine was verified with, or could not be read, is a stop for the owner (they update Project Director or use a verified T3), never a reason to send the task outside the record or to wrap `t3`.
+ - `ended_without_result` means the coordinator's turn ended with no report and nothing has woken it for a while. Look at its session and its sub-agent sessions before anything else; if a sub-agent is still working, wait (`AGENTS.md`, "Boundaries", on re-sending). The record takes the report by itself when it arrives.
+ 
+ ## Unknown delivery
+diff -ruN a5/templates/manager/tool-docs.md b/templates/manager/tool-docs.md
+--- a5/templates/manager/tool-docs.md	2026-12-12 22:46:44.000000000 +0300
++++ b/templates/manager/tool-docs.md	2026-12-16 08:49:03.000000000 +0300
+@@ -55,6 +55,8 @@
+ 
+ `delivery_blocked` means the engine could not do one of these: the reason is literal in `./director deliver --status` and in the report (a dirty tree, a secret-looking file among the changes, a hook that refused or rewrote files, a commit or a branch change made by someone else, a push or `gh` that failed). No task changes state because of it and a complete plan stays complete. Tell the owner the cause; once they have fixed it, run `./director deliver`: it commits, pushes or opens what is pending and releases any task it held. Running it again does nothing more. `retry` does not apply to it.
+ 
++A project that is not a Git repository (v0.13.7) becomes one only through `./director git-init`, the owner's decision recorded with `--owner-said` like an approval: the engine runs `git init`, keeps secrets and the names the fingerprint never reads out through `.git/info/exclude` (no file of the project is written) and commits the rest as a first commit. It is refused while any task is between its run and its settlement, because the project's fingerprint is then read through Git and its hash changes. A plan approved without delivery is not changed by it; delivery applies from a plan that names it.
++
+ You never run `git` or `gh`, and you never tell a coordinator, a sub-agent or the reviewer to: the engine is the only one that commits, and only what was verified. The engine never discards work: no reset of files, stash, clean, checkout of paths, rebase, merge or forced push. What it cannot attribute or commit, it leaves where it is and says so. Merging the pull request is the owner's.
+ 
+ ## Refresh and the run limit (v0.13.1)
+diff -ruN a5/tests/fixtures/t3-0.1.16/01-coordinator-idle-new.json b/tests/fixtures/t3-0.1.16/01-coordinator-idle-new.json
+--- a5/tests/fixtures/t3-0.1.16/01-coordinator-idle-new.json	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/fixtures/t3-0.1.16/01-coordinator-idle-new.json	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,35 @@
++{
++  "thread": {
++    "threadId": "mcp:00000000-0000-4000-8000-000000000c16",
++    "projectId": "00000000-0000-4000-8000-0000000000a1",
++    "title": "Coordinator",
++    "link": "https://app.t3.codes/threads/00000000-0000-4000-8000-0000000000e1/mcp%3A00000000-0000-4000-8000-000000000c16",
++    "createdBy": "user",
++    "creationSource": "web",
++    "status": "idle",
++    "latestRunId": null,
++    "activeRunId": null,
++    "providerInstanceId": "claudeAgent",
++    "model": "claude-sonnet-5-5",
++    "runtimeMode": "full-access",
++    "interactionMode": "default",
++    "linkedPullRequest": null,
++    "titleRegeneration": null,
++    "branch": null,
++    "worktreePath": null,
++    "parentThreadId": null,
++    "relationshipToParent": null,
++    "runCount": 0,
++    "itemCount": 0,
++    "pendingRequestCount": 0,
++    "archived": false,
++    "settled": false,
++    "settledAt": null,
++    "snoozed": false,
++    "snoozedUntil": null,
++    "createdAt": "2026-12-14T09:00:00.000Z",
++    "updatedAt": "2026-12-14T09:00:00.000Z"
++  },
++  "messages": [],
++  "error": null
++}
+diff -ruN a5/tests/fixtures/t3-0.1.16/02-coordinator-completed.json b/tests/fixtures/t3-0.1.16/02-coordinator-completed.json
+--- a5/tests/fixtures/t3-0.1.16/02-coordinator-completed.json	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/fixtures/t3-0.1.16/02-coordinator-completed.json	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,46 @@
++{
++  "thread": {
++    "threadId": "mcp:00000000-0000-4000-8000-000000000c16",
++    "projectId": "00000000-0000-4000-8000-0000000000a1",
++    "title": "Coordinator",
++    "link": "https://app.t3.codes/threads/00000000-0000-4000-8000-0000000000e1/mcp%3A00000000-0000-4000-8000-000000000c16",
++    "createdBy": "user",
++    "creationSource": "web",
++    "status": "completed",
++    "latestRunId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
++    "activeRunId": null,
++    "providerInstanceId": "claudeAgent",
++    "model": "claude-sonnet-5-5",
++    "runtimeMode": "full-access",
++    "interactionMode": "default",
++    "linkedPullRequest": null,
++    "titleRegeneration": null,
++    "branch": null,
++    "worktreePath": null,
++    "parentThreadId": null,
++    "relationshipToParent": null,
++    "runCount": 1,
++    "itemCount": 6,
++    "pendingRequestCount": 0,
++    "archived": false,
++    "settled": false,
++    "settledAt": null,
++    "snoozed": false,
++    "snoozedUntil": null,
++    "createdAt": "2026-12-14T09:00:00.000Z",
++    "updatedAt": "2026-12-14T09:20:00.000Z"
++  },
++  "messages": [
++    {
++      "role": "user",
++      "runId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
++      "text": "[DIRECTOR:0000000000000000000000000000000000000000000000000000000000000016:T1:00000000-0000-4000-8000-0000000000a1]\n<task>\n...\n</task>"
++    },
++    {
++      "role": "assistant",
++      "runId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
++      "text": "{\"taskId\":\"T1\",\"attemptId\":\"00000000-0000-4000-8000-0000000000a1\",\"status\":\"reported_done\",\"summary\":\"done\",\"changedFiles\":[]}"
++    }
++  ],
++  "error": null
++}
+diff -ruN a5/tests/fixtures/t3-0.1.16/03-coordinator-command-pending.json b/tests/fixtures/t3-0.1.16/03-coordinator-command-pending.json
+--- a5/tests/fixtures/t3-0.1.16/03-coordinator-command-pending.json	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/fixtures/t3-0.1.16/03-coordinator-command-pending.json	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,53 @@
++{
++  "thread": {
++    "threadId": "mcp:00000000-0000-4000-8000-000000000c16",
++    "projectId": "00000000-0000-4000-8000-0000000000a1",
++    "title": "Coordinator",
++    "link": "https://app.t3.codes/threads/00000000-0000-4000-8000-0000000000e1/mcp%3A00000000-0000-4000-8000-000000000c16",
++    "createdBy": "user",
++    "creationSource": "web",
++    "status": "completed",
++    "latestRunId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
++    "activeRunId": null,
++    "providerInstanceId": "claudeAgent",
++    "model": "claude-sonnet-5-5",
++    "runtimeMode": "full-access",
++    "interactionMode": "default",
++    "linkedPullRequest": null,
++    "titleRegeneration": null,
++    "branch": null,
++    "worktreePath": null,
++    "parentThreadId": null,
++    "relationshipToParent": null,
++    "runCount": 1,
++    "itemCount": 6,
++    "pendingRequestCount": 0,
++    "archived": false,
++    "settled": false,
++    "settledAt": null,
++    "snoozed": false,
++    "snoozedUntil": null,
++    "pendingBackgroundTasks": [
++      {
++        "taskId": "bg-1",
++        "kind": "command",
++        "description": "npm run dev"
++      }
++    ],
++    "createdAt": "2026-12-14T09:00:00.000Z",
++    "updatedAt": "2026-12-14T09:20:00.000Z"
++  },
++  "messages": [
++    {
++      "role": "user",
++      "runId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
++      "text": "[DIRECTOR:0000000000000000000000000000000000000000000000000000000000000016:T1:00000000-0000-4000-8000-0000000000a1]\n<task>\n...\n</task>"
++    },
++    {
++      "role": "assistant",
++      "runId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
++      "text": "{\"taskId\":\"T1\",\"attemptId\":\"00000000-0000-4000-8000-0000000000a1\",\"status\":\"reported_done\",\"summary\":\"done\",\"changedFiles\":[]}"
++    }
++  ],
++  "error": null
++}
+diff -ruN a5/tests/fixtures/t3-0.1.16/04-coordinator-subagent-pending.json b/tests/fixtures/t3-0.1.16/04-coordinator-subagent-pending.json
+--- a5/tests/fixtures/t3-0.1.16/04-coordinator-subagent-pending.json	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/fixtures/t3-0.1.16/04-coordinator-subagent-pending.json	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,49 @@
++{
++  "thread": {
++    "threadId": "mcp:00000000-0000-4000-8000-000000000c16",
++    "projectId": "00000000-0000-4000-8000-0000000000a1",
++    "title": "Coordinator",
++    "link": "https://app.t3.codes/threads/00000000-0000-4000-8000-0000000000e1/mcp%3A00000000-0000-4000-8000-000000000c16",
++    "createdBy": "user",
++    "creationSource": "web",
++    "status": "waiting",
++    "latestRunId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
++    "activeRunId": null,
++    "providerInstanceId": "claudeAgent",
++    "model": "claude-sonnet-5-5",
++    "runtimeMode": "full-access",
++    "interactionMode": "default",
++    "linkedPullRequest": null,
++    "titleRegeneration": null,
++    "branch": null,
++    "worktreePath": null,
++    "parentThreadId": null,
++    "relationshipToParent": null,
++    "runCount": 1,
++    "itemCount": 5,
++    "pendingRequestCount": 0,
++    "archived": false,
++    "settled": false,
++    "settledAt": null,
++    "snoozed": false,
++    "snoozedUntil": null,
++    "pendingBackgroundTasks": [
++      {
++        "taskId": "bg-2",
++        "kind": "subagent",
++        "description": "T1 sub-agent",
++        "childThreadId": "thread:delegated-task:00000000-0000-4000-8000-0000000000d1"
++      }
++    ],
++    "createdAt": "2026-12-14T09:00:00.000Z",
++    "updatedAt": "2026-12-14T09:10:00.000Z"
++  },
++  "messages": [
++    {
++      "role": "user",
++      "runId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
++      "text": "[DIRECTOR:0000000000000000000000000000000000000000000000000000000000000016:T1:00000000-0000-4000-8000-0000000000a1]\n<task>\n...\n</task>"
++    }
++  ],
++  "error": null
++}
+diff -ruN a5/tests/fixtures/t3-0.1.16/05-coordinator-running.json b/tests/fixtures/t3-0.1.16/05-coordinator-running.json
+--- a5/tests/fixtures/t3-0.1.16/05-coordinator-running.json	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/fixtures/t3-0.1.16/05-coordinator-running.json	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,41 @@
++{
++  "thread": {
++    "threadId": "mcp:00000000-0000-4000-8000-000000000c16",
++    "projectId": "00000000-0000-4000-8000-0000000000a1",
++    "title": "Coordinator",
++    "link": "https://app.t3.codes/threads/00000000-0000-4000-8000-0000000000e1/mcp%3A00000000-0000-4000-8000-000000000c16",
++    "createdBy": "user",
++    "creationSource": "web",
++    "status": "running",
++    "latestRunId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
++    "activeRunId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
++    "providerInstanceId": "claudeAgent",
++    "model": "claude-sonnet-5-5",
++    "runtimeMode": "full-access",
++    "interactionMode": "default",
++    "linkedPullRequest": null,
++    "titleRegeneration": null,
++    "branch": null,
++    "worktreePath": null,
++    "parentThreadId": null,
++    "relationshipToParent": null,
++    "runCount": 1,
++    "itemCount": 3,
++    "pendingRequestCount": 0,
++    "archived": false,
++    "settled": false,
++    "settledAt": null,
++    "snoozed": false,
++    "snoozedUntil": null,
++    "createdAt": "2026-12-14T09:00:00.000Z",
++    "updatedAt": "2026-12-14T09:05:00.000Z"
++  },
++  "messages": [
++    {
++      "role": "user",
++      "runId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
++      "text": "[DIRECTOR:0000000000000000000000000000000000000000000000000000000000000016:T1:00000000-0000-4000-8000-0000000000a1]\n<task>\n...\n</task>"
++    }
++  ],
++  "error": null
++}
+diff -ruN a5/tests/fixtures/t3-0.1.16/06-manager-blocked-on-thread-wait.json b/tests/fixtures/t3-0.1.16/06-manager-blocked-on-thread-wait.json
+--- a5/tests/fixtures/t3-0.1.16/06-manager-blocked-on-thread-wait.json	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/fixtures/t3-0.1.16/06-manager-blocked-on-thread-wait.json	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,42 @@
++{
++  "thread": {
++    "threadId": "mcp:00000000-0000-4000-8000-000000000c16",
++    "projectId": "00000000-0000-4000-8000-0000000000a1",
++    "title": "Coordinator",
++    "link": "https://app.t3.codes/threads/00000000-0000-4000-8000-0000000000e1/mcp%3A00000000-0000-4000-8000-000000000c16",
++    "createdBy": "user",
++    "creationSource": "web",
++    "status": "running",
++    "latestRunId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
++    "activeRunId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
++    "providerInstanceId": "claudeAgent",
++    "model": "claude-sonnet-5-5",
++    "runtimeMode": "full-access",
++    "interactionMode": "default",
++    "linkedPullRequest": null,
++    "titleRegeneration": null,
++    "branch": null,
++    "worktreePath": null,
++    "parentThreadId": null,
++    "relationshipToParent": null,
++    "runCount": 1,
++    "itemCount": 3,
++    "pendingRequestCount": 0,
++    "archived": false,
++    "settled": false,
++    "settledAt": null,
++    "snoozed": false,
++    "snoozedUntil": null,
++    "blockedOnThreadWait": true,
++    "createdAt": "2026-12-14T09:00:00.000Z",
++    "updatedAt": "2026-12-14T09:05:00.000Z"
++  },
++  "messages": [
++    {
++      "role": "user",
++      "runId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:1",
++      "text": "[DIRECTOR:0000000000000000000000000000000000000000000000000000000000000016:T1:00000000-0000-4000-8000-0000000000a1]\n<task>\n...\n</task>"
++    }
++  ],
++  "error": null
++}
+diff -ruN a5/tests/fixtures/t3-0.1.16/07-send-started.json b/tests/fixtures/t3-0.1.16/07-send-started.json
+--- a5/tests/fixtures/t3-0.1.16/07-send-started.json	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/fixtures/t3-0.1.16/07-send-started.json	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,8 @@
++{
++  "threadId": "mcp:00000000-0000-4000-8000-000000000c16",
++  "link": "https://app.t3.codes/threads/00000000-0000-4000-8000-0000000000e1/mcp%3A00000000-0000-4000-8000-000000000c16",
++  "messageId": "message:00000000-0000-4000-8000-0000000000f1",
++  "runId": "run:thread:mcp%3A00000000-0000-4000-8000-000000000c16:ordinal:2",
++  "status": "starting",
++  "delivery": "started"
++}
+diff -ruN a5/tests/fixtures/t3-0.1.16/08-send-answered.json b/tests/fixtures/t3-0.1.16/08-send-answered.json
+--- a5/tests/fixtures/t3-0.1.16/08-send-answered.json	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/fixtures/t3-0.1.16/08-send-answered.json	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,5 @@
++{
++  "threadId": "mcp:00000000-0000-4000-8000-000000000c16",
++  "requestId": "request:00000000-0000-4000-8000-0000000000f2",
++  "delivery": "answered"
++}
+diff -ruN a5/tests/fixtures/t3-0.1.16/09-thread-list.json b/tests/fixtures/t3-0.1.16/09-thread-list.json
+--- a5/tests/fixtures/t3-0.1.16/09-thread-list.json	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/fixtures/t3-0.1.16/09-thread-list.json	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,33 @@
++[
++  {
++    "threadId": "mcp:00000000-0000-4000-8000-000000000c16",
++    "projectId": "00000000-0000-4000-8000-0000000000a1",
++    "title": "Coordinator",
++    "link": "https://app.t3.codes/threads/00000000-0000-4000-8000-0000000000e1/mcp%3A00000000-0000-4000-8000-000000000c16",
++    "createdBy": "user",
++    "creationSource": "web",
++    "status": "idle",
++    "latestRunId": null,
++    "providerInstanceId": "claudeAgent",
++    "model": "claude-sonnet-5-5",
++    "runtimeMode": "full-access",
++    "interactionMode": "default",
++    "linkedPullRequest": null,
++    "pullRequests": [],
++    "pullRequestCount": 0,
++    "openPullRequestCount": 0,
++    "settled": false,
++    "settledAt": null,
++    "snoozed": false,
++    "snoozedUntil": null,
++    "pinned": false,
++    "blockedOnThreadWait": false,
++    "pendingBackgroundTasks": [],
++    "waitingForInput": false,
++    "parentThreadId": null,
++    "relationshipToParent": null,
++    "itemCount": 0,
++    "createdAt": "2026-12-14T09:00:00.000Z",
++    "updatedAt": "2026-12-14T09:00:00.000Z"
++  }
++]
+diff -ruN a5/tests/fixtures/t3-0.1.16/README.md b/tests/fixtures/t3-0.1.16/README.md
+--- a5/tests/fixtures/t3-0.1.16/README.md	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/fixtures/t3-0.1.16/README.md	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,26 @@
++# What T3 Code 0.1.16 prints, derived from its source (not captured live)
++
++Written on 15 December 2026 for Project Director 0.13.6. **None of these files was printed by a real `t3`.** Each was built field
++for field from T3 Code's source at the tag `v0.1.16` (commit `64fe9a63cd58b36bf61ef950796c1a2f7fcfcbff`, also tagged
++`v0.1.16-nightly.20261212.6106`), read only, never built or run. The ids, titles, times and texts are made up; the field names, their
++order, and which fields are left out are the source's. Compare `tests/fixtures/t3-0.1.13/`, which is real output.
++
++The live check that would replace these with captured output is `docs/live-check-t3-0.1.16.md`.
++
++| File | What it is | Source it follows (T3 0.1.16) |
++|---|---|---|
++| `version.txt` | `t3 --version` on a pipe (no colour) | `apps/server/src/binMain.ts` 8-12, `apps/server/src/cliVersion.ts` 6-17 |
++| `01-coordinator-idle-new` | `t3 thread show <id> --json` of a session that has never run: `status: idle`, no run | `apps/server/src/mcp/OrchestratorMcpService.ts` `threadDetail` 1166-1236; `cli/thread.ts` 1212-1250 |
++| `02-coordinator-completed` | the same after one run that reported | as above |
++| `03-coordinator-command-pending` | a run completed, a background command (not awaited) still open: the status stays `completed`, the field is present | `threadStatus` 1088-1094; `backgroundWorkHoldsCompletion` (`packages/shared/src/orchestrationV2PendingBackgroundWork.ts` 102-108) |
++| `04-coordinator-subagent-pending` | a run ended, a sub-agent still open: `status: waiting` (held), the field is present | as above; `activeRunId` null is assumed here (`detailActiveRunId` 1140-1152 may name the run) |
++| `05-coordinator-running` | a run in progress: `blockedOnThreadWait` (false) and `pendingBackgroundTasks` (empty) both left out | `threadDetail` 1232-1233 |
++| `06-manager-blocked-on-thread-wait` | the same, inside `t3_thread_wait`: `blockedOnThreadWait: true` is printed | `threadDetail` 1232 |
++| `07-send-started` | `t3 thread send <id> - --json`, a new run | `cli/thread.ts` 1191-1205; `OrchestratorMcpThreadSendResult` (`packages/contracts/src/orchestratorMcp.ts` 637-647) |
++| `08-send-answered` | the same to a thread with a question open: the message answers it, no run | `cli/thread.ts` 1173-1188 |
++| `09-thread-list` | `t3 thread list --project <dir> --json`: the list still prints both background fields, always | `listItemFromShell` 1104-1138 |
++
++What 0.1.16 leaves out of `thread show --json` when empty or false, where 0.1.13 always printed it: `blockedOnThreadWait`,
++`pendingBackgroundTasks`, `pinned`, `lastTitleRegeneration`, and `pullRequests`/`pullRequestCount`/`openPullRequestCount` for a thread
++with none. What it adds when it applies: `pendingQuestionRequestIds`, `readOnly`, `group`. The full table, with lines in both versions,
++is `docs/T3-0.1.16-COMPAT.md`.
+diff -ruN a5/tests/fixtures/t3-0.1.16/version.txt b/tests/fixtures/t3-0.1.16/version.txt
+--- a5/tests/fixtures/t3-0.1.16/version.txt	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/fixtures/t3-0.1.16/version.txt	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1 @@
++t3 v0.1.16
+diff -ruN a5/tests/news-radar.test.ts b/tests/news-radar.test.ts
+--- a5/tests/news-radar.test.ts	2026-12-12 22:46:44.000000000 +0300
++++ b/tests/news-radar.test.ts	2026-12-16 08:49:03.000000000 +0300
+@@ -209,7 +209,7 @@
+     assert.equal(r.status, 0, r.stderr);
+     assert.equal(JSON.parse(r.stdout).team.subagents, undefined);
+     assert.match(l.director('help').stdout, /--no-subagents/);
+-    assert.match(l.director('help').stdout, /v0\.13\.5/);
++    assert.match(l.director('help').stdout, /v0\.13\.7/);
+   } finally {
+     l.cleanup();
+   }
+diff -ruN a5/tests/phase3.test.ts b/tests/phase3.test.ts
+--- a5/tests/phase3.test.ts	2026-12-12 22:46:44.000000000 +0300
++++ b/tests/phase3.test.ts	2026-12-16 08:49:03.000000000 +0300
+@@ -301,7 +301,7 @@
+     assert.equal(r.status, 1);
+     assert.match(r.stderr, /cannot set maxRepairs/);
+     assert.match(l.director('help').stdout, /amend --file tasks\.json/);
+-    assert.match(l.director('help').stdout, /v0\.13\.5/);
++    assert.match(l.director('help').stdout, /v0\.13\.7/);
+   } finally {
+     l.cleanup();
+   }
+diff -ruN a5/tests/publish-clean.test.ts b/tests/publish-clean.test.ts
+--- a5/tests/publish-clean.test.ts	2026-12-12 22:46:44.000000000 +0300
++++ b/tests/publish-clean.test.ts	2026-12-16 08:49:03.000000000 +0300
+@@ -122,15 +122,15 @@
+ 
+ // The install script takes the package and the managers as arguments: with none it prints its usage, and a folder without a package is refused.
+ test('publish-clean: the install script has no default folders and refuses without a package', () => {
+-  const install = join(ROOT, 'docs', 'install', 'install-0.13.5.sh');
+-  assert.ok(existsSync(install), 'docs/install/install-0.13.5.sh');
++  const install = join(ROOT, 'docs', 'install', 'install-0.13.7.sh');
++  assert.ok(existsSync(install), 'docs/install/install-0.13.7.sh');
+   const sh = readFileSync(install, 'utf8');
+   assert.doesNotMatch(sh, /PD_PKG|PD_M1|PD_M2/);
+   assert.doesNotMatch(sh, /\/(Users|Volumes)\//);
+   assert.match(sh, /^HERE="\$\{PD_HERE:-\$\(cd "\$\(dirname "\$0"\)" && pwd\)\}"$/m);
+   let r = spawnSync('bash', [install], { encoding: 'utf8' });
+   assert.equal(r.status, 2, r.stderr);
+-  assert.match(r.stdout, /^usage: bash install-0\.13\.5\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]/);
++  assert.match(r.stdout, /^usage: bash install-0\.13\.7\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]/);
+   const dir = mkdtempSync(join(tmpdir(), 'pd-install-refusal-'));
+   try {
+     r = spawnSync('bash', [install, dir], { encoding: 'utf8' });
+diff -ruN a5/tests/review-0.7.0.test.ts b/tests/review-0.7.0.test.ts
+--- a5/tests/review-0.7.0.test.ts	2026-12-12 22:46:44.000000000 +0300
++++ b/tests/review-0.7.0.test.ts	2026-12-16 08:49:03.000000000 +0300
+@@ -1141,10 +1141,10 @@
+ });
+ 
+ test("D2: the install script refuses while a manager's lease is held or a row cannot be read, and compares skills after install", () => {
+-  const install = join(root, 'docs', 'install', 'install-0.13.5.sh');
+-  assert.ok(existsSync(install), 'docs/install/install-0.13.5.sh');
++  const install = join(root, 'docs', 'install', 'install-0.13.7.sh');
++  assert.ok(existsSync(install), 'docs/install/install-0.13.7.sh');
+   const sh = readFileSync(install, 'utf8');
+-  assert.match(sh, /^TARGET="0\.13\.5"$/m);
++  assert.match(sh, /^TARGET="0\.13\.7"$/m);
+   assert.match(sh, /^HERE="\$\{PD_HERE:-/m);
+   assert.match(sh, /diff -r "\$PKG\/skills" "\$S\/skills"/);
+   const order = [
+diff -ruN a5/tests/v0.10.0.test.ts b/tests/v0.10.0.test.ts
+--- a5/tests/v0.10.0.test.ts	2026-12-12 22:46:44.000000000 +0300
++++ b/tests/v0.10.0.test.ts	2026-12-16 08:49:03.000000000 +0300
+@@ -1554,7 +1554,7 @@
+     r = l.director('deliver', '--status');
+     assert.equal(r.status, 1);
+     assert.match(l.director('help').stdout, /deliver \[--status\]/);
+-    assert.match(l.director('help').stdout, /v0\.13\.5/);
++    assert.match(l.director('help').stdout, /v0\.13\.7/);
+   } finally {
+     l.cleanup();
+   }
+diff -ruN a5/tests/v0.11.0.test.ts b/tests/v0.11.0.test.ts
+--- a5/tests/v0.11.0.test.ts	2026-12-12 22:46:44.000000000 +0300
++++ b/tests/v0.11.0.test.ts	2026-12-16 08:49:03.000000000 +0300
+@@ -1083,18 +1083,18 @@
+ });
+ 
+ test('release: 0.12.4 is printed and installed', () => {
+-  assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version, '0.13.5');
++  assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version, '0.13.7');
+   const help = spawnSync(
+     process.execPath,
+     ['--experimental-strip-types', '--no-warnings', join(ROOT, 'src', 'cli.ts'), 'help'],
+     { encoding: 'utf8' }
+   );
+-  assert.match(help.stdout, /^Project Director v0\.13\.5 /);
+-  const sh = readFileSync(join(ROOT, 'docs', 'install', 'install-0.13.5.sh'), 'utf8');
+-  assert.match(sh, /^TARGET="0\.13\.5"$/m);
++  assert.match(help.stdout, /^Project Director v0\.13\.7 /);
++  const sh = readFileSync(join(ROOT, 'docs', 'install', 'install-0.13.7.sh'), 'utf8');
++  assert.match(sh, /^TARGET="0\.13\.7"$/m);
+   assert.match(
+     sh,
+-    /^usage\(\) \{ printf '%s\\n' "usage: bash install-0\.13\.5\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]"/m
++    /^usage\(\) \{ printf '%s\\n' "usage: bash install-0\.13\.7\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]"/m
+   );
+   for (const old of [
+     'install-0.13.2.sh',
+diff -ruN a5/tests/v0.11.3.test.ts b/tests/v0.11.3.test.ts
+--- a5/tests/v0.11.3.test.ts	2026-12-12 22:46:44.000000000 +0300
++++ b/tests/v0.11.3.test.ts	2026-12-16 08:49:03.000000000 +0300
+@@ -337,9 +337,11 @@
+ // F1: the install script holds the records after the relays are stopped and lets go only after the package is patched and compared,
+ // before the managers are refreshed; every way out after the hold began ends the holder.
+ test('F1: the install script: relays stopped, hold, backup, patch, compare, release, refresh; the holder ends on every exit', () => {
+-  const sh = text('docs/install/install-0.13.5.sh');
+-  assert.match(sh, /^TARGET="0\.13\.5"$/m);
++  const sh = text('docs/install/install-0.13.7.sh');
++  assert.match(sh, /^TARGET="0\.13\.7"$/m);
+   for (const old of [
++    'install-0.13.6.sh',
++    'install-0.13.5.sh',
+     'install-0.13.4.sh',
+     'install-0.13.3.sh',
+     'install-0.13.2.sh',
+@@ -414,7 +416,7 @@
+     /\$\{[A-Za-z_]+\^\^\}/
+   ])
+     assert.doesNotMatch(sh, bad, String(bad));
+-  assert.equal(spawnSync('bash', ['-n', join(ROOT, 'docs', 'install', 'install-0.13.5.sh')]).status, 0, 'bash -n');
++  assert.equal(spawnSync('bash', ['-n', join(ROOT, 'docs', 'install', 'install-0.13.7.sh')]).status, 0, 'bash -n');
+   assert.match(sh, /nothing to check, no relay to stop and nothing to hold/);
+ });
+ 
+diff -ruN a5/tests/v0.13.6.test.ts b/tests/v0.13.6.test.ts
+--- a5/tests/v0.13.6.test.ts	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/v0.13.6.test.ts	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,347 @@
++// v0.13.6: T3 Code 0.1.16 leaves `pendingBackgroundTasks` and `blockedOnThreadWait` out of `thread show --json` when there is none, where
++// 0.1.13 always printed them. The engine reads T3's version and takes an absent field as none only on a version whose source proves it
++// (docs/T3-0.1.16-COMPAT.md). The shapes are tests/fixtures/t3-0.1.16, derived from T3's source, not captured live.
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync, writeFileSync, chmodSync } from 'node:fs';
++import { join } from 'node:path';
++import { CliAdapter, cliCall, parseT3Version, T3_VERIFIED } from '../src/t3.ts';
++import { judgeWriters, NotSent } from '../src/director.ts';
++import { fixture, approve } from './helpers.ts';
++
++const dir = join(import.meta.dirname, 'fixtures', 't3-0.1.16'),
++  load = (name: string) => JSON.parse(readFileSync(join(dir, name), 'utf8')),
++  VERSION = readFileSync(join(dir, 'version.txt'), 'utf8'),
++  NEXT_RUN = 'run:thread:worker:ordinal:2';
++/**
++ * A `t3` that prints what 0.1.16's source says it prints. Only identity is rewritten to the test binding; every state field, and every
++ * field left out, is the fixture's. `version` is what `t3 --version` prints, or the error it fails with.
++ */
++function t3(f: any, o: { version: string | Error; show: () => any; sent?: () => any }) {
++  const b = f.d.binding(),
++    log: string[][] = [];
++  const adapter = new CliAdapter(f.d, {
++    call: async (args, _input, options) => {
++      log.push(args);
++      if (args[0] === '--version') {
++        assert.equal(options?.text, true, 'the version is read as text, not JSON');
++        if (o.version instanceof Error) throw o.version;
++        return o.version;
++      }
++      if (args[1] === 'list') {
++        if (args[3] === b.root) return [{ ...load('09-thread-list.json')[0], threadId: 'worker', projectId: 'p' }];
++        throw new Error('T3 CLI exit 1: No T3 Code project matches');
++      }
++      if (args[1] === 'send')
++        return o.sent ? o.sent() : { ...load('07-send-started.json'), threadId: 'worker', runId: NEXT_RUN };
++      const x = o.show(),
++        n = Number(args[args.indexOf('--messages') + 1]);
++      return {
++        ...x,
++        thread: {
++          ...x.thread,
++          threadId: args[2],
++          projectId: 'p',
++          link: `t3-thread://v2/env/${args[2]}`,
++          model: 'approved-model'
++        },
++        messages: n ? x.messages.slice(-n) : []
++      };
++    }
++  });
++  return { adapter, log, versions: () => log.filter(a => a[0] === '--version').length };
++}
++const without = (x: any, ...keys: string[]) => ({
++  ...x,
++  thread: Object.fromEntries(Object.entries(x.thread).filter(([k]) => !keys.includes(k)))
++});
++
++test('the fixtures are 0.1.16 as its source prints them: the background fields left out when empty, present when not', () => {
++  for (const name of ['01-coordinator-idle-new.json', '02-coordinator-completed.json', '05-coordinator-running.json']) {
++    const t = load(name).thread;
++    assert.ok(!('pendingBackgroundTasks' in t) && !('blockedOnThreadWait' in t), name);
++    assert.equal(typeof t.pendingRequestCount, 'number', name);
++  }
++  assert.equal(load('03-coordinator-command-pending.json').thread.pendingBackgroundTasks.length, 1);
++  assert.equal(load('03-coordinator-command-pending.json').thread.status, 'completed');
++  assert.equal(load('06-manager-blocked-on-thread-wait.json').thread.blockedOnThreadWait, true);
++  // The thread list still prints both, always.
++  assert.deepEqual(
++    [load('09-thread-list.json')[0].pendingBackgroundTasks, load('09-thread-list.json')[0].blockedOnThreadWait],
++    [[], false]
++  );
++  assert.equal(T3_VERIFIED['0.1.16'].omitsEmpty, true);
++  for (const v of ['0.1.13', '0.1.14', '0.1.15']) assert.equal(T3_VERIFIED[v].omitsEmpty, false, v);
++});
++
++test('the version read: `t3 v0.1.16` parsed; garbage, a non-zero exit and a missing binary are unknown; read once', async () => {
++  assert.equal(parseT3Version(VERSION), '0.1.16');
++  assert.equal(
++    parseT3Version('\x1b[1mt3\x1b[0m \x1b[2mv\x1b[0m\x1b[1m0.1.16\x1b[0m\n'),
++    '0.1.16',
++    'the colours of a terminal'
++  );
++  assert.equal(parseT3Version('t3 v0.1.16-nightly.20261212.6106\n'), '0.1.16-nightly.20261212.6106');
++  for (const garbage of [
++    '',
++    'hello',
++    't3 version 0.1.16',
++    't3 v0.1\n',
++    't3 v0.1.16\nmore',
++    '{"thread":{}}',
++    null,
++    {},
++    16
++  ])
++    assert.equal(parseT3Version(garbage), null, JSON.stringify(garbage));
++  const f = fixture();
++  try {
++    for (const [version, want] of [
++      [VERSION, '0.1.16'],
++      ['nonsense\n', null],
++      [new Error('T3 CLI exit 2: unknown flag'), null]
++    ] as const) {
++      const w = t3(f, { version: version as any, show: () => load('01-coordinator-idle-new.json') });
++      assert.equal(await w.adapter.t3Version(), want);
++      await w.adapter.inspect('worker');
++      await w.adapter.inspect('worker');
++      if (want) assert.equal(w.versions(), 1, 'read once per process');
++    }
++    // A version that could not be read is not kept for ever: a long-lived relay asks again after a minute, and not before (v0.13.6, lead).
++    let answer: string | Error = new Error('T3 CLI exit 1: busy');
++    const later = t3(f, { version: VERSION, show: () => load('01-coordinator-idle-new.json') });
++    later.adapter.call = (async (args: string[], input?: string, options?: any) => {
++      if (args[0] === '--version') {
++        later.log.push(args);
++        if (answer instanceof Error) throw answer;
++        return answer;
++      }
++      return (t3(f, { version: VERSION, show: () => load('01-coordinator-idle-new.json') }).adapter.call as any)(
++        args,
++        input,
++        options
++      );
++    }) as any;
++    assert.equal(await later.adapter.t3Version(), null);
++    answer = VERSION;
++    assert.equal(await later.adapter.t3Version(), null, 'within the minute: not asked again');
++    assert.equal(later.versions(), 1);
++    (later.adapter as any).t3.at -= 61000;
++    assert.equal(await later.adapter.t3Version(), '0.1.16', 'after a minute: asked again');
++    assert.equal(later.versions(), 2);
++    // Through the real process boundary: a `t3` that is not there, one that exits non-zero, one that prints the version.
++    assert.equal(await new CliAdapter(f.d, { binary: join(f.root, 'no-such-t3') }).t3Version(), null);
++    const fake = (name: string, body: string) => {
++      const p = join(f.root, name);
++      writeFileSync(p, `#!/bin/sh\n${body}\n`);
++      chmodSync(p, 0o755);
++      return p;
++    };
++    assert.equal(await new CliAdapter(f.d, { binary: fake('t3-exit', 'echo "t3 v0.1.16"; exit 3') }).t3Version(), null);
++    const printing = fake('t3-version', '[ "$1" = "--version" ] && [ "$#" = 1 ] && printf "t3 v0.1.16\\n"');
++    assert.equal(await cliCall(printing)(['--version'], undefined, { text: true }), 't3 v0.1.16\n');
++    assert.equal(await new CliAdapter(f.d, { binary: printing }).t3Version(), '0.1.16');
++  } finally {
++    f.cleanup();
++  }
++});
++
++test('0.1.16, an idle coordinator with the field left out: dispatch proceeds (the case that failed on the owner Mac)', async () => {
++  const f = fixture();
++  try {
++    approve(f.d);
++    const w = t3(f, { version: VERSION, show: () => load('01-coordinator-idle-new.json') });
++    const live = await w.adapter.inspect('worker');
++    assert.equal(live.hasLiveChildren, false);
++    assert.equal(live.backgroundUnknown, undefined);
++    // `./director dispatch --task T1`, no session named: the engine picks the idle executor.
++    await f.d.dispatch('T1', null, w.adapter);
++    const a = f.d.all('attempt')[0];
++    assert.equal(a.runId, NEXT_RUN);
++    assert.equal(a.threadId, 'worker');
++    assert.equal(f.d.task('T1').state, 'running');
++    assert.equal(w.log.filter(x => x[1] === 'send').length, 1);
++  } finally {
++    f.cleanup();
++  }
++});
++
++test('0.1.16, the field present and not empty: working, refused as before', async () => {
++  for (const name of ['03-coordinator-command-pending.json', '04-coordinator-subagent-pending.json']) {
++    const f = fixture();
++    try {
++      approve(f.d);
++      const w = t3(f, { version: VERSION, show: () => load(name) });
++      assert.equal((await w.adapter.inspect('worker')).hasLiveChildren, true, name);
++      await assert.rejects(
++        f.d.dispatch('T1', 'worker', w.adapter),
++        /^Error: session busy or descendants unknown$/,
++        name
++      );
++      assert.equal(w.log.filter(x => x[1] === 'send').length, 0, 'nothing sent');
++      assert.equal(w.versions(), 0, 'a present field needs no version');
++      // After the run: the command keeps the session busy; the sub-agent holds it in `waiting`, which the record reads as delegated work.
++      const o = await w.adapter.observe('worker', load(name).thread.latestRunId);
++      assert.equal(o.status, name.startsWith('03') ? 'completed' : 'running', name);
++      if (name.startsWith('03')) assert.equal(o.hasLiveChildren, true, name);
++      assert.equal(judgeWriters({}, o, null).state, 'working', name);
++    } finally {
++      f.cleanup();
++    }
++  }
++});
++
++test('0.1.16, `blockedOnThreadWait` left out: read as false; printed true: true', async () => {
++  const f = fixture();
++  try {
++    const run = load('05-coordinator-running.json').thread.activeRunId;
++    const o = await t3(f, { version: VERSION, show: () => load('05-coordinator-running.json') }).adapter.observe(
++      'worker',
++      run
++    );
++    assert.equal(o.status, 'running');
++    assert.equal(o.hasLiveChildren, false);
++    // A turn over, held in `waiting` with no question open: the look that reports what T3 said.
++    const held = load('05-coordinator-running.json');
++    held.thread = { ...held.thread, status: 'waiting', activeRunId: null };
++    const quiet = await t3(f, { version: VERSION, show: () => held }).adapter.observe('worker', run);
++    assert.equal(quiet.reason, 'delegated_work');
++    assert.equal(quiet.seen?.blockedOnThreadWait, false, 'T3 said nothing, and on 0.1.16 that is false');
++    const blocked = await t3(f, {
++      version: VERSION,
++      show: () => load('06-manager-blocked-on-thread-wait.json')
++    }).adapter.observe('worker', run);
++    assert.equal(blocked.status, 'running', 'waiting on a thread is work, not a question');
++    const w = t3(f, { version: VERSION, show: () => load('05-coordinator-running.json') }).adapter;
++    assert.equal((await w.background(load('05-coordinator-running.json').thread)).blocked, false);
++    assert.equal((await w.background(load('06-manager-blocked-on-thread-wait.json').thread)).blocked, true);
++  } finally {
++    f.cleanup();
++  }
++});
++
++test('an unknown T3 version, or one not in the table, with the field left out: refused, the sentence names the version', async () => {
++  for (const [version, said] of [
++    [
++      't3 v0.1.17\n',
++      /T3 0\.1\.17 is not a version this engine was verified with \(verified: 0\.1\.13, 0\.1\.14, 0\.1\.15, 0\.1\.16\)/
++    ],
++    [
++      't3 v0.1.16-nightly.20261219.6200\n',
++      /T3 0\.1\.16-nightly\.20261219\.6200 is not a version this engine was verified with/
++    ],
++    ['not a version', /the T3 version could not be read \(`t3 --version`\)/],
++    [new Error('T3 CLI exit 1: boom'), /the T3 version could not be read/]
++  ] as const) {
++    const f = fixture();
++    try {
++      approve(f.d);
++      const w = t3(f, { version: version as any, show: () => load('01-coordinator-idle-new.json') });
++      const live = await w.adapter.inspect('worker');
++      assert.equal(live.hasLiveChildren, null);
++      await assert.rejects(f.d.dispatch('T1', 'worker', w.adapter), (e: any) => {
++        assert.match(e.message, /^session busy or descendants unknown: /);
++        assert.match(e.message, said);
++        assert.match(e.message, /a stop for the owner \(update Project Director, or use a verified T3\)/);
++        return true;
++      });
++      // With no session named, the reason reaches the manager whole through the list of sessions skipped.
++      await assert.rejects(f.d.dispatch('T1', null, w.adapter), (e: any) => {
++        assert.match(e.message, /^no eligible executor session: worker: session busy or descendants unknown: /);
++        assert.match(e.message, said);
++        assert.match(e.message, /never a reason to send outside the record or to wrap `t3`$/);
++        return true;
++      });
++      assert.equal(w.log.filter(x => x[1] === 'send').length, 0, 'nothing sent');
++      // The writers gate after a run says the same.
++      const o = await w.adapter.observe('worker', load('02-coordinator-completed.json').thread.latestRunId);
++      const done = await t3(f, {
++        version: version as any,
++        show: () => load('02-coordinator-completed.json')
++      }).adapter.observe('worker', load('02-coordinator-completed.json').thread.latestRunId);
++      assert.ok(o);
++      assert.equal(done.status, 'completed');
++      assert.equal(done.hasLiveChildren, null);
++      const gate = judgeWriters({}, done, null);
++      assert.equal(gate.state, 'unknown');
++      assert.match(gate.why.join('\n'), said);
++    } finally {
++      f.cleanup();
++    }
++  }
++});
++
++test('a verified version that always prints the field (0.1.13) and leaves it out: unknown, as before, without the version sentence', async () => {
++  const f = fixture();
++  try {
++    approve(f.d);
++    const w = t3(f, { version: 't3 v0.1.13\n', show: () => load('01-coordinator-idle-new.json') });
++    assert.equal((await w.adapter.inspect('worker')).hasLiveChildren, null);
++    await assert.rejects(f.d.dispatch('T1', 'worker', w.adapter), /^Error: session busy or descendants unknown$/);
++    const done = await t3(f, {
++      version: 't3 v0.1.13\n',
++      show: () => load('02-coordinator-completed.json')
++    }).adapter.observe('worker', load('02-coordinator-completed.json').thread.latestRunId);
++    assert.deepEqual(judgeWriters({}, done, null).why, [
++      'T3 did not say whether the coordinator session has background work pending'
++    ]);
++    // 0.1.16 after the same run: nothing pending, proven quiet.
++    const now = await t3(f, { version: VERSION, show: () => load('02-coordinator-completed.json') }).adapter.observe(
++      'worker',
++      load('02-coordinator-completed.json').thread.latestRunId
++    );
++    assert.equal(now.result?.status, 'reported_done');
++    assert.deepEqual(judgeWriters({}, now, null), { state: 'quiet', why: [] });
++  } finally {
++    f.cleanup();
++  }
++});
++
++test('0.1.16 answers an open question with the message: no send into a session with a request open, and an "answered" receipt is not a run', async () => {
++  const f = fixture();
++  try {
++    approve(f.d);
++    const asking = () => ({
++      ...load('01-coordinator-idle-new.json'),
++      thread: { ...load('01-coordinator-idle-new.json').thread, pendingRequestCount: 1 }
++    });
++    const w = t3(f, { version: VERSION, show: asking });
++    await assert.rejects(
++      f.d.dispatch('T1', 'worker', w.adapter),
++      /session has 1 question\(s\) or approval\(s\) open in T3; they are answered there, in T3, before anything is sent to it/
++    );
++    assert.equal(w.log.filter(x => x[1] === 'send').length, 0, 'nothing sent');
++    const r = t3(f, {
++      version: VERSION,
++      show: () => load('01-coordinator-idle-new.json'),
++      sent: () => ({ ...load('08-send-answered.json'), threadId: 'worker' })
++    });
++    await assert.rejects(r.adapter.send('worker', '[m]\nwork', '[m]'), (e: any) => {
++      assert.ok(!(e instanceof NotSent), 'it reached T3: not a provable not-sent');
++      assert.match(e.message, /T3 took the dispatch as the answer to a question open in the session, not as a new run/);
++      return true;
++    });
++  } finally {
++    f.cleanup();
++  }
++});
++
++test('a fake without the field that does not know `--version` (every earlier test) reads as before: unknown', async () => {
++  const f = fixture();
++  try {
++    const t = without(load('03-coordinator-command-pending.json'), 'pendingBackgroundTasks');
++    const a = new CliAdapter(f.d, {
++      call: async args =>
++        args[1] === 'list'
++          ? args[3] === f.d.binding().root
++            ? [{ threadId: 'worker', projectId: 'p' }]
++            : Promise.reject(new Error('No T3 Code project matches'))
++          : { ...t, thread: { ...t.thread, threadId: 'worker', projectId: 'p', link: 't3-thread://v2/env/worker' } }
++    });
++    const live = await a.inspect('worker');
++    assert.equal(live.hasLiveChildren, null);
++    assert.match(String(live.backgroundUnknown), /the T3 version could not be read/);
++  } finally {
++    f.cleanup();
++  }
++});
+diff -ruN a5/tests/v0.13.7.test.ts b/tests/v0.13.7.test.ts
+--- a5/tests/v0.13.7.test.ts	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/v0.13.7.test.ts	2026-12-16 08:49:03.000000000 +0300
+@@ -0,0 +1,207 @@
++// v0.13.7: `./director git-init`, the owner's decision to keep a project that is not in Git in Git (docs/DESIGN-0.13.7.md). The engine runs
++// `git init` and the first commit; no file of the project is written; secrets and caches stay out; refused mid-task, outside a repository
++// only, and without a Git identity. Git's own configuration is the test's: GIT_CONFIG_GLOBAL is a file made here, the system one is off.
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { execFileSync, spawnSync } from 'node:child_process';
++import { fixture, approve } from './helpers.ts';
++
++const ROOT = join(import.meta.dirname, '..');
++const cfg = mkdtempSync(join(tmpdir(), 'pd-0137-git-'));
++const withIdentity = join(cfg, 'with'),
++  withoutIdentity = join(cfg, 'without');
++writeFileSync(withIdentity, '[user]\n\tname = Owner\n\temail = owner@example.invalid\n');
++writeFileSync(withoutIdentity, '');
++process.env.GIT_CONFIG_NOSYSTEM = '1';
++for (const k of Object.keys(process.env))
++  if (/^GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)$/.test(k)) delete process.env[k];
++const identity = (on: boolean) => (process.env.GIT_CONFIG_GLOBAL = on ? withIdentity : withoutIdentity);
++const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
++const said = { via: 'chat' as const, said: 'نعم سوّ المستودع' };
++/** Every file of a folder, but .git: what the project holds, to prove git-init wrote none of it. */
++const files = (root: string, rel = ''): Record<string, string> => {
++  const out: Record<string, string> = {};
++  for (const e of readdirSync(join(root, rel), { withFileTypes: true })) {
++    const n = rel ? `${rel}/${e.name}` : e.name;
++    if (n === '.git') continue;
++    if (e.isDirectory()) Object.assign(out, files(root, n));
++    else out[n] = readFileSync(join(root, n), 'utf8');
++  }
++  return out;
++};
++const project = (p: string) => {
++  mkdirSync(join(p, 'src'), { recursive: true });
++  mkdirSync(join(p, 'node_modules', 'lib'), { recursive: true });
++  mkdirSync(join(p, 'secrets'), { recursive: true });
++  writeFileSync(join(p, 'src', 'app.py'), 'print("hi")\n');
++  writeFileSync(join(p, 'SPEC.md'), '# spec\n');
++  writeFileSync(join(p, '.env'), 'TOKEN=x\n');
++  writeFileSync(join(p, '.env.example'), 'TOKEN=\n');
++  writeFileSync(join(p, 'secrets', 'key.pem'), 'k\n');
++  writeFileSync(join(p, 'node_modules', 'lib', 'index.js'), '1\n');
++};
++
++test('A: a project that is not in Git: one first commit of what it holds, secrets and caches kept out, nothing of the project written', () => {
++  identity(true);
++  const f = fixture();
++  try {
++    project(f.project);
++    const before = files(f.project);
++    const r = f.d.gitInit(said);
++    assert.equal(r.branch, 'main', 'main unless the owner configured another default');
++    assert.match(String(r.commit), /^[0-9a-f]{40}$/);
++    assert.deepEqual(git(f.project, 'ls-files').split('\n').sort(), ['.env.example', 'SPEC.md', 'src/app.py']);
++    assert.deepEqual(r.dirty, [], 'clean afterwards: delivery can start from it');
++    assert.deepEqual(files(f.project), before, 'no file of the project was written or changed');
++    assert.ok(
++      r.keptOut.includes('.env') && r.keptOut.includes('secrets/key.pem') && r.keptOut.includes('node_modules/')
++    );
++    assert.match(readFileSync(join(f.project, '.git', 'info', 'exclude'), 'utf8'), /^\/\.env$/m);
++    assert.match(
++      git(f.project, 'log', '-1', '--format=%s%n%an'),
++      /^Baseline: the project before Project Director\nOwner$/
++    );
++    assert.ok(
++      !git(f.project, 'log', '-1', '--format=%B').includes(said.said),
++      "the owner's words are not published in the commit"
++    );
++    const ev = f.d.all('event').find((e: any) => e.type === 'git_init');
++    assert.equal(ev.by.said, said.said, "the owner's words are on the record");
++    assert.equal(ev.commit, r.commit);
++    // A later cache is no untracked change either (delivery needs a clean tree).
++    mkdirSync(join(f.project, 'src', '__pycache__'));
++    writeFileSync(join(f.project, 'src', '__pycache__', 'app.pyc'), 'x');
++    assert.equal(git(f.project, 'status', '--porcelain'), '');
++  } finally {
++    f.cleanup();
++  }
++});
++
++test("B: refused, and nothing done: already a repository, inside another one, no identity, mid-task; the owner's words are required from the chat", () => {
++  identity(true);
++  const f = fixture();
++  try {
++    project(f.project);
++    assert.throws(() => f.d.gitInit({ via: 'chat', said: '  ' }), /invalid owner words/);
++    // no identity
++    identity(false);
++    assert.throws(
++      () => f.d.gitInit(said),
++      /no Git identity for commits \(user\.name, user\.email not set\); nothing was done/
++    );
++    assert.ok(!existsSync(join(f.project, '.git')), 'refused before git init');
++    identity(true);
++    // mid-task: a task reported done is between its run and its settlement
++    approve(f.d);
++    const t = f.d.currentTasks()[0];
++    f.d.saveTask({ ...t, state: 'reported_done' });
++    assert.throws(
++      () => f.d.gitInit(said),
++      /T1 \(reported_done\) is between a run and its settlement[\s\S]*nothing was done/
++    );
++    assert.ok(!existsSync(join(f.project, '.git')));
++    f.d.saveTask({ ...t, state: 'ready' });
++    // a run in flight
++    f.d.put('attempt', 'a1', { id: 'a1', state: 'running' });
++    assert.throws(() => f.d.gitInit(said), /a run or a machine check is in flight; nothing was done/);
++    f.d.put('attempt', 'a1', { id: 'a1', state: 'terminal' });
++    // inside another repository
++    git(f.root, 'init', '--quiet');
++    assert.throws(
++      () => f.d.gitInit(said),
++      /is inside the Git repository [\s\S]*a repository inside another one is not made/
++    );
++    assert.ok(!existsSync(join(f.project, '.git')));
++    rmSync(join(f.root, '.git'), { recursive: true, force: true });
++    // already a repository (not one this command started)
++    git(f.project, 'init', '--quiet');
++    assert.throws(() => f.d.gitInit(said), /is already a Git repository; nothing was done/);
++  } finally {
++    f.cleanup();
++  }
++});
++
++test('C: the default branch the owner configured is kept; a first attempt that stopped after git init is taken up again', () => {
++  identity(true);
++  const f = fixture(),
++    g = fixture();
++  try {
++    writeFileSync(
++      withIdentity,
++      '[user]\n\tname = Owner\n\temail = owner@example.invalid\n[init]\n\tdefaultBranch = trunk\n'
++    );
++    project(f.project);
++    assert.equal(f.d.gitInit(said).branch, 'trunk', "the owner's init.defaultBranch, not main");
++    identity(true);
++    writeFileSync(withIdentity, '[user]\n\tname = Owner\n\temail = owner@example.invalid\n');
++    // As a first attempt that stopped after `git init`: its start recorded, the repository made, no commit.
++    project(g.project);
++    g.d.tx(() => g.d.event('git_init_started', { root: g.project, by: said }));
++    git(g.project, 'init', '--quiet', '--initial-branch=work');
++    const r = g.d.gitInit(said);
++    assert.equal(r.branch, 'work');
++    assert.match(String(r.commit), /^[0-9a-f]{40}$/);
++    assert.equal(
++      g.d.all('event').filter((e: any) => e.type === 'git_init_started').length,
++      1,
++      'taken up, not started again'
++    );
++  } finally {
++    writeFileSync(withIdentity, '[user]\n\tname = Owner\n\temail = owner@example.invalid\n');
++    f.cleanup();
++    g.cleanup();
++  }
++});
++
++test('D: after git-init, a plan that names delivery on a branch passes the delivery preflight', async () => {
++  identity(true);
++  const f = fixture();
++  try {
++    project(f.project);
++    f.d.gitInit(said);
++    const G = await import('../src/delivery.ts');
++    const r = G.preflight(
++      f.project,
++      { mode: 'branch', remote: 'origin', draft: false } as any,
++      {
++        title: 't',
++        root: 'x',
++        fetch: false,
++        workspaces: []
++      } as any
++    );
++    assert.deepEqual(r.problems, [], r.problems.join('; '));
++  } finally {
++    f.cleanup();
++  }
++});
++
++test("E: the command: refused without the owner's words when not in a terminal, and named in help", () => {
++  const r = spawnSync(
++    process.execPath,
++    ['--experimental-strip-types', '--no-warnings', join(ROOT, 'src', 'cli.ts'), 'help'],
++    {
++      encoding: 'utf8'
++    }
++  );
++  assert.match(r.stdout + r.stderr, /git-init \[--owner-said "WORDS"\]/);
++  const d = mkdtempSync(join(tmpdir(), 'pd-0137-cli-'));
++  try {
++    const m = join(d, 'manager');
++    spawnSync(
++      process.execPath,
++      ['--experimental-strip-types', '--no-warnings', join(ROOT, 'src', 'cli.ts'), 'new', '--dir', m],
++      {
++        encoding: 'utf8'
++      }
++    );
++    const g = spawnSync(join(m, 'director'), ['git-init'], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
++    assert.notEqual(g.status, 0);
++    assert.match(g.stderr, /no record yet/, 'a manager with no project refuses before anything');
++  } finally {
++    rmSync(d, { recursive: true, force: true });
++  }
++});
