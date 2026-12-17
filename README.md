@@ -57,7 +57,7 @@ The engine checks session routing and detects changes to protected files. In enf
 
 ## Project evidence
 
-The v0.13.3 release records **923 passing tests, 40 skipped and zero failures** in its 963-test run. The project also records end-to-end trials on T3 Code 0.1.13. Live operation on Linux and Windows, newer Node major versions and larger projects remain unverified. See the [release verification](docs/DESIGN-0.13.3.md) and [live trial history](CHANGELOG.md#the-first-live-trials).
+The v0.13.3 release records **923 passing tests, 40 skipped and zero failures** in its 963-test run. The project also records end-to-end trials on T3 Code 0.1.13. In December 2026 it ran a real build on T3 Code 0.1.16: four plans and 32 tasks verified by checks and an independent review, with no repairs, and delivery on branches. See the [field trial](docs/FIELD-TRIAL-2026-12.md) for its numbers, what went wrong and what it does not show. Live operation on Linux and Windows and on newer Node major versions remains unverified. See the [release verification](docs/DESIGN-0.13.3.md) and [live trial history](CHANGELOG.md#the-first-live-trials).
 
 ## Documentation
 
