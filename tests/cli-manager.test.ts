@@ -602,7 +602,8 @@ test("the relay comes back with the manager's next command if it died, and can b
     assert.ok(pid);
     process.kill(pid!, 'SIGKILL');
     assert.ok(await until(() => relayOf(l) === null));
-    assert.match(l.live('report').stdout, /المتابعة التلقائية: متوقفة/);
+    // v0.13.9: a relay killed outright leaves its file, and the report says it was killed, not stopped.
+    assert.match(l.live('report').stdout, /المتابعة التلقائية: قُتلت دون توقف نظيف/);
     assert.equal(l.live('collect').status, 0);
     const again = relayOf(l);
     assert.ok(again && again !== pid, 'the next command restarted it');

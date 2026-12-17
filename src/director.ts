@@ -5571,6 +5571,9 @@ export class Director {
       return false;
     }
     if (!staged.length) return none();
+    // v0.13.9: what the commit should hold, taken before any hook runs. A pre-commit hook that rewrites a file and stages it again leaves the
+    // tree clean, so only the commit's own tree shows that it holds what nobody verified.
+    const meant = G.indexTree(cwd);
     const v = t.verification ?? {},
       review =
         t.state === 'accepted'
@@ -5596,6 +5599,20 @@ export class Director {
     const sha = G.headOf(cwd);
     put(r => ({ ...entry(r, { commit: sha }), head: sha, dirtyBy: null }));
     this.event('delivery_committed', { taskId: t.id, commit: sha });
+    const held = G.treeOf(cwd, 'HEAD');
+    if (meant && held && meant !== held) {
+      const changed = G.treeDiff(cwd, meant, held);
+      this.tx(() =>
+        this.deliveryBlock(
+          'hook_changed_commit',
+          [
+            `${t.id} was committed as ${sha}, but a hook changed what the commit holds, so it is not what was verified${changed?.length ? `: ${upTo(changed, 20)}` : ''}. The owner decides: read it with git show ${sha}, then either keep it as theirs or undo that change and fix the hook; only after their decision does ./director deliver go on`
+          ],
+          t.id
+        )
+      );
+      return false;
+    }
     const left = G.dirty(cwd);
     if (left.length) {
       this.tx(() =>

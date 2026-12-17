@@ -1058,6 +1058,45 @@ test('D7: a hook that rewrites files after the commit blocks delivery: what is c
   }
 });
 
+// v0.13.9: the hook rewrites a staged file and stages it again, so the project is clean after the commit and only the commit's tree shows it.
+test('D7b: a hook that rewrites a staged file and stages it again stops delivery: the commit holds what nobody verified', async () => {
+  useGh('ok');
+  const f = gfix();
+  try {
+    const hook = join(f.project, '.git', 'hooks', 'pre-commit');
+    writeFileSync(hook, '#!/bin/sh\necho "// added by hook" >> a.js\ngit add a.js\nexit 0\n');
+    chmodSync(hook, 0o755);
+    start(f, dplan(1, { mode: 'branch' }));
+    await settle(f, 'T1', { 'a.js': '1' });
+    const rec = f.d.deliveryRecord(),
+      head = f.git('rev-parse', 'HEAD');
+    assert.equal(f.git('status', '--porcelain'), '', 'the project is clean, so the check of 0.10.0 sees nothing');
+    assert.match(f.git('show', 'HEAD:a.js'), /added by hook/, 'the hook did change the commit');
+    assert.equal(rec.blocked?.cause, 'hook_changed_commit');
+    assert.match(
+      rec.blocked.detail[0],
+      new RegExp(`T1 was committed as ${head}, but a hook changed what the commit holds.*: a\\.js\\. The owner decides`)
+    );
+    assert.equal(rec.tasks.T1.commit, head, 'the commit itself is on record');
+  } finally {
+    f.cleanup();
+  }
+});
+test('D7c: a hook that changes nothing staged lets delivery go on', async () => {
+  useGh('ok');
+  const f = gfix();
+  try {
+    const hook = join(f.project, '.git', 'hooks', 'pre-commit');
+    writeFileSync(hook, '#!/bin/sh\necho checked >&2\nexit 0\n');
+    chmodSync(hook, 0o755);
+    start(f, dplan(1, { mode: 'branch' }));
+    await settle(f, 'T1', { 'a.js': '1' });
+    assert.equal(f.d.deliveryRecord().blocked, null);
+  } finally {
+    f.cleanup();
+  }
+});
+
 test('D6 (red): a task abandoned with its work in the tree: delivery is blocked with the paths; nothing is committed or discarded', async () => {
   useGh('ok');
   const f = gfix();
@@ -1554,7 +1593,7 @@ test("D2, D3, D9, V1 (red): the command line: warnings at submission, refusal at
     r = l.director('deliver', '--status');
     assert.equal(r.status, 1);
     assert.match(l.director('help').stdout, /deliver \[--status\]/);
-    assert.match(l.director('help').stdout, /v0\.13\.8/);
+    assert.match(l.director('help').stdout, /v0\.13\.9/);
   } finally {
     l.cleanup();
   }

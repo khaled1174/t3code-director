@@ -158,6 +158,15 @@ export const headOf = (cwd: string) => value(git(cwd, ['rev-parse', '--verify', 
 export const branchOf = (cwd: string) => value(git(cwd, ['symbolic-ref', '-q', '--short', 'HEAD'])) || null;
 export const resolve = (cwd: string, ref: string) =>
   value(git(cwd, ['rev-parse', '--verify', '-q', `${ref}^{commit}`])) || null;
+/** v0.13.9: the tree the index holds now, i.e. what a commit made from it holds. Writes only tree objects, as `git commit` does. */
+export const indexTree = (cwd: string) => value(git(cwd, ['write-tree'])) || null;
+export const treeOf = (cwd: string, ref: string) =>
+  value(git(cwd, ['rev-parse', '--verify', '-q', `${ref}^{tree}`])) || null;
+/** v0.13.9: the paths that differ between two trees; null when Git cannot say. */
+export function treeDiff(cwd: string, a: string, b: string): string[] | null {
+  const r = git(cwd, ['diff-tree', '-r', '--name-only', '-z', '--no-renames', a, b]);
+  return r.ok ? r.out.split('\0').filter(Boolean) : null;
+}
 /** Paths `git status` shows (tracked changes and untracked files, not ignored ones). */
 export function dirty(cwd: string): string[] {
   const r = git(cwd, ['--no-optional-locks', 'status', '--porcelain', '-z', '--untracked-files=all']);

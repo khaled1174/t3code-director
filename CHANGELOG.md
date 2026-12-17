@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.8, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.9, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,13 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.13.9 — a killed relay is said; a hook cannot change a delivery commit unseen, 17 December 2026
+
+- **A killed relay is no longer silent.** In the field trial the relay was killed twice when the manager ended its turn with a run in flight, and nothing said so: the report read "stopped", no wake-up came and the owner's notifications were not sent. A clean stop removes `instance/relay.json`, so a file whose process is gone means a kill. The report now says the relay was killed, with its pid and start; the manager's next command that keeps the relay alive notes it once on standard error, keeps a `relay_died` event, and starts a new relay. What kills it is not known yet: the relay runs detached, in its own session.
+- **The relay's log says when each relay starts and how it ends** (`relay PID started … (Project Director vX)`, `relay PID stopped …: REASON`), so a killed relay shows as a start with no end. A relay has no terminal: a SIGHUP no longer ends it, and the log says it came.
+- **A pre-commit hook that rewrites a file and stages it again stops delivery.** The project is clean after such a commit, so the check of 0.10.0 saw nothing and the commit held what nobody verified. The engine now compares the tree it meant to commit with the commit's own tree; a difference stops delivery as `hook_changed_commit`, with the commit and the files, until the owner decides. A hook that changes nothing staged changes nothing.
+- **Evidence:** tests/v0.13.9.test.ts (two) and two new cases beside D7 in tests/v0.10.0.test.ts; each fails with its fix removed. Full suite figures are in docs/EXECUTION_LOG.md.
 
 ### v0.13.8 — `git-init` on macOS, 16 December 2026
 

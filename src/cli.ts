@@ -93,6 +93,7 @@ function scaffold(dir: string): string {
 }
 // v0.13.1 (A): what new and refresh place, and the order, are decided whole in src/furnish.ts before anything is written.
 const furnish = (dir: string) => placeAll(dir, PACKAGE);
+const VERSION = '0.13.9';
 const relayFile = (state: string) => join(dirname(state), 'relay.json');
 /** D3 at submission: what stands in the way of delivery is shown with the summary, as warnings; approval refuses it. No network here. */
 function deliveryWarnings(d: Director, out: (s: string) => void = console.error) {
@@ -110,6 +111,35 @@ const writeRelay = (state: string, pid: number) => {
   writeFileSync(tmp, JSON.stringify({ pid, startedAt: new Date().toISOString() }));
   renameSync(tmp, relayFile(state));
 };
+/**
+ * v0.13.9: the relay on file and whether its process is alive. A clean stop removes the file, so a file whose process is gone means the
+ * relay was killed from outside (a signal it cannot catch) and woke nobody from then on.
+ */
+function relayOnFile(state: string): { pid: number; startedAt: string | null; alive: boolean } | null {
+  let r: any;
+  try {
+    r = JSON.parse(readFileSync(relayFile(state), 'utf8'));
+  } catch {
+    return null;
+  }
+  if (!Number.isInteger(r?.pid)) return null;
+  let alive = true;
+  try {
+    process.kill(r.pid, 0);
+  } catch {
+    alive = false;
+  }
+  return { pid: r.pid, startedAt: typeof r.startedAt === 'string' ? r.startedAt : null, alive };
+}
+// v0.13.9: said once per dead relay, by the command that finds it, and kept as an event. The file is left for the new relay to replace.
+function noteRelayDeath(state: string, d: Director) {
+  const was = relayOnFile(state);
+  if (!was || was.alive || d.all('event').some((e: any) => e.type === 'relay_died' && e.pid === was.pid)) return;
+  d.event('relay_died', { pid: was.pid, startedAt: was.startedAt, foundAt: new Date().toISOString() });
+  console.error(
+    `NOTE: the relay (pid ${was.pid}${was.startedAt ? `, started ${was.startedAt}` : ''}) was killed without a clean stop: from then on nothing woke you and the owner's notifications were not sent. A new one starts now. Until the cause is known, wait inside your turn for a run in flight, then collect.`
+  );
+}
 function relayPid(state: string): number | null {
   try {
     const r = JSON.parse(readFileSync(relayFile(state), 'utf8'));
@@ -148,6 +178,7 @@ const unfinished = (d: Director) => {
  * every command the manager runs on an approved, unfinished plan makes sure one is alive. It uses no model and exits when the plan is done.
  */
 function ensureRelay(state: string, d: Director) {
+  noteRelayDeath(state, d);
   if (process.env.DIRECTOR_NO_RELAY || !(unfinished(d) || owes(d)) || relayPid(state)) return;
   const log = openSync(join(dirname(state), 'relay.log'), 'a');
   try {
@@ -478,7 +509,7 @@ function report(d: Director) {
 }
 async function main() {
   if (!command || command === 'help') {
-    console.log(`Project Director v0.13.8 (guarded) — a manager leads one project
+    console.log(`Project Director v${VERSION} (guarded) — a manager leads one project
 Inside a manager folder use ./director (pinned to that folder). Otherwise pass --state /absolute/state.sqlite.
 
 Set up
@@ -816,7 +847,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
     const relayNote = () =>
       !unfinished(d) || process.env.DIRECTOR_NO_RELAY
         ? ''
-        : `\nالمتابعة التلقائية: ${relayPid(state) ? 'تعمل' : 'متوقفة (تبدأ من جديد مع أمر المدير التالي: collect أو dispatch أو verify أو retry أو resume أو accept أو resolve أو checks أو spend أو approve؛ report وbrief لا تبدآنها)'}`;
+        : `\nالمتابعة التلقائية: ${relayPid(state) ? 'تعمل' : relayOnFile(state) ? `قُتلت دون توقف نظيف (العملية ${relayOnFile(state)!.pid}${relayOnFile(state)!.startedAt ? ` التي بدأت ${relayOnFile(state)!.startedAt}` : ''})، فلم يوقظ أحد المدير ولم تُرسل إشعارات المالك منذ ذلك الحين؛ تبدأ متابعة جديدة مع أمر المدير التالي` : 'متوقفة (تبدأ من جديد مع أمر المدير التالي: collect أو dispatch أو verify أو retry أو resume أو accept أو resolve أو checks أو spend أو approve؛ report وbrief لا تبدآنها)'}`;
     const sent = (x: any) =>
       console.log(
         JSON.stringify(
@@ -1302,12 +1333,18 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
           lingerSince = 0,
           busy = 0,
           wake: (() => void) | null = null;
-        const stop = () => {
+        const stop = (signal?: string) => {
           stopped = true;
+          why = `a stop was asked${typeof signal === 'string' ? ` (${signal})` : ''}`;
           wake?.();
         };
         process.on('SIGINT', stop);
         process.on('SIGTERM', stop);
+        // v0.13.9: a relay has no terminal, so a hang-up is not the owner closing one: it keeps running and says so in its log.
+        const hup = () =>
+          console.log(`relay ${process.pid} got SIGHUP at ${new Date().toISOString()} and kept running`);
+        if (relay) process.on('SIGHUP', hup);
+        let why = 'its cycles ran out';
         const pause = () =>
           new Promise<void>(r => {
             const t = setTimeout(() => {
@@ -1321,6 +1358,9 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
             };
           });
         writeRelay(state, process.pid);
+        // v0.13.9: the log says when each relay starts and how it ends, so one that was killed shows as a start with no end.
+        if (relay)
+          console.log(`relay ${process.pid} started ${new Date().toISOString()} (Project Director v${VERSION})`);
         try {
           for (let i = 0; i < max && !stopped; i++) {
             // A manager in its own turn collects for itself; a wake-up then would queue behind that turn and arrive stale. Wake only a sleeping one.
@@ -1335,6 +1375,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
               if (e?.upgraded) {
                 console.error(`director: ${e.message}`);
                 process.exitCode = 3;
+                why = 'the package was replaced';
                 break;
               }
               // The manager ran a command at the same moment: not an error. Try again next cycle; say so once if it lasts.
@@ -1357,6 +1398,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
               if (e?.upgraded) {
                 console.error(`director: ${e.message}`);
                 process.exitCode = 3;
+                why = 'the package was replaced';
                 break;
               }
               d.event('owner_notify_failed', { result: 'error', error: String(e.message).slice(0, 200) });
@@ -1383,14 +1425,21 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
               over &&
               !body &&
               (!owed || !relay || Date.now() - lingerSince >= 2 * d.stallMs + 2 * interval * 1000 + 5000)
-            )
+            ) {
+              why = 'the plan is done and its last notice was settled';
               break;
-            if (relay && !over && !unfinished(d)) break;
+            }
+            if (relay && !over && !unfinished(d)) {
+              why = 'the plan is no longer approved, is paused or was replaced';
+              break;
+            }
             if (i + 1 < max && !stopped) await pause();
           }
         } finally {
           process.off('SIGINT', stop);
           process.off('SIGTERM', stop);
+          process.off('SIGHUP', hup);
+          if (relay) console.log(`relay ${process.pid} stopped ${new Date().toISOString()}: ${why}`);
           try {
             if (JSON.parse(readFileSync(relayFile(state), 'utf8')).pid === process.pid) unlinkSync(relayFile(state));
           } catch {}

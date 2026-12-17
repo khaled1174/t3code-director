@@ -848,3 +848,18 @@ package versions before building (`.github/workflows/release.yml`, "Align packag
 3. **Fix (the lead):** `gitInit` compares the recorded folder and the bound one by real path. The same file passes with TMPDIR behind a
    link and without. Release as 0.13.8, since 0.13.7 is published.
 
+## 17 December 2026 — v0.13.9: a killed relay is said; a hook cannot change a delivery commit unseen
+
+1. **What happened in the field trial:** the swarm project's manager ended its turn twice with a run in flight and was never woken.
+   Both times `instance/relay.json` held a pid that no longer existed. The relay handles SIGINT and SIGTERM by stopping cleanly and
+   removing that file, and its log (4,421 lines) holds no error, so it was killed by a signal it cannot handle. It runs detached
+   (its own session, parent 1, seen by the manager). The cause is not confirmed; the manager is timing both deaths.
+2. **Relay:** `relayOnFile` tells a killed relay from a stopped one; the report says so; `ensureRelay` notes it once (stderr and a
+   `relay_died` event) before it starts a new one. The relay's log has a start line and a stop line with its reason; SIGHUP is logged
+   and does not end it.
+3. **Delivery:** found while reviewing the field trial, reproduced first (a pre-commit hook that appends to a staged file and runs
+   `git add` leaves the tree clean and delivery went on). `commitTask` takes `git write-tree` before the commit and compares it with
+   `HEAD^{tree}` after; a difference blocks as `hook_changed_commit`.
+4. **Tests:** tests/v0.13.9.test.ts A and B, tests/v0.10.0.test.ts D7b and D7c; each of the three fixes removed makes its test fail.
+   tests/cli-manager.test.ts: a relay killed outright is now reported as killed, not as stopped.
+
