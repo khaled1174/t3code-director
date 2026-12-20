@@ -35,11 +35,13 @@ const pass = async (f: any) => {
   });
   return f.d.tick(f.adapter, { collect: true, notify: 'none' });
 };
+// v0.13.10: the owner's global and system Git settings are kept out, as in delivery-lab.ts. A machine that signs every commit
+// (commit.gpgsign) made this helper's commits fail during an install's test run, before anything was installed.
 const git = (cwd: string, ...args: string[]) => {
   const r = spawnSync(
     'git',
     ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'init.defaultBranch=main', ...args],
-    { cwd, encoding: 'utf8' }
+    { cwd, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } }
   );
   assert.equal(r.status, 0, r.stderr);
   return r.stdout.trim();
