@@ -863,3 +863,15 @@ package versions before building (`.github/workflows/release.yml`, "Align packag
 4. **Tests:** tests/v0.13.9.test.ts A and B, tests/v0.10.0.test.ts D7b and D7c; each of the three fixes removed makes its test fail.
    tests/cli-manager.test.ts: a relay killed outright is now reported as killed, not as stopped.
 
+## 20 December 2026 — v0.13.10: T3 Code 0.1.17, and a newer T3 read by its shape
+
+1. **What happened:** T3 Code updated to 0.1.17 on the owner's Mac and the swarm project's manager stopped: 0.1.17 was not in
+   `T3_VERIFIED`, so its absent `pendingBackgroundTasks` was read as unknown and every send was refused.
+2. **0.1.17 read from its source** (tags `v0.1.16` 64fe9a6 and `v0.1.17` 7d83e0c, shallow, read only): `threadDetail` is identical;
+   the other changes touch nothing the engine depends on (docs/T3-0.1.17-COMPAT.md). Added to the table with its nightly.
+3. **The rule changed:** a version newer than the newest verified one, whose thread detail carries every field the engine reads with
+   its type (`T3_SHAPE`), is read as the newest (`readAsNewest`), kept once as `t3_read_as`, and named in the report. Unreadable,
+   older-and-unlisted, and newer-but-changed versions stop as before; the last names the fields.
+4. **Tests:** tests/v0.13.6.test.ts (four new cases, the refusal case rewritten), tests/v0.13.9.test.ts C. Removing the shape rule fails
+   two of the new cases; removing 0.1.17 from the table fails the case that says nothing is reported for a verified version.
+

@@ -126,3 +126,22 @@ test('B: a relay that gets SIGHUP keeps running and says so; a stop asked of it 
     l.cleanup();
   }
 });
+// v0.13.10: the report names a T3 that is newer than every verified one and read as the newest.
+test('C: the report says which newer T3 is read as which verified one, from the record', async () => {
+  const l = approved();
+  try {
+    assert.doesNotMatch(l.live('report').stdout, /T3 Code: النسخة/);
+    const { Director } = await import('../src/director.ts');
+    const d = new Director(join(l.mgr, 'instance', 'state.sqlite'));
+    d.event('t3_read_as', { version: '0.1.18', as: '0.1.17' });
+    d.close();
+    assert.match(
+      l.live('report').stdout,
+      /T3 Code: النسخة 0\.1\.18 أحدث من آخر نسخة تحقق منها المحرك، فتُقرأ كأنها 0\.1\.17 لأن مخرجاتها بالشكل نفسه/
+    );
+  } finally {
+    const pid = onFile(l);
+    if (pid && alive(pid)) process.kill(pid, 'SIGTERM');
+    l.cleanup();
+  }
+});

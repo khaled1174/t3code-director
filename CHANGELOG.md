@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.9, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.10, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,12 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.13.10 — T3 Code 0.1.17, and a T3 update no longer stops the project by itself, 20 December 2026
+
+- **T3 Code 0.1.17 is verified.** It builds the thread detail with the same function as 0.1.16, line for line, so it is read the same way. Field audit: [docs/T3-0.1.17-COMPAT.md](docs/T3-0.1.17-COMPAT.md).
+- **A newer T3 no longer stops the project when nothing the engine reads has changed.** Until now, every T3 release outside the table stopped every send. The swarm project stopped this way when T3 updated to 0.1.17, which had changed nothing the engine reads. A version newer than the newest verified one is now read as that one when its thread detail still has every field the engine reads, with the same types. The record keeps a `t3_read_as` event and the report says it in a line. These still stop, as before: a version that cannot be read, an older one outside the table, and a newer one that lost or changed a field the engine reads (named). What this cannot see: a newer T3 that drops `pendingBackgroundTasks` alone, while keeping every other field.
+- **Evidence:** tests/v0.13.6.test.ts, four new cases and the refusal case rewritten (0.1.17 is no longer unknown); tests/v0.13.9.test.ts C, the report line. Each change, removed, makes its test fail.
 
 ### v0.13.9 — a killed relay is said; a hook cannot change a delivery commit unseen, 17 December 2026
 

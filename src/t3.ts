@@ -231,7 +231,11 @@ export const T3_VERIFIED: Readonly<Record<string, { omitsEmpty: boolean }>> = {
   '0.1.15': { omitsEmpty: false },
   '0.1.15-nightly.20261208.5887': { omitsEmpty: false },
   '0.1.16': { omitsEmpty: true },
-  '0.1.16-nightly.20261212.6106': { omitsEmpty: true }
+  '0.1.16-nightly.20261212.6106': { omitsEmpty: true },
+  // v0.13.10: 0.1.17 builds the thread detail with the same function as 0.1.16, unchanged (docs/T3-0.1.17-COMPAT.md). The nightly is the
+  // release's own commit.
+  '0.1.17': { omitsEmpty: true },
+  '0.1.17-nightly.20261219.6451': { omitsEmpty: true }
 };
 const VERIFIED_LIST = Object.keys(T3_VERIFIED)
   .filter(v => !v.includes('-'))
@@ -245,9 +249,56 @@ export function parseT3Version(text: unknown): string | null {
   const m = /^(?:t3[ \t]+)?v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(text.replace(/\x1b\[[0-9;]*m/g, '').trim());
   return m ? m[1] : null;
 }
+const triple = (v: string) => v.split('-')[0].split('.').map(Number);
+const after = (a: number[], b: number[]) => {
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
+  return true;
+};
+/** The newest verified release: the one a newer T3 is read as when its output keeps the same shape. */
+export const T3_NEWEST = Object.keys(T3_VERIFIED)
+  .filter(v => !v.includes('-'))
+  .reduce((a, b) => (after(triple(b), triple(a)) ? b : a));
+/**
+ * v0.13.10: the fields the engine reads from `thread show`, with their types. A T3 newer than every verified one whose thread detail still
+ * carries all of them is read as the newest verified one; one that lost or changed any of them is a real change and stops as before.
+ */
+const T3_SHAPE: [string, (x: unknown) => boolean][] = [
+  ['threadId', x => typeof x === 'string'],
+  ['projectId', x => typeof x === 'string'],
+  ['status', x => typeof x === 'string'],
+  ['latestRunId', x => x === null || typeof x === 'string'],
+  ['activeRunId', x => x === null || typeof x === 'string'],
+  ['runCount', x => typeof x === 'number'],
+  ['itemCount', x => typeof x === 'number'],
+  ['pendingRequestCount', x => typeof x === 'number'],
+  ['archived', x => typeof x === 'boolean'],
+  ['worktreePath', x => x === null || typeof x === 'string'],
+  ['parentThreadId', x => x === null || typeof x === 'string']
+];
+export function t3ShapeLost(t: any): string[] {
+  return T3_SHAPE.filter(
+    ([k, ok]) => !t || typeof t !== 'object' || !Object.prototype.hasOwnProperty.call(t, k) || !ok(t[k])
+  ).map(([k]) => k);
+}
+/**
+ * v0.13.10: a T3 newer than every verified one, whose thread detail has the shape the engine reads, is read as the newest verified one
+ * instead of stopping the project at every T3 update. Its absent `pendingBackgroundTasks` is then read as none, as on the newest.
+ */
+export function readAsNewest(version: string | null, t: any): string | null {
+  if (!version || T3_VERIFIED[version] || !after(triple(version), triple(T3_NEWEST))) return null;
+  return t3ShapeLost(t).length ? null : T3_NEWEST;
+}
 /** Why an absent `pendingBackgroundTasks` is not read as none: one sentence for the manager, naming the version or that it was not read. */
-function unverifiedT3(version: string | null) {
-  return `${version ? `T3 ${version} is not a version this engine was verified with` : 'the T3 version could not be read (`t3 --version`)'} (verified: ${VERIFIED_LIST}), so its silence on background work is not read as none: a stop for the owner (update Project Director, or use a verified T3), never a reason to send outside the record or to wrap \`t3\``;
+function unverifiedT3(version: string | null, t?: any) {
+  const lost =
+    version && T3_VERIFIED[version] === undefined && after(triple(version), triple(T3_NEWEST)) ? t3ShapeLost(t) : [];
+  return `${
+    !version
+      ? 'the T3 version could not be read (`t3 --version`)'
+      : lost.length
+        ? `T3 ${version} is newer than this engine's newest verified version, but its thread detail lost or changed what the engine reads (${lost.join(', ')})`
+        : `T3 ${version} is older than this engine's newest verified version and not one it was verified with`
+  } (verified: ${VERIFIED_LIST}), so its silence on background work is not read as none: a stop for the owner (update Project Director, or use a verified T3), never a reason to send outside the record or to wrap \`t3\``;
 }
 const waitingText = (k: Kid) => `sub-agent session ${k.id}${k.title ? ` (${k.title})` : ''} is waiting for the owner`;
 export class CliAdapter implements Adapter {
@@ -326,6 +377,13 @@ export class CliAdapter implements Adapter {
    * What a \`thread show\` says about the thread's background work. A present field is read as it is on every version. An absent one is none
    * only on a version that leaves it out when empty (T3_VERIFIED); otherwise it is unknown, and \`why\` says so in the manager's words.
    */
+  /** v0.13.10: kept once per version, so the report can say which T3 is read as which. */
+  private readAs(version: string, as: string) {
+    try {
+      if (!this.director.all('event').some((e: any) => e.type === 't3_read_as' && e.version === version))
+        this.director.event('t3_read_as', { version, as });
+    } catch {}
+  }
   async background(t: any): Promise<{ live: boolean | null; blocked: any; why?: string }> {
     const has = (k: string) => !!t && typeof t === 'object' && Object.prototype.hasOwnProperty.call(t, k);
     let live: boolean | null = Array.isArray(t?.pendingBackgroundTasks) ? t.pendingBackgroundTasks.length > 0 : null,
@@ -336,10 +394,12 @@ export class CliAdapter implements Adapter {
     if (!has('pendingBackgroundTasks') || (!has('blockedOnThreadWait') && this.t3?.version)) {
       const version = has('pendingBackgroundTasks') ? this.t3!.version : await this.t3Version(),
         known = version !== null ? T3_VERIFIED[version] : undefined;
-      if (known?.omitsEmpty) {
+      const like = known ? null : readAsNewest(version, t);
+      if (known?.omitsEmpty || like) {
         if (!has('pendingBackgroundTasks')) live = false;
         if (!has('blockedOnThreadWait')) blocked = false;
-      } else if (!has('pendingBackgroundTasks') && !known) why = unverifiedT3(version);
+        if (like) this.readAs(version!, like);
+      } else if (!has('pendingBackgroundTasks') && !known) why = unverifiedT3(version, t);
     }
     return { live, blocked, ...(why ? { why } : {}) };
   }

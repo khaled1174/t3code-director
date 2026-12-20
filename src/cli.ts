@@ -93,7 +93,7 @@ function scaffold(dir: string): string {
 }
 // v0.13.1 (A): what new and refresh place, and the order, are decided whole in src/furnish.ts before anything is written.
 const furnish = (dir: string) => placeAll(dir, PACKAGE);
-const VERSION = '0.13.9';
+const VERSION = '0.13.10';
 const relayFile = (state: string) => join(dirname(state), 'relay.json');
 /** D3 at submission: what stands in the way of delivery is shown with the summary, as warnings; approval refuses it. No network here. */
 function deliveryWarnings(d: Director, out: (s: string) => void = console.error) {
@@ -844,10 +844,22 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
         `this record was created in ${born}. A copied manager folder is not a new manager: create one with \`director new\`. If you moved the folder on purpose, run rehome --reason`
       );
     // v0.13.2 (C.5): what starts it again, by name: report and brief read only and do not.
+    // v0.13.10: a T3 newer than every verified one is read as the newest verified one when its output keeps the shape; the report says so.
+    const t3Note = () => {
+      const last = d
+        .all('event')
+        .filter((e: any) => e.type === 't3_read_as')
+        .sort((x: any, y: any) => String(x.at ?? x.time ?? '').localeCompare(String(y.at ?? y.time ?? '')))
+        .pop();
+      return last
+        ? `\nT3 Code: النسخة ${last.version} أحدث من آخر نسخة تحقق منها المحرك، فتُقرأ كأنها ${last.as} لأن مخرجاتها بالشكل نفسه. إن تغيّر شكلها توقف المحرك وقال ما الذي تغيّر.`
+        : '';
+    };
     const relayNote = () =>
-      !unfinished(d) || process.env.DIRECTOR_NO_RELAY
+      t3Note() +
+      (!unfinished(d) || process.env.DIRECTOR_NO_RELAY
         ? ''
-        : `\nالمتابعة التلقائية: ${relayPid(state) ? 'تعمل' : relayOnFile(state) ? `قُتلت دون توقف نظيف (العملية ${relayOnFile(state)!.pid}${relayOnFile(state)!.startedAt ? ` التي بدأت ${relayOnFile(state)!.startedAt}` : ''})، فلم يوقظ أحد المدير ولم تُرسل إشعارات المالك منذ ذلك الحين؛ تبدأ متابعة جديدة مع أمر المدير التالي` : 'متوقفة (تبدأ من جديد مع أمر المدير التالي: collect أو dispatch أو verify أو retry أو resume أو accept أو resolve أو checks أو spend أو approve؛ report وbrief لا تبدآنها)'}`;
+        : `\nالمتابعة التلقائية: ${relayPid(state) ? 'تعمل' : relayOnFile(state) ? `قُتلت دون توقف نظيف (العملية ${relayOnFile(state)!.pid}${relayOnFile(state)!.startedAt ? ` التي بدأت ${relayOnFile(state)!.startedAt}` : ''})، فلم يوقظ أحد المدير ولم تُرسل إشعارات المالك منذ ذلك الحين؛ تبدأ متابعة جديدة مع أمر المدير التالي` : 'متوقفة (تبدأ من جديد مع أمر المدير التالي: collect أو dispatch أو verify أو retry أو resume أو accept أو resolve أو checks أو spend أو approve؛ report وbrief لا تبدآنها)'}`);
     const sent = (x: any) =>
       console.log(
         JSON.stringify(

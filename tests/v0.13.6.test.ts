@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
-import { CliAdapter, cliCall, parseT3Version, T3_VERIFIED } from '../src/t3.ts';
+import { CliAdapter, cliCall, parseT3Version, readAsNewest, t3ShapeLost, T3_NEWEST, T3_VERIFIED } from '../src/t3.ts';
 import { judgeWriters, NotSent } from '../src/director.ts';
 import { fixture, approve } from './helpers.ts';
 
@@ -220,15 +220,13 @@ test('0.1.16, `blockedOnThreadWait` left out: read as false; printed true: true'
   }
 });
 
-test('an unknown T3 version, or one not in the table, with the field left out: refused, the sentence names the version', async () => {
+// v0.13.10: a version newer than every verified one is read as the newest when its output keeps the shape (tests at the end of this file);
+// what is still refused: an older version not in the table, a version that cannot be read.
+test('an older T3 version not in the table, or one that cannot be read, with the field left out: refused, the sentence names the version', async () => {
   for (const [version, said] of [
     [
-      't3 v0.1.17\n',
-      /T3 0\.1\.17 is not a version this engine was verified with \(verified: 0\.1\.13, 0\.1\.14, 0\.1\.15, 0\.1\.16\)/
-    ],
-    [
       't3 v0.1.16-nightly.20261219.6200\n',
-      /T3 0\.1\.16-nightly\.20261219\.6200 is not a version this engine was verified with/
+      /T3 0\.1\.16-nightly\.20261219\.6200 is older than this engine's newest verified version and not one it was verified with \(verified: 0\.1\.13, 0\.1\.14, 0\.1\.15, 0\.1\.16, 0\.1\.17\)/
     ],
     ['not a version', /the T3 version could not be read \(`t3 --version`\)/],
     [new Error('T3 CLI exit 1: boom'), /the T3 version could not be read/]
@@ -344,4 +342,83 @@ test('a fake without the field that does not know `--version` (every earlier tes
   } finally {
     f.cleanup();
   }
+});
+
+// v0.13.10: the project must not stop at every T3 update. A version newer than every verified one, whose thread detail still has every field
+// the engine reads, is read as the newest verified one, said once in the record and in the report; one that lost a field stops as before.
+test('v0.13.10: 0.1.17 is verified: an idle coordinator with the field left out is dispatched, and nothing is said about the version', async () => {
+  const f = fixture();
+  try {
+    approve(f.d);
+    const w = t3(f, { version: 't3 v0.1.17\n', show: () => load('01-coordinator-idle-new.json') });
+    assert.equal((await w.adapter.inspect('worker')).hasLiveChildren, false);
+    await f.d.dispatch('T1', 'worker', w.adapter);
+    assert.equal(w.log.filter(x => x[1] === 'send').length, 1);
+    assert.equal(f.d.all('event').filter((e: any) => e.type === 't3_read_as').length, 0);
+  } finally {
+    f.cleanup();
+  }
+});
+test('v0.13.10: a newer T3 with the same shape is read as 0.1.17: dispatched, kept once as t3_read_as; work it shows is still refused', async () => {
+  for (const version of ['t3 v0.1.18\n', 't3 v0.2.0-nightly.20270101.1\n', 't3 v0.1.17-nightly.20261215.6253\n']) {
+    const f = fixture();
+    try {
+      approve(f.d);
+      const v = parseT3Version(version)!;
+      const w = t3(f, { version, show: () => load('01-coordinator-idle-new.json') });
+      assert.equal((await w.adapter.inspect('worker')).hasLiveChildren, false, version);
+      await f.d.dispatch('T1', 'worker', w.adapter);
+      assert.equal(w.log.filter(x => x[1] === 'send').length, 1, version);
+      await w.adapter.inspect('worker');
+      const seen = f.d.all('event').filter((e: any) => e.type === 't3_read_as');
+      assert.deepEqual(
+        seen.map((e: any) => [e.version, e.as]),
+        [[v, '0.1.17']],
+        'kept once'
+      );
+      // Work the newer T3 does print is read as work, exactly as before.
+      const busy = t3(f, { version, show: () => load('03-coordinator-command-pending.json') });
+      assert.equal((await busy.adapter.inspect('worker')).hasLiveChildren, true, version);
+    } finally {
+      f.cleanup();
+    }
+  }
+});
+test('v0.13.10: a newer T3 whose thread detail lost or changed a field the engine reads stops as before, naming the fields', async () => {
+  const f = fixture();
+  try {
+    approve(f.d);
+    const broken = () => {
+      const x = without(load('01-coordinator-idle-new.json'), 'pendingRequestCount');
+      return { ...x, thread: { ...x.thread, runCount: '0' } };
+    };
+    const w = t3(f, { version: 't3 v0.1.18\n', show: broken });
+    const live = await w.adapter.inspect('worker');
+    assert.equal(live.hasLiveChildren, null);
+    await assert.rejects(f.d.dispatch('T1', 'worker', w.adapter), (e: any) => {
+      assert.match(
+        e.message,
+        /T3 0\.1\.18 is newer than this engine's newest verified version, but its thread detail lost or changed what the engine reads \(runCount, pendingRequestCount\)/
+      );
+      assert.match(e.message, /a stop for the owner \(update Project Director, or use a verified T3\)/);
+      return true;
+    });
+    assert.equal(w.log.filter(x => x[1] === 'send').length, 0, 'nothing sent');
+    assert.equal(f.d.all('event').filter((e: any) => e.type === 't3_read_as').length, 0);
+  } finally {
+    f.cleanup();
+  }
+});
+test('v0.13.10: the shape and the newest verified version, as the engine reads them', () => {
+  assert.equal(T3_NEWEST, '0.1.17');
+  assert.deepEqual(t3ShapeLost(load('01-coordinator-idle-new.json').thread), []);
+  assert.deepEqual(t3ShapeLost(load('05-coordinator-running.json').thread), []);
+  assert.equal(readAsNewest('0.1.18', load('01-coordinator-idle-new.json').thread), '0.1.17');
+  assert.equal(
+    readAsNewest('0.1.17', load('01-coordinator-idle-new.json').thread),
+    null,
+    'a verified version is read from the table'
+  );
+  assert.equal(readAsNewest('0.1.12', load('01-coordinator-idle-new.json').thread), null, 'older: never');
+  assert.equal(readAsNewest(null, load('01-coordinator-idle-new.json').thread), null, 'unread: never');
 });

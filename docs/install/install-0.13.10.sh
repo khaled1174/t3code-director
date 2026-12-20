@@ -1,6 +1,6 @@
 #!/bin/bash
-# Installs Project Director 0.13.9 on this machine. Run it in Terminal from the folder that holds it and the patch:
-#   bash install-0.13.9.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]
+# Installs Project Director 0.13.10 on this machine. Run it in Terminal from the folder that holds it and the patch:
+#   bash install-0.13.10.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]
 # PACKAGE_FOLDER is the installed package; each MANAGER_FOLDER is a manager that uses it (any number, including none).
 # Order: check the managers (read only) -> copy the package aside, patch the copy and run npm test THERE -> only if the tests pass:
 # check the managers again, stop idle relays, mark the package as being upgraded (.upgrading), hold the managers' records, back up, patch
@@ -30,8 +30,8 @@
 # The managers share one package folder, so that folder is not touched until the new code has passed its tests on this machine.
 # It stops at the first step that fails and says so. PD_HERE overrides the folder that holds the patch (default: this script's folder).
 set -euo pipefail
-TARGET="0.13.9"
-usage() { printf '%s\n' "usage: bash install-0.13.9.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]" "  PACKAGE_FOLDER  the installed Project Director package" "  MANAGER_FOLDER  a manager folder that uses it (none, one or more)"; }
+TARGET="0.13.10"
+usage() { printf '%s\n' "usage: bash install-0.13.10.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]" "  PACKAGE_FOLDER  the installed Project Director package" "  MANAGER_FOLDER  a manager folder that uses it (none, one or more)"; }
 if [ "$#" -lt 1 ] || [ -z "$1" ]; then usage; exit 2; fi
 PKG="$1"; shift
 # From here "$@" holds the manager folders; it is only expanded when there is at least one (bash 3.2 with set -u).
