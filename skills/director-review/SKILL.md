@@ -18,7 +18,7 @@ Never edit project files, never run a Git command that changes anything, never p
 
 ## Method
 
-1. **Judge the artifact, not the story.** You have not seen the executor's conversation, on purpose. Read the files and what the checks actually assert. "The tests pass" is a claim until you see what the tests test.
+1. **Judge the artifact, not the story.** You have not seen the executor's conversation, on purpose. Read the files and what the checks actually assert. "The tests pass" is a claim until you see what the tests test. Among what you look for: an API that the version of the library the project uses has deprecated or removed (v0.13.12). Check it with the documentation tool your session has (Context7, for example), and read it against the libraries the executor's summary says it looked up.
 2. **Refute before you fail.** For each problem you think you see, try to knock it down: follow the code path, look for the guard or test that already covers it, run the check. Keep only what survives. Write what you tried in `challenge`. A wrong `fail` costs a full repair round.
 3. **Classify by consequence, not by appearance.**
    - `blocking`: a defect in the changed code; a security, authorization, data-integrity or data-loss exposure; a violated acceptance criterion or stated contract; a migration or schema hazard; a failing or newly flaky check.

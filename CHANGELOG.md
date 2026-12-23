@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.11, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.12, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,15 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.13.12 — current APIs through a documentation tool, 23 December 2026
+
+The owner asked for rules that keep agents on current APIs with Context7. Checking a proposed rule set showed why: one of its rules prescribed the AI SDK's `generateObject`, which the SDK's own docs now mark deprecated.
+
+- **Executing sessions look up APIs that may have changed.** The coordinator's and the worker's rules now say to look such an API up in the documentation tool the session has (Context7, for example). The summary names each library looked up, or says the session had no such tool, and never claims a check that was not made.
+- **The reviewer looks for deprecated and removed APIs.** It checks them against the version of the library the project uses, with its own documentation tool, and reads them against what the summary says was looked up. Engine protocol and `skills/director-review` were changed together.
+- **Setup checks who has the tool.** `director-setup` reads which documentation tools each member of the team has (`claude mcp list`; the `[mcp_servers.*]` entries of `~/.codex/config.toml`); what matters is the member that writes the code. A new need, Current docs, puts one line in the project's instruction files naming the fast-moving libraries. Context7 counts as an MCP server or as its command-line client (`ctx7` through `npx`), which needs no MCP settings but needs the network; Codex's `workspace-write` sandbox has none unless `network_access = true` is set. A code-writing member without a tool is a need for the owner: installing one is never a task's. Local docs (pages fetched once into `ai_docs/`) is the fallback.
+- **Evidence:** tests/v0.13.11.test.ts E.
 
 ### v0.13.11 — prompts that do not open endless repairs, 23 December 2026
 

@@ -887,3 +887,13 @@ package versions before building (`.github/workflows/release.yml`, "Align packag
 5. **Run skill and repair form:** a direction names a file beyond `files` with its reason, and the time budget of tests it adds.
 6. **Findings:** `clipSaid` cuts at a sentence end with a mark; limits raised; repair text bounded at 40,000 characters.
 
+## 23 December 2026 — v0.13.12: current APIs through a documentation tool
+
+1. **Source:** the owner's proposed CLAUDE.md rules for a Next.js 16 / Drizzle / Upstash / AI SDK project. Checked through Context7: the
+   Next.js 16 rule holds (sync request APIs removed; `searchParams` and `draftMode()` too); the AI SDK rule named `generateObject`,
+   deprecated in favour of `generateText` with `output: Output.object(...)`.
+2. **Engine:** a rule for executing sessions (look up changing APIs, name them in the summary, never claim an unmade check); reviewer
+   protocol item 2 adds deprecated and removed APIs; `skills/director-review` the same.
+3. **Setup skill:** reads each member's documentation tools; need "Current docs"; Local docs becomes the fallback.
+4. **Tests:** tests/v0.13.11.test.ts E.
+

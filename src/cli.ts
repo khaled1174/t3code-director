@@ -93,7 +93,7 @@ function scaffold(dir: string): string {
 }
 // v0.13.1 (A): what new and refresh place, and the order, are decided whole in src/furnish.ts before anything is written.
 const furnish = (dir: string) => placeAll(dir, PACKAGE);
-const VERSION = '0.13.11';
+const VERSION = '0.13.12';
 const relayFile = (state: string) => join(dirname(state), 'relay.json');
 /** D3 at submission: what stands in the way of delivery is shown with the summary, as warnings; approval refuses it. No network here. */
 function deliveryWarnings(d: Director, out: (s: string) => void = console.error) {

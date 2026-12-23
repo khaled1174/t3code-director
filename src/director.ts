@@ -218,7 +218,7 @@ export type Notify = 'all' | 'exceptions' | 'decisions' | 'none';
 const REVIEW_PROTOCOL = [
   'Review protocol:',
   "1. Judge the files at sourceHash and what the checks actually do, not the executor's account of them. Read or run; never assume.",
-  '2. Look for, in this order: wrong behavior at the edges (empty, null, many, time zones, concurrency); a change that breaks a caller; a security, authorization or data-loss exposure; a test that would still pass without the change. Review the change and the callers of what it changed, not the whole project.',
+  '2. Look for, in this order: wrong behavior at the edges (empty, null, many, time zones, concurrency); a change that breaks a caller; a security, authorization or data-loss exposure; a test that would still pass without the change; an API the version of the library the project uses has deprecated or removed (check it with the documentation tool your session has, Context7 for example, and read it against the libraries the summary says were looked up). Review the change and the callers of what it changed, not the whole project.',
   '3. Refute before you fail. For each problem you see, try to knock it down first: read the code path, look for the guard or test that already covers it, run the check. Keep only what survives, and say what you tried in "challenge".',
   '4. Classify by consequence, not appearance. blocking: a defect in the changed code; a security, authorization, data-integrity or data-loss exposure; a violated acceptance criterion or stated contract; a migration or schema hazard; a failing or newly flaky check. non_blocking: naming, structure, docs, test style, micro-performance, preference. If it is still ambiguous after reading the code, hold it as blocking.',
   // v0.13.11: in one plan four tasks ran out of repairs on findings no real use reaches (a signal held at a chosen line, a 4,297-digit
@@ -728,6 +728,9 @@ export function renderPrompt(o: {
           // v0.13.11: a repair direction named files the goal needed beyond `files`, while the text above it said a direction cannot widen
           // scope; the coordinator had to guess which one held. protectedPaths is the only fence.
           '`files` in the task names where the work is expected, not a fence: change another file when the goal needs it, and say which and why in your summary. Only protectedPaths is closed.',
+          // v0.13.12: an API remembered from training can be one the library has since deprecated or removed; a docs tool in the session
+          // (Context7) knows the current one. The summary says what was looked up, so the reviewer can read it against the code.
+          'Before you write code against a library or framework API that may have changed since your training, look it up in the documentation tool your session has (Context7, for example). Name in your summary each library you looked up; if your session has no such tool, say so, and never write that you checked when you did not.',
           'When what the task asks for is done and its approved checks pass, stop and report. Add no features, tests, files, docs or refactors the task did not ask for: the plan was approved as written, and the review judges the work against it. Mention a useful extra in your summary instead.',
           "Run the task's approved checks (`checks` in the task) yourself before you report done: the director runs them again on what you leave, and no direction can remove them. A check that did not start is not a pass. If one could not be run here, name it and say why in your summary, and do not write that it passed: the director runs every approved check itself and decides on that run.",
           'Keep working until everything the task asks for is done' +

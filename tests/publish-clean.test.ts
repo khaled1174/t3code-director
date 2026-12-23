@@ -122,15 +122,15 @@ test('publish-clean: LICENSE exists and package.json names the same licence', ()
 
 // The install script takes the package and the managers as arguments: with none it prints its usage, and a folder without a package is refused.
 test('publish-clean: the install script has no default folders and refuses without a package', () => {
-  const install = join(ROOT, 'docs', 'install', 'install-0.13.11.sh');
-  assert.ok(existsSync(install), 'docs/install/install-0.13.11.sh');
+  const install = join(ROOT, 'docs', 'install', 'install-0.13.12.sh');
+  assert.ok(existsSync(install), 'docs/install/install-0.13.12.sh');
   const sh = readFileSync(install, 'utf8');
   assert.doesNotMatch(sh, /PD_PKG|PD_M1|PD_M2/);
   assert.doesNotMatch(sh, /\/(Users|Volumes)\//);
   assert.match(sh, /^HERE="\$\{PD_HERE:-\$\(cd "\$\(dirname "\$0"\)" && pwd\)\}"$/m);
   let r = spawnSync('bash', [install], { encoding: 'utf8' });
   assert.equal(r.status, 2, r.stderr);
-  assert.match(r.stdout, /^usage: bash install-0\.13\.11\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]/);
+  assert.match(r.stdout, /^usage: bash install-0\.13\.12\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]/);
   const dir = mkdtempSync(join(tmpdir(), 'pd-install-refusal-'));
   try {
     r = spawnSync('bash', [install, dir], { encoding: 'utf8' });

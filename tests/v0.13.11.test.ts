@@ -88,3 +88,30 @@ test('D: planning writes promises with their conditions and keeps a test file un
   assert.match(form, /## Two things `Change:` says when they apply/);
   assert.match(form, /`files` is where the work is expected, not a fence; `protectedPaths` is\./);
 });
+
+// v0.13.12: a docs tool (Context7) keeps code on the current API; the executor says what it looked up, the reviewer checks for deprecated
+// or removed APIs against it, and setup asks whether the member that writes the code has such a tool.
+test('E: executing sessions look up changing APIs and name them; the reviewer checks deprecated APIs; setup checks who has the tool', () => {
+  for (const team of [true, false]) {
+    const p = prompt('execute', team);
+    assert.match(
+      p,
+      /look it up in the documentation tool your session has \(Context7, for example\)\. Name in your summary each library you looked up; if your session has no such tool, say so, and never write that you checked when you did not\./
+    );
+  }
+  const r = prompt('review');
+  assert.doesNotMatch(r, /Name in your summary each library you looked up/, 'a reviewer writes no code');
+  assert.match(
+    r,
+    /an API the version of the library the project uses has deprecated or removed \(check it with the documentation tool your session has, Context7 for example/
+  );
+  assert.match(
+    read('skills/director-review/SKILL.md'),
+    /an API that the version of the library the project uses has deprecated or removed \(v0\.13\.12\)/
+  );
+  const setup = read('skills/director-setup/SKILL.md');
+  assert.match(setup, /Which documentation tools each member of the team has in its sessions \(v0\.13\.12\)/);
+  assert.match(setup, /`claude mcp list`; for Codex, the `\[mcp_servers\.\*\]` entries of `~\/\.codex\/config\.toml`/);
+  assert.match(setup, /\| Current docs \|/);
+  assert.match(setup, /Installing a tool in an agent's settings is the owner's, never a task's/);
+});
