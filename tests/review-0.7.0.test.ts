@@ -1141,10 +1141,10 @@ test('D1: a manager command that meets `instance busy` waits a few seconds and t
 });
 
 test("D2: the install script refuses while a manager's lease is held or a row cannot be read, and compares skills after install", () => {
-  const install = join(root, 'docs', 'install', 'install-0.13.10.sh');
-  assert.ok(existsSync(install), 'docs/install/install-0.13.10.sh');
+  const install = join(root, 'docs', 'install', 'install-0.13.11.sh');
+  assert.ok(existsSync(install), 'docs/install/install-0.13.11.sh');
   const sh = readFileSync(install, 'utf8');
-  assert.match(sh, /^TARGET="0\.13\.10"$/m);
+  assert.match(sh, /^TARGET="0\.13\.11"$/m);
   assert.match(sh, /^HERE="\$\{PD_HERE:-/m);
   assert.match(sh, /diff -r "\$PKG\/skills" "\$S\/skills"/);
   const order = [

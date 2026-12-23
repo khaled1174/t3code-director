@@ -221,8 +221,11 @@ const REVIEW_PROTOCOL = [
   '2. Look for, in this order: wrong behavior at the edges (empty, null, many, time zones, concurrency); a change that breaks a caller; a security, authorization or data-loss exposure; a test that would still pass without the change. Review the change and the callers of what it changed, not the whole project.',
   '3. Refute before you fail. For each problem you see, try to knock it down first: read the code path, look for the guard or test that already covers it, run the check. Keep only what survives, and say what you tried in "challenge".',
   '4. Classify by consequence, not appearance. blocking: a defect in the changed code; a security, authorization, data-integrity or data-loss exposure; a violated acceptance criterion or stated contract; a migration or schema hazard; a failing or newly flaky check. non_blocking: naming, structure, docs, test style, micro-performance, preference. If it is still ambiguous after reading the code, hold it as blocking.',
+  // v0.13.11: in one plan four tasks ran out of repairs on findings no real use reaches (a signal held at a chosen line, a 4,297-digit
+  // cap) and the owner accepted each. Where a promise can hold, and so where it can be broken, is the plan's to say.
+  "4a. Blocking needs a reachable failure. A failure is blocking when it can happen under the conditions the task, its criteria or reviewNotes state for that promise or, where they state none, in ordinary use: input a real caller or source sends, a signal a person or a supervisor sends, the machine's normal load. A failure you could reach only by holding a process at a chosen line, with an input far beyond any stated or ordinary size, or with another program racing on purpose, is non_blocking: say how you reached it and which condition it needs, and the owner decides. A security, authorization or data-loss exposure stays blocking however it is reached.",
   '5. If executorResponse answers an earlier finding, that finding is now a claim with a counter-argument: say which side the code supports and why.',
-  '6. Stay inside the task. A real problem that predates this task or lies outside its goal is non_blocking here; say that it is pre-existing.',
+  '6. Stay inside the task. A real problem that predates this task or lies outside its goal is non_blocking here; say that it is pre-existing. A change to a file not in `files` is inside the task when the goal needs it; only protectedPaths is closed.',
   '7. Verdict. fail only with at least one blocking finding that carries evidence (file:line or command output). pass when every criterion is true and no blocking finding survived; still list non_blocking findings, they are recorded for the owner and do not block. inconclusive when you could not verify.'
 ].join('\n');
 /** How a coordinator works when the owner has chosen a team. The mechanism (T3 sub-agent threads, or a delegation skill's lanes) is whatever `team` names. */
@@ -242,6 +245,18 @@ const REPAIR_PROTOCOL = [
   '3. Where it is wrong, change nothing for it and answer it in "responses" with the evidence: the code path, the guard that already handles it, or the test that pins the behavior.'
 ].join('\n');
 const clip = (v: any, n: number) => String(v ?? '').slice(0, n);
+/**
+ * v0.13.11: a reviewer's text cut for length ends at the last sentence end that fits, and says it was cut, so the coordinator never reads a
+ * sentence that stops in the middle as if it were the whole evidence.
+ */
+export function clipSaid(v: any, n: number): string {
+  const s = String(v ?? '');
+  if (s.length <= n) return s;
+  const mark = ' […cut for length]';
+  const room = s.slice(0, Math.max(0, n - mark.length));
+  const end = Math.max(room.lastIndexOf('. '), room.lastIndexOf('.\n'), room.lastIndexOf('; '));
+  return (end > room.length / 2 ? room.slice(0, end + 1) : room) + mark;
+}
 /** v0.12.2 (E): at most `n` items of a list a reader acts on, joined, and how many more when it is longer: such a list is never cut silently. */
 const upTo = (list: string[], n: number, sep = ', ') =>
   list.slice(0, n).join(sep) + (list.length > n ? `${sep}and ${list.length - n} more` : '');
@@ -710,6 +725,9 @@ export function renderPrompt(o: {
     ...(execute
       ? [
           'Leave everything under protectedPaths as it is (no edit, addition or deletion) unless it is listed in mayChangeProtected: those files judge the work, and a changed or new protected file stops the task for the owner.',
+          // v0.13.11: a repair direction named files the goal needed beyond `files`, while the text above it said a direction cannot widen
+          // scope; the coordinator had to guess which one held. protectedPaths is the only fence.
+          '`files` in the task names where the work is expected, not a fence: change another file when the goal needs it, and say which and why in your summary. Only protectedPaths is closed.',
           'When what the task asks for is done and its approved checks pass, stop and report. Add no features, tests, files, docs or refactors the task did not ask for: the plan was approved as written, and the review judges the work against it. Mention a useful extra in your summary instead.',
           "Run the task's approved checks (`checks` in the task) yourself before you report done: the director runs them again on what you leave, and no direction can remove them. A check that did not start is not a pass. If one could not be run here, name it and say why in your summary, and do not write that it passed: the director runs every approved check itself and decides on that run.",
           'Keep working until everything the task asks for is done' +
@@ -845,7 +863,7 @@ export function checkOutput(r: any, max: number): string {
   forErr = Math.min(err.length, room - forOut);
   return `stdout (end):\n${out.slice(-forOut)}\nstderr (end):\n${err.slice(-forErr)}`;
 }
-function reviewFindings(r: any) {
+export function reviewFindings(r: any) {
   // v0.12.2 (E): at most 50 are kept; past that, the blocking ones are kept first, so no blocking finding gives way to a non-blocking one.
   const all = (Array.isArray(r?.findings) ? r.findings : []).filter((x: any) => x && typeof x === 'object');
   return (
@@ -856,10 +874,10 @@ function reviewFindings(r: any) {
     .slice(0, 50)
     .map((x: any) => ({
       severity: x.severity === 'blocking' ? 'blocking' : 'non_blocking',
-      criterion: x.criterion == null ? null : clip(x.criterion, 200),
-      claim: clip(x.claim, 500).trim(),
-      evidence: clip(x.evidence, 800).trim(),
-      challenge: clip(x.challenge, 500).trim()
+      criterion: x.criterion == null ? null : clip(x.criterion, 400),
+      claim: clipSaid(x.claim, 1000).trim(),
+      evidence: clipSaid(x.evidence, 2000).trim(),
+      challenge: clipSaid(x.challenge, 1500).trim()
     }))
     .filter((x: any) => x.claim);
 }
@@ -3944,6 +3962,7 @@ export class Director {
     if (!structured) this.event('review_unstructured', { taskId: t.id, attemptId: a.id });
     // v0.12.2 (E): findings past the 50 kept are said, not dropped silently.
     const over = structured ? r.findings.filter((x: any) => x && typeof x === 'object').length - list.length : 0;
+    // v0.13.11: each finding is now kept longer; the whole repair text still has a bound, cut at a sentence end.
     const text = structured
       ? blocking
           .map(
@@ -3957,6 +3976,7 @@ export class Director {
       : typeof r.findings === 'string' && r.findings.trim()
         ? clip(r.findings, 6000)
         : 'Review failed without stated findings';
+    const bounded = clipSaid(text, 40000);
     // Only blocking findings are repair work. Non-blocking ones stay with the owner as advisories.
     // What the reviewer failed, on which source and with which passing checks: an owner who accepts the finding as it stands accepts exactly this.
     return {
@@ -3964,7 +3984,7 @@ export class Director {
       state: 'needs_fix',
       repairs: t.repairs + 1,
       checkEvidence: null,
-      findings: text,
+      findings: bounded,
       advisories,
       lastFail: {
         by: 'review',

@@ -875,3 +875,15 @@ package versions before building (`.github/workflows/release.yml`, "Align packag
 4. **Tests:** tests/v0.13.6.test.ts (four new cases, the refusal case rewritten), tests/v0.13.9.test.ts C. Removing the shape rule fails
    two of the new cases; removing 0.1.17 from the table fails the case that says nothing is reported for a verified version.
 
+## 23 December 2026 — v0.13.11: prompts that do not open endless repairs
+
+1. **Source:** the owner pasted the swarm project's T7 repair prompt. Its record (read only): T3, T5, T6 and T10 ended with three repairs
+   and were accepted by the owner; T4 was accepted after two; T7 was in its first repair with seven blocking findings, all reached by
+   held timing or extreme sizes.
+2. **Planning skill:** promises with their conditions; a test file under half of its check's `timeoutMs`.
+3. **Reviewer:** protocol item 4a (blocking needs a reachable failure; security, authorization and data loss excepted) and item 6
+   (`files` is not a fence), in `REVIEW_PROTOCOL` and `skills/director-review` together.
+4. **Coordinator rules:** `files` is where the work is expected; only protectedPaths is closed.
+5. **Run skill and repair form:** a direction names a file beyond `files` with its reason, and the time budget of tests it adds.
+6. **Findings:** `clipSaid` cuts at a sentence end with a mark; limits raised; repair text bounded at 40,000 characters.
+

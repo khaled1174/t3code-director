@@ -22,6 +22,11 @@ Change: resolve the database path to its canonical target once, before reading t
 Keep: the snapshot's stability check and its clean-up, the output format, and the failure for a missing database without creating files.
 ```
 
+## Two things `Change:` says when they apply
+
+- A file the fix needs outside the task's `files`, with the reason. `files` is where the work is expected, not a fence; `protectedPaths` is.
+- The time the tests it adds may take, when they go in a file a check runs: the check's `timeoutMs` less what it took at the last collect, with room to spare.
+
 ## What does not belong here
 
 - The check output or the reviewer's findings copied in: the director attaches them.

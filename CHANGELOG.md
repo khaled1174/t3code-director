@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.10, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.11, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,17 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.13.11 — prompts that do not open endless repairs, 23 December 2026
+
+Read off one repair prompt of the field trial's seventh plan (task T7), where four tasks before it had run out of repairs and been accepted by the owner with the reviewer's finding standing.
+
+- **Promises with their conditions.** A goal that promised "leaves no report and no process" with no conditions made a signal held at one chosen line a blocking finding, and every repair opened the next window. The planning skill now has the manager write each never/no/every/always/only promise with the conditions it holds under (who sends a signal and when, the sizes it is for, what runs at the same time), and put them in the `reviewNotes` severity line. A promise stays absolute only where a break costs data, money or security, and the summary says so.
+- **The reviewer holds as blocking only a failure that can happen.** That is a failure under the conditions the task states or, where it states none, in ordinary use. A failure reached only by holding a process at a chosen line, by an input far beyond any real size, or by a program racing on purpose is recorded as non-blocking, with how it was reached, and the owner decides. A security, authorization or data-loss exposure stays blocking however it is reached. The engine's reviewer protocol and `skills/director-review` were changed together.
+- **`files` is not a fence.** The prompt told the coordinator that a direction cannot widen scope, while the direction named files the fix needed beyond `files`. The coordinator's rules now say that `files` is where the work is expected, and that a file the goal needs may change, said in the summary; only `protectedPaths` is closed. The reviewer's protocol says the same. A repair direction names such a file with its reason.
+- **A check's time limit counts.** A repair direction asked for many new interruption tests in a file that a 300-second check runs. The planning skill now keeps a test file under half of its check's limit, measured in the dry run. A repair direction that adds tests says how long they may take, from the check's time at the last collect.
+- **Findings reach the coordinator whole.** Reviewer findings were cut at fixed lengths in the middle of a sentence; one in T7 ended with "when the scaled numerator is". The evidence limit goes from 800 to 2,000 characters, the claim from 500 to 1,000, the challenge from 500 to 1,500 and the criterion from 200 to 400. A cut now ends at a sentence and says `[…cut for length]`, and the whole repair text has a bound of 40,000 characters.
+- **Evidence:** tests/v0.13.11.test.ts, A–D; the evidence test fails with the old cut.
 
 ### v0.13.10 — T3 Code 0.1.17, and a T3 update no longer stops the project by itself, 20 December 2026
 
