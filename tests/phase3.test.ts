@@ -301,7 +301,7 @@ test('item 9, command line: amend prints what is added and a hash, the report sh
     assert.equal(r.status, 1);
     assert.match(r.stderr, /cannot set maxRepairs/);
     assert.match(l.director('help').stdout, /amend --file tasks\.json/);
-    assert.match(l.director('help').stdout, /v0\.13\.12/);
+    assert.match(l.director('help').stdout, /v0\.13\.13/);
   } finally {
     l.cleanup();
   }

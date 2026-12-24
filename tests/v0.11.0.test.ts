@@ -1083,18 +1083,18 @@ test('docs: the run skill and AGENTS.md point the loop at the forms and say the 
 });
 
 test('release: 0.12.4 is printed and installed', () => {
-  assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version, '0.13.12');
+  assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version, '0.13.13');
   const help = spawnSync(
     process.execPath,
     ['--experimental-strip-types', '--no-warnings', join(ROOT, 'src', 'cli.ts'), 'help'],
     { encoding: 'utf8' }
   );
-  assert.match(help.stdout, /^Project Director v0\.13\.12 /);
-  const sh = readFileSync(join(ROOT, 'docs', 'install', 'install-0.13.12.sh'), 'utf8');
-  assert.match(sh, /^TARGET="0\.13\.12"$/m);
+  assert.match(help.stdout, /^Project Director v0\.13\.13 /);
+  const sh = readFileSync(join(ROOT, 'docs', 'install', 'install-0.13.13.sh'), 'utf8');
+  assert.match(sh, /^TARGET="0\.13\.13"$/m);
   assert.match(
     sh,
-    /^usage\(\) \{ printf '%s\\n' "usage: bash install-0\.13\.12\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]"/m
+    /^usage\(\) \{ printf '%s\\n' "usage: bash install-0\.13\.13\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]"/m
   );
   for (const old of [
     'install-0.13.2.sh',

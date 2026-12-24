@@ -897,3 +897,13 @@ package versions before building (`.github/workflows/release.yml`, "Align packag
 3. **Setup skill:** reads each member's documentation tools; need "Current docs"; Local docs becomes the fallback.
 4. **Tests:** tests/v0.13.11.test.ts E.
 
+## 25 December 2026 — v0.13.13: a project threat model and a verification recipe
+
+1. **Source:** Boris Cherny's thread of 23 December 2026 (read through Thread Reader; X refuses automated reads): tip 4, a `verify`
+   skill in `.claude/skills/`; tip 8, product, design and threat-model documents in `docs/`.
+2. **Setup skill:** needs "Threat model" (`docs/SECURITY.md`) and "Verification recipe" (`.claude/skills/verify`), with a subsection.
+3. **Planning skill:** promises "under docs/SECURITY.md".
+4. **Engine:** reviewer item 4a counts the threat model; new item 5a uses the recipe; the executing session's rules use it too. The
+   review skill matches.
+5. **Tests:** tests/v0.13.11.test.ts F; tests/setup.test.ts's existing-file rule passes (the recipe is named by folder).
+

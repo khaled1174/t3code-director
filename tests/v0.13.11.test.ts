@@ -115,3 +115,31 @@ test('E: executing sessions look up changing APIs and name them; the reviewer ch
   assert.match(setup, /\| Current docs \|/);
   assert.match(setup, /Installing a tool in an agent's settings is the owner's, never a task's/);
 });
+
+// v0.13.13: a project threat model (docs/SECURITY.md) carries the conditions of every promise; a verification recipe
+// (.claude/skills/verify/SKILL.md) exercises what the checks cannot run, for the coordinator and the reviewer alike.
+test('F: setup offers a threat model and a verification recipe; planning points to the threat model; both sides use the recipe', () => {
+  const setup = read('skills/director-setup/SKILL.md');
+  assert.match(setup, /\| Threat model \(v0\.13\.13\) \|/);
+  assert.match(setup, /\| Verification recipe \(v0\.13\.13\) \|/);
+  assert.match(setup, /### Threat model and verification recipe \(v0\.13\.13\)/);
+  assert.match(setup, /The threat model is the owner's decision/);
+  assert.match(
+    read('skills/director-plan/SKILL.md'),
+    /write "under docs\/SECURITY\.md" instead of repeating its conditions/
+  );
+  const review = prompt('review');
+  assert.match(
+    review,
+    /the conditions the task, its criteria, reviewNotes or the project's threat model \(docs\/SECURITY\.md\) state/
+  );
+  assert.match(review, /5a\. If the project has a verification recipe \(the verify skill in its \.claude\/skills/);
+  const skill = read('skills/director-review/SKILL.md');
+  assert.match(skill, /the project's threat model \(`docs\/SECURITY\.md`, v0\.13\.13\)/);
+  assert.match(skill, /5a\. \*\*Use the project's verification recipe \(v0\.13\.13\)\.\*\*/);
+  for (const team of [true, false])
+    assert.match(
+      prompt('execute', team),
+      /If the project has a verification recipe \(the verify skill in its \.claude\/skills, or one its instruction files name\), use it before you report done, as well as the checks/
+    );
+});

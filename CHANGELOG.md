@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.12, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.13, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,14 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.13.13 — a project threat model and a verification recipe, 25 December 2026
+
+From Boris Cherny's thread of 23 December 2026 on how he uses Claude Code: threat-model documents in the repository, so that Claude makes better security decisions and is not over-cautious, and a `verify` skill, so that Claude tests its own work end to end.
+
+- **Threat model.** `director-setup` has a new need. When the plan makes promises a reviewer judges about inputs, signals, concurrency, sizes or security, and the project has no threat model, a setup task writes `docs/SECURITY.md`: who uses the project, which inputs are trusted, what an attack worth stopping looks like, and what is out of scope. Its content is in the task's goal, so the owner approves it with the plan; afterwards it is protected. The planning skill writes promises "under docs/SECURITY.md", and the reviewer's rule for blocking findings (0.13.11) counts its conditions.
+- **Verification recipe.** For behaviour the plan's checks cannot run as commands (a page in a browser, an app in a simulator, a service in a container), a setup task writes a `verify` skill in the project's `.claude/skills`: how to start it, how to drive it end to end, and what proves it works. The coordinator uses it before reporting done, as well as the checks. The reviewer uses it and says what it ran and saw. It replaces no check.
+- **Evidence:** tests/v0.13.11.test.ts F.
 
 ### v0.13.12 — current APIs through a documentation tool, 23 December 2026
 
