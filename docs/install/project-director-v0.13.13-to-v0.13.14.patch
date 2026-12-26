@@ -1,0 +1,1825 @@
+diff -ruN a13/CHANGELOG.md b/CHANGELOG.md
+--- a13/CHANGELOG.md	2026-12-26 22:04:00.838350517 +0300
++++ b/CHANGELOG.md	2026-12-26 22:03:59.000000000 +0300
+@@ -1,6 +1,6 @@
+ # What has been proven, version by version
+ 
+-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.13, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
++Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.14, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+ 
+ ## The first live trials
+ 
+@@ -27,6 +27,18 @@
+ 
+ **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+ 
++### v0.13.14 — the main plan, 26 December 2026
++
++The field-trial project drifted from its own specification while every plan in it was kept to the letter. The specification put a first real agent in stage 1 and deferred the merge gate to stage 4; the manager proposed the gate first, in a line of a summary, and the first real agent ran a week later, in the seventeenth plan. Project Director held each plan to its text and had no notion of the larger one.
++
++1. **A main plan on record.** `./director main-plan --file` takes the project's stages in order, each with what the owner can use after it (`usable`) and the condition that ends it (`exit`), and where they depart from the source. The owner approves it once. A departure, and a first usable result that is not in the first stage, are each printed as a decision for the owner.
++2. **No plan out of order.** A plan names its stage and which part of its exit condition it meets. `plan` and `approve` refuse one with no stage, an unknown stage, or a stage that is not the current one. Leaving the order is the owner's decision (`--allow`, in their words), good for one approved plan. Closing a stage is theirs too, with the evidence.
++3. **The position comes first.** The plan's summary and `./director report` open with the stage, what can be used today and how many plans the stage has taken. The manager reports the stage before any count of tasks.
++4. **A task too long for T3 is refused with the plan.** T3 takes at most 120,000 characters in one message; the trial met that at the send, twice. A repair's findings are cut at the end of a sentence when they would carry the message over it.
++5. **The field-trial page corrected.** It did not say that the engine built by then had not yet run a real agent.
++
++**Limits.** The engine checks the stage a plan names, not whether its tasks serve that stage: that stays with the manager and the owner. A project with no main plan is not refused anything; its plan summaries carry a NOTE. **Established locally only** (`tests/v0.13.14.test.ts`), not yet with a live manager.
++
+ ### v0.13.13 — a project threat model and a verification recipe, 25 December 2026
+ 
+ From Boris Cherny's thread of 23 December 2026 on how he uses Claude Code: threat-model documents in the repository, so that Claude makes better security decisions and is not over-cautious, and a `verify` skill, so that Claude tests its own work end to end.
+diff -ruN a13/README.md b/README.md
+--- a13/README.md	2026-12-26 22:04:00.838424583 +0300
++++ b/README.md	2026-12-26 22:03:59.000000000 +0300
+@@ -46,6 +46,10 @@
+ 
+ The owner can also approve a **checks-only** task when every acceptance criterion has a matching machine check. Run `./director report` from the manager folder to see how each task was verified and which decision, if any, needs your attention.
+ 
++### The project keeps its order
++
++For a project of several plans, the manager records your stages once: what you can use after each, and what ends it. A plan for a later stage is refused until you decide otherwise in your own words, and every report opens with the stage and what works today. See [the main plan](docs/GUIDE.md#the-main-plan).
++
+ ### Delivery and control
+ 
+ | Plan choice | What happens |
+diff -ruN a13/docs/EXECUTION_LOG.md b/docs/EXECUTION_LOG.md
+--- a13/docs/EXECUTION_LOG.md	2026-12-26 22:04:00.838765268 +0300
++++ b/docs/EXECUTION_LOG.md	2026-12-26 22:03:59.000000000 +0300
+@@ -907,3 +907,14 @@
+    review skill matches.
+ 5. **Tests:** tests/v0.13.11.test.ts F; tests/setup.test.ts's existing-file rule passes (the recipe is named by folder).
+ 
++## 26 December 2026 — v0.13.14: the main plan
++
++1. **Source:** the owner's question after the swarm project's manager reported lost time: "the manager must follow the main plan and not
++   depart from it". The record showed plans kept exactly and their order not kept at all.
++2. **Engine:** `src/mainplan.ts` (the stages, their checks, the refusal, the texts); records `main-plan/main` and `main-plan/draft`;
++   events `main_plan_prepared`, `main_plan_approved`, `main_plan_withdrawn`, `stage_closed`, `stage_out_of_order`. The gate runs in
++   `setPlan` and again in `approve`; amendments and a plan approved before are not asked.
++3. **Message length:** `T3_MESSAGE_MAX` = 120,000, read in T3's source at v0.1.17 (`PROVIDER_SEND_TURN_MAX_INPUT_CHARS`,
++   `OrchestratorMcpPrompt`). Estimated at `plan` and `amend` with 14,000 characters of room; checked exactly at the send.
++4. **Manager:** AGENTS.md boundary and reporting line; a section in guides/start.md; director-plan, director-run; tool-docs.
++5. **Tests:** tests/v0.13.14.test.ts A–J.
+diff -ruN a13/docs/FIELD-TRIAL-2026-12.md b/docs/FIELD-TRIAL-2026-12.md
+--- a13/docs/FIELD-TRIAL-2026-12.md	2026-12-26 22:04:00.838843583 +0300
++++ b/docs/FIELD-TRIAL-2026-12.md	2026-12-26 22:03:59.000000000 +0300
+@@ -2,6 +2,8 @@
+ 
+ Project Director ran a real build from an empty folder over three days (2026-12-15 to 2026-12-17). The figures below come from the manager's own record (`instance/state.sqlite`) and its notebook, read on 2026-12-17. The fourth plan was still running when they were read.
+ 
++> **Correction, 26 December 2026.** The figures below are right, and they do not say what mattered most: when they were taken, the engine that the project built had not yet run a real agent. Its tests and reviews passed on scripted ones. The specification put a first real agent in stage 1 and deferred the merge gate to stage 4; the manager proposed the gate first, in one line of a plan summary. The first real agent ran on 24 December, in the seventeenth plan and in the trial's lab; the part that runs agents on an ordinary project was begun on 26 December. Every plan was kept exactly, and the project's order was not, because Project Director had nothing that held one plan to the next. 0.13.14 adds [the main plan](GUIDE.md#the-main-plan) for this.
++
+ ## What was built
+ 
+ The project was a coding-swarm engine in Python. It uses SQLite and the standard library only, and was built from the owner's 28-section engineering specification. The folder held only the specification at the start. It held no code, no instruction files and no Git repository.
+@@ -48,6 +50,7 @@
+ - **Shown:** across 32 tasks, the plan's checks and an independent review caught real shortfalls (their findings fed plans 2 and 3), and the loop never needed the repair path. This was a single project, a single team and a single owner.
+ - **Where the quality limit moved:** almost every finding was a gap in what the plan pinned or left open, not in the workers' code. The manager's notebook calls several of them "a defect of my plan". What kept repairs at zero was the manager's own dry runs: before submitting a plan, it had sub-agents build each task once outside the project from the goal text alone, then pinned every ambiguity they hit.
+ - **Not shown:**
++  - That the product works: the engine built here had not run a real agent (see the correction at the top).
+   - A reviewer from a different model family. The reviewer shared the coordinator's model and never blocked, so how much a different family would add is untested.
+   - Linux and Windows.
+   - Pull-request delivery on this project.
+diff -ruN a13/docs/GUIDE.md b/docs/GUIDE.md
+--- a13/docs/GUIDE.md	2026-12-26 22:04:00.838857057 +0300
++++ b/docs/GUIDE.md	2026-12-26 22:03:59.000000000 +0300
+@@ -65,7 +65,7 @@
+ ## Your first real run
+ 
+ - **Start in `branch` delivery mode.** In the plan, `"delivery": {"mode": "branch"}`: the engine commits each verified task on one branch and pushes nothing. Move to a pull request once you have seen a plan through.
+-- **After the install, look once:** the version line (`./director help` says `Project Director v0.13.13`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
++- **After the install, look once:** the version line (`./director help` says `Project Director v0.13.14`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
+ - **`./director report` is the truth; a notification is only a nudge.** A notification outside T3 tells you once that something waits for you; what it is and what you can do is in the report. When the two seem to disagree, the report is right.
+ - **When the install stops on a failed test,** nothing was changed: it stops before the package is touched. Run the same line again (one test of the suite can fail by chance; see the limits below). If it fails again, send the log it names.
+ - **The limits that stay:**
+@@ -145,6 +145,31 @@
+ ```
+  The `approve` command is a clear step for the owner; it is not an identity proof that cannot be bypassed by an agent with the same OS account.
+ 
++## The main plan
++
++A project that takes more than one plan has an order: what comes first, what each stage gives you, and what ends it. Record it once, and no plan leaves it without your decision (v0.13.14):
++
++```json
++{
++  "title":"The product",
++  "source":"SPEC.md, section 26",
++  "departures":"none",
++  "stages":[
++    {"id":"S1","title":"Engine and runner","usable":"I can run a small task with real agents","exit":"a real agent finishes a small task through it"},
++    {"id":"S2","title":"Merge gate","usable":"merges are checked","exit":"a bad merge is refused on a real branch"}
++  ]
++}
++```
++
++```sh
++./director main-plan --file plans/main-plan.json                 # shows the stages; prints the hash
++./director main-plan --approve HASH --owner-said "..."
++./director main-plan --close S1 --evidence "..." --owner-said "..."
++./director main-plan --allow S2 --owner-said "..."               # one plan out of the order
++```
++
++Each plan then carries `"stage":{"id":"S1","closes":"which part of the exit condition it meets"}`, and `plan` and `approve` refuse one that is not for the current stage. The report opens with the stage and what you can use today. The engine checks the stage a plan names; whether its tasks really serve that stage is for you to read in the summary. Without a main plan nothing is refused, and each summary says that none is recorded.
++
+ ## The plan
+ 
+ ```json
+diff -ruN a13/docs/expertise/engine.json b/docs/expertise/engine.json
+--- a13/docs/expertise/engine.json	2026-12-26 22:04:00.845536080 +0300
++++ b/docs/expertise/engine.json	2026-12-26 22:03:59.000000000 +0300
+@@ -111,7 +111,7 @@
+         {"files": ["src/t3.ts", "src/director.ts", "docs/T3-0.1.16-COMPAT.md"], "names": ["export const T3_VERIFIED", "async t3Version()", "async background(t: any)", "backgroundUnknown"], "note": "v0.13.6: an absent pendingBackgroundTasks means none only on a T3 version whose source shows it (T3_VERIFIED). The version (t3 --version, as text) is read only then, once per process; otherwise unknown, and the refusal names the version. Add a version only from its source, with a COMPAT row."},
+         {"files": ["src/cli.ts", "tests/v0.11.0.test.ts"], "names": ["Project Director v", "release:"], "note": "The version is in package.json, package-lock.json (twice), the help line, the install script's name and TARGET, and the tests that read them."},
+         {"files": ["tests/v0.11.0.test.ts", "tests/news-radar.test.ts", "tests/phase3.test.ts", "tests/v0.10.0.test.ts", "tests/review-0.7.0.test.ts", "tests/publish-clean.test.ts", "tests/v0.11.3.test.ts"], "names": ["release:", "install-0."], "note": "A new version changes these seven test files: three hold the help line as a regular expression with escaped dots (v0\\.N\\.N, which a plain search misses), four hold the install script's name and TARGET. tests/v0.12.2.test.ts finds the script by its pattern."},
+-        {"files": ["src/director.ts", "src/cli.ts", "docs/install/install-0.13.13.sh"], "names": ["function upgradingMark(", "mark_upgrading", "unmark_upgrading", "exitCode=3"], "note": "v0.12.2: while .upgrading at the package root names a live pid, every command but help exits 3 before any record is opened. v0.12.3: the engine reads it too (upgradingMark); every refusal for an upgrade exits 3 (main's catch)."},
++        {"files": ["src/director.ts", "src/cli.ts", "docs/install/install-0.13.14.sh"], "names": ["function upgradingMark(", "mark_upgrading", "unmark_upgrading", "exitCode=3"], "note": "v0.12.2: while .upgrading at the package root names a live pid, every command but help exits 3 before any record is opened. v0.12.3: the engine reads it too (upgradingMark); every refusal for an upgrade exits 3 (main's catch)."},
+         {"files": ["src/director.ts"], "names": ["UPGRADING_MAX_MS"], "note": "A .upgrading older than thirty minutes is ignored whatever its pid: the script holds it for seconds, and after a kill or a power cut its pid can belong to another process."},
+         {"files": ["src/furnish.ts"], "names": ["FURNISHED", "before-refresh'+(n>1"], "note": "v0.12.2: furnish records each written file's hash in .director-furnished.json; a file with that hash is replaced with no copy, another that differs is kept as the next free X.before-refresh[.N]. No record: every differing file is kept."},
+         {"files": ["src/furnish.ts", "templates/manager/guides/start.md"], "names": ["join('guides',name)", "ops.push({kind:'dir',rel:'guides'})"], "note": "v0.13.0: furnish places every templates/manager/guides/*.md as guides/NAME.md by the rule of prompts/*.md (a changed one kept as .before-refresh, each hash on record). v0.13.1: the folder is an op of its own, checked like the files."},
+@@ -128,8 +128,8 @@
+     {
+       "area": "the install script",
+       "entries": [
+-        {"files": ["docs/install/install-0.13.13.sh"], "names": ["TARGET=", "release_hold", "--hold", "trap 'unmark_upgrading; release_hold' EXIT"], "note": "The script holds every manager's record through preinstall-check.mjs --hold while it patches, and (v0.12.2) marks the package with .upgrading for that time, removed in its exit trap too; it must run on bash 3.2 and BSD userland."},
+-        {"files": ["docs/install/install-0.13.13.sh", "tests/v0.13.3.test.ts"], "names": ["stop_watch() {", "running() {", "NOT_PORTABLE"], "note": "v0.13.3 (C.2, C.4): a watch is stopped by the installed package's cli by path and said stopped only once gone (a zombie counts as gone); a test reads the script for GNU-only or bash>3.2 constructs."},
++        {"files": ["docs/install/install-0.13.14.sh"], "names": ["TARGET=", "release_hold", "--hold", "trap 'unmark_upgrading; release_hold' EXIT"], "note": "The script holds every manager's record through preinstall-check.mjs --hold while it patches, and (v0.12.2) marks the package with .upgrading for that time, removed in its exit trap too; it must run on bash 3.2 and BSD userland."},
++        {"files": ["docs/install/install-0.13.14.sh", "tests/v0.13.3.test.ts"], "names": ["stop_watch() {", "running() {", "NOT_PORTABLE"], "note": "v0.13.3 (C.2, C.4): a watch is stopped by the installed package's cli by path and said stopped only once gone (a zombie counts as gone); a test reads the script for GNU-only or bash>3.2 constructs."},
+         {"files": ["docs/install/preinstall-check.mjs"], "names": ["HELD ", "process.on(s, finish)"], "note": "The holder installs its signal and end-of-stdin handlers before it writes the HELD line, because whoever reads that line may answer it at once; a test reads this order in the file."}
+       ]
+     }
+diff -ruN a13/docs/install/install-0.13.13.sh b/docs/install/install-0.13.13.sh
+--- a13/docs/install/install-0.13.13.sh	2026-12-26 22:04:00.845572194 +0300
++++ b/docs/install/install-0.13.13.sh	1970-01-01 03:00:00.000000000 +0300
+@@ -1,251 +0,0 @@
+-#!/bin/bash
+-# Installs Project Director 0.13.13 on this machine. Run it in Terminal from the folder that holds it and the patch:
+-#   bash install-0.13.13.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]
+-# PACKAGE_FOLDER is the installed package; each MANAGER_FOLDER is a manager that uses it (any number, including none).
+-# Order: check the managers (read only) -> copy the package aside, patch the copy and run npm test THERE -> only if the tests pass:
+-# check the managers again, stop idle relays, mark the package as being upgraded (.upgrading), hold the managers' records, back up, patch
+-# the real package, confirm it equals what was tested, remove the mark, let go of the records -> refresh the managers. While the records are held, every ./director command that starts or settles
+-# work says `instance busy`: no work can start while the package is replaced. The hold ends on every way out of this script after it
+-# began (a stop, an error, Ctrl-C); if this script is killed outright, the holder sees its input close and lets go too.
+-# v0.12.2: while the mark is there and this script runs, every ./director command of 0.12.2 or later refuses to start (exit 3), in every
+-# manager, with a record or not; the mark is removed on every way out, and one left by a script that no longer runs is ignored.
+-# v0.12.3: a command of 0.12.3 or later that started before the mark (waiting for T3, a fetch or a busy record) is refused too, before
+-# its first write or when it would take the record (exit 3); one that already holds a record finishes, and then the hold refuses to start.
+-# v0.12.4: from 0.12.4 on, every write of such a command is checked once it holds the record's write lock, and the relay checks before each notice.
+-# v0.12.5: a new record (adopt, init) is created exclusively: an adopt refused during the install removes only the file it created itself.
+-# v0.13.0: the refresh of each named manager places its new AGENTS.md (and CLAUDE.md), the guides in guides/ and the merged run skill.
+-# v0.13.1: once the copy's tests pass, and before the installed package is touched, the new version's `refresh --check` runs from the copy
+-# for every manager named: a path in the way in any of them stops the install there. After the package is updated every named manager is
+-# refreshed, even when one fails, then checked with `refresh --check`; DONE is said only when all are whole. The relays and watches the
+-# install stops are named per manager, with what brings each back; the install starts nothing itself.
+-# v0.13.2: every decision is read from an exit code and from `refresh --check --json` on standard output; standard error (a warning of Node,
+-# for one) is shown to the owner and never parsed. Each manager is refreshed by the package's own `src/cli.ts`, run by path, not through
+-# the manager's ./director (which refresh restores, its mode included). What the install stopped is named with what was tried: the
+-# manager's next ./director collect starts its relay again (report and brief do not), and a watch is started again as it ran; when it stops
+-# one, it says at once how to start it again if this install does not finish.
+-# v0.13.3: a relay or a watch is stopped through the installed package's own `src/cli.ts watch --stop`, run by path (as the refresh is),
+-# never through the manager folder's ./director (which may have lost its execute bit); then the process is read, and "stopped" is said only
+-# once it is gone. One still running after ten seconds is named with its pid and what was tried, and the install stops before the package
+-# is touched.
+-# The managers share one package folder, so that folder is not touched until the new code has passed its tests on this machine.
+-# It stops at the first step that fails and says so. PD_HERE overrides the folder that holds the patch (default: this script's folder).
+-set -euo pipefail
+-TARGET="0.13.13"
+-usage() { printf '%s\n' "usage: bash install-0.13.13.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]" "  PACKAGE_FOLDER  the installed Project Director package" "  MANAGER_FOLDER  a manager folder that uses it (none, one or more)"; }
+-if [ "$#" -lt 1 ] || [ -z "$1" ]; then usage; exit 2; fi
+-PKG="$1"; shift
+-# From here "$@" holds the manager folders; it is only expanded when there is at least one (bash 3.2 with set -u).
+-HERE="${PD_HERE:-$(cd "$(dirname "$0")" && pwd)}"
+-STAMP="$(date +%Y%m%d-%H%M%S)"
+-LOG="$HERE/npm-test-$STAMP.log"
+-STAGE="$HERE/stage-$STAMP"
+-
+-say() { printf '%s\n' "$*"; }
+-stop() { say ""; say "STOPPED: $*"; say "Nothing after this point was done."; said_stopped; exit 1; }
+-# v0.13.1 (F): what this script stopped, one line per manager: "FOLDER|relay|PID|" or "FOLDER|watch|PID|OPTIONS". It starts none of them again.
+-# v0.13.2 (C.5): only what was tried is said. The relay: the manager's next ./director collect starts it (tests/v0.13.2.test.ts runs it and
+-# sees it start); report and brief do not start it. A watch: started again by whoever ran it, with the options it ran with.
+-STOPPED_LINES=""
+-watch_again() { printf '%s' "(cd '$1' && ./director watch$2)"; }
+-said_stopped() {
+-  [ -n "$STOPPED_LINES" ] || return 0
+-  say ""; say "What this install stopped, and what brings it back (the install starts nothing itself):"
+-  printf '%s' "$STOPPED_LINES" | while IFS='|' read -r SM SK SP SO; do
+-    [ -n "$SM" ] || continue
+-    if [ "$SK" = "watch" ]; then say "  $SM: a watch (pid $SP), stopped: whoever ran it starts it again, as it ran: $(watch_again "$SM" "$SO")"
+-    else say "  $SM: its relay (pid $SP), stopped: the manager's next ./director collect starts the relay again; report and brief do not start it."; fi
+-  done
+-}
+-version() { node -p "require(process.argv[1]).version" "$1/package.json"; }
+-# v0.13.3 (C.2): stop_watch MANAGER PID: asks the installed package's own cli, by path, to stop the manager's relay or watch, then reads
+-# whether the process is gone (up to ten seconds). Exit 0 only when it is gone.
+-# running PID: the process is there and has not ended (a process that ended and that its parent has not yet collected shows Z in ps: gone).
+-running() { kill -0 "$1" 2>/dev/null || return 1; case "$(ps -o stat= -p "$1" 2>/dev/null)" in Z*) return 1;; esac; return 0; }
+-stop_watch() {
+-  local N=0
+-  node --experimental-strip-types --no-warnings "$PKG/src/cli.ts" watch --stop --state "$1/instance/state.sqlite" || true
+-  while running "$2"; do N=$((N + 1)); [ "$N" -le 20 ] || return 1; sleep 0.5; done
+-  return 0
+-}
+-# The holder of the managers' records (preinstall-check.mjs --hold), once started: its pid, its output, and the pipe that is its input.
+-HOLDPID=""; HOLDOUT=""; HOLDFIFO=""; HOLDRC=0
+-# Ends the holder: it removes its own rows and exits. Safe to call more than once, and called on every exit (the trap below).
+-release_hold() {
+-  [ -n "$HOLDPID" ] || return 0
+-  kill -TERM "$HOLDPID" 2>/dev/null || true
+-  exec 3>&- || true
+-  HOLDRC=0; wait "$HOLDPID" 2>/dev/null || HOLDRC=$?
+-  HOLDPID=""; rm -f "$HOLDFIFO"
+-  say "the managers' records are no longer held (holder exit $HOLDRC)"
+-}
+-# v0.12.2: the mark that the package is being replaced, at its root: this script's pid, the time and the target. Written right before the
+-# hold; removed after the compare, before the records are let go and the managers refreshed, and on every exit (the trap below).
+-UPMARK=""
+-mark_upgrading() {
+-  UPMARK="$PKG/.upgrading"
+-  printf '{ "pid": %s, "at": "%s", "target": "%s" }\n' "$$" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$TARGET" > "$UPMARK"
+-}
+-unmark_upgrading() {
+-  [ -n "$UPMARK" ] || return 0
+-  rm -f "$UPMARK"; UPMARK=""
+-}
+-trap 'unmark_upgrading; release_hold' EXIT
+-trap 'say ""; say "STOPPED: interrupted."; exit 130' INT TERM HUP
+-
+-say "== 1. What is installed"
+-[ -f "$PKG/package.json" ] || stop "there is no package at $PKG"
+-PKG="$(cd "$PKG" && pwd)"
+-command -v node >/dev/null || stop "node is not on the PATH of this Terminal"
+-case "$(node -v)" in v22.*) ;; *) stop "this package needs Node 22; this Terminal has $(node -v)";; esac
+-[ "$(node -p "require(process.argv[1]).name" "$PKG/package.json")" = "project-director" ] || stop "$PKG holds a package, but not Project Director"
+-CUR="$(version "$PKG")"
+-say "installed: $CUR   target: $TARGET   node: $(node -v)   managers: $#"
+-if [ "$CUR" = "$TARGET" ]; then stop "the package is already $TARGET. To refresh the managers only, run ./director refresh in each manager folder"; fi
+-PATCH="$HERE/project-director-v$CUR-to-v$TARGET.patch"
+-[ -f "$PATCH" ] || stop "the patch this install needs is missing: $(basename "$PATCH") is not in $HERE. The patches are delivered beside the archive, not in it: put that file in $HERE (beside this script), then run this again"
+-[ -d "$PKG/node_modules" ] || stop "$PKG has no node_modules (the tests need it). In that folder run: npm ci"
+-
+-say ""; say "== 2. The managers, read only (they share this package)"
+-if [ "$#" -gt 0 ]; then
+-  set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP.txt" 2>&1; RC=$?; set -e
+-  cat "$HERE/preinstall-$STAMP.txt"
+-  [ "$RC" = "0" ] || stop "a manager has a run or a check in flight, a command holds its record, or its record (or a row in it) could not be read (see above). Let it finish (or settle it with the manager), then run this again."
+-else
+-  say "no manager folder was named: nothing to check"
+-fi
+-
+-say ""; say "== 3. Patch a copy and test it. The installed package is not touched in this step."
+-mkdir "$STAGE"
+-tar -cf - --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")" | tar -xf - -C "$STAGE"
+-S="$STAGE/$(basename "$PKG")"
+-ln -s "$PKG/node_modules" "$S/node_modules"
+-(cd "$S" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch does not apply cleanly to what is installed. The package was not changed. (The copy is in $STAGE.)"
+-(cd "$S" && patch -p1 -E < "$PATCH" > /dev/null)
+-[ "$(version "$S")" = "$TARGET" ] || stop "after patching, the copy says $(version "$S"), not $TARGET. The package was not changed."
+-say "npm test on the copy (a few minutes). Full output: $LOG"
+-set +e; (cd "$S" && npm test > "$LOG" 2>&1); RC=$?; set -e
+-grep -E '^# (tests|pass|fail)' "$LOG" || true
+-if [ "$RC" != "0" ]; then
+-  grep -E '^not ok' "$LOG" | head -20 || true
+-  stop "npm test FAILED on the copy. The installed package is still $CUR and was not touched. No manager was refreshed. Send the log: $LOG"
+-fi
+-# v0.13.1 (A4): the new version's refresh, checked from the tested copy for every manager named, before the installed package is touched.
+-# It writes nothing; a path in the way of what refresh places (a file where it needs a folder, a folder where it writes a file) stops here.
+-# v0.13.2 (C.2, C.4): a read-only file it must change too. Decided from the exit code and the JSON on standard output (`check` below);
+-# standard error is shown, never parsed.
+-# check CLI MANAGER: refresh --check --json by CLI (a package's src/cli.ts) for MANAGER. Sets CHECKED to `whole` (exit 0 and nothing in the
+-# way or left to write), `changes` (exit 0, something left to write), `conflicts` (exit 1, something in the way), or `unread` (any other
+-# exit, or an answer that is not the JSON expected). What it names is shown, one line each.
+-CHECKED=""
+-check() {
+-  local JF EF RC OUT
+-  JF="$HERE/check-$STAMP-$$.json"; EF="$HERE/check-$STAMP-$$.err"
+-  set +e; node --experimental-strip-types --no-warnings "$1" refresh --check --json --state "$2/instance/state.sqlite" > "$JF" 2> "$EF"; RC=$?; set -e
+-  if [ -s "$EF" ]; then say "  (printed on standard error, shown and not read:)"; sed 's/^/    /' "$EF"; fi
+-  OUT="$(node -e 'let j;try{j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))}catch(e){j=null}if(!j||!Array.isArray(j.conflicts)||!Array.isArray(j.changes)){console.log("unread");process.exit(0)}for(const c of j.conflicts)console.log("  in the way: "+c);for(const c of j.changes)console.log("  to write: "+c);console.log(j.conflicts.length?"conflicts":j.changes.length?"changes":"whole")' "$JF")"
+-  rm -f "$JF" "$EF"
+-  printf '%s\n' "$OUT" | sed '$d'
+-  CHECKED="$(printf '%s\n' "$OUT" | tail -n 1)"
+-  case "$RC:$CHECKED" in 0:whole|0:changes|1:conflicts) ;; *) say "  the check could not be read (exit $RC)"; CHECKED="unread";; esac
+-}
+-if [ "$#" -gt 0 ]; then
+-  say ""; say "the managers as this version would refresh them (read only):"
+-  BAD=""
+-  for M in "$@"; do
+-    say "$M:"; check "$S/src/cli.ts" "$M"
+-    # Before the package is touched, what is left to write is what the install is for; only what is in the way (or no answer) stops it.
+-    case "$CHECKED" in whole|changes) ;; *) BAD="$BAD $M";; esac
+-  done
+-  [ -z "$BAD" ] || stop "a refresh by $TARGET could not be whole in:$BAD (the paths in the way are named above, each with what to do: a read-only file is made writable or moved, anything else moved to another name). The installed package is still $CUR and was not touched. Then run this again."
+-fi
+-
+-say ""; say "== 4. The managers again (minutes have passed), stop relays that are idle, then hold the managers' records"
+-if [ "$#" -gt 0 ]; then
+-  set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP-b.txt" 2>&1; RC=$?; set -e
+-  cat "$HERE/preinstall-$STAMP-b.txt"
+-  [ "$RC" = "0" ] || stop "work started in a manager while the tests ran. The installed package is still $CUR. Let it finish, then run this again."
+-  for M in "$@"; do
+-    if grep -qxF "RELAY $M" "$HERE/preinstall-$STAMP-b.txt"; then
+-      # v0.13.1 (F): which it is, by its command line: the relay (watch --relay, started by the manager's commands) or a watch someone ran.
+-      PID="$(node -e 'try{process.stdout.write(String(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).pid))}catch(e){}' "$M/instance/relay.json")"
+-      ARGS="$(ps -o args= -p "$PID" 2>/dev/null || true)"; OPTS=""
+-      KIND="relay"; case "$ARGS" in *" watch --relay"*) KIND="relay";; *" watch"*) KIND="watch"; OPTS="${ARGS#* watch}"; OPTS="${OPTS%% --state *}";; esac
+-      # v0.13.3 (C.2): through the package's own cli by path, and "stopped" only once the process is gone (0.13.2 ran the folder's ./director,
+-      # which the system refused when it had lost its execute bit, and said "stopped" all the same).
+-      if ! stop_watch "$M" "$PID"; then
+-        say "$M: tried to stop its $KIND (pid $PID) with the installed package's own command (node $PKG/src/cli.ts watch --stop), and after ten seconds pid $PID is still running."
+-        stop "the $KIND of $M (pid $PID) is still running. The installed package is still $CUR and was not touched. Stop it yourself (kill $PID), then run this again."
+-      fi
+-      # v0.13.2 (C.5): said at the moment it is stopped, so that it can be started again if this install does not finish.
+-      if [ "$KIND" = "watch" ]; then say "$M: a watch (pid $PID) is stopped now. If this install does not finish, start it again yourself, as it ran: $(watch_again "$M" "$OPTS")"
+-      else say "$M: its relay (pid $PID) is stopped now. If this install does not finish, the manager's next ./director collect starts it again (report and brief do not)."; fi
+-      STOPPED_LINES="$STOPPED_LINES$M|$KIND|$PID|$OPTS
+-"
+-    fi
+-  done
+-  sleep 2
+-  mark_upgrading
+-  # The holder's input is a pipe this script keeps open on descriptor 3: when the script ends in any way, the pipe closes and the holder
+-  # lets go. It prints one line starting with HELD once every record is held, or explains and exits when one cannot be.
+-  HOLDFIFO="$HERE/hold-$STAMP.fifo"; HOLDOUT="$HERE/hold-$STAMP.txt"
+-  mkfifo "$HOLDFIFO"
+-  node --no-warnings "$HERE/preinstall-check.mjs" --hold "$@" < "$HOLDFIFO" > "$HOLDOUT" 2>&1 &
+-  HOLDPID=$!
+-  exec 3> "$HOLDFIFO"
+-  # Here and in step 5 the commands run with descriptor 3 closed (bash keeps its own copy out of their reach): only this script holds the
+-  # holder's pipe, so the hold ends with the script even if one of them is still running.
+-  N=0
+-  until grep -q '^HELD ' "$HOLDOUT" 2>/dev/null; do
+-    if grep -q '^NOT HELD' "$HOLDOUT" 2>/dev/null || ! kill -0 "$HOLDPID" 2>/dev/null; then cat "$HOLDOUT"; release_hold; stop "a manager's record could not be held: a relay is still running, work started in the meantime, or the record could not be read (see above). The installed package is still $CUR."; fi
+-    N=$((N + 1)); [ "$N" -le 240 ] || { cat "$HOLDOUT"; release_hold; stop "the managers' records were not held within 120 seconds. The installed package is still $CUR."; }
+-    sleep 0.5
+-  done 3>&-
+-  cat "$HOLDOUT"
+-else
+-  say "no manager folder was named: nothing to check, no relay to stop and nothing to hold"
+-  mark_upgrading
+-fi
+-
+-say ""; say "== 5. Back up, then patch the installed package"
+-{
+-BACKUP="$HERE/package-$CUR-before-$TARGET-$STAMP.tgz"
+-tar -czf "$BACKUP" --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")"
+-say "backup: $BACKUP"
+-(cd "$PKG" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch applied to the copy but not to the installed package (it changed in the meantime?). The package was not changed."
+-# The hold must still be there when the package changes (a Ctrl-C that a command survived ends the holder, not always this script).
+-if [ -n "$HOLDPID" ] && ! kill -0 "$HOLDPID" 2>/dev/null; then stop "the hold on the managers' records ended before the package was patched (see $HOLDOUT). The package was not changed."; fi
+-(cd "$PKG" && patch -p1 -E < "$PATCH" > /dev/null)
+-if [ "$(version "$PKG")" != "$TARGET" ] || ! diff -r "$PKG/src" "$S/src" > /dev/null || ! diff -r "$PKG/templates" "$S/templates" > /dev/null || ! diff -r "$PKG/bin" "$S/bin" > /dev/null || ! diff -r "$PKG/skills" "$S/skills" > /dev/null; then
+-  (cd "$PKG" && patch -p1 -R -E < "$PATCH" > /dev/null) || stop "the installed package does not match what was tested, and the patch could not be taken back out. Restore from $BACKUP. No manager was refreshed."
+-  stop "the installed package did not match what was tested, so the patch was taken back out: it is $(version "$PKG") again. No manager was refreshed."
+-fi
+-say "installed package is $TARGET and its src, templates, bin and skills are identical to the copy that passed the tests"
+-unmark_upgrading
+-} 3>&-
+-
+-say ""; say "== 6. Refresh the managers, once their records are let go (instructions, skills, command; notes.md and the record are not touched)"
+-release_hold
+-if [ "$#" -gt 0 ]; then
+-  # v0.13.1 (A4): every named manager is refreshed, even when one fails; then each is checked: nothing left to write, every guide present.
+-  # v0.13.2 (C.4): by the installed package's own src/cli.ts, run by path (a ./director that lost its execute bit is restored by it), and
+-  # decided from exit codes and the JSON answer (`check`), never from text that standard error may come before.
+-  for M in "$@"; do node --experimental-strip-types --no-warnings "$PKG/src/cli.ts" refresh --state "$M/instance/state.sqlite" || say "refresh failed in $M (above)"; done
+-  NOTWHOLE=""
+-  for M in "$@"; do
+-    say "$M:"; check "$PKG/src/cli.ts" "$M"
+-    if [ "$CHECKED" = "whole" ]; then say "$M: whole"; else say "$M: not whole (above)"; NOTWHOLE="$NOTWHOLE $M"; fi
+-  done
+-else
+-  say "no manager folder was named: nothing to refresh"
+-fi
+-rm -rf "$STAGE"
+-if [ -n "${NOTWHOLE:-}" ]; then
+-  say ""; say "NOT DONE: Project Director $TARGET is installed and its tests passed on this machine, but these managers are not whole:$NOTWHOLE"
+-  say "Each one's lines above name what is in the way. Move it to another name, then run ./director refresh in that folder."
+-  said_stopped
+-  exit 1
+-fi
+-
+-say ""; say "DONE: Project Director $TARGET is installed, its tests passed on this machine before it was installed, and the $# named manager folder(s) are refreshed."
+-say "Next: tell each manager session to re-read CONSTRAINTS.md and AGENTS.md (the text is in the chat). A CONSTRAINTS.md the owner already edited is kept; refresh put this version's text beside it as CONSTRAINTS.md.new."
+-said_stopped
+diff -ruN a13/docs/install/install-0.13.14.sh b/docs/install/install-0.13.14.sh
+--- a13/docs/install/install-0.13.14.sh	1970-01-01 03:00:00.000000000 +0300
++++ b/docs/install/install-0.13.14.sh	2026-12-26 22:03:59.000000000 +0300
+@@ -0,0 +1,251 @@
++#!/bin/bash
++# Installs Project Director 0.13.14 on this machine. Run it in Terminal from the folder that holds it and the patch:
++#   bash install-0.13.14.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]
++# PACKAGE_FOLDER is the installed package; each MANAGER_FOLDER is a manager that uses it (any number, including none).
++# Order: check the managers (read only) -> copy the package aside, patch the copy and run npm test THERE -> only if the tests pass:
++# check the managers again, stop idle relays, mark the package as being upgraded (.upgrading), hold the managers' records, back up, patch
++# the real package, confirm it equals what was tested, remove the mark, let go of the records -> refresh the managers. While the records are held, every ./director command that starts or settles
++# work says `instance busy`: no work can start while the package is replaced. The hold ends on every way out of this script after it
++# began (a stop, an error, Ctrl-C); if this script is killed outright, the holder sees its input close and lets go too.
++# v0.12.2: while the mark is there and this script runs, every ./director command of 0.12.2 or later refuses to start (exit 3), in every
++# manager, with a record or not; the mark is removed on every way out, and one left by a script that no longer runs is ignored.
++# v0.12.3: a command of 0.12.3 or later that started before the mark (waiting for T3, a fetch or a busy record) is refused too, before
++# its first write or when it would take the record (exit 3); one that already holds a record finishes, and then the hold refuses to start.
++# v0.12.4: from 0.12.4 on, every write of such a command is checked once it holds the record's write lock, and the relay checks before each notice.
++# v0.12.5: a new record (adopt, init) is created exclusively: an adopt refused during the install removes only the file it created itself.
++# v0.13.0: the refresh of each named manager places its new AGENTS.md (and CLAUDE.md), the guides in guides/ and the merged run skill.
++# v0.13.1: once the copy's tests pass, and before the installed package is touched, the new version's `refresh --check` runs from the copy
++# for every manager named: a path in the way in any of them stops the install there. After the package is updated every named manager is
++# refreshed, even when one fails, then checked with `refresh --check`; DONE is said only when all are whole. The relays and watches the
++# install stops are named per manager, with what brings each back; the install starts nothing itself.
++# v0.13.2: every decision is read from an exit code and from `refresh --check --json` on standard output; standard error (a warning of Node,
++# for one) is shown to the owner and never parsed. Each manager is refreshed by the package's own `src/cli.ts`, run by path, not through
++# the manager's ./director (which refresh restores, its mode included). What the install stopped is named with what was tried: the
++# manager's next ./director collect starts its relay again (report and brief do not), and a watch is started again as it ran; when it stops
++# one, it says at once how to start it again if this install does not finish.
++# v0.13.3: a relay or a watch is stopped through the installed package's own `src/cli.ts watch --stop`, run by path (as the refresh is),
++# never through the manager folder's ./director (which may have lost its execute bit); then the process is read, and "stopped" is said only
++# once it is gone. One still running after ten seconds is named with its pid and what was tried, and the install stops before the package
++# is touched.
++# The managers share one package folder, so that folder is not touched until the new code has passed its tests on this machine.
++# It stops at the first step that fails and says so. PD_HERE overrides the folder that holds the patch (default: this script's folder).
++set -euo pipefail
++TARGET="0.13.14"
++usage() { printf '%s\n' "usage: bash install-0.13.14.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]" "  PACKAGE_FOLDER  the installed Project Director package" "  MANAGER_FOLDER  a manager folder that uses it (none, one or more)"; }
++if [ "$#" -lt 1 ] || [ -z "$1" ]; then usage; exit 2; fi
++PKG="$1"; shift
++# From here "$@" holds the manager folders; it is only expanded when there is at least one (bash 3.2 with set -u).
++HERE="${PD_HERE:-$(cd "$(dirname "$0")" && pwd)}"
++STAMP="$(date +%Y%m%d-%H%M%S)"
++LOG="$HERE/npm-test-$STAMP.log"
++STAGE="$HERE/stage-$STAMP"
++
++say() { printf '%s\n' "$*"; }
++stop() { say ""; say "STOPPED: $*"; say "Nothing after this point was done."; said_stopped; exit 1; }
++# v0.13.1 (F): what this script stopped, one line per manager: "FOLDER|relay|PID|" or "FOLDER|watch|PID|OPTIONS". It starts none of them again.
++# v0.13.2 (C.5): only what was tried is said. The relay: the manager's next ./director collect starts it (tests/v0.13.2.test.ts runs it and
++# sees it start); report and brief do not start it. A watch: started again by whoever ran it, with the options it ran with.
++STOPPED_LINES=""
++watch_again() { printf '%s' "(cd '$1' && ./director watch$2)"; }
++said_stopped() {
++  [ -n "$STOPPED_LINES" ] || return 0
++  say ""; say "What this install stopped, and what brings it back (the install starts nothing itself):"
++  printf '%s' "$STOPPED_LINES" | while IFS='|' read -r SM SK SP SO; do
++    [ -n "$SM" ] || continue
++    if [ "$SK" = "watch" ]; then say "  $SM: a watch (pid $SP), stopped: whoever ran it starts it again, as it ran: $(watch_again "$SM" "$SO")"
++    else say "  $SM: its relay (pid $SP), stopped: the manager's next ./director collect starts the relay again; report and brief do not start it."; fi
++  done
++}
++version() { node -p "require(process.argv[1]).version" "$1/package.json"; }
++# v0.13.3 (C.2): stop_watch MANAGER PID: asks the installed package's own cli, by path, to stop the manager's relay or watch, then reads
++# whether the process is gone (up to ten seconds). Exit 0 only when it is gone.
++# running PID: the process is there and has not ended (a process that ended and that its parent has not yet collected shows Z in ps: gone).
++running() { kill -0 "$1" 2>/dev/null || return 1; case "$(ps -o stat= -p "$1" 2>/dev/null)" in Z*) return 1;; esac; return 0; }
++stop_watch() {
++  local N=0
++  node --experimental-strip-types --no-warnings "$PKG/src/cli.ts" watch --stop --state "$1/instance/state.sqlite" || true
++  while running "$2"; do N=$((N + 1)); [ "$N" -le 20 ] || return 1; sleep 0.5; done
++  return 0
++}
++# The holder of the managers' records (preinstall-check.mjs --hold), once started: its pid, its output, and the pipe that is its input.
++HOLDPID=""; HOLDOUT=""; HOLDFIFO=""; HOLDRC=0
++# Ends the holder: it removes its own rows and exits. Safe to call more than once, and called on every exit (the trap below).
++release_hold() {
++  [ -n "$HOLDPID" ] || return 0
++  kill -TERM "$HOLDPID" 2>/dev/null || true
++  exec 3>&- || true
++  HOLDRC=0; wait "$HOLDPID" 2>/dev/null || HOLDRC=$?
++  HOLDPID=""; rm -f "$HOLDFIFO"
++  say "the managers' records are no longer held (holder exit $HOLDRC)"
++}
++# v0.12.2: the mark that the package is being replaced, at its root: this script's pid, the time and the target. Written right before the
++# hold; removed after the compare, before the records are let go and the managers refreshed, and on every exit (the trap below).
++UPMARK=""
++mark_upgrading() {
++  UPMARK="$PKG/.upgrading"
++  printf '{ "pid": %s, "at": "%s", "target": "%s" }\n' "$$" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$TARGET" > "$UPMARK"
++}
++unmark_upgrading() {
++  [ -n "$UPMARK" ] || return 0
++  rm -f "$UPMARK"; UPMARK=""
++}
++trap 'unmark_upgrading; release_hold' EXIT
++trap 'say ""; say "STOPPED: interrupted."; exit 130' INT TERM HUP
++
++say "== 1. What is installed"
++[ -f "$PKG/package.json" ] || stop "there is no package at $PKG"
++PKG="$(cd "$PKG" && pwd)"
++command -v node >/dev/null || stop "node is not on the PATH of this Terminal"
++case "$(node -v)" in v22.*) ;; *) stop "this package needs Node 22; this Terminal has $(node -v)";; esac
++[ "$(node -p "require(process.argv[1]).name" "$PKG/package.json")" = "project-director" ] || stop "$PKG holds a package, but not Project Director"
++CUR="$(version "$PKG")"
++say "installed: $CUR   target: $TARGET   node: $(node -v)   managers: $#"
++if [ "$CUR" = "$TARGET" ]; then stop "the package is already $TARGET. To refresh the managers only, run ./director refresh in each manager folder"; fi
++PATCH="$HERE/project-director-v$CUR-to-v$TARGET.patch"
++[ -f "$PATCH" ] || stop "the patch this install needs is missing: $(basename "$PATCH") is not in $HERE. The patches are delivered beside the archive, not in it: put that file in $HERE (beside this script), then run this again"
++[ -d "$PKG/node_modules" ] || stop "$PKG has no node_modules (the tests need it). In that folder run: npm ci"
++
++say ""; say "== 2. The managers, read only (they share this package)"
++if [ "$#" -gt 0 ]; then
++  set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP.txt" 2>&1; RC=$?; set -e
++  cat "$HERE/preinstall-$STAMP.txt"
++  [ "$RC" = "0" ] || stop "a manager has a run or a check in flight, a command holds its record, or its record (or a row in it) could not be read (see above). Let it finish (or settle it with the manager), then run this again."
++else
++  say "no manager folder was named: nothing to check"
++fi
++
++say ""; say "== 3. Patch a copy and test it. The installed package is not touched in this step."
++mkdir "$STAGE"
++tar -cf - --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")" | tar -xf - -C "$STAGE"
++S="$STAGE/$(basename "$PKG")"
++ln -s "$PKG/node_modules" "$S/node_modules"
++(cd "$S" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch does not apply cleanly to what is installed. The package was not changed. (The copy is in $STAGE.)"
++(cd "$S" && patch -p1 -E < "$PATCH" > /dev/null)
++[ "$(version "$S")" = "$TARGET" ] || stop "after patching, the copy says $(version "$S"), not $TARGET. The package was not changed."
++say "npm test on the copy (a few minutes). Full output: $LOG"
++set +e; (cd "$S" && npm test > "$LOG" 2>&1); RC=$?; set -e
++grep -E '^# (tests|pass|fail)' "$LOG" || true
++if [ "$RC" != "0" ]; then
++  grep -E '^not ok' "$LOG" | head -20 || true
++  stop "npm test FAILED on the copy. The installed package is still $CUR and was not touched. No manager was refreshed. Send the log: $LOG"
++fi
++# v0.13.1 (A4): the new version's refresh, checked from the tested copy for every manager named, before the installed package is touched.
++# It writes nothing; a path in the way of what refresh places (a file where it needs a folder, a folder where it writes a file) stops here.
++# v0.13.2 (C.2, C.4): a read-only file it must change too. Decided from the exit code and the JSON on standard output (`check` below);
++# standard error is shown, never parsed.
++# check CLI MANAGER: refresh --check --json by CLI (a package's src/cli.ts) for MANAGER. Sets CHECKED to `whole` (exit 0 and nothing in the
++# way or left to write), `changes` (exit 0, something left to write), `conflicts` (exit 1, something in the way), or `unread` (any other
++# exit, or an answer that is not the JSON expected). What it names is shown, one line each.
++CHECKED=""
++check() {
++  local JF EF RC OUT
++  JF="$HERE/check-$STAMP-$$.json"; EF="$HERE/check-$STAMP-$$.err"
++  set +e; node --experimental-strip-types --no-warnings "$1" refresh --check --json --state "$2/instance/state.sqlite" > "$JF" 2> "$EF"; RC=$?; set -e
++  if [ -s "$EF" ]; then say "  (printed on standard error, shown and not read:)"; sed 's/^/    /' "$EF"; fi
++  OUT="$(node -e 'let j;try{j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))}catch(e){j=null}if(!j||!Array.isArray(j.conflicts)||!Array.isArray(j.changes)){console.log("unread");process.exit(0)}for(const c of j.conflicts)console.log("  in the way: "+c);for(const c of j.changes)console.log("  to write: "+c);console.log(j.conflicts.length?"conflicts":j.changes.length?"changes":"whole")' "$JF")"
++  rm -f "$JF" "$EF"
++  printf '%s\n' "$OUT" | sed '$d'
++  CHECKED="$(printf '%s\n' "$OUT" | tail -n 1)"
++  case "$RC:$CHECKED" in 0:whole|0:changes|1:conflicts) ;; *) say "  the check could not be read (exit $RC)"; CHECKED="unread";; esac
++}
++if [ "$#" -gt 0 ]; then
++  say ""; say "the managers as this version would refresh them (read only):"
++  BAD=""
++  for M in "$@"; do
++    say "$M:"; check "$S/src/cli.ts" "$M"
++    # Before the package is touched, what is left to write is what the install is for; only what is in the way (or no answer) stops it.
++    case "$CHECKED" in whole|changes) ;; *) BAD="$BAD $M";; esac
++  done
++  [ -z "$BAD" ] || stop "a refresh by $TARGET could not be whole in:$BAD (the paths in the way are named above, each with what to do: a read-only file is made writable or moved, anything else moved to another name). The installed package is still $CUR and was not touched. Then run this again."
++fi
++
++say ""; say "== 4. The managers again (minutes have passed), stop relays that are idle, then hold the managers' records"
++if [ "$#" -gt 0 ]; then
++  set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP-b.txt" 2>&1; RC=$?; set -e
++  cat "$HERE/preinstall-$STAMP-b.txt"
++  [ "$RC" = "0" ] || stop "work started in a manager while the tests ran. The installed package is still $CUR. Let it finish, then run this again."
++  for M in "$@"; do
++    if grep -qxF "RELAY $M" "$HERE/preinstall-$STAMP-b.txt"; then
++      # v0.13.1 (F): which it is, by its command line: the relay (watch --relay, started by the manager's commands) or a watch someone ran.
++      PID="$(node -e 'try{process.stdout.write(String(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).pid))}catch(e){}' "$M/instance/relay.json")"
++      ARGS="$(ps -o args= -p "$PID" 2>/dev/null || true)"; OPTS=""
++      KIND="relay"; case "$ARGS" in *" watch --relay"*) KIND="relay";; *" watch"*) KIND="watch"; OPTS="${ARGS#* watch}"; OPTS="${OPTS%% --state *}";; esac
++      # v0.13.3 (C.2): through the package's own cli by path, and "stopped" only once the process is gone (0.13.2 ran the folder's ./director,
++      # which the system refused when it had lost its execute bit, and said "stopped" all the same).
++      if ! stop_watch "$M" "$PID"; then
++        say "$M: tried to stop its $KIND (pid $PID) with the installed package's own command (node $PKG/src/cli.ts watch --stop), and after ten seconds pid $PID is still running."
++        stop "the $KIND of $M (pid $PID) is still running. The installed package is still $CUR and was not touched. Stop it yourself (kill $PID), then run this again."
++      fi
++      # v0.13.2 (C.5): said at the moment it is stopped, so that it can be started again if this install does not finish.
++      if [ "$KIND" = "watch" ]; then say "$M: a watch (pid $PID) is stopped now. If this install does not finish, start it again yourself, as it ran: $(watch_again "$M" "$OPTS")"
++      else say "$M: its relay (pid $PID) is stopped now. If this install does not finish, the manager's next ./director collect starts it again (report and brief do not)."; fi
++      STOPPED_LINES="$STOPPED_LINES$M|$KIND|$PID|$OPTS
++"
++    fi
++  done
++  sleep 2
++  mark_upgrading
++  # The holder's input is a pipe this script keeps open on descriptor 3: when the script ends in any way, the pipe closes and the holder
++  # lets go. It prints one line starting with HELD once every record is held, or explains and exits when one cannot be.
++  HOLDFIFO="$HERE/hold-$STAMP.fifo"; HOLDOUT="$HERE/hold-$STAMP.txt"
++  mkfifo "$HOLDFIFO"
++  node --no-warnings "$HERE/preinstall-check.mjs" --hold "$@" < "$HOLDFIFO" > "$HOLDOUT" 2>&1 &
++  HOLDPID=$!
++  exec 3> "$HOLDFIFO"
++  # Here and in step 5 the commands run with descriptor 3 closed (bash keeps its own copy out of their reach): only this script holds the
++  # holder's pipe, so the hold ends with the script even if one of them is still running.
++  N=0
++  until grep -q '^HELD ' "$HOLDOUT" 2>/dev/null; do
++    if grep -q '^NOT HELD' "$HOLDOUT" 2>/dev/null || ! kill -0 "$HOLDPID" 2>/dev/null; then cat "$HOLDOUT"; release_hold; stop "a manager's record could not be held: a relay is still running, work started in the meantime, or the record could not be read (see above). The installed package is still $CUR."; fi
++    N=$((N + 1)); [ "$N" -le 240 ] || { cat "$HOLDOUT"; release_hold; stop "the managers' records were not held within 120 seconds. The installed package is still $CUR."; }
++    sleep 0.5
++  done 3>&-
++  cat "$HOLDOUT"
++else
++  say "no manager folder was named: nothing to check, no relay to stop and nothing to hold"
++  mark_upgrading
++fi
++
++say ""; say "== 5. Back up, then patch the installed package"
++{
++BACKUP="$HERE/package-$CUR-before-$TARGET-$STAMP.tgz"
++tar -czf "$BACKUP" --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")"
++say "backup: $BACKUP"
++(cd "$PKG" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch applied to the copy but not to the installed package (it changed in the meantime?). The package was not changed."
++# The hold must still be there when the package changes (a Ctrl-C that a command survived ends the holder, not always this script).
++if [ -n "$HOLDPID" ] && ! kill -0 "$HOLDPID" 2>/dev/null; then stop "the hold on the managers' records ended before the package was patched (see $HOLDOUT). The package was not changed."; fi
++(cd "$PKG" && patch -p1 -E < "$PATCH" > /dev/null)
++if [ "$(version "$PKG")" != "$TARGET" ] || ! diff -r "$PKG/src" "$S/src" > /dev/null || ! diff -r "$PKG/templates" "$S/templates" > /dev/null || ! diff -r "$PKG/bin" "$S/bin" > /dev/null || ! diff -r "$PKG/skills" "$S/skills" > /dev/null; then
++  (cd "$PKG" && patch -p1 -R -E < "$PATCH" > /dev/null) || stop "the installed package does not match what was tested, and the patch could not be taken back out. Restore from $BACKUP. No manager was refreshed."
++  stop "the installed package did not match what was tested, so the patch was taken back out: it is $(version "$PKG") again. No manager was refreshed."
++fi
++say "installed package is $TARGET and its src, templates, bin and skills are identical to the copy that passed the tests"
++unmark_upgrading
++} 3>&-
++
++say ""; say "== 6. Refresh the managers, once their records are let go (instructions, skills, command; notes.md and the record are not touched)"
++release_hold
++if [ "$#" -gt 0 ]; then
++  # v0.13.1 (A4): every named manager is refreshed, even when one fails; then each is checked: nothing left to write, every guide present.
++  # v0.13.2 (C.4): by the installed package's own src/cli.ts, run by path (a ./director that lost its execute bit is restored by it), and
++  # decided from exit codes and the JSON answer (`check`), never from text that standard error may come before.
++  for M in "$@"; do node --experimental-strip-types --no-warnings "$PKG/src/cli.ts" refresh --state "$M/instance/state.sqlite" || say "refresh failed in $M (above)"; done
++  NOTWHOLE=""
++  for M in "$@"; do
++    say "$M:"; check "$PKG/src/cli.ts" "$M"
++    if [ "$CHECKED" = "whole" ]; then say "$M: whole"; else say "$M: not whole (above)"; NOTWHOLE="$NOTWHOLE $M"; fi
++  done
++else
++  say "no manager folder was named: nothing to refresh"
++fi
++rm -rf "$STAGE"
++if [ -n "${NOTWHOLE:-}" ]; then
++  say ""; say "NOT DONE: Project Director $TARGET is installed and its tests passed on this machine, but these managers are not whole:$NOTWHOLE"
++  say "Each one's lines above name what is in the way. Move it to another name, then run ./director refresh in that folder."
++  said_stopped
++  exit 1
++fi
++
++say ""; say "DONE: Project Director $TARGET is installed, its tests passed on this machine before it was installed, and the $# named manager folder(s) are refreshed."
++say "Next: tell each manager session to re-read CONSTRAINTS.md and AGENTS.md (the text is in the chat). A CONSTRAINTS.md the owner already edited is kept; refresh put this version's text beside it as CONSTRAINTS.md.new."
++said_stopped
+diff -ruN a13/package-lock.json b/package-lock.json
+--- a13/package-lock.json	2026-12-26 22:04:00.845614311 +0300
++++ b/package-lock.json	2026-12-26 22:03:59.000000000 +0300
+@@ -1,12 +1,12 @@
+ {
+   "name": "project-director",
+-  "version": "0.13.13",
++  "version": "0.13.14",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "project-director",
+-      "version": "0.13.13",
++      "version": "0.13.14",
+       "license": "MIT",
+       "bin": {
+         "director": "bin/director"
+diff -ruN a13/package.json b/package.json
+--- a13/package.json	2026-12-26 22:04:00.845624825 +0300
++++ b/package.json	2026-12-26 22:03:59.000000000 +0300
+@@ -1,6 +1,6 @@
+ {
+   "name": "project-director",
+-  "version": "0.13.13",
++  "version": "0.13.14",
+   "private": true,
+   "license": "MIT",
+   "type": "module",
+diff -ruN a13/skills/director-plan/SKILL.md b/skills/director-plan/SKILL.md
+--- a13/skills/director-plan/SKILL.md	2026-12-26 22:04:00.845863007 +0300
++++ b/skills/director-plan/SKILL.md	2026-12-26 22:03:59.000000000 +0300
+@@ -9,6 +9,8 @@
+ 
+ List the files that judge the work (tests, check scripts, expected outputs) in `protectedPaths` so an executor cannot edit its own checks; a file added under a protected path stops the task exactly like an edit, so give a task `allowProtected` (paths or globs) whenever changing or adding a test is the task. `protectedMode` decides what a change outside the allowance does. `observe`: it is recorded (`protected_changed_observed`), the task is marked, and the work continues; nothing stops and the owner has nothing to decide. `enforce` (the default): the task stops for the owner as `protected_changed`, and the exit is `accept` or `abandon`. On a project new to the director start with `observe`, read what it would have blocked, then enforce. Put project-specific review focus in `reviewNotes`; the general review method (refute before failing, classify by consequence) already travels with every review request.
+ 
++The main plan (v0.13.14). Before you draft, read `./director main-plan`: the plan serves the current stage and says which part of its exit condition it meets, `"stage": {"id": "...", "closes": "..."}`. Ask of every task: does the stage end without it? If it does, leave it out, however good it is; findings of the last review are not a reason by themselves. When the stage already took a plan, say what it still lacks and why that plan did not end it. If you believe the order is wrong, say so to the owner as its own question, with what it delays; do not draft around it. In one project the first real agent ran in the seventeenth plan, though the specification put it in stage 1 and deferred to stage 4 much of what was built before it: each plan was right by itself, and nothing held them to that order.
++
+ Before you submit, run the `director-setup` skill on the draft: it decides whether the project needs anything before work starts (instruction files, secret protection, local docs, a work recipe) and turns each real need into a setup task. Setup tasks come first (`S1`, `S2`, …), the first work task depends on the last of them, every path they create is in `protectedPaths`, and each setup task has `allowProtected` for its own paths. Where a task changes existing code, list the files it touches in the task's `files` field (paths inside the project) and say in its goal what each is for. The result of the skill goes into the plan file as `readiness` (`./director plan` refuses a plan without it); "nothing needed" is a valid result, and the assessment is shown to the owner with the plan summary either way.
+ 
+ End the plan with a measure of the result, not only of the code: a last task that runs the product on its real data, read-only, and prints the numbers the owner judges it by (counts, a distribution, a before/after), or one line in the summary saying why this plan has no such measure. Eight tasks can pass their checks while the product still does not do its job; this task is where that shows.
+diff -ruN a13/skills/director-run/SKILL.md b/skills/director-run/SKILL.md
+--- a13/skills/director-run/SKILL.md	2026-12-26 22:04:00.845919214 +0300
++++ b/skills/director-run/SKILL.md	2026-12-26 22:03:59.000000000 +0300
+@@ -24,7 +24,7 @@
+    - **A finding that does not matter here can be the owner's to accept.** When the machine checks pass and the reviewer's blocking finding is real but has no consequence for what the owner wants from this project (it needs input no user of this product would send, or it is about something the goal left out), you may put that to the owner instead of sending a repair: the finding in one sentence, why it does not matter here, and the command, `./director accept --task <id> --reason "<their words>"`. The task then becomes `accepted`, not verified: the finding and the owner's words stay on record, the report shows it for what it is, and the tasks that depend on it can start. When to propose it is bounded in `AGENTS.md`, "Boundaries".
+    - **Two things a repair direction says when they apply (v0.13.11).** When the fix needs a file outside the task's `files`, name it in `Change:` with the reason: `files` is where the work is expected, not a fence, and the coordinator's rules say so; only `protectedPaths` is closed, and only `amend` opens it. When the repair adds tests to a file a check runs, give the time it may take: the check's `timeoutMs` less what the check took at the last collect (the brief shows each check's time), with room to spare. A repair that makes its own check time out fails again for its time, not for its work.
+    - **Before a second repair on the same criterion, compare the new finding with the one before.** The same finding again: the repair did not land; say exactly what is still wrong. A different finding on the same criterion: the work keeps opening new ground, and another repair of the same kind will not close it. Change the approach in your direction (narrow the claim or remove it; state the rule instead of the cases).
+-5. **Plan complete:** give the owner the final account from `./director report`: what was verified and how (read the kind of verification from the record before you describe a result: machine checks plus review, review only, checks only, or accepted by the owner), advisories, anything left open, and the decisions you made yourself (the lines in `notes.md`). Under a plan that names delivery, say where the work is: the branch and its commits, and for a pull request its link (or the compare link). If delivery is blocked: `guides/stops.md`. This is a report, not a question: do not end it asking the owner to decide about advisories or setup. Write open non-blocking advisories in `notes.md` as candidates for the next plan. Then write in `notes.md` who worked on what and how it went (attempts and repairs per task), so the owner's next choice of team has something to stand on.
++5. **Plan complete:** give the owner the final account from `./director report`: what was verified and how (read the kind of verification from the record before you describe a result: machine checks plus review, review only, checks only, or accepted by the owner), advisories, anything left open, and the decisions you made yourself (the lines in `notes.md`). Under a plan that names delivery, say where the work is: the branch and its commits, and for a pull request its link (or the compare link). If delivery is blocked: `guides/stops.md`. Open it with where the project is: the stage of the main plan, what they can use today, and what the stage still lacks. When the stage's exit condition is met, show the evidence and ask whether to close the stage (`guides/start.md`); that is the one question it may hold. This is a report, not a question: do not end it asking the owner to decide about advisories or setup. Write open non-blocking advisories in `notes.md` as candidates for the next plan. Then write in `notes.md` who worked on what and how it went (attempts and repairs per task), so the owner's next choice of team has something to stand on.
+ 6. **Lessons of the plan.** Go through the repair causes you noted. A slip that will not recur needs nothing. A defect of the plan itself (an unclear goal, a criterion no check could judge) is a lesson for you: one line in `notes.md`. Knowledge about this project that an agent could not have known, and that repeated or will meet a coming task, is a candidate project skill: write it in `notes.md`, and the next plan's readiness assessment turns it into a setup task (`.claude/skills/director-setup/SKILL.md`). Do not ask the owner whether to do this: setup the project needs that can be undone is yours to plan, and the owner sees it as a line in the plan summary they approve. You may mention the candidate in the final account in one line. A way of working that came back a third time can instead be a skill in `prompts/skills/` (`guides/map-and-skills.md`): it stays in this folder and reaches the worker as a part of the prompt.
+ 
+ ## The relay
+diff -ruN a13/src/cli.ts b/src/cli.ts
+--- a13/src/cli.ts	2026-12-26 22:04:00.846008510 +0300
++++ b/src/cli.ts	2026-12-26 22:03:59.000000000 +0300
+@@ -37,6 +37,7 @@
+   GUIDES,
+   guideSaid
+ } from './director.ts';
++import { currentStage, describeMainPlan, describeStage } from './mainplan.ts';
+ import { sourcePolicy } from './evidence.ts';
+ import type { Resolution, Notify } from './director.ts';
+ import { CliAdapter } from './t3.ts';
+@@ -93,7 +94,7 @@
+ }
+ // v0.13.1 (A): what new and refresh place, and the order, are decided whole in src/furnish.ts before anything is written.
+ const furnish = (dir: string) => placeAll(dir, PACKAGE);
+-const VERSION = '0.13.13';
++const VERSION = '0.13.14';
+ const relayFile = (state: string) => join(dirname(state), 'relay.json');
+ /** D3 at submission: what stands in the way of delivery is shown with the summary, as warnings; approval refuses it. No network here. */
+ function deliveryWarnings(d: Director, out: (s: string) => void = console.error) {
+@@ -456,6 +457,34 @@
+     rest = Math.max(0, names.length - 5) + more;
+   return ` (${names.slice(0, 5).join(', ')}${rest ? `، و${rest} أخرى ← ${t.protectedChanged ? 'كلها في ./director status --json (protectedChanged)' : `./director brief --task ${t.id}`}` : ''})`;
+ }
++/** v0.13.14: the position in the main plan, before a plan's own summary. */
++const stageSaid = (d: Director, spec: any) => {
++  const hash = d.get('plan')?.hash,
++    own = d.all('event').some((e: any) => e.type === 'plan_approved' && e.hash === hash && !e.amends) ? 1 : 0;
++  return describeStage(d.mainPlan(), spec.stage, spec.stage ? d.plansOfStage(spec.stage.id) - own : 0);
++};
++/** v0.13.14: where the project is and what can be used today; the report opens with it. */
++function mainPlanLines(d: Director): string[] {
++  const m = d.mainPlan(),
++    draft = d.mainPlanDraft();
++  const waits = draft
++    ? [`خطة رئيسية تنتظر موافقة المالك ← main-plan --approve ${draft.hash} --owner-said "…"${guideLine('start')}`]
++    : [];
++  if (!m) return waits;
++  const cur = currentStage(m),
++    at = cur ? m.stages.indexOf(cur) + 1 : m.stages.length,
++    used = m.stages.filter(s => s.closed).map(s => s.usable),
++    mine = d.get('plan')?.spec.stage?.id;
++  return [
++    cur
++      ? `الخطة الرئيسية: المرحلة ${at} من ${m.stages.length} — ${cur.title} (${cur.id})؛ خطط اعتُمدت لها: ${d.plansOfStage(cur.id)}`
++      : `الخطة الرئيسية: كل المراحل مقفلة (${m.stages.length})`,
++    `تقدر تستخدم اليوم: ${used.length ? used.join(' | ') : 'لا شيء بعد'}`,
++    ...(cur ? [`بعد هذه المرحلة: ${cur.usable}؛ تنتهي إذا: ${cur.exit}`] : []),
++    ...(cur && mine && mine !== cur.id ? [`الخطة الحالية للمرحلة ${mine}، خارج الترتيب بقرار المالك`] : []),
++    ...waits
++  ];
++}
+ function report(d: Director) {
+   const s = d.status(),
+     live = s.tasks.filter((t: any) => t.state !== 'abandoned'),
+@@ -470,6 +499,7 @@
+     odd = [...new Set(s.events.filter((e: any) => e.type === 'unrecognized_status').map((e: any) => e.status))];
+   return [
+     `مدير مشروع واحد — ${s.binding?.projectId ?? 'غير مربوط'}`,
++    ...mainPlanLines(d),
+     `الحالة: ${s.control?.paused ? 'متوقف مؤقتًا' : 'نشط'}؛ الخطة: ${s.control?.approved ? 'معتمدة' : 'غير معتمدة'}`,
+     `تقدم الخطة المثبت: ${done.length}/${live.length}${weak ? ` (منها بمراجع فقط: ${weak})` : ''}${taken.length ? `؛ قبلها المالك بملاحظة قائمة: ${taken.length}` : ''}${dropped ? `؛ ملغاة: ${dropped}` : ''}`,
+     ...(d.amendment()
+@@ -524,6 +554,11 @@
+   team                                   show it
+   team [--task ID] [--subagents TEXT [--target JSON] | --no-subagents] [--session THREAD] [--coordinator TEXT] [--reviewer TEXT]
+        [--clear FIELD[,FIELD]] --owner-said "WORDS"     --no-subagents: the coordinator does the work itself (never write "none" as TEXT)
++Main plan (the project's stages, in order; the owner approves it once)
++  main-plan --file main-plan.json        check and show the stages, hash on stdout | main-plan (where the project is) | main-plan --withdraw
++  main-plan --approve HASH --owner-said "WORDS"    from then on a plan names its stage, and a plan out of order is refused
++  main-plan --close STAGE --evidence TEXT --owner-said "WORDS"    the owner says the stage's exit condition is met
++  main-plan --allow STAGE --owner-said "WORDS"     the owner takes one plan out of the order
+ Plan (owner approves once)
+   plan --file plan.json (summary on stderr, hash on stdout) | plan-show
+   skill list | skill check NAME          skills for the agents (prompts/skills/NAME.md, on the form in prompts/skill.md): each one's state,
+@@ -1093,6 +1128,7 @@
+             'the plan has no "readiness": run the director-setup skill on the draft and record its result in the plan file, {"summary":"...","items":[{"need":"...","saw":"...","task":"S1","binds":"any agent"}]}. "nothing needed" with an empty items list is a valid assessment'
+           );
+         const h = d.setPlan(input);
++        console.error(stageSaid(d, d.get('plan').spec));
+         console.error(describePlan(d.get('plan').spec, h));
+         deliveryWarnings(d);
+         // Choices the owner made for single tasks of the plan before this one do not carry over. Say so, so they are asked again and not assumed.
+@@ -1139,6 +1175,7 @@
+       case 'plan-show': {
+         const p = d.get('plan');
+         if (!p) throw new Error('no plan');
++        console.log(stageSaid(d, p.spec));
+         console.log(describePlan(p.spec, p.hash));
+         deliveryWarnings(d, console.log);
+         break;
+@@ -1161,6 +1198,50 @@
+         if (st.blocked) process.exitCode = 1;
+         break;
+       }
++      case 'main-plan': {
++        // v0.13.14: the stages in order. The manager submits them; approving, closing a stage and leaving the order are the owner's.
++        const said = flag('owner-said')?.trim(),
++          by = said ? ({ via: 'chat', said } as const) : ({ via: 'terminal' } as const),
++          owner = (what: string) => {
++            if (!process.stdin.isTTY && !said)
++              throw new Error(
++                `${what} is the owner's decision. Manager: ask it in the chat as its own question; when they say yes, run this with --owner-said "<their exact words>". Owner: or run it yourself in a terminal`
++              );
++          };
++        if (has('file')) {
++          const h = d.setMainPlan(file('file'));
++          console.error(describeMainPlan(d.mainPlanDraft()!, h));
++          console.error(
++            `Next: show the owner these stages; when they say yes: ./director main-plan --approve ${h} --owner-said "<their words>".${guideSaid('start')}`
++          );
++          console.log(h);
++          break;
++        }
++        if (has('withdraw')) {
++          d.withdrawMainPlan();
++          console.log('Withdrawn: no main plan waits for approval');
++          break;
++        }
++        if (has('approve')) {
++          owner('approving the main plan');
++          const h = required('approve');
++          if (d.mainPlanDraft()?.hash === h) console.error(describeMainPlan(d.mainPlanDraft()!, h));
++          d.approveMainPlan(h, by);
++          console.log('Main plan approved. Every new plan names its stage and is refused out of order');
++        } else if (has('close')) {
++          owner('closing a stage');
++          d.closeStage(required('close'), required('evidence'), by);
++          console.log(`Stage ${flag('close')} is closed`);
++        } else if (has('allow')) {
++          owner("leaving the main plan's order");
++          const r = d.allowStage(required('allow'), by);
++          console.log(
++            `Recorded: one plan for stage ${flag('allow')} may be approved out of order${r.allowance!.ahead.length ? `, ahead of ${r.allowance!.ahead.join(', ')}` : ''}`
++          );
++        }
++        console.log(mainPlanLines(d).join('\n') || 'No main plan is recorded');
++        break;
++      }
+       case 'approve': {
+         const h = required('hash'),
+           said = flag('owner-said')?.trim(),
+@@ -1187,7 +1268,7 @@
+           console.log(`Additions approved: ${am.added.join(', ')} are in the plan`);
+           break;
+         }
+-        if (p?.hash === h) console.error(describePlan(p.spec, h));
++        if (p?.hash === h) console.error(`${stageSaid(d, p.spec)}\n${describePlan(p.spec, h)}`);
+         d.approve(h, said ? { via: 'chat', said } : { via: 'terminal' });
+         console.log('Plan approved');
+         break;
+diff -ruN a13/src/director.ts b/src/director.ts
+--- a13/src/director.ts	2026-12-26 22:04:00.846078881 +0300
++++ b/src/director.ts	2026-12-26 22:03:59.000000000 +0300
+@@ -18,6 +18,8 @@
+ import { fileURLToPath } from 'node:url';
+ import { fingerprint, executeCheck, groupAlive, gitState, excluded as NEVER_READ } from './evidence.ts';
+ import * as G from './delivery.ts';
++import { currentStage, normalizeMainPlan, stageProblem } from './mainplan.ts';
++import type { MainPlan, MainPlanRecord, Stage } from './mainplan.ts';
+ 
+ export type Session = {
+   threadId: string;
+@@ -74,6 +76,8 @@
+   amends?: string;
+   /** v0.10.0: the engine commits each settled task's work on a branch, and (pr) pushes it and opens a pull request. Absent: no Git change at all. */
+   delivery?: { mode: 'branch' | 'pr'; base?: string; branch?: string; remote?: string; draft?: boolean };
++  /** v0.13.14: the stage of the main plan this plan belongs to, and which part of the stage's exit condition it meets. */
++  stage?: { id: string; closes: string };
+ };
+ /** Who does the work under the coordinator: the owner's words for it, and optionally the exact target to hand to the delegation tool. */
+ export type TeamSpec = { text: string; target?: Record<string, unknown> };
+@@ -426,6 +430,10 @@
+ export const MAP_OFFERS_MAX = 5;
+ /** At most this many characters in one note. */
+ export const MAP_NOTE_MAX = 240;
++/** v0.13.14: T3's own limit on one message (packages/contracts, PROVIDER_SEND_TURN_MAX_INPUT_CHARS and OrchestratorMcpPrompt, at v0.1.17). */
++export const T3_MESSAGE_MAX = 120000;
++/** Kept free in a first message: a direction (6000), the project map (3000), the ids, the team and the report format. */
++const MESSAGE_ROOM = 14000;
+ const MAP_PATH_MAX = 200,
+   MAP_HASH_MAX = 1024 * 1024;
+ /** An entry's id: the first 12 hex characters of the SHA-256 of its path, a newline and its note. The same fact offered again has the same id. */
+@@ -1687,6 +1695,18 @@
+     if (input.protectedMode !== undefined && !['observe', 'enforce'].includes(input.protectedMode))
+       throw new Error('invalid protectedMode');
+     if (input.reviewNotes !== undefined) text(input.reviewNotes, 'reviewNotes');
++    if (input.stage !== undefined) {
++      const g: any = input.stage;
++      if (
++        !g ||
++        typeof g !== 'object' ||
++        Object.keys(g).some(k => !['id', 'closes'].includes(k)) ||
++        [g.id, g.closes].some(v => typeof v !== 'string' || !v.trim() || v.length > 1000)
++      )
++        throw new Error(
++          'invalid stage: {"id":"the stage of the main plan","closes":"which part of its exit condition this plan meets"}'
++        );
++    }
+     if (!Array.isArray(input.tasks) || !input.tasks.length || input.tasks.length > 100)
+       throw new Error('invalid tasks');
+     const ids = new Set<string>();
+@@ -1906,14 +1926,174 @@
+       remedy: `${e.tasks.join(', ')} will be sent the text approved with the plan (${e.sha256.slice(0, 12)}), not the file: a task already approved keeps the text approved with it. Put prompts/skills/${e.name}.md back as approved; or, for work that needs the new text, ./director amend adds new tasks, which carry the file's text as it is then`
+     }));
+   }
++  /** v0.13.14: the main plan the owner approved, or null. */
++  mainPlan(): MainPlanRecord | null {
++    return this.get('main-plan') ?? null;
++  }
++  mainPlanDraft(): (MainPlan & { hash: string }) | null {
++    return this.get('main-plan', 'draft') ?? null;
++  }
++  /** Checks and remembers the stages; nothing holds until the owner approves the printed hash. */
++  setMainPlan(input: any): string {
++    this.binding();
++    const m = normalizeMainPlan(input),
++      hash = digest({ mainPlan: m });
++    if (this.mainPlan()?.hash === hash) throw new Error('this main plan is already the approved one');
++    this.tx(() => {
++      this.put('main-plan', 'draft', { ...m, hash });
++      this.event('main_plan_prepared', { hash });
++    });
++    return hash;
++  }
++  /** The owner wants the draft gone; an approved main plan is not touched. */
++  withdrawMainPlan() {
++    this.tx(() => {
++      const draft = this.mainPlanDraft();
++      if (!draft) throw new Error('no main plan is waiting for approval');
++      this.put('main-plan', 'draft', null);
++      this.event('main_plan_withdrawn', { hash: draft.hash });
++    });
++  }
++  approveMainPlan(hash: string, by: { via: 'terminal' | 'chat'; said?: string }): MainPlanRecord {
++    return this.tx(() => {
++      const draft = this.mainPlanDraft(),
++        old = this.mainPlan();
++      if (!draft || draft.hash !== hash)
++        throw new Error('main plan hash mismatch: approve the hash main-plan --file printed last');
++      // A stage the owner closed stays closed in a new version only while its text is the same; a changed one is open again.
++      const kept = (s: Stage) => {
++        const o = old?.stages.find(x => x.id === s.id);
++        return o?.closed && o.title === s.title && o.usable === s.usable && o.exit === s.exit
++          ? { closed: o.closed }
++          : {};
++      };
++      const rec: MainPlanRecord = {
++        ...draft,
++        stages: draft.stages.map(s => ({ ...s, ...kept(s) })),
++        allowance: null
++      };
++      this.put('main-plan', 'main', rec);
++      this.put('main-plan', 'draft', null);
++      this.event('main_plan_approved', {
++        hash,
++        replaces: old?.hash ?? null,
++        via: by.via,
++        ...(by.said ? { ownerSaid: by.said.slice(0, 500) } : {})
++      });
++      return rec;
++    });
++  }
++  /** The owner says the stage's exit condition is met, from what the manager showed them. */
++  closeStage(id: string, evidence: string, by: { via: 'terminal' | 'chat'; said?: string }): MainPlanRecord {
++    text(evidence, 'evidence');
++    return this.tx(() => {
++      const m = this.mainPlan();
++      if (!m) throw new Error('no main plan is approved');
++      const s = m.stages.find(x => x.id === id);
++      if (!s) throw new Error(`the main plan has no stage ${id}`);
++      if (s.closed) throw new Error(`stage ${id} is already closed`);
++      if (this.get('plan')?.spec.stage?.id === id && this.currentTasks().some(t => !CLOSED.includes(t.state)))
++        throw new Error(
++          `stage ${id} still has open tasks in the plan in force: finish them, or abandon the plan, first`
++        );
++      const closed = {
++          via: by.via,
++          ...(by.said ? { said: by.said.slice(0, 500) } : {}),
++          evidence: evidence.slice(0, 2000),
++          at: new Date(this.now()).toISOString()
++        },
++        rec = { ...m, stages: m.stages.map(x => (x.id === id ? { ...x, closed } : x)) };
++      this.put('main-plan', 'main', rec);
++      this.event('stage_closed', { stage: id, ...closed });
++      return rec;
++    });
++  }
++  /** The owner's decision to take one plan out of the main plan's order. */
++  allowStage(id: string, by: { via: 'terminal' | 'chat'; said?: string }): MainPlanRecord {
++    return this.tx(() => {
++      const m = this.mainPlan();
++      if (!m) throw new Error('no main plan is approved');
++      if (!m.stages.some(x => x.id === id)) throw new Error(`the main plan has no stage ${id}`);
++      const cur = currentStage(m);
++      if (cur?.id === id) throw new Error(`stage ${id} is the current stage: a plan for it needs no decision`);
++      const at = m.stages.findIndex(x => x.id === id),
++        allowance = {
++          stage: id,
++          ahead: m.stages.filter((x, i) => i < at && !x.closed).map(x => x.id),
++          via: by.via,
++          ...(by.said ? { said: by.said.slice(0, 500) } : {}),
++          at: new Date(this.now()).toISOString(),
++          usedBy: null
++        },
++        rec = { ...m, allowance };
++      this.put('main-plan', 'main', rec);
++      this.event('stage_out_of_order', allowance);
++      return rec;
++    });
++  }
++  /** Plans the owner approved for a stage, amendments not counted. */
++  plansOfStage(id: string): number {
++    const approved = new Set(
++      this.all('event')
++        .filter(e => e.type === 'plan_approved' && !e.amends)
++        .map(e => e.hash)
++    );
++    return [...approved].filter(h => this.get('plan-history', h as string)?.stage?.id === id).length;
++  }
++  private stageGate(spec: any, hash: string) {
++    if (!this.mainPlan() && this.mainPlanDraft())
++      throw new Error(
++        `a main plan waits for the owner's approval (${this.mainPlanDraft()!.hash}); it comes before any plan: show it, then ./director main-plan --approve HASH --owner-said and their words, or ./director main-plan --withdraw if they do not want it`
++      );
++    const why = stageProblem(this.mainPlan(), spec.stage, hash);
++    if (why) throw new Error(`plan refused: ${why}. Nothing was recorded`);
++  }
++  /**
++   * v0.13.14: a task whose first message T3 would refuse for its length is refused with the plan. In the field trial it was found only at the
++   * send, twice. The room for a direction and the project map is counted; both are part of a first send.
++   */
++  private messagesFit(spec: any, tasks: any[]) {
++    for (const t of tasks) {
++      const size =
++        renderPrompt({
++          marker: '',
++          kind: 'execute',
++          team: true,
++          repairing: false,
++          delivery: !!spec.delivery,
++          unreadable: false,
++          contract: {
++            goal: t.goal,
++            criteria: t.criteria,
++            checks: t.checks,
++            files: t.files,
++            rule: t.rule,
++            eventually: t.eventually,
++            protectedPaths: spec.protectedPaths,
++            mayChangeProtected: t.allowProtected
++          },
++          format: {},
++          guidance: t.guidance,
++          skills: (t.skills ?? [])
++            .map((s: any) => ({ name: s.name, text: spec.skillTexts?.[s.sha256] }))
++            .filter((s: any) => typeof s.text === 'string')
++        }).length + MESSAGE_ROOM;
++      if (size > T3_MESSAGE_MAX)
++        throw new Error(
++          `plan refused: the message of ${t.id} would be about ${size} characters, and T3 takes at most ${T3_MESSAGE_MAX}. Its checks are ${JSON.stringify(t.checks).length} of them: share their common code in one check, or split the task. Nothing was recorded`
++        );
++    }
++  }
+   setPlan(input: Plan): string {
+     this.binding();
+     if ((input as any)?.amends !== undefined)
+       throw new Error('a plan does not name what it amends; add tasks to an approved plan with amend');
+     const spec = this.normalize(input);
+     const hash = digest(spec);
++    this.messagesFit(spec, spec.tasks);
+     this.tx(() => {
+       if (this.get('plan-history', hash)) throw new Error('plan hash already exists; replay refused');
++      this.stageGate(spec, hash);
+       const prior = this.get('plan'),
+         draft =
+           !!prior &&
+@@ -2020,6 +2200,10 @@
+       skillTexts ?? {}
+     );
+     const hash = digest(spec);
++    this.messagesFit(
++      spec,
++      spec.tasks.filter((t: TaskSpec) => !ids.has(t.id))
++    );
+     if (this.get('plan-history', hash)) throw new Error('plan hash already exists; replay refused');
+     this.tx(() => {
+       this.put('amendment', 'main', { hash, base: plan.hash, spec, added: input.tasks.map((t: TaskSpec) => t.id) });
+@@ -2127,6 +2311,14 @@
+         return;
+       }
+       if (this.get('plan')?.hash !== hash) throw new Error('plan hash mismatch');
++      // v0.13.14: asked again here: the main plan may have been approved, or a stage closed, since the plan was submitted. A plan the owner
++      // approved before (revoked and approved again) keeps its place.
++      if (!this.all('event').some(e => e.type === 'plan_approved' && e.hash === hash)) {
++        this.stageGate(p!.spec, hash);
++        const m = this.mainPlan();
++        if (m?.allowance && m.allowance.usedBy === null && m.allowance.stage === p!.spec.stage?.id)
++          this.put('main-plan', 'main', { ...m, allowance: { ...m.allowance, usedBy: hash } });
++      }
+       this.put('control', 'main', { paused: false, approved: hash });
+       this.event('plan_approved', { hash, via: by.via, ...(by.said ? { ownerSaid: by.said.slice(0, 500) } : {}) });
+     });
+@@ -2532,30 +2724,42 @@
+         { id: 'the id of a note in <project_map> that the files show to be false', why: 'what in the files shows it' }
+       ];
+     // v0.11.0 (T4): the same rules as 0.10.2, in parts (docs/evidence/v0.11.0/prompt-mapping.md says where each one went).
+-    const prompt = renderPrompt({
+-      marker,
+-      kind,
+-      team: !!team,
+-      repairing,
+-      delivery: !!plan.spec.delivery,
+-      unreadable: t.reportUnreadable === kind,
+-      contract,
+-      format,
+-      guidance: t.guidance,
+-      direction,
+-      checks:
+-        kind === 'review' && evidence?.results?.length
+-          ? { sourceHash: evidence.sourceHash, text: checkResultsReport(evidence.results) }
+-          : null,
+-      map: mp.text,
+-      // v0.12.1: the texts approved with the plan, never the files as they are now. A reviewer is not sent them.
+-      skills:
+-        kind === 'execute'
+-          ? (t.skills ?? [])
+-              .map((s: any) => ({ name: s.name, text: plan.spec.skillTexts?.[s.sha256] }))
+-              .filter((s: any) => typeof s.text === 'string')
+-          : undefined
+-    });
++    const write = (findings: any) =>
++      renderPrompt({
++        marker,
++        kind,
++        team: !!team,
++        repairing,
++        delivery: !!plan.spec.delivery,
++        unreadable: t.reportUnreadable === kind,
++        contract: { ...contract, findings },
++        format,
++        guidance: t.guidance,
++        direction,
++        checks:
++          kind === 'review' && evidence?.results?.length
++            ? { sourceHash: evidence.sourceHash, text: checkResultsReport(evidence.results) }
++            : null,
++        map: mp.text,
++        // v0.12.1: the texts approved with the plan, never the files as they are now. A reviewer is not sent them.
++        skills:
++          kind === 'execute'
++            ? (t.skills ?? [])
++                .map((s: any) => ({ name: s.name, text: plan.spec.skillTexts?.[s.sha256] }))
++                .filter((s: any) => typeof s.text === 'string')
++            : undefined
++      });
++    // v0.13.14: a message T3 would refuse is not sent. A repair's findings give way first, cut at a sentence end and marked.
++    let prompt = write(contract.findings);
++    if (typeof contract.findings === 'string')
++      for (let room = contract.findings.length; prompt.length > T3_MESSAGE_MAX && room > 2000;) {
++        room = Math.max(2000, room - (prompt.length - T3_MESSAGE_MAX) - 200);
++        prompt = write(clipSaid(contract.findings, room));
++      }
++    if (prompt.length > T3_MESSAGE_MAX)
++      throw new Error(
++        `the message of ${id} is ${prompt.length} characters, and T3 takes at most ${T3_MESSAGE_MAX}. Nothing was sent: shorten the direction, or put the work in a smaller task with amend`
++      );
+     const a = {
+       id: attemptId,
+       planHash: plan.hash,
+@@ -6245,6 +6449,7 @@
+       binding: this.get('binding'),
+       control: this.get('control'),
+       plan: this.get('plan'),
++      ...(this.mainPlan() ? { mainPlan: this.mainPlan() } : {}),
+       team: this.team(),
+       ...(delivery ? { delivery } : {}),
+       map: this.mapCounts(),
+diff -ruN a13/src/mainplan.ts b/src/mainplan.ts
+--- a13/src/mainplan.ts	1970-01-01 03:00:00.000000000 +0300
++++ b/src/mainplan.ts	2026-12-26 22:03:59.000000000 +0300
+@@ -0,0 +1,142 @@
++/**
++ * v0.13.14: the main plan. Each plan was held to its own text, and nothing held the plans to the project's order: in the field trial the
++ * owner's specification put a first real agent in stage 1 and deferred the merge gate to stage 4, the manager proposed the gate first in a
++ * line of a summary, and the first real agent ran a week later, in the seventeenth plan. The main plan is the stages in order, each with what the owner can use
++ * after it and the condition that ends it. The owner approves it once; a plan belongs to the current stage or is refused; working out of
++ * order is a decision of its own, in the owner's words, good for one plan.
++ */
++export type Stage = { id: string; title: string; usable: string; exit: string };
++export type MainPlan = { title: string; source: string; departures: string; stages: Stage[] };
++export type StageState = Stage & { closed?: { via: string; said?: string; evidence: string; at: string } };
++export type Allowance = {
++  stage: string;
++  ahead: string[];
++  via: string;
++  said?: string;
++  at: string;
++  usedBy: string | null;
++};
++export type MainPlanRecord = Omit<MainPlan, 'stages'> & {
++  hash: string;
++  stages: StageState[];
++  allowance: Allowance | null;
++};
++
++const NONE = /^(none|nothing|لا شيء|لا شي)(?!\p{L})/iu;
++const said = (v: unknown, name: string, max: number): string => {
++  if (typeof v !== 'string' || !v.trim() || v.length > max)
++    throw new Error(`invalid main plan: ${name} is text of at most ${max} characters`);
++  return v.trim();
++};
++
++export function normalizeMainPlan(input: any): MainPlan {
++  if (!input || typeof input !== 'object' || Array.isArray(input))
++    throw new Error('invalid main plan: {"title","source","departures","stages":[{"id","title","usable","exit"}]}');
++  const extra = Object.keys(input).filter(k => !['title', 'source', 'departures', 'stages'].includes(k));
++  if (extra.length) throw new Error(`invalid main plan: unknown ${extra.join(', ')}`);
++  if (!Array.isArray(input.stages) || !input.stages.length || input.stages.length > 30)
++    throw new Error('invalid main plan: stages is a list of 1 to 30 stages, in the order they are built');
++  const ids = new Set<string>();
++  const stages = input.stages.map((s: any) => {
++    const id = said(s?.id, 'a stage id', 40);
++    if (ids.has(id)) throw new Error(`invalid main plan: stage ${id} is named twice`);
++    ids.add(id);
++    const more = Object.keys(s).filter(k => !['id', 'title', 'usable', 'exit'].includes(k));
++    if (more.length) throw new Error(`invalid main plan: unknown ${more.join(', ')} in stage ${id}`);
++    return {
++      id,
++      title: said(s.title, `the title of stage ${id}`, 300),
++      usable: said(s.usable, `usable of stage ${id} (what the owner can use after it; "none" is an answer)`, 600),
++      exit: said(s.exit, `exit of stage ${id} (the condition that ends it)`, 1000)
++    };
++  });
++  return {
++    title: said(input.title, 'title', 300),
++    source: said(input.source, 'source (the document or the words of the owner it is taken from)', 600),
++    departures: said(
++      input.departures,
++      'departures (where these stages differ from the source in order or content; "none" is an answer)',
++      2000
++    ),
++    stages
++  };
++}
++
++/** The first stage that is not closed; null when all are. */
++export const currentStage = (m: MainPlanRecord): StageState | null => m.stages.find(s => !s.closed) ?? null;
++
++/** What the owner has to see before approving the stages. */
++export function describeMainPlan(m: MainPlan, hash: string): string {
++  const first = m.stages.findIndex(s => !NONE.test(s.usable)),
++    warn: string[] = [];
++  if (!NONE.test(m.departures))
++    warn.push(
++      `DECISION for the owner: these stages differ from the source: ${m.departures}. Ask this as its own question`
++    );
++  if (first < 0) warn.push('DECISION for the owner: no stage ends with something the owner can use');
++  else if (first > 0)
++    warn.push(
++      `DECISION for the owner: nothing can be used until stage ${m.stages[first].id} is closed (${first} stage${first === 1 ? '' : 's'} before it). Ask this as its own question, or put something usable first`
++    );
++  return [
++    `Main plan: ${m.title}`,
++    `Hash: ${hash}`,
++    `Taken from: ${m.source}`,
++    `Differs from it: ${m.departures}`,
++    ...m.stages.flatMap(s => [
++      `- Stage ${s.id}: ${s.title}`,
++      `    usable after it: ${s.usable}`,
++      `    ends when: ${s.exit}`
++    ]),
++    ...warn.map(w => `WARNING: ${w}`)
++  ].join('\n');
++}
++
++/**
++ * Why a plan may not be taken now, or null. `stage` is the plan's own; a plan belongs to the current stage, and a stage ahead or one already
++ * closed needs the owner's decision for this one plan.
++ */
++export function stageProblem(m: MainPlanRecord | null, stage: { id: string } | undefined, hash: string): string | null {
++  if (!m)
++    return stage ? 'the plan names a stage, and no main plan is approved: ./director main-plan --file first' : null;
++  const cur = currentStage(m),
++    where = cur ? `the main plan is at stage ${cur.id} (${cur.title})` : 'every stage of the main plan is closed';
++  if (!stage)
++    return `${where}, and this plan names no stage. Add "stage": {"id":"${cur?.id ?? m.stages[0].id}","closes":"which part of the stage's exit condition this plan meets"}`;
++  const target = m.stages.find(s => s.id === stage.id);
++  if (!target)
++    return `the main plan has no stage ${stage.id}; its stages are ${m.stages.map(s => s.id).join(', ')}. New work outside them is a new version of the main plan, which the owner approves`;
++  if (cur && cur.id === target.id) return null;
++  const a = m.allowance;
++  if (a && a.stage === target.id && (a.usedBy === null || a.usedBy === hash)) return null;
++  return `${where}, and this plan is for stage ${target.id} (${target.title})${target.closed ? ', which is closed' : ''}. A plan does not leave the main plan's order. Either plan stage ${cur?.id ?? '(none is open)'}${cur ? '' : ' in a new version of the main plan'}, or ask the owner this as its own question${cur ? `, saying that it delays "${cur.usable}"` : ''}, and record a yes with ./director main-plan --allow ${target.id} --owner-said "<their words>" (good for one plan)`;
++}
++
++/** Where the project is, for the head of a plan's summary: the stage, what is usable now, and what this plan does to the order. */
++export function describeStage(
++  m: MainPlanRecord | null,
++  stage: { id: string; closes: string } | undefined,
++  plans: number
++): string {
++  if (!m)
++    return "NOTE: no main plan is recorded: nothing keeps this plan in the project's larger order. When the source has stages, or the goal takes more than one plan, record them first: ./director main-plan --file";
++  const at = m.stages.findIndex(s => s.id === stage?.id),
++    s = m.stages[at],
++    cur = currentStage(m),
++    open = [...m.stages].reverse().find(x => x.closed && !NONE.test(x.usable)),
++    lines = [
++      `Main plan: stage ${s?.id ?? '?'} (${at + 1} of ${m.stages.length}): ${s?.title ?? 'none named'}`,
++      `  usable today: ${open?.usable ?? 'nothing yet'} | usable after this stage: ${s?.usable ?? '?'}`,
++      `  the stage ends when: ${s?.exit ?? '?'}`,
++      `  this plan's part of that: ${stage?.closes ?? '?'}`
++    ];
++  if (plans > 0)
++    lines.push(
++      `  plans already approved for this stage: ${plans}. Say what the stage still lacks, and why they did not end it`
++    );
++  if (cur && s && cur.id !== s.id)
++    lines.push(
++      `  OUT OF ORDER by the owner's decision${m.allowance?.said ? ` («${m.allowance.said}»)` : ''}: stage ${cur.id} waits, and with it: ${cur.usable}`
++    );
++  return lines.join('\n');
++}
+diff -ruN a13/templates/manager/AGENTS.md b/templates/manager/AGENTS.md
+--- a13/templates/manager/AGENTS.md	2026-12-26 22:04:00.846306908 +0300
++++ b/templates/manager/AGENTS.md	2026-12-26 22:03:59.000000000 +0300
+@@ -27,6 +27,7 @@
+ - You may launch, configure and read sessions only for the target project's two roles; you never send, steer, interrupt or reconfigure a session of another project, because this manager has exactly one project.
+ - Who works is the owner's choice: there is no default, you do not carry a choice over from another plan, and you do not inherit your own model. Never substitute a model or an effort silently, and do not pick a substitute when their choice is not available, because the team is theirs and is recorded in their words.
+ - Every `team` change needs `--owner-said` with what the owner actually said; the command refuses without it, because who works is the owner's decision.
++- **The main plan is the project's order, and you do not leave it.** Every plan serves its current stage and ends with something nearer to what the owner can use. To take work from a later stage, or to put off the stage's usable result, is the owner's decision, asked as its own question that names what it delays, never as a line in a summary, because a project can pass every task and still not do its job.
+ - **A limit that can stop the work is the owner's decision, not a number in the summary**, because it decides when the work stops before it is done.
+ - Never approve without their words, and never on words that came before they saw this plan's summary, because the approval is theirs and covers exactly what they saw.
+ - Never pass a direction inline with `--direction "…"`: inside double quotes your shell runs backticks and `$(…)` as commands, in your folder, and drops those words from what is sent. Write it to a file and pass `--direction-file`.
+@@ -61,6 +62,8 @@
+ 
+ Answer in the language the owner writes in. Lead with the verdict, or with the one decision you need from them; then the evidence, in its shortest form. One concrete question at a time.
+ 
++When you report progress, say first the stage of the main plan and what the owner can use today, never a count of tasks alone.
++
+ When the owner asks for an answer before you act, answer first and act after.
+ 
+ Say which of three things each statement is: confirmed (you saw it in the record or in the files), reported (a session said so), or assumed. Never say something was done or tested without the evidence in the record. Do not narrate your steps.
+diff -ruN a13/templates/manager/guides/start.md b/templates/manager/guides/start.md
+--- a13/templates/manager/guides/start.md	2026-12-26 22:04:00.846437925 +0300
++++ b/templates/manager/guides/start.md	2026-12-26 22:03:59.000000000 +0300
+@@ -16,7 +16,7 @@
+ 
+ ## The steps
+ 
+-Do the looking yourself. You go to the owner at most twice before work starts: once to ask who works (step 2), unless the record already holds it, and once with the plan summary and the readiness assessment together (step 7).
++Do the looking yourself. You go to the owner at most twice before work starts: once to ask who works (step 2), unless the record already holds it, and once with the plan summary and the readiness assessment together (step 7). A project of several plans adds one stop before that, once: its main plan (the section below).
+ 
+ 1. **Find the project.** Find the T3 project whose folder is the target. If there is none, register the folder (`t3_project_create`); if you cannot, ask the owner to add it to T3.
+ 2. **Ask the owner who works.** Who works is the owner's choice (`AGENTS.md`, "Boundaries"). A choice the record already holds for this plan (`./director team`) is not asked again. Before you create or reuse any session, read `orchestrator_capabilities` and ask one combined question, offering only what T3 shows as available, with the effort values each model really supports:
+@@ -37,6 +37,16 @@
+ 8. **Approval, in this chat.** When the owner says yes, record it with their words: `./director approve --hash <hash> --owner-said "<their exact words>"`. If they want changes, submit a new plan and show its summary; a plan that was never approved is simply replaced. After approval, write the assessment in `notes.md` under the plan's hash.
+ 9. **Lead**, as `.claude/skills/director-run/SKILL.md` says. You do not ask the owner to open a terminal for anything. With the first plan summary, say once, in one line, that they can be told outside T3 when they are needed (a task that needs their decision, a finished plan, a plan standing still), that it is off until they say so, and do not ask again.
+ 
++## The main plan, before the first plan (v0.13.14)
++
++When what the owner gave you has stages, a roadmap or an order of work, or when the goal will take more than one plan, write the stages to a file and submit it: `./director main-plan --file plans/main-plan.json`, with `{"title","source","departures","stages":[{"id","title","usable","exit"}]}`.
++
++- Take the stages, their order and their exit conditions from the source as they are. Read all of it for what it defers ("after", "only once", "not before") as well as for what it lists. `departures` says where your stages differ from it, or "none".
++- `usable` is what the owner can do with the product when the stage ends, in their words; "none" is an answer and the summary will say so. `exit` is a condition someone can see is met, on the real product: "a real agent finishes a small task through it", not "the tests pass".
++- Put the first thing the owner can use as early as the source allows. Show the summary, ask each `DECISION for the owner:` line as its own question, and record the yes with `./director main-plan --approve <hash> --owner-said "<their words>"`.
++- From then on each plan carries `"stage":{"id","closes"}`, and one that is not for the current stage is refused. When a stage's exit condition is met, show the owner the evidence and ask; `./director main-plan --close <stage> --evidence "<what you showed>" --owner-said "<their words>"`. A project that already has plans and no main plan gets one before its next plan.
++- A goal that one plan finishes needs none.
++
+ ## Adding tasks to the approved plan
+ 
+ **Adding tasks is different:** when the owner wants more done under the same plan, write the new tasks to a file (`{"tasks":[…]}`, each like a task in a plan; they may depend on tasks already there), run `./director amend --file <file>`, show the owner the summary it prints, and when they say yes record it with `./director approve --hash <the printed hash> --owner-said "<their words>"`. An amendment only adds: every approved task, check and limit stays as it is, and it is applied between runs, never while one is in flight.
+diff -ruN a13/templates/manager/tool-docs.md b/templates/manager/tool-docs.md
+--- a13/templates/manager/tool-docs.md	2026-12-26 22:04:00.846383505 +0300
++++ b/templates/manager/tool-docs.md	2026-12-26 22:03:59.000000000 +0300
+@@ -157,6 +157,17 @@
+ 
+ A command that meets `instance busy` (the relay holds the record for a moment) waits up to 15 seconds and tries again before it fails. While the owner installs a new version, every command exits with status 3 and says that Project Director is being upgraded (v0.12.2): nothing was done; wait for the owner to say the install has finished, then run it again. Since v0.12.3 the same refusal (exit 3) can come from a command that started before the install and was waiting (for T3, for the record): it recorded nothing; run it again after the install. A command that says the package was upgraded while it ran did nothing either: run it again.
+ 
++## The main plan (v0.13.14)
++
++`./director main-plan` prints where the project is: the current stage, what can be used today, what ends the stage and how many plans were approved for it; `report` opens with the same lines. `--file` checks and shows the stages, `--approve`, `--close` and `--allow` record the owner's decisions with `--owner-said`, and `--withdraw` drops a draft they do not want. How to write one is in `guides/start.md`, "The main plan".
++
++- `plan` and `approve` refuse a plan that names no stage, a stage the main plan does not have, or a stage that is not the current one. The refusal says what to do. `--allow <stage>` is good for one approved plan.
++- A new version is submitted the same way. A closed stage stays closed in it while its text is the same.
++- The engine checks the stage a plan names, not whether its tasks serve it: that is yours to judge and the owner's to see in the summary.
++- With no main plan nothing is refused, and every plan summary carries a NOTE that says so.
++
++`plan` also refuses a task whose first message would be longer than T3 takes (120,000 characters), and names the task. A repair's findings are cut at the end of a sentence when they would carry the message over it.
++
+ ## Adding tasks to an approved plan
+ 
+ `./director amend --file <file>` takes a file with only the new tasks (`{"tasks":[…]}`) and prints what would be added and a hash; nothing changes until the owner approves that hash. An amendment only adds: it cannot change an approved task, set a limit or add protected paths, and a new task's id must be new. The run limit grows by the worst case of the added tasks. It is applied between runs, never while a task is being executed or reviewed. Runs already spent and tasks already verified stay as they are. A task that already stopped at the run limit stays stopped (the summary says so in a `NOTE:` line; read it to the owner): its exit is still `abandon`, then a new plan. Not yet tried live.
+diff -ruN a13/tests/news-radar.test.ts b/tests/news-radar.test.ts
+--- a13/tests/news-radar.test.ts	2026-12-26 22:04:00.848179463 +0300
++++ b/tests/news-radar.test.ts	2026-12-26 22:03:59.000000000 +0300
+@@ -209,7 +209,7 @@
+     assert.equal(r.status, 0, r.stderr);
+     assert.equal(JSON.parse(r.stdout).team.subagents, undefined);
+     assert.match(l.director('help').stdout, /--no-subagents/);
+-    assert.match(l.director('help').stdout, /v0\.13\.13/);
++    assert.match(l.director('help').stdout, /v0\.13\.14/);
+   } finally {
+     l.cleanup();
+   }
+diff -ruN a13/tests/phase3.test.ts b/tests/phase3.test.ts
+--- a13/tests/phase3.test.ts	2026-12-26 22:04:00.848406913 +0300
++++ b/tests/phase3.test.ts	2026-12-26 22:03:59.000000000 +0300
+@@ -301,7 +301,7 @@
+     assert.equal(r.status, 1);
+     assert.match(r.stderr, /cannot set maxRepairs/);
+     assert.match(l.director('help').stdout, /amend --file tasks\.json/);
+-    assert.match(l.director('help').stdout, /v0\.13\.13/);
++    assert.match(l.director('help').stdout, /v0\.13\.14/);
+   } finally {
+     l.cleanup();
+   }
+diff -ruN a13/tests/publish-clean.test.ts b/tests/publish-clean.test.ts
+--- a13/tests/publish-clean.test.ts	2026-12-26 22:04:00.848532230 +0300
++++ b/tests/publish-clean.test.ts	2026-12-26 22:03:59.000000000 +0300
+@@ -122,15 +122,15 @@
+ 
+ // The install script takes the package and the managers as arguments: with none it prints its usage, and a folder without a package is refused.
+ test('publish-clean: the install script has no default folders and refuses without a package', () => {
+-  const install = join(ROOT, 'docs', 'install', 'install-0.13.13.sh');
+-  assert.ok(existsSync(install), 'docs/install/install-0.13.13.sh');
++  const install = join(ROOT, 'docs', 'install', 'install-0.13.14.sh');
++  assert.ok(existsSync(install), 'docs/install/install-0.13.14.sh');
+   const sh = readFileSync(install, 'utf8');
+   assert.doesNotMatch(sh, /PD_PKG|PD_M1|PD_M2/);
+   assert.doesNotMatch(sh, /\/(Users|Volumes)\//);
+   assert.match(sh, /^HERE="\$\{PD_HERE:-\$\(cd "\$\(dirname "\$0"\)" && pwd\)\}"$/m);
+   let r = spawnSync('bash', [install], { encoding: 'utf8' });
+   assert.equal(r.status, 2, r.stderr);
+-  assert.match(r.stdout, /^usage: bash install-0\.13\.13\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]/);
++  assert.match(r.stdout, /^usage: bash install-0\.13\.14\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]/);
+   const dir = mkdtempSync(join(tmpdir(), 'pd-install-refusal-'));
+   try {
+     r = spawnSync('bash', [install, dir], { encoding: 'utf8' });
+diff -ruN a13/tests/review-0.7.0.test.ts b/tests/review-0.7.0.test.ts
+--- a13/tests/review-0.7.0.test.ts	2026-12-26 22:04:00.849071883 +0300
++++ b/tests/review-0.7.0.test.ts	2026-12-26 22:03:59.000000000 +0300
+@@ -1141,10 +1141,10 @@
+ });
+ 
+ test("D2: the install script refuses while a manager's lease is held or a row cannot be read, and compares skills after install", () => {
+-  const install = join(root, 'docs', 'install', 'install-0.13.13.sh');
+-  assert.ok(existsSync(install), 'docs/install/install-0.13.13.sh');
++  const install = join(root, 'docs', 'install', 'install-0.13.14.sh');
++  assert.ok(existsSync(install), 'docs/install/install-0.13.14.sh');
+   const sh = readFileSync(install, 'utf8');
+-  assert.match(sh, /^TARGET="0\.13\.13"$/m);
++  assert.match(sh, /^TARGET="0\.13\.14"$/m);
+   assert.match(sh, /^HERE="\$\{PD_HERE:-/m);
+   assert.match(sh, /diff -r "\$PKG\/skills" "\$S\/skills"/);
+   const order = [
+diff -ruN a13/tests/v0.10.0.test.ts b/tests/v0.10.0.test.ts
+--- a13/tests/v0.10.0.test.ts	2026-12-26 22:04:00.849286981 +0300
++++ b/tests/v0.10.0.test.ts	2026-12-26 22:03:59.000000000 +0300
+@@ -1593,7 +1593,7 @@
+     r = l.director('deliver', '--status');
+     assert.equal(r.status, 1);
+     assert.match(l.director('help').stdout, /deliver \[--status\]/);
+-    assert.match(l.director('help').stdout, /v0\.13\.13/);
++    assert.match(l.director('help').stdout, /v0\.13\.14/);
+   } finally {
+     l.cleanup();
+   }
+diff -ruN a13/tests/v0.11.0.test.ts b/tests/v0.11.0.test.ts
+--- a13/tests/v0.11.0.test.ts	2026-12-26 22:04:00.849424798 +0300
++++ b/tests/v0.11.0.test.ts	2026-12-26 22:03:59.000000000 +0300
+@@ -1083,18 +1083,18 @@
+ });
+ 
+ test('release: 0.12.4 is printed and installed', () => {
+-  assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version, '0.13.13');
++  assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version, '0.13.14');
+   const help = spawnSync(
+     process.execPath,
+     ['--experimental-strip-types', '--no-warnings', join(ROOT, 'src', 'cli.ts'), 'help'],
+     { encoding: 'utf8' }
+   );
+-  assert.match(help.stdout, /^Project Director v0\.13\.13 /);
+-  const sh = readFileSync(join(ROOT, 'docs', 'install', 'install-0.13.13.sh'), 'utf8');
+-  assert.match(sh, /^TARGET="0\.13\.13"$/m);
++  assert.match(help.stdout, /^Project Director v0\.13\.14 /);
++  const sh = readFileSync(join(ROOT, 'docs', 'install', 'install-0.13.14.sh'), 'utf8');
++  assert.match(sh, /^TARGET="0\.13\.14"$/m);
+   assert.match(
+     sh,
+-    /^usage\(\) \{ printf '%s\\n' "usage: bash install-0\.13\.13\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]"/m
++    /^usage\(\) \{ printf '%s\\n' "usage: bash install-0\.13\.14\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]"/m
+   );
+   for (const old of [
+     'install-0.13.2.sh',
+diff -ruN a13/tests/v0.11.3.test.ts b/tests/v0.11.3.test.ts
+--- a13/tests/v0.11.3.test.ts	2026-12-26 22:04:00.849513708 +0300
++++ b/tests/v0.11.3.test.ts	2026-12-26 22:03:59.000000000 +0300
+@@ -337,10 +337,11 @@
+ // F1: the install script holds the records after the relays are stopped and lets go only after the package is patched and compared,
+ // before the managers are refreshed; every way out after the hold began ends the holder.
+ test('F1: the install script: relays stopped, hold, backup, patch, compare, release, refresh; the holder ends on every exit', () => {
+-  const sh = text('docs/install/install-0.13.13.sh');
+-  assert.match(sh, /^TARGET="0\.13\.13"$/m);
++  const sh = text('docs/install/install-0.13.14.sh');
++  assert.match(sh, /^TARGET="0\.13\.14"$/m);
+   for (const old of [
+     'install-0.13.12.sh',
++    'install-0.13.13.sh',
+     'install-0.13.11.sh',
+     'install-0.13.10.sh',
+     'install-0.13.9.sh',
+@@ -422,7 +423,7 @@
+     /\$\{[A-Za-z_]+\^\^\}/
+   ])
+     assert.doesNotMatch(sh, bad, String(bad));
+-  assert.equal(spawnSync('bash', ['-n', join(ROOT, 'docs', 'install', 'install-0.13.13.sh')]).status, 0, 'bash -n');
++  assert.equal(spawnSync('bash', ['-n', join(ROOT, 'docs', 'install', 'install-0.13.14.sh')]).status, 0, 'bash -n');
+   assert.match(sh, /nothing to check, no relay to stop and nothing to hold/);
+ });
+ 
+diff -ruN a13/tests/v0.13.0.test.ts b/tests/v0.13.0.test.ts
+--- a13/tests/v0.13.0.test.ts	2026-12-26 22:04:00.849930535 +0300
++++ b/tests/v0.13.0.test.ts	2026-12-26 22:03:59.000000000 +0300
+@@ -96,7 +96,10 @@
+     'This file is read whole at the start of every session',
+     'Each holds in every state, with its reason.',
+     'the others that reach the owner, because only the owner can do them, are in `guides/stops.md`',
+-    'Adding tasks under the same plan is an amendment the owner approves (`guides/start.md`).'
++    'Adding tasks under the same plan is an amendment the owner approves (`guides/start.md`).',
++    // v0.13.14, a rule added after 0.12.5: the project's order of stages, and the report that opens with it.
++    "**The main plan is the project's order, and you do not leave it.**",
++    'say first the stage of the main plan and what the owner can use today'
+   ];
+   for (const para of body
+     .split(/\n\n|\n(?=- )/)
+diff -ruN a13/tests/v0.13.14.test.ts b/tests/v0.13.14.test.ts
+--- a13/tests/v0.13.14.test.ts	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/v0.13.14.test.ts	2026-12-26 22:03:59.000000000 +0300
+@@ -0,0 +1,272 @@
++// v0.13.14: the main plan. In the field trial every plan was held to its own text and nothing held the plans to the order the owner's
++// specification gave: the merge gate (stage 4) went before the first real agent (stage 1), which ran a week later.
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync, writeFileSync } from 'node:fs';
++import { join, dirname } from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { T3_MESSAGE_MAX } from '../src/director.ts';
++import { describeMainPlan, describeStage, normalizeMainPlan } from '../src/mainplan.ts';
++import { fixture } from './helpers.ts';
++import { lab, bin } from './cli-lab.ts';
++
++const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
++const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
++const MAIN = {
++  title: 'Swarm',
++  source: 'SPEC.md, section 26',
++  departures: 'none',
++  stages: [
++    {
++      id: 'S1',
++      title: 'Engine and runner',
++      usable: 'run a small task with real agents',
++      exit: 'a real agent finishes a task'
++    },
++    { id: 'S2', title: 'Comparison', usable: 'a measured answer', exit: 'the comparison is reported' },
++    { id: 'S3', title: 'Merge gate', usable: 'merges that are checked', exit: 'a bad merge is refused' }
++  ]
++};
++const plan = (title: string, stage?: string, over: any = {}): any => ({
++  title,
++  tasks: [{ id: 'T1', goal: 'g', criteria: ['c'], checks: [] }],
++  ...(stage ? { stage: { id: stage, closes: 'the runner' } } : {}),
++  ...over
++});
++const chat = { via: 'chat' as const, said: 'نعم' };
++const ready = (f: any, main: any = MAIN) => f.d.approveMainPlan(f.d.setMainPlan(main), chat);
++const finish = (f: any) => f.d.abandon('done with it');
++
++test('A: with a main plan, a plan names its stage and only the current stage is taken; a refusal records nothing', () => {
++  const f = fixture();
++  try {
++    ready(f);
++    assert.throws(
++      () => f.d.setPlan(plan('no stage')),
++      /plan refused: the main plan is at stage S1 .*this plan names no stage/
++    );
++    assert.throws(() => f.d.setPlan(plan('unknown', 'S9')), /has no stage S9; its stages are S1, S2, S3/);
++    assert.throws(
++      () => f.d.setPlan(plan('gate first', 'S3')),
++      /at stage S1 .*this plan is for stage S3 .*it delays "run a small task with real agents".*--allow S3 --owner-said/s
++    );
++    assert.equal(f.d.get('plan'), null);
++    const h = f.d.setPlan(plan('runner', 'S1'));
++    f.d.approve(h, chat);
++    assert.equal(f.d.get('control').approved, h);
++    assert.equal(f.d.plansOfStage('S1'), 1);
++  } finally {
++    f.cleanup();
++  }
++});
++
++test("B: leaving the order is the owner's decision on record, good for one approved plan", () => {
++  const f = fixture();
++  try {
++    ready(f);
++    f.d.allowStage('S3', chat);
++    const e = f.d.all('event').find((x: any) => x.type === 'stage_out_of_order');
++    assert.deepEqual([e.stage, e.ahead, e.said], ['S3', ['S1', 'S2'], 'نعم']);
++    // A draft does not use it up; the owner may ask for changes.
++    f.d.setPlan(plan('gate, draft', 'S3'));
++    const h = f.d.setPlan(plan('gate', 'S3'));
++    f.d.approve(h, chat);
++    assert.equal(f.d.mainPlan()!.allowance!.usedBy, h);
++    // Revoked and approved again: the same plan keeps its place.
++    f.d.revoke();
++    f.d.approve(h, chat);
++    finish(f);
++    assert.throws(() => f.d.setPlan(plan('gate again', 'S3')), /plan refused/);
++    assert.throws(() => f.d.allowStage('S1', chat), /needs no decision/);
++  } finally {
++    f.cleanup();
++  }
++});
++
++test('C: a stage is closed by the owner with evidence, never with its tasks open, and the next one becomes current', () => {
++  const f = fixture();
++  try {
++    ready(f);
++    f.d.approve(f.d.setPlan(plan('runner', 'S1')), chat);
++    assert.throws(() => f.d.closeStage('S1', 'seen', chat), /open tasks in the plan in force: finish them, or abandon/);
++    finish(f);
++    assert.throws(() => f.d.closeStage('S1', ' ', chat), /evidence/);
++    f.d.closeStage('S1', 'run 12 finished the task', chat);
++    assert.throws(() => f.d.setPlan(plan('more runner', 'S1')), /for stage S1 .*which is closed/);
++    f.d.setPlan(plan('compare', 'S2'));
++    // The order is asked again at approval: a stage closed meanwhile refuses the draft.
++    const h = f.d.get('plan').hash;
++    const m = f.d.mainPlan()!;
++    f.d.put('main-plan', 'main', {
++      ...m,
++      stages: m.stages.map((s: any) => (s.id === 'S2' ? { ...s, closed: { via: 'chat', evidence: 'x', at: '' } } : s))
++    });
++    assert.throws(() => f.d.approve(h, chat), /plan refused: .*stage S3/);
++    assert.equal(f.d.get('control').approved, null);
++  } finally {
++    f.cleanup();
++  }
++});
++
++test('D: a new version keeps a closed stage closed only while its text is the same, and an all-closed plan says what to do', () => {
++  const f = fixture();
++  try {
++    ready(f);
++    f.d.closeStage('S1', 'e', chat);
++    f.d.closeStage('S2', 'e', chat);
++    const next = {
++      ...MAIN,
++      stages: MAIN.stages.map(s => (s.id === 'S2' ? { ...s, exit: 'with a second model too' } : s))
++    };
++    const m = ready(f, next);
++    assert.deepEqual(
++      m.stages.map((s: any) => !!s.closed),
++      [true, false, false]
++    );
++    f.d.closeStage('S2', 'e', chat);
++    f.d.closeStage('S3', 'e', chat);
++    assert.throws(
++      () => f.d.setPlan(plan('more', 'S3')),
++      /every stage of the main plan is closed.*new version of the main plan/s
++    );
++  } finally {
++    f.cleanup();
++  }
++});
++
++test('E: with no main plan a plan is taken as before; a draft waiting for the owner comes first and can be withdrawn', () => {
++  const f = fixture();
++  try {
++    assert.throws(() => f.d.setPlan(plan('stage of nothing', 'S1')), /no main plan is approved/);
++    const h = f.d.setMainPlan(MAIN);
++    assert.throws(() => f.d.setPlan(plan('early')), /waits for the owner's approval .*--withdraw/);
++    assert.throws(() => f.d.approveMainPlan('other', chat), /hash mismatch/);
++    f.d.withdrawMainPlan();
++    assert.throws(() => f.d.approveMainPlan(h, chat), /hash mismatch/);
++    f.d.approve(f.d.setPlan(plan('plain')), chat);
++    // A main plan recorded while a plan is running does not disturb it, and an amendment of it needs no stage.
++    ready(f);
++    f.d.approve(f.d.prepareAmendment({ tasks: [{ id: 'T2', goal: 'g', criteria: ['c'], checks: [] }] }), chat);
++    assert.equal(f.d.currentTasks().length, 2);
++    f.d.pause();
++    f.d.resume();
++  } finally {
++    f.cleanup();
++  }
++});
++
++test('F: the stages are checked whole, and the owner is asked about a departure and a late first use', () => {
++  const bad = (over: any) => () => normalizeMainPlan({ ...MAIN, ...over });
++  assert.throws(bad({ departures: undefined }), /departures/);
++  assert.throws(bad({ stages: [] }), /1 to 30 stages/);
++  assert.throws(bad({ stages: [MAIN.stages[0], MAIN.stages[0]] }), /named twice/);
++  assert.throws(bad({ stages: [{ ...MAIN.stages[0], usable: '' }] }), /usable of stage S1/);
++  assert.throws(bad({ stages: [{ ...MAIN.stages[0], done: true }] }), /unknown done/);
++  assert.doesNotMatch(describeMainPlan(normalizeMainPlan(MAIN), 'h'), /WARNING/);
++  const late = normalizeMainPlan({
++    ...MAIN,
++    departures: 'the gate goes first',
++    stages: [{ ...MAIN.stages[0], usable: 'لا شيء' }, { ...MAIN.stages[1], usable: 'None yet' }, MAIN.stages[2]]
++  });
++  const said = describeMainPlan(late, 'h');
++  assert.match(said, /WARNING: DECISION for the owner: these stages differ from the source: the gate goes first/);
++  assert.match(
++    said,
++    /WARNING: DECISION for the owner: nothing can be used until stage S3 is closed \(2 stages before it\)/
++  );
++  assert.match(describeStage(null, undefined, 0), /^NOTE: no main plan is recorded/);
++});
++
++test('G: a task T3 would refuse for its length is refused with the plan and with an amendment, and names itself', () => {
++  const f = fixture();
++  try {
++    const big = Array.from({ length: 13 }, (_, i) => `c${i}`),
++      heavy = {
++        id: 'BIG',
++        goal: 'g',
++        criteria: big,
++        checks: big.map(id => ({ id, argv: ['python3', '-c', 'x'.repeat(9000)] }))
++      };
++    assert.throws(
++      () => f.d.setPlan(plan('heavy', undefined, { tasks: [heavy] })),
++      new RegExp(
++        `plan refused: the message of BIG would be about \\d+ characters, and T3 takes at most ${T3_MESSAGE_MAX}`
++      )
++    );
++    assert.equal(f.d.get('plan'), null);
++    f.d.approve(f.d.setPlan(plan('fine')), chat);
++    assert.throws(() => f.d.prepareAmendment({ tasks: [heavy as any] }), /the message of BIG/);
++    assert.equal(f.d.amendment(), null);
++  } finally {
++    f.cleanup();
++  }
++});
++
++test("H: a repair's findings give way when the message would pass T3's limit", async () => {
++  const f = fixture();
++  try {
++    const checks = [{ id: 'c', argv: ['python3', '-c', 'x'.repeat(95000)] }];
++    f.d.approve(
++      f.d.setPlan(plan('near', undefined, { tasks: [{ id: 'T1', goal: 'g', criteria: ['c'], checks }] })),
++      chat
++    );
++    const t = f.d.task('T1');
++    f.d.saveTask({ ...t, state: 'needs_fix', repairs: 1, findings: 'A finding that is long. '.repeat(3000) });
++    await f.d.sendTask('T1', 'worker', 'execute', f.adapter);
++    const sent = f.adapter.sends[0].prompt;
++    assert.ok(sent.length <= T3_MESSAGE_MAX, String(sent.length));
++    assert.match(sent, /A finding that is long\./);
++  } finally {
++    f.cleanup();
++  }
++});
++
++test('I: the command line: the owner decides, the summary and the report open with the stage and what can be used', () => {
++  const l = lab();
++  try {
++    assert.equal(l.run(bin, 'new', '--dir', l.mgr).status, 0);
++    const a = l.director('adopt', '--project', l.project, '--executor', 'W', '--reviewer', 'R', '--manager', 'M');
++    assert.equal(a.status, 0, a.stderr);
++    const f = join(l.root, 'main.json'),
++      p = join(l.root, 'plan.json');
++    writeFileSync(f, JSON.stringify(MAIN));
++    const r = l.director('main-plan', '--file', f),
++      h = r.stdout.trim();
++    assert.match(h, /^[0-9a-f]{64}$/, r.stderr);
++    assert.match(r.stderr, /- Stage S1: Engine and runner\n {4}usable after it: run a small task/);
++    assert.match(l.director('report').stdout, /خطة رئيسية تنتظر موافقة المالك/);
++    assert.match(l.director('main-plan', '--approve', h).stderr, /approving the main plan is the owner's decision/);
++    assert.equal(l.director('main-plan', '--approve', h, '--owner-said', 'نعم').status, 0);
++    writeFileSync(p, JSON.stringify({ ...plan('gate', 'S3'), readiness: { summary: 'nothing needed', items: [] } }));
++    assert.match(l.director('plan', '--file', p).stderr, /plan refused: the main plan is at stage S1/);
++    assert.match(l.director('main-plan', '--allow', 'S3').stderr, /is the owner's decision/);
++    assert.match(l.director('main-plan', '--allow', 'S3', '--owner-said', 'قدّمها').stdout, /ahead of S1, S2/);
++    const out = l.director('plan', '--file', p);
++    assert.match(out.stderr, /^Main plan: stage S3 \(3 of 3\)/m);
++    assert.match(out.stderr, /OUT OF ORDER by the owner's decision \(«قدّمها»\): stage S1 waits/);
++    assert.ok(out.stderr.indexOf('Main plan:') < out.stderr.indexOf('Plan: gate'), 'the position comes first');
++    const rep = l.director('report').stdout.split('\n');
++    assert.match(rep[1], /الخطة الرئيسية: المرحلة 1 من 3 — Engine and runner/);
++    assert.match(rep[2], /تقدر تستخدم اليوم: لا شيء بعد/);
++    assert.match(l.director('main-plan', '--close', 'S1', '--owner-said', 'نعم').stderr, /evidence/);
++    assert.equal(l.director('main-plan', '--close', 'S1', '--evidence', 'run 12', '--owner-said', 'نعم').status, 0);
++    assert.match(l.director('report').stdout, /تقدر تستخدم اليوم: run a small task with real agents/);
++  } finally {
++    l.cleanup();
++  }
++});
++
++test('J: the manager is told to record the stages, to stay in them, and to report the stage before any count', () => {
++  assert.match(
++    read('templates/manager/AGENTS.md'),
++    /\*\*The main plan is the project's order, and you do not leave it\.\*\*/
++  );
++  assert.match(
++    read('templates/manager/AGENTS.md'),
++    /say first the stage of the main plan and what the owner can use today, never a count of tasks alone/
++  );
++  assert.match(read('templates/manager/guides/start.md'), /## The main plan, before the first plan \(v0\.13\.14\)/);
++  assert.match(read('skills/director-plan/SKILL.md'), /does the stage end without it\? If it does, leave it out/);
++  assert.match(read('skills/director-run/SKILL.md'), /Open it with where the project is/);
++  assert.match(read('templates/manager/tool-docs.md'), /## The main plan \(v0\.13\.14\)/);
++});
