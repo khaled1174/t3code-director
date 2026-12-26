@@ -65,7 +65,7 @@ No default and no choice carries over from an earlier plan; «اختر أنت» 
 ## Your first real run
 
 - **Start in `branch` delivery mode.** In the plan, `"delivery": {"mode": "branch"}`: the engine commits each verified task on one branch and pushes nothing. Move to a pull request once you have seen a plan through.
-- **After the install, look once:** the version line (`./director help` says `Project Director v0.13.13`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
+- **After the install, look once:** the version line (`./director help` says `Project Director v0.13.14`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
 - **`./director report` is the truth; a notification is only a nudge.** A notification outside T3 tells you once that something waits for you; what it is and what you can do is in the report. When the two seem to disagree, the report is right.
 - **When the install stops on a failed test,** nothing was changed: it stops before the package is touched. Run the same line again (one test of the suite can fail by chance; see the limits below). If it fails again, send the log it names.
 - **The limits that stay:**
@@ -144,6 +144,31 @@ The manager may wait for a run within its turn, or end its turn. In the second c
 }
 ```
  The `approve` command is a clear step for the owner; it is not an identity proof that cannot be bypassed by an agent with the same OS account.
+
+## The main plan
+
+A project that takes more than one plan has an order: what comes first, what each stage gives you, and what ends it. Record it once, and no plan leaves it without your decision (v0.13.14):
+
+```json
+{
+  "title":"The product",
+  "source":"SPEC.md, section 26",
+  "departures":"none",
+  "stages":[
+    {"id":"S1","title":"Engine and runner","usable":"I can run a small task with real agents","exit":"a real agent finishes a small task through it"},
+    {"id":"S2","title":"Merge gate","usable":"merges are checked","exit":"a bad merge is refused on a real branch"}
+  ]
+}
+```
+
+```sh
+./director main-plan --file plans/main-plan.json                 # shows the stages; prints the hash
+./director main-plan --approve HASH --owner-said "..."
+./director main-plan --close S1 --evidence "..." --owner-said "..."
+./director main-plan --allow S2 --owner-said "..."               # one plan out of the order
+```
+
+Each plan then carries `"stage":{"id":"S1","closes":"which part of the exit condition it meets"}`, and `plan` and `approve` refuse one that is not for the current stage. The report opens with the stage and what you can use today. The engine checks the stage a plan names; whether its tasks really serve that stage is for you to read in the summary. Without a main plan nothing is refused, and each summary says that none is recorded.
 
 ## The plan
 

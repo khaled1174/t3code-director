@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.13, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.14, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,18 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.13.14 — the main plan, 26 December 2026
+
+The field-trial project drifted from its own specification while every plan in it was kept to the letter. The specification put a first real agent in stage 1 and deferred the merge gate to stage 4; the manager proposed the gate first, in a line of a summary, and the first real agent ran a week later, in the seventeenth plan. Project Director held each plan to its text and had no notion of the larger one.
+
+1. **A main plan on record.** `./director main-plan --file` takes the project's stages in order, each with what the owner can use after it (`usable`) and the condition that ends it (`exit`), and where they depart from the source. The owner approves it once. A departure, and a first usable result that is not in the first stage, are each printed as a decision for the owner.
+2. **No plan out of order.** A plan names its stage and which part of its exit condition it meets. `plan` and `approve` refuse one with no stage, an unknown stage, or a stage that is not the current one. Leaving the order is the owner's decision (`--allow`, in their words), good for one approved plan. Closing a stage is theirs too, with the evidence.
+3. **The position comes first.** The plan's summary and `./director report` open with the stage, what can be used today and how many plans the stage has taken. The manager reports the stage before any count of tasks.
+4. **A task too long for T3 is refused with the plan.** T3 takes at most 120,000 characters in one message; the trial met that at the send, twice. A repair's findings are cut at the end of a sentence when they would carry the message over it.
+5. **The field-trial page corrected.** It did not say that the engine built by then had not yet run a real agent.
+
+**Limits.** The engine checks the stage a plan names, not whether its tasks serve that stage: that stays with the manager and the owner. A project with no main plan is not refused anything; its plan summaries carry a NOTE. **Established locally only** (`tests/v0.13.14.test.ts`), not yet with a live manager.
 
 ### v0.13.13 — a project threat model and a verification recipe, 25 December 2026
 

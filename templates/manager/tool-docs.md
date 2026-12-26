@@ -157,6 +157,17 @@ A sub-agent session that T3 lists under the coordinator is kept with the run lik
 
 A command that meets `instance busy` (the relay holds the record for a moment) waits up to 15 seconds and tries again before it fails. While the owner installs a new version, every command exits with status 3 and says that Project Director is being upgraded (v0.12.2): nothing was done; wait for the owner to say the install has finished, then run it again. Since v0.12.3 the same refusal (exit 3) can come from a command that started before the install and was waiting (for T3, for the record): it recorded nothing; run it again after the install. A command that says the package was upgraded while it ran did nothing either: run it again.
 
+## The main plan (v0.13.14)
+
+`./director main-plan` prints where the project is: the current stage, what can be used today, what ends the stage and how many plans were approved for it; `report` opens with the same lines. `--file` checks and shows the stages, `--approve`, `--close` and `--allow` record the owner's decisions with `--owner-said`, and `--withdraw` drops a draft they do not want. How to write one is in `guides/start.md`, "The main plan".
+
+- `plan` and `approve` refuse a plan that names no stage, a stage the main plan does not have, or a stage that is not the current one. The refusal says what to do. `--allow <stage>` is good for one approved plan.
+- A new version is submitted the same way. A closed stage stays closed in it while its text is the same.
+- The engine checks the stage a plan names, not whether its tasks serve it: that is yours to judge and the owner's to see in the summary.
+- With no main plan nothing is refused, and every plan summary carries a NOTE that says so.
+
+`plan` also refuses a task whose first message would be longer than T3 takes (120,000 characters), and names the task. A repair's findings are cut at the end of a sentence when they would carry the message over it.
+
 ## Adding tasks to an approved plan
 
 `./director amend --file <file>` takes a file with only the new tasks (`{"tasks":[…]}`) and prints what would be added and a hash; nothing changes until the owner approves that hash. An amendment only adds: it cannot change an approved task, set a limit or add protected paths, and a new task's id must be new. The run limit grows by the worst case of the added tasks. It is applied between runs, never while a task is being executed or reviewed. Runs already spent and tasks already verified stay as they are. A task that already stopped at the run limit stays stopped (the summary says so in a `NOTE:` line; read it to the owner): its exit is still `abandon`, then a new plan. Not yet tried live.

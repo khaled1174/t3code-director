@@ -96,7 +96,10 @@ test('A3: the always-read file holds only what 0.12.5 said, by the table: each o
     'This file is read whole at the start of every session',
     'Each holds in every state, with its reason.',
     'the others that reach the owner, because only the owner can do them, are in `guides/stops.md`',
-    'Adding tasks under the same plan is an amendment the owner approves (`guides/start.md`).'
+    'Adding tasks under the same plan is an amendment the owner approves (`guides/start.md`).',
+    // v0.13.14, a rule added after 0.12.5: the project's order of stages, and the report that opens with it.
+    "**The main plan is the project's order, and you do not leave it.**",
+    'say first the stage of the main plan and what the owner can use today'
   ];
   for (const para of body
     .split(/\n\n|\n(?=- )/)

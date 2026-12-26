@@ -37,6 +37,7 @@ import {
   GUIDES,
   guideSaid
 } from './director.ts';
+import { currentStage, describeMainPlan, describeStage } from './mainplan.ts';
 import { sourcePolicy } from './evidence.ts';
 import type { Resolution, Notify } from './director.ts';
 import { CliAdapter } from './t3.ts';
@@ -93,7 +94,7 @@ function scaffold(dir: string): string {
 }
 // v0.13.1 (A): what new and refresh place, and the order, are decided whole in src/furnish.ts before anything is written.
 const furnish = (dir: string) => placeAll(dir, PACKAGE);
-const VERSION = '0.13.13';
+const VERSION = '0.13.14';
 const relayFile = (state: string) => join(dirname(state), 'relay.json');
 /** D3 at submission: what stands in the way of delivery is shown with the summary, as warnings; approval refuses it. No network here. */
 function deliveryWarnings(d: Director, out: (s: string) => void = console.error) {
@@ -456,6 +457,34 @@ function detailSaid(t: any): string {
     rest = Math.max(0, names.length - 5) + more;
   return ` (${names.slice(0, 5).join(', ')}${rest ? `، و${rest} أخرى ← ${t.protectedChanged ? 'كلها في ./director status --json (protectedChanged)' : `./director brief --task ${t.id}`}` : ''})`;
 }
+/** v0.13.14: the position in the main plan, before a plan's own summary. */
+const stageSaid = (d: Director, spec: any) => {
+  const hash = d.get('plan')?.hash,
+    own = d.all('event').some((e: any) => e.type === 'plan_approved' && e.hash === hash && !e.amends) ? 1 : 0;
+  return describeStage(d.mainPlan(), spec.stage, spec.stage ? d.plansOfStage(spec.stage.id) - own : 0);
+};
+/** v0.13.14: where the project is and what can be used today; the report opens with it. */
+function mainPlanLines(d: Director): string[] {
+  const m = d.mainPlan(),
+    draft = d.mainPlanDraft();
+  const waits = draft
+    ? [`خطة رئيسية تنتظر موافقة المالك ← main-plan --approve ${draft.hash} --owner-said "…"${guideLine('start')}`]
+    : [];
+  if (!m) return waits;
+  const cur = currentStage(m),
+    at = cur ? m.stages.indexOf(cur) + 1 : m.stages.length,
+    used = m.stages.filter(s => s.closed).map(s => s.usable),
+    mine = d.get('plan')?.spec.stage?.id;
+  return [
+    cur
+      ? `الخطة الرئيسية: المرحلة ${at} من ${m.stages.length} — ${cur.title} (${cur.id})؛ خطط اعتُمدت لها: ${d.plansOfStage(cur.id)}`
+      : `الخطة الرئيسية: كل المراحل مقفلة (${m.stages.length})`,
+    `تقدر تستخدم اليوم: ${used.length ? used.join(' | ') : 'لا شيء بعد'}`,
+    ...(cur ? [`بعد هذه المرحلة: ${cur.usable}؛ تنتهي إذا: ${cur.exit}`] : []),
+    ...(cur && mine && mine !== cur.id ? [`الخطة الحالية للمرحلة ${mine}، خارج الترتيب بقرار المالك`] : []),
+    ...waits
+  ];
+}
 function report(d: Director) {
   const s = d.status(),
     live = s.tasks.filter((t: any) => t.state !== 'abandoned'),
@@ -470,6 +499,7 @@ function report(d: Director) {
     odd = [...new Set(s.events.filter((e: any) => e.type === 'unrecognized_status').map((e: any) => e.status))];
   return [
     `مدير مشروع واحد — ${s.binding?.projectId ?? 'غير مربوط'}`,
+    ...mainPlanLines(d),
     `الحالة: ${s.control?.paused ? 'متوقف مؤقتًا' : 'نشط'}؛ الخطة: ${s.control?.approved ? 'معتمدة' : 'غير معتمدة'}`,
     `تقدم الخطة المثبت: ${done.length}/${live.length}${weak ? ` (منها بمراجع فقط: ${weak})` : ''}${taken.length ? `؛ قبلها المالك بملاحظة قائمة: ${taken.length}` : ''}${dropped ? `؛ ملغاة: ${dropped}` : ''}`,
     ...(d.amendment()
@@ -524,6 +554,11 @@ Team: who works. The owner's decision, in their words; changes at any time and a
   team                                   show it
   team [--task ID] [--subagents TEXT [--target JSON] | --no-subagents] [--session THREAD] [--coordinator TEXT] [--reviewer TEXT]
        [--clear FIELD[,FIELD]] --owner-said "WORDS"     --no-subagents: the coordinator does the work itself (never write "none" as TEXT)
+Main plan (the project's stages, in order; the owner approves it once)
+  main-plan --file main-plan.json        check and show the stages, hash on stdout | main-plan (where the project is) | main-plan --withdraw
+  main-plan --approve HASH --owner-said "WORDS"    from then on a plan names its stage, and a plan out of order is refused
+  main-plan --close STAGE --evidence TEXT --owner-said "WORDS"    the owner says the stage's exit condition is met
+  main-plan --allow STAGE --owner-said "WORDS"     the owner takes one plan out of the order
 Plan (owner approves once)
   plan --file plan.json (summary on stderr, hash on stdout) | plan-show
   skill list | skill check NAME          skills for the agents (prompts/skills/NAME.md, on the form in prompts/skill.md): each one's state,
@@ -1093,6 +1128,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
             'the plan has no "readiness": run the director-setup skill on the draft and record its result in the plan file, {"summary":"...","items":[{"need":"...","saw":"...","task":"S1","binds":"any agent"}]}. "nothing needed" with an empty items list is a valid assessment'
           );
         const h = d.setPlan(input);
+        console.error(stageSaid(d, d.get('plan').spec));
         console.error(describePlan(d.get('plan').spec, h));
         deliveryWarnings(d);
         // Choices the owner made for single tasks of the plan before this one do not carry over. Say so, so they are asked again and not assumed.
@@ -1139,6 +1175,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
       case 'plan-show': {
         const p = d.get('plan');
         if (!p) throw new Error('no plan');
+        console.log(stageSaid(d, p.spec));
         console.log(describePlan(p.spec, p.hash));
         deliveryWarnings(d, console.log);
         break;
@@ -1159,6 +1196,50 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
           )
         );
         if (st.blocked) process.exitCode = 1;
+        break;
+      }
+      case 'main-plan': {
+        // v0.13.14: the stages in order. The manager submits them; approving, closing a stage and leaving the order are the owner's.
+        const said = flag('owner-said')?.trim(),
+          by = said ? ({ via: 'chat', said } as const) : ({ via: 'terminal' } as const),
+          owner = (what: string) => {
+            if (!process.stdin.isTTY && !said)
+              throw new Error(
+                `${what} is the owner's decision. Manager: ask it in the chat as its own question; when they say yes, run this with --owner-said "<their exact words>". Owner: or run it yourself in a terminal`
+              );
+          };
+        if (has('file')) {
+          const h = d.setMainPlan(file('file'));
+          console.error(describeMainPlan(d.mainPlanDraft()!, h));
+          console.error(
+            `Next: show the owner these stages; when they say yes: ./director main-plan --approve ${h} --owner-said "<their words>".${guideSaid('start')}`
+          );
+          console.log(h);
+          break;
+        }
+        if (has('withdraw')) {
+          d.withdrawMainPlan();
+          console.log('Withdrawn: no main plan waits for approval');
+          break;
+        }
+        if (has('approve')) {
+          owner('approving the main plan');
+          const h = required('approve');
+          if (d.mainPlanDraft()?.hash === h) console.error(describeMainPlan(d.mainPlanDraft()!, h));
+          d.approveMainPlan(h, by);
+          console.log('Main plan approved. Every new plan names its stage and is refused out of order');
+        } else if (has('close')) {
+          owner('closing a stage');
+          d.closeStage(required('close'), required('evidence'), by);
+          console.log(`Stage ${flag('close')} is closed`);
+        } else if (has('allow')) {
+          owner("leaving the main plan's order");
+          const r = d.allowStage(required('allow'), by);
+          console.log(
+            `Recorded: one plan for stage ${flag('allow')} may be approved out of order${r.allowance!.ahead.length ? `, ahead of ${r.allowance!.ahead.join(', ')}` : ''}`
+          );
+        }
+        console.log(mainPlanLines(d).join('\n') || 'No main plan is recorded');
         break;
       }
       case 'approve': {
@@ -1187,7 +1268,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
           console.log(`Additions approved: ${am.added.join(', ')} are in the plan`);
           break;
         }
-        if (p?.hash === h) console.error(describePlan(p.spec, h));
+        if (p?.hash === h) console.error(`${stageSaid(d, p.spec)}\n${describePlan(p.spec, h)}`);
         d.approve(h, said ? { via: 'chat', said } : { via: 'terminal' });
         console.log('Plan approved');
         break;

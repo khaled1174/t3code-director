@@ -907,3 +907,14 @@ package versions before building (`.github/workflows/release.yml`, "Align packag
    review skill matches.
 5. **Tests:** tests/v0.13.11.test.ts F; tests/setup.test.ts's existing-file rule passes (the recipe is named by folder).
 
+## 26 December 2026 — v0.13.14: the main plan
+
+1. **Source:** the owner's question after the swarm project's manager reported lost time: "the manager must follow the main plan and not
+   depart from it". The record showed plans kept exactly and their order not kept at all.
+2. **Engine:** `src/mainplan.ts` (the stages, their checks, the refusal, the texts); records `main-plan/main` and `main-plan/draft`;
+   events `main_plan_prepared`, `main_plan_approved`, `main_plan_withdrawn`, `stage_closed`, `stage_out_of_order`. The gate runs in
+   `setPlan` and again in `approve`; amendments and a plan approved before are not asked.
+3. **Message length:** `T3_MESSAGE_MAX` = 120,000, read in T3's source at v0.1.17 (`PROVIDER_SEND_TURN_MAX_INPUT_CHARS`,
+   `OrchestratorMcpPrompt`). Estimated at `plan` and `amend` with 14,000 characters of room; checked exactly at the send.
+4. **Manager:** AGENTS.md boundary and reporting line; a section in guides/start.md; director-plan, director-run; tool-docs.
+5. **Tests:** tests/v0.13.14.test.ts A–J.

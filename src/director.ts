@@ -18,6 +18,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { fingerprint, executeCheck, groupAlive, gitState, excluded as NEVER_READ } from './evidence.ts';
 import * as G from './delivery.ts';
+import { currentStage, normalizeMainPlan, stageProblem } from './mainplan.ts';
+import type { MainPlan, MainPlanRecord, Stage } from './mainplan.ts';
 
 export type Session = {
   threadId: string;
@@ -74,6 +76,8 @@ export type Plan = {
   amends?: string;
   /** v0.10.0: the engine commits each settled task's work on a branch, and (pr) pushes it and opens a pull request. Absent: no Git change at all. */
   delivery?: { mode: 'branch' | 'pr'; base?: string; branch?: string; remote?: string; draft?: boolean };
+  /** v0.13.14: the stage of the main plan this plan belongs to, and which part of the stage's exit condition it meets. */
+  stage?: { id: string; closes: string };
 };
 /** Who does the work under the coordinator: the owner's words for it, and optionally the exact target to hand to the delegation tool. */
 export type TeamSpec = { text: string; target?: Record<string, unknown> };
@@ -426,6 +430,10 @@ export const MAP_PART_MAX = 3000;
 export const MAP_OFFERS_MAX = 5;
 /** At most this many characters in one note. */
 export const MAP_NOTE_MAX = 240;
+/** v0.13.14: T3's own limit on one message (packages/contracts, PROVIDER_SEND_TURN_MAX_INPUT_CHARS and OrchestratorMcpPrompt, at v0.1.17). */
+export const T3_MESSAGE_MAX = 120000;
+/** Kept free in a first message: a direction (6000), the project map (3000), the ids, the team and the report format. */
+const MESSAGE_ROOM = 14000;
 const MAP_PATH_MAX = 200,
   MAP_HASH_MAX = 1024 * 1024;
 /** An entry's id: the first 12 hex characters of the SHA-256 of its path, a newline and its note. The same fact offered again has the same id. */
@@ -1687,6 +1695,18 @@ export class Director {
     if (input.protectedMode !== undefined && !['observe', 'enforce'].includes(input.protectedMode))
       throw new Error('invalid protectedMode');
     if (input.reviewNotes !== undefined) text(input.reviewNotes, 'reviewNotes');
+    if (input.stage !== undefined) {
+      const g: any = input.stage;
+      if (
+        !g ||
+        typeof g !== 'object' ||
+        Object.keys(g).some(k => !['id', 'closes'].includes(k)) ||
+        [g.id, g.closes].some(v => typeof v !== 'string' || !v.trim() || v.length > 1000)
+      )
+        throw new Error(
+          'invalid stage: {"id":"the stage of the main plan","closes":"which part of its exit condition this plan meets"}'
+        );
+    }
     if (!Array.isArray(input.tasks) || !input.tasks.length || input.tasks.length > 100)
       throw new Error('invalid tasks');
     const ids = new Set<string>();
@@ -1906,14 +1926,174 @@ export class Director {
       remedy: `${e.tasks.join(', ')} will be sent the text approved with the plan (${e.sha256.slice(0, 12)}), not the file: a task already approved keeps the text approved with it. Put prompts/skills/${e.name}.md back as approved; or, for work that needs the new text, ./director amend adds new tasks, which carry the file's text as it is then`
     }));
   }
+  /** v0.13.14: the main plan the owner approved, or null. */
+  mainPlan(): MainPlanRecord | null {
+    return this.get('main-plan') ?? null;
+  }
+  mainPlanDraft(): (MainPlan & { hash: string }) | null {
+    return this.get('main-plan', 'draft') ?? null;
+  }
+  /** Checks and remembers the stages; nothing holds until the owner approves the printed hash. */
+  setMainPlan(input: any): string {
+    this.binding();
+    const m = normalizeMainPlan(input),
+      hash = digest({ mainPlan: m });
+    if (this.mainPlan()?.hash === hash) throw new Error('this main plan is already the approved one');
+    this.tx(() => {
+      this.put('main-plan', 'draft', { ...m, hash });
+      this.event('main_plan_prepared', { hash });
+    });
+    return hash;
+  }
+  /** The owner wants the draft gone; an approved main plan is not touched. */
+  withdrawMainPlan() {
+    this.tx(() => {
+      const draft = this.mainPlanDraft();
+      if (!draft) throw new Error('no main plan is waiting for approval');
+      this.put('main-plan', 'draft', null);
+      this.event('main_plan_withdrawn', { hash: draft.hash });
+    });
+  }
+  approveMainPlan(hash: string, by: { via: 'terminal' | 'chat'; said?: string }): MainPlanRecord {
+    return this.tx(() => {
+      const draft = this.mainPlanDraft(),
+        old = this.mainPlan();
+      if (!draft || draft.hash !== hash)
+        throw new Error('main plan hash mismatch: approve the hash main-plan --file printed last');
+      // A stage the owner closed stays closed in a new version only while its text is the same; a changed one is open again.
+      const kept = (s: Stage) => {
+        const o = old?.stages.find(x => x.id === s.id);
+        return o?.closed && o.title === s.title && o.usable === s.usable && o.exit === s.exit
+          ? { closed: o.closed }
+          : {};
+      };
+      const rec: MainPlanRecord = {
+        ...draft,
+        stages: draft.stages.map(s => ({ ...s, ...kept(s) })),
+        allowance: null
+      };
+      this.put('main-plan', 'main', rec);
+      this.put('main-plan', 'draft', null);
+      this.event('main_plan_approved', {
+        hash,
+        replaces: old?.hash ?? null,
+        via: by.via,
+        ...(by.said ? { ownerSaid: by.said.slice(0, 500) } : {})
+      });
+      return rec;
+    });
+  }
+  /** The owner says the stage's exit condition is met, from what the manager showed them. */
+  closeStage(id: string, evidence: string, by: { via: 'terminal' | 'chat'; said?: string }): MainPlanRecord {
+    text(evidence, 'evidence');
+    return this.tx(() => {
+      const m = this.mainPlan();
+      if (!m) throw new Error('no main plan is approved');
+      const s = m.stages.find(x => x.id === id);
+      if (!s) throw new Error(`the main plan has no stage ${id}`);
+      if (s.closed) throw new Error(`stage ${id} is already closed`);
+      if (this.get('plan')?.spec.stage?.id === id && this.currentTasks().some(t => !CLOSED.includes(t.state)))
+        throw new Error(
+          `stage ${id} still has open tasks in the plan in force: finish them, or abandon the plan, first`
+        );
+      const closed = {
+          via: by.via,
+          ...(by.said ? { said: by.said.slice(0, 500) } : {}),
+          evidence: evidence.slice(0, 2000),
+          at: new Date(this.now()).toISOString()
+        },
+        rec = { ...m, stages: m.stages.map(x => (x.id === id ? { ...x, closed } : x)) };
+      this.put('main-plan', 'main', rec);
+      this.event('stage_closed', { stage: id, ...closed });
+      return rec;
+    });
+  }
+  /** The owner's decision to take one plan out of the main plan's order. */
+  allowStage(id: string, by: { via: 'terminal' | 'chat'; said?: string }): MainPlanRecord {
+    return this.tx(() => {
+      const m = this.mainPlan();
+      if (!m) throw new Error('no main plan is approved');
+      if (!m.stages.some(x => x.id === id)) throw new Error(`the main plan has no stage ${id}`);
+      const cur = currentStage(m);
+      if (cur?.id === id) throw new Error(`stage ${id} is the current stage: a plan for it needs no decision`);
+      const at = m.stages.findIndex(x => x.id === id),
+        allowance = {
+          stage: id,
+          ahead: m.stages.filter((x, i) => i < at && !x.closed).map(x => x.id),
+          via: by.via,
+          ...(by.said ? { said: by.said.slice(0, 500) } : {}),
+          at: new Date(this.now()).toISOString(),
+          usedBy: null
+        },
+        rec = { ...m, allowance };
+      this.put('main-plan', 'main', rec);
+      this.event('stage_out_of_order', allowance);
+      return rec;
+    });
+  }
+  /** Plans the owner approved for a stage, amendments not counted. */
+  plansOfStage(id: string): number {
+    const approved = new Set(
+      this.all('event')
+        .filter(e => e.type === 'plan_approved' && !e.amends)
+        .map(e => e.hash)
+    );
+    return [...approved].filter(h => this.get('plan-history', h as string)?.stage?.id === id).length;
+  }
+  private stageGate(spec: any, hash: string) {
+    if (!this.mainPlan() && this.mainPlanDraft())
+      throw new Error(
+        `a main plan waits for the owner's approval (${this.mainPlanDraft()!.hash}); it comes before any plan: show it, then ./director main-plan --approve HASH --owner-said and their words, or ./director main-plan --withdraw if they do not want it`
+      );
+    const why = stageProblem(this.mainPlan(), spec.stage, hash);
+    if (why) throw new Error(`plan refused: ${why}. Nothing was recorded`);
+  }
+  /**
+   * v0.13.14: a task whose first message T3 would refuse for its length is refused with the plan. In the field trial it was found only at the
+   * send, twice. The room for a direction and the project map is counted; both are part of a first send.
+   */
+  private messagesFit(spec: any, tasks: any[]) {
+    for (const t of tasks) {
+      const size =
+        renderPrompt({
+          marker: '',
+          kind: 'execute',
+          team: true,
+          repairing: false,
+          delivery: !!spec.delivery,
+          unreadable: false,
+          contract: {
+            goal: t.goal,
+            criteria: t.criteria,
+            checks: t.checks,
+            files: t.files,
+            rule: t.rule,
+            eventually: t.eventually,
+            protectedPaths: spec.protectedPaths,
+            mayChangeProtected: t.allowProtected
+          },
+          format: {},
+          guidance: t.guidance,
+          skills: (t.skills ?? [])
+            .map((s: any) => ({ name: s.name, text: spec.skillTexts?.[s.sha256] }))
+            .filter((s: any) => typeof s.text === 'string')
+        }).length + MESSAGE_ROOM;
+      if (size > T3_MESSAGE_MAX)
+        throw new Error(
+          `plan refused: the message of ${t.id} would be about ${size} characters, and T3 takes at most ${T3_MESSAGE_MAX}. Its checks are ${JSON.stringify(t.checks).length} of them: share their common code in one check, or split the task. Nothing was recorded`
+        );
+    }
+  }
   setPlan(input: Plan): string {
     this.binding();
     if ((input as any)?.amends !== undefined)
       throw new Error('a plan does not name what it amends; add tasks to an approved plan with amend');
     const spec = this.normalize(input);
     const hash = digest(spec);
+    this.messagesFit(spec, spec.tasks);
     this.tx(() => {
       if (this.get('plan-history', hash)) throw new Error('plan hash already exists; replay refused');
+      this.stageGate(spec, hash);
       const prior = this.get('plan'),
         draft =
           !!prior &&
@@ -2020,6 +2200,10 @@ export class Director {
       skillTexts ?? {}
     );
     const hash = digest(spec);
+    this.messagesFit(
+      spec,
+      spec.tasks.filter((t: TaskSpec) => !ids.has(t.id))
+    );
     if (this.get('plan-history', hash)) throw new Error('plan hash already exists; replay refused');
     this.tx(() => {
       this.put('amendment', 'main', { hash, base: plan.hash, spec, added: input.tasks.map((t: TaskSpec) => t.id) });
@@ -2127,6 +2311,14 @@ export class Director {
         return;
       }
       if (this.get('plan')?.hash !== hash) throw new Error('plan hash mismatch');
+      // v0.13.14: asked again here: the main plan may have been approved, or a stage closed, since the plan was submitted. A plan the owner
+      // approved before (revoked and approved again) keeps its place.
+      if (!this.all('event').some(e => e.type === 'plan_approved' && e.hash === hash)) {
+        this.stageGate(p!.spec, hash);
+        const m = this.mainPlan();
+        if (m?.allowance && m.allowance.usedBy === null && m.allowance.stage === p!.spec.stage?.id)
+          this.put('main-plan', 'main', { ...m, allowance: { ...m.allowance, usedBy: hash } });
+      }
       this.put('control', 'main', { paused: false, approved: hash });
       this.event('plan_approved', { hash, via: by.via, ...(by.said ? { ownerSaid: by.said.slice(0, 500) } : {}) });
     });
@@ -2532,30 +2724,42 @@ export class Director {
         { id: 'the id of a note in <project_map> that the files show to be false', why: 'what in the files shows it' }
       ];
     // v0.11.0 (T4): the same rules as 0.10.2, in parts (docs/evidence/v0.11.0/prompt-mapping.md says where each one went).
-    const prompt = renderPrompt({
-      marker,
-      kind,
-      team: !!team,
-      repairing,
-      delivery: !!plan.spec.delivery,
-      unreadable: t.reportUnreadable === kind,
-      contract,
-      format,
-      guidance: t.guidance,
-      direction,
-      checks:
-        kind === 'review' && evidence?.results?.length
-          ? { sourceHash: evidence.sourceHash, text: checkResultsReport(evidence.results) }
-          : null,
-      map: mp.text,
-      // v0.12.1: the texts approved with the plan, never the files as they are now. A reviewer is not sent them.
-      skills:
-        kind === 'execute'
-          ? (t.skills ?? [])
-              .map((s: any) => ({ name: s.name, text: plan.spec.skillTexts?.[s.sha256] }))
-              .filter((s: any) => typeof s.text === 'string')
-          : undefined
-    });
+    const write = (findings: any) =>
+      renderPrompt({
+        marker,
+        kind,
+        team: !!team,
+        repairing,
+        delivery: !!plan.spec.delivery,
+        unreadable: t.reportUnreadable === kind,
+        contract: { ...contract, findings },
+        format,
+        guidance: t.guidance,
+        direction,
+        checks:
+          kind === 'review' && evidence?.results?.length
+            ? { sourceHash: evidence.sourceHash, text: checkResultsReport(evidence.results) }
+            : null,
+        map: mp.text,
+        // v0.12.1: the texts approved with the plan, never the files as they are now. A reviewer is not sent them.
+        skills:
+          kind === 'execute'
+            ? (t.skills ?? [])
+                .map((s: any) => ({ name: s.name, text: plan.spec.skillTexts?.[s.sha256] }))
+                .filter((s: any) => typeof s.text === 'string')
+            : undefined
+      });
+    // v0.13.14: a message T3 would refuse is not sent. A repair's findings give way first, cut at a sentence end and marked.
+    let prompt = write(contract.findings);
+    if (typeof contract.findings === 'string')
+      for (let room = contract.findings.length; prompt.length > T3_MESSAGE_MAX && room > 2000;) {
+        room = Math.max(2000, room - (prompt.length - T3_MESSAGE_MAX) - 200);
+        prompt = write(clipSaid(contract.findings, room));
+      }
+    if (prompt.length > T3_MESSAGE_MAX)
+      throw new Error(
+        `the message of ${id} is ${prompt.length} characters, and T3 takes at most ${T3_MESSAGE_MAX}. Nothing was sent: shorten the direction, or put the work in a smaller task with amend`
+      );
     const a = {
       id: attemptId,
       planHash: plan.hash,
@@ -6245,6 +6449,7 @@ export class Director {
       binding: this.get('binding'),
       control: this.get('control'),
       plan: this.get('plan'),
+      ...(this.mainPlan() ? { mainPlan: this.mainPlan() } : {}),
       team: this.team(),
       ...(delivery ? { delivery } : {}),
       map: this.mapCounts(),

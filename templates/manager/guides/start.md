@@ -16,7 +16,7 @@ That is how you find the target project, its sessions and your own thread id. Th
 
 ## The steps
 
-Do the looking yourself. You go to the owner at most twice before work starts: once to ask who works (step 2), unless the record already holds it, and once with the plan summary and the readiness assessment together (step 7).
+Do the looking yourself. You go to the owner at most twice before work starts: once to ask who works (step 2), unless the record already holds it, and once with the plan summary and the readiness assessment together (step 7). A project of several plans adds one stop before that, once: its main plan (the section below).
 
 1. **Find the project.** Find the T3 project whose folder is the target. If there is none, register the folder (`t3_project_create`); if you cannot, ask the owner to add it to T3.
 2. **Ask the owner who works.** Who works is the owner's choice (`AGENTS.md`, "Boundaries"). A choice the record already holds for this plan (`./director team`) is not asked again. Before you create or reuse any session, read `orchestrator_capabilities` and ask one combined question, offering only what T3 shows as available, with the effort values each model really supports:
@@ -36,6 +36,16 @@ Do the looking yourself. You go to the owner at most twice before work starts: o
    A limit that can stop the work is the owner's decision (`AGENTS.md`, "Boundaries"). Leave `maxRuns` out of the plan file: the command sets it to the worst case (tasks × (maxRepairs + 1) × 2), so the only stop a limit causes is a task that needs more repairs than `maxRepairs`. If the owner wants a lower `maxRuns`, or the summary prints a WARNING about it, put it to them as its own question: what the limit is, and what it will stop.
 8. **Approval, in this chat.** When the owner says yes, record it with their words: `./director approve --hash <hash> --owner-said "<their exact words>"`. If they want changes, submit a new plan and show its summary; a plan that was never approved is simply replaced. After approval, write the assessment in `notes.md` under the plan's hash.
 9. **Lead**, as `.claude/skills/director-run/SKILL.md` says. You do not ask the owner to open a terminal for anything. With the first plan summary, say once, in one line, that they can be told outside T3 when they are needed (a task that needs their decision, a finished plan, a plan standing still), that it is off until they say so, and do not ask again.
+
+## The main plan, before the first plan (v0.13.14)
+
+When what the owner gave you has stages, a roadmap or an order of work, or when the goal will take more than one plan, write the stages to a file and submit it: `./director main-plan --file plans/main-plan.json`, with `{"title","source","departures","stages":[{"id","title","usable","exit"}]}`.
+
+- Take the stages, their order and their exit conditions from the source as they are. Read all of it for what it defers ("after", "only once", "not before") as well as for what it lists. `departures` says where your stages differ from it, or "none".
+- `usable` is what the owner can do with the product when the stage ends, in their words; "none" is an answer and the summary will say so. `exit` is a condition someone can see is met, on the real product: "a real agent finishes a small task through it", not "the tests pass".
+- Put the first thing the owner can use as early as the source allows. Show the summary, ask each `DECISION for the owner:` line as its own question, and record the yes with `./director main-plan --approve <hash> --owner-said "<their words>"`.
+- From then on each plan carries `"stage":{"id","closes"}`, and one that is not for the current stage is refused. When a stage's exit condition is met, show the owner the evidence and ask; `./director main-plan --close <stage> --evidence "<what you showed>" --owner-said "<their words>"`. A project that already has plans and no main plan gets one before its next plan.
+- A goal that one plan finishes needs none.
 
 ## Adding tasks to the approved plan
 

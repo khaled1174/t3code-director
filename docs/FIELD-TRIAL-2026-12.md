@@ -2,6 +2,8 @@
 
 Project Director ran a real build from an empty folder over three days (2026-12-15 to 2026-12-17). The figures below come from the manager's own record (`instance/state.sqlite`) and its notebook, read on 2026-12-17. The fourth plan was still running when they were read.
 
+> **Correction, 26 December 2026.** The figures below are right, and they do not say what mattered most: when they were taken, the engine that the project built had not yet run a real agent. Its tests and reviews passed on scripted ones. The specification put a first real agent in stage 1 and deferred the merge gate to stage 4; the manager proposed the gate first, in one line of a plan summary. The first real agent ran on 24 December, in the seventeenth plan and in the trial's lab; the part that runs agents on an ordinary project was begun on 26 December. Every plan was kept exactly, and the project's order was not, because Project Director had nothing that held one plan to the next. 0.13.14 adds [the main plan](GUIDE.md#the-main-plan) for this.
+
 ## What was built
 
 The project was a coding-swarm engine in Python. It uses SQLite and the standard library only, and was built from the owner's 28-section engineering specification. The folder held only the specification at the start. It held no code, no instruction files and no Git repository.
@@ -48,6 +50,7 @@ Team, chosen by the owner for each plan:
 - **Shown:** across 32 tasks, the plan's checks and an independent review caught real shortfalls (their findings fed plans 2 and 3), and the loop never needed the repair path. This was a single project, a single team and a single owner.
 - **Where the quality limit moved:** almost every finding was a gap in what the plan pinned or left open, not in the workers' code. The manager's notebook calls several of them "a defect of my plan". What kept repairs at zero was the manager's own dry runs: before submitting a plan, it had sub-agents build each task once outside the project from the goal text alone, then pinned every ambiguity they hit.
 - **Not shown:**
+  - That the product works: the engine built here had not run a real agent (see the correction at the top).
   - A reviewer from a different model family. The reviewer shared the coordinator's model and never blocked, so how much a different family would add is untested.
   - Linux and Windows.
   - Pull-request delivery on this project.

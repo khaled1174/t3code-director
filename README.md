@@ -46,6 +46,10 @@ When the coordinator reports back, the engine compares the reported files with t
 
 The owner can also approve a **checks-only** task when every acceptance criterion has a matching machine check. Run `./director report` from the manager folder to see how each task was verified and which decision, if any, needs your attention.
 
+### The project keeps its order
+
+For a project of several plans, the manager records your stages once: what you can use after each, and what ends it. A plan for a later stage is refused until you decide otherwise in your own words, and every report opens with the stage and what works today. See [the main plan](docs/GUIDE.md#the-main-plan).
+
 ### Delivery and control
 
 | Plan choice | What happens |
