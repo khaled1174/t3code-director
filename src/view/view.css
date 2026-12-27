@@ -90,6 +90,9 @@ bdi{unicode-bidi:isolate}
 .dot.wait{background:var(--own)}.dot.bad{background:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 25%,transparent)}.dot.ok{background:var(--ok)}
 main{padding:20px 22px 60px;min-width:0}
 h1{font-size:1.35rem;margin:0;font-weight:600;line-height:1.35}
+/* A title stands at the page's own edge, over its badges, whatever language it is written in. */
+html[dir=rtl] h1{text-align:right}
+html[dir=ltr] h1{text-align:left}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
 .ph{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:600}
 .ph .count{margin-inline-start:auto;font-weight:400;color:var(--dim);font-size:.86rem}
@@ -293,7 +296,7 @@ main:focus{outline:none}
 .banner{background:var(--panel);border:1px solid var(--line);border-inline-start:4px solid var(--own);border-radius:10px;padding:9px 14px;margin:0 0 14px}
 .banner.err{border-inline-start-color:var(--bad);color:var(--bad)}
 .notfound{padding:40px 20px;text-align:center}
-.notfound h1{margin-bottom:8px}
+html .notfound h1{margin-bottom:8px;text-align:center}
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:9px;padding:6px 14px;font-weight:600;color:var(--exec);margin-top:14px}
 .btn:hover{background:var(--panel2)}
 .sect{margin-bottom:16px;overflow:hidden}
