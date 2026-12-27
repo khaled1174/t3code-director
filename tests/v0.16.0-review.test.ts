@@ -362,7 +362,10 @@ test('B4: a secret-looking file has an exit that works, and a rule the owner add
     put(x, '.gitignore', `${was}.env\n`);
     await x.d.deliver();
     assert.equal(blocked(x).cause, 'aside_failed');
-    assert.match(blocked(x).detail.join('\n'), /\.gitignore[\s\S]*a rule added to \.gitignore: moved there/);
+    assert.match(
+      blocked(x).detail.join('\n'),
+      /\.gitignore[\s\S]*A rule added to \.gitignore goes to \.git\/info\/exclude/
+    );
     assert.equal(text(x, '.gitignore'), `${was}.env\n`);
     put(x, '.git/info/exclude', '.env\n');
     put(x, '.gitignore', was);

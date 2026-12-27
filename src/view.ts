@@ -1759,7 +1759,8 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[], on: Onward | null): { waits
             [L('الملاحظة', 'The finding'), findingText(e.finding)],
             [L('أخذتها من قبل وعادت', 'You took it before and it came back'), str(e.returned, 600)],
             w.recommend ? [L('توصية المدير', 'The manager recommends'), str(w.recommend, 800)] : null,
-            w.waitsWith?.length ? [L('تنتظر معها', 'Waiting with it'), list(w.waitsWith, 20, 60).join(', ')] : null
+            w.waitsWith?.length ? [L('تنتظر معها', 'Waiting with it'), list(w.waitsWith, 20, 60).join(', ')] : null,
+            w.built?.length ? [L('وما بنته محفوظ في', 'What it built is kept in'), str(w.builtIn, 400)] : null
           ).concat(
             w.recommend
               ? []

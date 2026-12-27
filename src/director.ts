@@ -8113,14 +8113,10 @@ export class Director {
         was = same ?? (now.hash === t.sourceHash ? is : this.get('manifest', t.sourceHash ?? '')),
         since = was ? new Set(changedPaths(there(new Map(was)), is)) : null,
         // For a commit a file put back as the branch has it is changed too: what was verified would not be in it.
-        odd =
-          whole && since
-            ? [...since].filter(p => basename(p) !== '.DS_Store')
-            : G.dirty(cwd).filter(p => (since ? since.has(p) : !unlisted(p)));
+        odd = whole && since ? [...since] : G.dirty(cwd).filter(p => (since ? since.has(p) : !unlisted(p)));
       if (hidden) {
-        const h = this.hiddenChanges(),
-          files = h.files.filter(f => !f.endsWith(' (a cache)'));
-        if (files.length && (h.seen === null || h.seen !== t.hiddenSeen)) odd.push(...files);
+        const h = this.hiddenChanges();
+        if (h.watched.length && (h.seen === null || h.seen !== t.hiddenSeen)) odd.push(...h.watched);
       }
       if (!odd.length) same = is;
       return odd;
@@ -8902,7 +8898,13 @@ export class Director {
    * are now. What a system or a test run leaves behind (`.DS_Store`, a cache folder that Git does not track) is no work: the first is not
    * looked at, the second is named and its content does not count.
    */
-  private hiddenChanges(): { files: string[]; more: number; digest: string | null; seen: string | null } {
+  private hiddenChanges(): {
+    files: string[];
+    more: number;
+    digest: string | null;
+    seen: string | null;
+    watched: string[];
+  } {
     const root = this.binding().root,
       includes: string[] = this.get('plan')?.spec.sourceIncludes ?? [],
       all = G.changes(root).filter(
@@ -8927,7 +8929,9 @@ export class Director {
     }
     const { names, more } = listUpTo([...tracked, ...named].sort(), 100),
       files = [...names, ...[...many].map(([f, n]) => `${f}/ (${n} new files)`), ...caches.map(f => `${f} (a cache)`)];
-    if (more) return { files, more, digest: null, seen: null };
+    // v0.17.0: what somebody can have typed. New files of an output folder are what a build or a test run leaves, a reviewer's too.
+    const watched = [...tracked, ...fresh.filter(p => secretName(p) || G.secretPath(p))].sort();
+    if (more) return { files, more, digest: null, seen: null, watched };
     const now = [...tracked, ...fresh].sort().map(p => {
       try {
         const st = lstatSync(join(root, p));
@@ -8947,7 +8951,13 @@ export class Director {
         return [p, 'gone'];
       }
     });
-    return { files, more, digest: digest([now, caches]), seen: digest(now) };
+    return {
+      files,
+      more,
+      digest: digest([now, caches]),
+      seen: digest(now.filter(x => watched.includes(String(x[0])))),
+      watched
+    };
   }
   private commitTask(t: any, cwd: string): boolean {
     const p = this.get('plan'),

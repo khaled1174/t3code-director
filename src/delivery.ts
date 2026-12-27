@@ -645,9 +645,10 @@ export function ignoredHere(cwd: string, paths: string[], gone = false): { path:
       if (!f[i + 2].startsWith('!')) out.push({ path: f[i + 3], rule: `${f[i]}:${f[i + 1]} ${f[i + 2]}` });
     return out;
   };
+  // A folder under a rule that has tracked files is one where Git sees their changes.
   return ask([
     ...new Set(paths.filter(p => p && !isAbsolute(p) && !p.split('/').includes('..') && (gone || there(join(cwd, p)))))
-  ]);
+  ]).filter(x => !x.path.endsWith('/') || !git(cwd, ['ls-files', '-z', '--', x.path]).out);
 }
 /** Folders and files that hold what can be fetched or made again and that no check is about: dependencies, caches, logs. */
 const AGAIN =

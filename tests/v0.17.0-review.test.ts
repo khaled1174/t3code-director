@@ -187,6 +187,19 @@ test('N1: stopped at any point of the move out and of the way back, everything i
   });
 });
 
+test('N1: in a linked worktree too, which has its Git directory somewhere else', () =>
+  within(async x => {
+    const w = join(x.root, 'linked');
+    sh(x.project, 'worktree', 'add', '-q', '--detach', w);
+    const dir = G.builtDir(w, 'refs/director/held/a/T1-1', 'c'.repeat(40))!;
+    assert.ok(dir.startsWith(join(x.project, '.git', 'worktrees')), dir);
+    put(x, '../linked/gen/a.js', '1');
+    assert.deepEqual(G.moveBuilt(w, dir, ['gen']), []);
+    assert.equal(sh(w, 'status', '--porcelain'), '');
+    assert.deepEqual(G.moveBuilt(dir, w, ['gen']), []);
+    assert.ok(existsSync(join(w, 'gen/a.js')));
+  }));
+
 test('N1: a line an earlier build wrote to hide it is taken out, and what it hid is moved', () =>
   within(async x => {
     await held(x, () => builds(x));
@@ -228,6 +241,7 @@ test('N1: a file the plan expects and Git ignores is no verified work: the law s
     sh(x.project, 'commit', '-q', '-m', 'kept');
     for (const files of [
       ['gen/kept.txt', 'S1.txt', 'src/**', 'new/'],
+      ['gen/**'],
       ['**'],
       ['.gitignore', 'gen/index.html'],
       undefined
@@ -344,6 +358,34 @@ test('N2: a failing check that writes its report, or a tracked file, is not take
     }
     assert.equal(blocked(x)?.cause, 'aside_failed');
     assert.match(blocked(x).detail[0], /nothing was moved: mine\.txt/);
+  });
+});
+
+test('N2: nor is what a reviewer leaves in an output folder; a tracked file there is still watched', async () => {
+  const last = async (x: World, then: () => void) => {
+    await go(x, 'one', [step('T1', { files: undefined }), step('S1')]);
+    for (let n = 1; n < 4; n++) {
+      await sendWork(x, 'T1', { 'T1.txt': `${n}`, 'dist/a.js': `${n}` });
+      await collect(x);
+      await reviewFails(x, 'T1', 'security');
+      if (n === 3) then();
+      await collect(x);
+    }
+  };
+  await within(async x => {
+    await last(x, () => {
+      put(x, 'coverage/x', '1');
+      put(x, 'dist/a.js', 'built again by the reviewer');
+    });
+    assert.deepEqual([blocked(x), status(x), aside(x).state], [null, '', 'kept']);
+    assert.ok(names(x, aside(x).commit).includes('dist/a.js'), 'kept, not lost');
+    await doTask(x, 'S1');
+  });
+  await within(async x => {
+    put(x, 'dist/vendor.js', 'tracked');
+    commitAll(x, 'vendor');
+    await last(x, () => put(x, 'dist/vendor.js', 'patched by the owner'));
+    assert.match(blocked(x).detail[0], /nothing was moved: dist\/vendor\.js/);
   });
 });
 
