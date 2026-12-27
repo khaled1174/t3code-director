@@ -458,6 +458,10 @@ test("B5: the owner's words on an entry answer what was asked about that entry, 
     assert.equal(of().recommend, null);
     x.d.ask({ text: 'the token is logged: again, or as it is?', recommend: 'again', taskId: 'T1' });
     assert.equal(of().recommend, 'again');
+    // The list says so too: only the last of the three goes with the decision on T1.
+    const list = cli(x, 'list');
+    assert.match(list, /- Q3: [^\n]*\n {6}يُجاب بقرارك في المهمة نفسها/);
+    for (const id of ['Q1', 'Q2']) assert.match(list, new RegExp(`list --answer ${id} --owner-said`));
     x.d.decideEntry('L1', 'fix', 'أصلح الثغرة');
     const q = (id: string) => x.d.get('question', id);
     assert.deepEqual([q('Q1').answered, q('Q2').answered], [undefined, undefined]);

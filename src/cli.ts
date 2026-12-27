@@ -863,7 +863,7 @@ function listLines(d: Director): string[] {
       );
     } else if (w.kind === 'question') {
       const q = w.question;
-      if (n.waits.some((x: any) => x.kind === 'held' && x.entry.taskId === q.taskId)) {
+      if (n.waits.some((x: any) => x.kind === 'held' && x.entry.id === q.entry)) {
         out.push(`- ${q.id}: سؤال المدير عن ${q.taskId} أعلاه: ${para(q.text)}`, '      يُجاب بقرارك في المهمة نفسها');
         continue;
       }
