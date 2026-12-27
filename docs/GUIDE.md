@@ -205,7 +205,9 @@ By default each plan waits for your approval. Since 0.15.0 you can say once that
 
 | What the report says | The way out |
 |---|---|
-| The decision is yours | `approve --hash HASH --owner-said`, a changed version (yours to approve too), or `abandon --reason "…" --owner-said "…"` (a question put to you does not go away without your words) |
+| The decision is yours | `approve --hash HASH --owner-said`, a changed version (yours to approve too), or `abandon --reason WHY --owner-said`: your question does not go away without your words |
+| Let through, and not approved yet | It is tried again by itself; the report says why. Put the cause right, or approve it yourself |
+| The decider's allowance is out | Nothing until it returns; the manager is woken after it |
 | No judgement after every try | The same, or `mandate --grant` again and `decide` once the cause is gone |
 | Suspended | Set both sessions to `auto` in T3; or `mandate --grant --machine-isolated`; or approve this plan yourself |
 | The plan went on under a mandate that is not in force | Approve it yourself, give the mandate again, or `abandon` |

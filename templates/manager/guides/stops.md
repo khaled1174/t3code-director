@@ -41,7 +41,9 @@ If delivery is blocked (`delivery_blocked`), give the owner its cause; after the
 | What the report says | What it is | The way out |
 |---|---|---|
 | The decision came back to the manager | A condition does not hold; the reasons are listed | Yours: put it right and submit the changed version, or `./director decide` when the cause was outside the plan and is gone. The owner may also approve it as it is |
-| The decision is the owner's | The decider sent a plan of this stage back a second time | Show them the plan's summary and the reasons: `approve --hash … --owner-said`, a changed version (theirs to approve too), or `abandon --reason "…" --owner-said "…"` |
+| The decision is the owner's | The decider sent a plan of this stage back a second time | Show them the plan's summary and the reasons: `approve --hash … --owner-said`, a changed version (theirs to approve too), or `abandon --reason … --owner-said …`: a question of theirs does not go away without their words |
+| Let through, and not approved yet | The approval cannot be made, for the reason shown (a session T3 cannot read, a repository that cannot be read) | It is tried again by itself. Put the cause right, then `./director collect`; or the owner approves the plan themselves |
+| The decider's allowance is out | It ran into its limit; the report says when it returns | Nothing until then: `./director decide` is refused, and you are woken after it |
 | No judgement after every try | Three runs of the decider ended with no answer | The owner approves the plan themselves; or, once the cause is gone, gives the mandate again, and `./director decide` |
 | The mandate is suspended | A session has full access, or T3 does not say what it may do | Both sessions back to `auto` in T3: the work goes on by itself. Or the owner's word that the machine is the agents' own, or their approval of this plan |
 | The plan went on under a mandate that is no longer in force | It was revoked, it ended, or it is in shadow now | The owner approves this plan, gives the mandate again, or abandons the plan |

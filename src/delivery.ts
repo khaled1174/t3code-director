@@ -179,6 +179,8 @@ export function changes(cwd: string): { path: string; tracked: boolean }[] {
   for (let i = 0; i < items.length; i++) {
     const x = items[i];
     if (!x) continue;
+    // Finder writes `.DS_Store` whenever somebody opens the folder: it is nobody's work and no reason to stop.
+    if (/^\?\? (.*\/)?\.DS_Store$/.test(x)) continue;
     out.push({ path: x.slice(3), tracked: !x.startsWith('??') });
     if (/^[RC]/.test(x)) i++;
   }
