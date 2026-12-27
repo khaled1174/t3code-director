@@ -62,6 +62,7 @@ export async function world(o: { grant?: boolean; first?: any } = {}): Promise<W
   writeFileSync(join(x.project, 'SPEC.md'), 'build the engine, then the gate\n');
   sh(x.project, 'add', '-A');
   sh(x.project, 'commit', '-q', '-m', 'a check and the specification');
+  if (o.first?.delivery?.mode === 'pr') sh(x.project, 'push', '-q', 'origin', 'main');
   x.d.approveMainPlan(x.d.setMainPlan(MAIN), chat);
   x.d.setTeam(TEAM, 'A works and B reviews');
   if (o.first !== null) {

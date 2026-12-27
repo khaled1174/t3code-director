@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Director, NotSent, T3_MESSAGE_MAX, renderPrompt } from '../src/director.ts';
 import { DECIDE_PROTOCOL, judges, readVerdicts } from '../src/mandate.ts';
-import { scratch, sendReview, sendWork, sh } from './delivery-lab.ts';
+import { prs, remoteSha, scratch, sendReview, sendWork, sh } from './delivery-lab.ts';
 import { promptContract } from './helpers.ts';
 import { bin, lab } from './cli-lab.ts';
 import {
@@ -1006,6 +1006,73 @@ test("10c: revoked while the decider runs: the plan is the owner's, whatever the
     assert.equal(approvals(x, h).length, 1);
   }));
 
+test('10e: a pull request goes only where the mandate was given for, and only while it stands; its body names no owner', async () => {
+  const pr = { delivery: { mode: 'pr', base: 'main' } },
+    pushed = (x: World) => remoteSha(x.root, x.d.deliveryRecord().branch);
+  await within(
+    async x => {
+      assert.equal(prs(x.root).length, 1, "the owner's own plan was pushed");
+      const m = x.d.mandate()!;
+      assert.deepEqual([m.delivery.mode, m.delivery.remote, m.delivery.base], ['pr', 'origin', 'main']);
+      assert.doesNotMatch(JSON.stringify(m), /acme/, 'the address of the remote is not kept: it can hold a token');
+      for (const [title, delivery, said] of [
+        ['another base', { mode: 'pr', base: 'staging' }, /is against staging, and the mandate allows main/],
+        [
+          'a branch only',
+          { mode: 'branch' },
+          /delivers by "branch", and the mandate allows a branch and a pull request/
+        ]
+      ] as const)
+        assert.match((await submit(x, good(title, { delivery }))).d.criteria.reversible.evidence, said);
+      // The same name, another repository.
+      const url = sh(x.project, 'config', '--get', 'remote.origin.url');
+      sh(x.project, 'config', 'remote.origin.url', 'git@github.com:other/demo.git');
+      const away = await submit(x, good('second', pr));
+      assert.match(away.d.criteria.reversible.evidence, /origin no longer names the repository/);
+      assert.doesNotMatch(JSON.stringify(away.d), /other\/demo/);
+      sh(x.project, 'config', 'remote.origin.url', url);
+      const { h, d } = await submit(x, good('third', pr));
+      assert.equal(d.outcome, 'go', JSON.stringify(d.criteria));
+      const finish = async (stop: () => void) => {
+        await sendWork(x, 'T1', { [`${x.d.get('plan').hash.slice(0, 6)}.txt`]: '1' });
+        await collect(x);
+        await sendReview(x, 'T1', true);
+        stop();
+        await collect(x);
+        assert.equal(x.d.task('T1').state, 'verified_done');
+      };
+      await finish(() => x.d.revokeMandate('stop'));
+      assert.ok(x.d.deliveryRecord().tasks.T1.commit, 'the work is kept in a commit here');
+      await x.d.deliver();
+      assert.equal(pushed(x), null, 'and nothing left the machine');
+      assert.equal(prs(x.root).length, 1);
+      assert.match(x.d.nextStep(undefined), /nothing is pushed: .*the owner revoked/);
+      assert.match(cli(x, 'report'), /ولا يُدفع شيء للسبب المذكور[\s\S]*approve --hash/);
+      assert.match(x.d.deliveryStatus().heldByMandate, /revoked/);
+      x.d.approve(h, chat);
+      await x.d.deliver();
+      assert.ok(pushed(x));
+      assert.equal(prs(x.root).length, 2);
+      // The remote moved after the approval: held, and back again it goes out by itself.
+      await x.d.grantMandate({}, 'go on', x.adapter);
+      assert.equal((await submit(x, good('fourth', pr))).d.outcome, 'go');
+      await finish(() => sh(x.project, 'config', 'remote.origin.url', 'git@github.com:other/demo.git'));
+      assert.match(x.d.publishHeld()!, /no longer names the repository/);
+      assert.equal(prs(x.root).length, 2);
+      sh(x.project, 'config', 'remote.origin.url', url);
+      await collect(x);
+      assert.equal(prs(x.root).length, 3);
+      assert.match(prs(x.root)[2].body, /Approved under the owner's mandate, not by the owner in person/);
+      assert.equal(
+        sh(join(x.root, 'origin.git'), 'log', '-1', '--format=%s', 'main'),
+        'a check and the specification',
+        'nothing merges'
+      );
+    },
+    { first: good('the first', pr) }
+  );
+});
+
 test('10d: what changed between the decision and the approval undoes it', () =>
   within(async x => {
     const h = x.d.setPlan(good('second'));
@@ -1287,3 +1354,125 @@ test('13: a record of 0.14 opens, reports and goes on; a mandate can then be giv
     },
     { grant: false }
   ));
+
+// ------------------------------------------------------------------ 14. the command line, with the real adapter and a scripted `t3`
+const office = () => {
+  const l = lab(),
+    git = (...a: string[]) => sh(l.project, ...a),
+    said = ['--owner-said', 'نعم، امشِ'],
+    file = (name: string, v: any) => {
+      writeFileSync(join(l.mgr, name), JSON.stringify(v));
+      return join(l.mgr, name);
+    },
+    run = (...a: string[]) => {
+      const r = l.director(...a);
+      assert.equal(r.status, 0, `${a.join(' ')}\n${r.stdout}\n${r.stderr}`);
+      return r;
+    },
+    mode = (id: string, m: any) => l.write(w => (w.threads[id].runtimeMode = m)),
+    plan = (title: string, over: any = {}) =>
+      good(title, {
+        allowedModels: undefined,
+        readiness: { summary: 'nothing needed', items: [] },
+        tasks: [step('T1', { goal: `write ${title}` })],
+        ...over
+      }),
+    carryOn = () => {
+      for (const c of ['dispatch', 'collect', 'verify', 'collect']) run(c, '--task', 'T1');
+    };
+  assert.equal(l.run(bin, 'new', '--dir', l.mgr).status, 0);
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.name', 'Owner');
+  git('config', 'user.email', 'owner@example.invalid');
+  mkdirSync(join(l.project, 'tests'));
+  writeFileSync(join(l.project, 'tests', 'ok.js'), 'process.exit(0)\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'the project');
+  mode('W', 'auto');
+  mode('R', 'auto');
+  run('adopt', '--project', l.project, '--executor', 'W', '--reviewer', 'R', '--manager', 'M');
+  const main = run('main-plan', '--file', file('main.json', MAIN)).stdout.trim();
+  run('main-plan', '--approve', main, ...said);
+  run('team', '--coordinator', 'agent A', '--reviewer', 'agent B', ...said);
+  run('approve', '--hash', run('plan', '--file', file('p1.json', plan('first'))).stdout.trim(), ...said);
+  carryOn();
+  return { ...l, git, said, file, run_: run, mode, plan, carryOn };
+};
+
+test('14a: the command line: granted only with words and isolation, two plans in a row with no owner act, one that comes back', () => {
+  const l = office();
+  try {
+    let r = l.director('mandate', '--grant');
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /the owner's decision, and only theirs/);
+    l.mode('R', 'full-access');
+    r = l.director('mandate', '--grant', ...l.said);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /reviewer session R: full-access.*Nothing was recorded/);
+    l.mode('R', 'auto');
+    assert.match(l.run_('mandate', '--grant', ...l.said).stdout, /التفويض: ساري[\s\S]*«نعم، امشِ»/);
+    for (const title of ['second', 'third']) {
+      r = l.run_('plan', '--file', l.file('p.json', l.plan(title)));
+      const h = r.stdout.trim();
+      assert.match(h, /^[0-9a-f]{64}$/);
+      assert.match(r.stderr, /Decision under the owner's mandate: sent/);
+      assert.doesNotMatch(r.stderr, /show the owner this summary/i);
+      const c = JSON.parse(l.run_('collect').stdout);
+      assert.deepEqual(c.approved, { hash: h, via: 'mandate' });
+      assert.match(c.next, /dispatch --task T1/);
+      l.carryOn();
+    }
+    // The decider finds one, then the owner's words are asked for with the command that takes them.
+    const bad = (title: string) => {
+      const x = l.faulty({ FAKE_T3_DECIDE_FAIL: 'in_stage' }, 'plan', '--file', l.file('p.json', l.plan(title)));
+      assert.equal(x.status, 0, x.stderr);
+      return JSON.parse(l.run_('collect').stdout);
+    };
+    assert.match(bad('fourth').next, /the decision came back: in_stage: read the plan/);
+    assert.match(bad('fifth').next, /this plan is the owner's question/);
+    const report = l.run_('report').stdout;
+    assert.match(report, /مضت تحته: خطط 2/);
+    assert.match(report, /القرار للمالك: اعرض عليه ملخص الخطة[\s\S]*approve --hash [0-9a-f]{64}/);
+    assert.match(l.run_('mandate', '--revoke', ...l.said).stdout, /Revoked/);
+    assert.equal(l.git('log', '-1', '--format=%s', 'main'), 'the project');
+  } finally {
+    l.cleanup();
+  }
+});
+
+test('14b: in shadow the summary still asks the owner, and what the decider said is kept until they have answered', () => {
+  const l = office();
+  try {
+    l.run_('mandate', '--shadow', ...l.said);
+    const r = l.run_('plan', '--file', l.file('p.json', l.plan('second')));
+    assert.match(r.stderr, /the mandate is in shadow/);
+    assert.match(r.stderr, /Next: show the owner this summary/);
+    const c = JSON.parse(l.run_('collect').stdout);
+    assert.deepEqual([c.approved, c.decision.outcome, c.decision.criteria], [undefined, null, {}]);
+    l.run_('approve', '--hash', r.stdout.trim(), ...l.said);
+    assert.match(l.run_('report').stdout, /في التجربة: وافق المقرِّر المالك في 1 من 1/);
+  } finally {
+    l.cleanup();
+  }
+});
+
+test('14c: the relay starts with a plan that waits for its decision, stays for it, and wakes the manager with the approval', async () => {
+  const l = office();
+  try {
+    l.run_('mandate', '--grant', ...l.said);
+    const r = l.live('plan', '--file', l.file('p.json', l.plan('second')));
+    assert.equal(r.status, 0, r.stderr);
+    const woken = () =>
+      (l.read().messages.M ?? []).map((m: any) => m.text).filter((t: string) => /"mandate_approved"/.test(t));
+    for (let i = 0; i < 100 && !woken().length; i++) await new Promise(f => setTimeout(f, 200));
+    assert.equal(woken().length, 1, readFileSync(join(l.mgr, 'instance', 'relay.log'), 'utf8'));
+    assert.match(woken()[0], /dispatch --task T1/);
+    assert.equal(
+      JSON.parse(l.run_('status', '--json').stdout).events.findLast((e: any) => e.type === 'plan_approved').via,
+      'mandate'
+    );
+  } finally {
+    l.director('watch', '--stop');
+    l.cleanup();
+  }
+});
