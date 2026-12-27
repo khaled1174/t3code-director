@@ -115,6 +115,8 @@ export type Project = {
   reader: Reader | null;
   mode: 'shared' | 'still' | null;
   sig: string;
+  /** What was opened: the file itself, and for a `still` record its size and time. An immutable connection answers from what it read once. */
+  opened: string;
   problem: Problem | null;
   cache: Map<string, any>;
   trust: boolean;
@@ -131,7 +133,7 @@ export function projectsOf(files: string[], o: { trust?: boolean } = {}): Projec
     out: Project[] = [];
   for (const f of files) {
     const file = locate(f);
-    if (out.some(p => p.file === file)) continue;
+    if (out.some(p => p.file === file || real(p.file) === real(file))) continue;
     const folder = managerFolder(file),
       base =
         basename(folder)
@@ -146,6 +148,7 @@ export function projectsOf(files: string[], o: { trust?: boolean } = {}): Projec
       reader: null,
       mode: null,
       sig: '',
+      opened: '',
       problem: null,
       cache: new Map(),
       trust: !!o.trust
@@ -156,9 +159,16 @@ export function projectsOf(files: string[], o: { trust?: boolean } = {}): Projec
 const stat = (f: string) => {
   try {
     const s = statSync(f);
-    return `${s.size}:${s.mtimeMs}`;
+    return `${s.ino}:${s.size}:${s.mtimeMs}`;
   } catch {
     return '';
+  }
+};
+const inodeOf = (f: string) => {
+  try {
+    return statSync(f).ino;
+  } catch {
+    return -1;
   }
 };
 const sizeOf = (f: string) => {
@@ -182,6 +192,8 @@ function open(p: Project): void {
   }
   const wal = sizeOf(p.file + '-wal'),
     shm = sizeOf(p.file + '-shm');
+  // Taken before the record is opened: a write that lands between the two is seen as a change at the next look, never missed.
+  p.opened = wal >= 0 && shm >= 0 ? String(inodeOf(p.file)) : stat(p.file);
   try {
     if (wal > 0 && shm < 0) {
       p.problem = {
@@ -212,11 +224,16 @@ function open(p: Project): void {
     }
     p.problem = null;
   } catch (e: any) {
-    close(p);
-    p.problem = /locked|busy/i.test(String(e?.message))
-      ? { state: 'locked', text: 'السجل مقفل الآن (عملية أخرى تكتب فيه)؛ تُعاد القراءة تلقائيًا' }
-      : { state: 'unreadable', text: `تعذّرت قراءة السجل: ${String(e?.message ?? e).slice(0, 200)}` };
+    broken(p, e);
   }
+}
+/** A record that opened and cannot be read further (a damaged page, a row that is no JSON): this project says so, and the others still show. */
+function broken(p: Project, e: any) {
+  close(p);
+  p.cache.clear();
+  p.problem = /locked|busy/i.test(String(e?.message))
+    ? { state: 'locked', text: 'السجل مقفل الآن (عملية أخرى تكتب فيه)؛ تُعاد القراءة تلقائيًا' }
+    : { state: 'unreadable', text: `تعذّرت قراءة السجل: ${String(e?.message ?? e).slice(0, 200)}` };
 }
 function close(p: Project) {
   try {
@@ -261,13 +278,15 @@ function relayOf(file: string): { pid: number; startedAt: string | null; by: str
 export function refresh(p: Project): boolean {
   const before = p.sig;
   if (p.reader && p.mode === 'still' && sizeOf(p.file + '-wal') >= 0 && sizeOf(p.file + '-shm') >= 0) close(p);
-  if (p.reader && !existsSync(p.file)) close(p);
+  if (p.reader && p.opened !== (p.mode === 'shared' ? String(inodeOf(p.file)) : stat(p.file))) close(p);
   if (!p.reader) open(p);
   let data = '';
   if (p.reader)
     try {
       data =
-        p.mode === 'shared' ? String(p.reader.db.prepare('PRAGMA data_version').get()?.data_version) : stat(p.file);
+        p.mode === 'shared'
+          ? `${p.opened}:${p.reader.db.prepare('PRAGMA data_version').get()?.data_version}`
+          : p.opened;
     } catch {
       open(p);
     }
@@ -612,6 +631,8 @@ function planSplit(b: Base, pl: PlanRow, now: number) {
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // What waits for the owner. He acts on it, so each line is taken from the record in force and the engine's own answers, never from a guess.
 // ---------------------------------------------------------------------------------------------------------------------------------------
+/** An address from the record is a link only when it is a web address. */
+const webUrl = (u: unknown) => (/^https?:\/\//i.test(String(u ?? '')) ? str(u, 300) : null);
 export type Wait = {
   kind: string;
   tier: 'owner' | 'manager';
@@ -647,7 +668,13 @@ const WHY: Record<string, string> = {
   check_environment: 'بيئة الفحص الآلي معطلة',
   check_interrupted: 'انقطع الفحص الآلي',
   unrecognized_status: 'T3 يعرض حالة لا يعرفها المحرك',
-  delivery_blocked: 'التسليم متوقف'
+  delivery_blocked: 'التسليم متوقف',
+  cancelled: 'أُلغي التشغيل قبل أن ينتهي',
+  invalid_result: 'رد الوكيل ليس بالصيغة المطلوبة',
+  invalid_or_failed_result: 'رد الوكيل ليس بالصيغة المطلوبة، أو فشل تشغيله',
+  run_unavailable: 'لم يستطع المحرك قراءة التشغيل من T3',
+  receipt_unavailable: 'لم يستطع المحرك التأكد من وصول الطلب',
+  check_process_unresolved: 'لم يثبت أن عملية الفحص الآلي انتهت'
 };
 /** Reasons the manager moves on first (a retry once the cause is gone); every other stop is the owner's to decide. */
 const MANAGER_FIRST = [
@@ -665,6 +692,16 @@ const MANAGER_FIRST = [
   'receipt_unavailable',
   'review_inconclusive'
 ];
+/**
+ * The state the page says. The engine writes `delivery_unknown` before every send and changes it when T3 answers, so until it has asked the
+ * owner (its own notice, after `stallMs`) that state is a send under way, not a stop.
+ */
+function stateNow(b: Base, t: any): string {
+  if (t.state !== 'delivery_unknown') return t.state;
+  const last = b.attempts.filter(a => a.taskId === t.id && a.planHash === t.planHash).at(-1);
+  return !last || b.inbox.some(e => e.type === 'needs_owner' && e.attemptId === last.id) ? t.state : 'sending';
+}
+const stopped = (b: Base, t: any) => STOPPED.includes(stateNow(b, t));
 function taskWait(d: Reader, b: Base, t: any, planKey: string): Wait {
   const known = Object.hasOwn(WHY, t.reason),
     since =
@@ -698,11 +735,13 @@ function taskWait(d: Reader, b: Base, t: any, planKey: string): Wait {
                 ? known
                   ? ['الخطوة للمدير: يعيد المحاولة حين يزول السبب. إن طال الوقوف فاسأله']
                   : ['الخطوة للمدير: يجيب إن كانت الخطة تجيب، وإلا ينقل لك السؤال. إن طال الوقوف فاسأله']
-                : ['اطلب من المدير أن يقرأ الجلسة في T3 ثم احسم معه: انتهى العمل، أو توقف، أو لم يصل'];
+                : ['review_inconclusive', 'check_interrupted'].includes(t.reason)
+                  ? [`قل للمدير: «أعد المحاولة على ${t.id}»`]
+                  : ['اطلب من المدير أن يقرأ الجلسة في T3 ثم احسم معه: انتهى العمل، أو توقف، أو لم يصل'];
   return {
     kind: 'task',
     tier,
-    title: `${t.id}: ${WHY[t.reason] ?? (t.state === 'awaiting_owner' ? 'تنتظر قرارك' : 'متوقفة، وهذا ما قاله الوكيل')}`,
+    title: `${t.id}: ${(known && WHY[t.reason]) || (t.state === 'delivery_unknown' ? WHY.delivery_unknown : t.state === 'awaiting_owner' ? 'تنتظر قرارك' : 'متوقفة، وهذا ما قاله الوكيل')}`,
     body: known
       ? Array.isArray(t.detail)
         ? list(t.detail, 3, 400).join('\n') || null
@@ -741,7 +780,8 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
         tier: 'owner',
         title: 'خطة تنتظر موافقتك',
         body: cur.title,
-        since: cur.prepared,
+        // An approval taken back starts a new wait: it is not dated from when the plan was first shown.
+        since: [cur.prepared, lastOf('revoked')].filter(Boolean).sort().at(-1) ?? null,
         say: ['«موافق على الخطة»', 'أو قل ما تغيّره فيها'],
         planKey: cur.key
       });
@@ -777,7 +817,7 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
         planKey: cur.key
       });
     if (approved) {
-      for (const t of tasks.filter(t => STOPPED.includes(t.state) && !(t.reason === 'delivery_blocked' && dl?.blocked)))
+      for (const t of tasks.filter(t => stopped(b, t) && !(t.reason === 'delivery_blocked' && dl?.blocked)))
         out.push(taskWait(d, b, t, cur.key));
       const runs = d.runs();
       if (runs?.short && tasks.some(t => !CLOSED.includes(t.state)) && (runs.left === 0 || !d.spent())) {
@@ -801,9 +841,9 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
           pr = dl?.pr,
           merged = String(pr?.state ?? '').toLowerCase() === 'merged',
           say: string[] = [];
-        if (dl && pr?.url && !merged)
+        if (dl && webUrl(pr?.url) && !merged)
           say.push(`الدمج قرارك: راجع طلب الدمج ${String(pr.url).slice(0, 200)} وادمجه بيدك`);
-        else if (dl && !pr?.url && dl.branch)
+        else if (dl && !webUrl(pr?.url) && dl.branch)
           say.push(`الدمج قرارك: العمل على الفرع ${String(dl.branch).slice(0, 120)}، ولا يُدمج شيء إلا بيدك`);
         if (stage && !stage.closed)
           say.push(`إقفال المرحلة ${stage.id} قرارك: إن تحقق شرطها فقل «أقفل المرحلة ${stage.id}»`);
@@ -1006,7 +1046,14 @@ export function shapeHome(ps: Project[], now = Date.now()): any {
     upgrading: up ? { target: up.target } : null,
     // The package on disk is no longer the one this server loaded: it still reads, and says that it is the older page.
     replaced: disk !== LOADED_VERSION ? (disk ?? 'unknown') : null,
-    projects: ps.map(p => summary(p, now))
+    projects: ps.map(p => {
+      try {
+        return summary(p, now);
+      } catch (e) {
+        broken(p, e);
+        return summary(p, now);
+      }
+    })
   };
 }
 function planCard(d: Reader, b: Base, pl: PlanRow, now: number): any {
@@ -1097,7 +1144,7 @@ export function shapeProject(p: Project, now = Date.now()): any {
               base: str(dl.base, 100),
               state: str(dl.state, 20),
               commits: Object.values(dl.tasks ?? {}).filter((x: any) => x?.commit).length,
-              pr: str(dl.pr?.url, 300),
+              pr: webUrl(dl.pr?.url),
               prState: str(dl.pr?.state, 20)
             }
           : null,
@@ -1388,7 +1435,7 @@ export function shapePlan(p: Project, key: string, now = Date.now()): any {
                 mode: str(dl.mode, 20),
                 branch: str(dl.branch, 200),
                 base: str(dl.base, 100),
-                pr: str(dl.pr?.url, 300),
+                pr: webUrl(dl.pr?.url),
                 prState: str(dl.pr?.state, 20)
               }
             : pl.delivery,
@@ -1410,11 +1457,11 @@ export function shapePlan(p: Project, key: string, now = Date.now()): any {
           : null,
         tasks: tasks.map(t => {
           const r = runsOf(t.id),
-            w = STOPPED.includes(t.state) && pl.current ? taskWait(d, b, t, pl.key) : null;
+            w = stopped(b, t) && pl.current ? taskWait(d, b, t, pl.key) : null;
           return {
             id: str(t.id, 60),
             goal: str(t.goal, 400),
-            state: str(t.state, 30),
+            state: pl.current ? stateNow(b, t) : str(t.state, 30),
             reason: str(t.reason, 300),
             repairs: typeof t.repairs === 'number' ? t.repairs : 0,
             runs: r.length,
@@ -1563,7 +1610,7 @@ export function shapeTask(p: Project, key: string, id: string, now = Date.now())
       else rounds.at(-1).runs.push(row);
     }
     const all = t.changedAll && typeof t.changedAll === 'object' ? t.changedAll : null,
-      w = STOPPED.includes(t.state) && pl.current ? taskWait(d, b, t, pl.key) : null,
+      w = stopped(b, t) && pl.current ? taskWait(d, b, t, pl.key) : null,
       commit = d.get('delivery', pl.root)?.tasks?.[id];
     return {
       slug: p.slug,
@@ -1578,7 +1625,7 @@ export function shapeTask(p: Project, key: string, id: string, now = Date.now())
         .map((c: any) => ({ id: str(c?.id, 400), argv: list(c?.argv, 30, 200).join(' ') })),
       dependsOn: list(t.dependsOn, 20, 60),
       guidance: cut(t.guidance, 2000),
-      state: str(t.state, 30),
+      state: pl.current ? stateNow(b, t) : str(t.state, 30),
       reason: str(t.reason, 1200),
       detail: Array.isArray(t.detail) ? list(t.detail, 20, 500) : t.detail ? [String(t.detail).slice(0, 500)] : [],
       repairs: typeof t.repairs === 'number' ? t.repairs : 0,
@@ -1800,14 +1847,19 @@ export function bundle(ps: Project[], now = Date.now()): any {
   const projects: any = {};
   for (const p of ps) {
     const plansOut: any = {};
-    if (p.reader)
-      for (const pl of plans(p)) {
-        const plan = shapePlan(p, pl.key, now),
-          tasks: any = {};
-        for (const t of plan?.tasks ?? []) tasks[t.id] = shapeTask(p, pl.key, t.id, now);
-        plansOut[pl.key] = { plan, tasks };
-      }
-    projects[p.slug] = { project: shapeProject(p, now), plans: plansOut };
+    try {
+      if (p.reader)
+        for (const pl of plans(p)) {
+          const plan = shapePlan(p, pl.key, now),
+            tasks: any = {};
+          for (const t of plan?.tasks ?? []) tasks[t.id] = shapeTask(p, pl.key, t.id, now);
+          plansOut[pl.key] = { plan, tasks };
+        }
+      projects[p.slug] = { project: shapeProject(p, now), plans: plansOut };
+    } catch (e) {
+      broken(p, e);
+      projects[p.slug] = { project: shapeProject(p, now), plans: {} };
+    }
   }
   return { snapshot: true, home: shapeHome(ps, now), projects };
 }
@@ -1858,7 +1910,13 @@ export function snapshot(o: { files: string[]; out: string; trust?: boolean }): 
         );
     }
     const html = snapshotHtml(bundle(ps));
-    writeFileSync(out, html, { mode: 0o600 });
+    try {
+      // 'wx': a new file only. A name that is there already, a link to a record among them, is never written over.
+      writeFileSync(out, html, { mode: 0o600, flag: 'wx' });
+    } catch (e: any) {
+      if (e?.code === 'EEXIST') throw new Error(`${out} is there already and is not written over: choose a new name`);
+      throw e;
+    }
     return { file: out, bytes: Buffer.byteLength(html), projects: ps.length };
   } finally {
     for (const p of ps) close(p);

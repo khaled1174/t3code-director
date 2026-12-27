@@ -17,6 +17,8 @@ import {
   realpathSync,
   existsSync,
   copyFileSync,
+  renameSync,
+  symlinkSync,
   statSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -1218,5 +1220,187 @@ test('the command: view --snapshot writes the file for this manager and --also a
   } finally {
     a.cleanup();
     b.cleanup();
+  }
+});
+
+/** Leaves the record as a command that ended leaves it when nothing else holds it open: one file, nothing beside it. */
+function settle(m: M) {
+  m.d.db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  m.close();
+  for (const x of ['-wal', '-shm']) rmSync(m.file + x, { force: true });
+}
+
+test('a command that opens the record, writes and closes between two looks is seen, and so is a record replaced by another file', () => {
+  const m = manager(),
+    other = manager('other');
+  try {
+    settle(m);
+    const ps = look([m]);
+    assert.equal(ps[0].mode, 'still');
+    assert.deepEqual(shapeHome(ps, NOW).projects[0].waits, []);
+    const again = new Director(m.file),
+      h = again.setPlan(plan(1));
+    again.db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    again.close();
+    for (const x of ['-wal', '-shm']) rmSync(m.file + x, { force: true });
+    assert.equal(refresh(ps[0]), true);
+    assert.equal(ps[0].mode, 'still', 'the case is the one with no file beside the record');
+    assert.deepEqual(
+      shapeHome(ps, NOW).projects[0].waits.map((w: any) => w.kind),
+      ['plan'],
+      'a plan that waits is never said as "nothing waits"'
+    );
+    const third = new Director(m.file);
+    third.approve(h, chat);
+    third.db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    third.close();
+    for (const x of ['-wal', '-shm']) rmSync(m.file + x, { force: true });
+    refresh(ps[0]);
+    assert.deepEqual(shapeHome(ps, NOW).projects[0].waits, []);
+    assert.equal(refresh(ps[0]), false, 'and a record that stands is not read again');
+    // Another file under the same name.
+    other.d.setPlan(plan(1));
+    settle(other);
+    renameSync(other.file, m.file);
+    assert.equal(refresh(ps[0]), true);
+    assert.deepEqual(
+      shapeHome(ps, NOW).projects[0].waits.map((w: any) => w.kind),
+      ['plan']
+    );
+    done(ps);
+  } finally {
+    m.cleanup();
+    other.cleanup();
+  }
+});
+
+test('a send under way is not a stop: the task waits for the owner only once the engine has asked', () => {
+  const m = manager();
+  try {
+    const h = working(m);
+    run(m, 'a3', h, 'T1', 'execute', at(60), null, { state: 'prepared', outcome: undefined });
+    setTask(m, h, 'T1', { state: 'delivery_unknown', reason: null });
+    let ps = look([m]),
+      p = shapeHome(ps, NOW).projects[0];
+    assert.deepEqual([p.waits, p.stops], [[], []]);
+    assert.equal(p.idle, null);
+    assert.equal(shapePlan(ps[0], p.plan.key, NOW).tasks[0].state, 'sending');
+    assert.equal(shapeTask(ps[0], p.plan.key, 'T1', NOW).state, 'sending');
+    done(ps);
+    note(m, 'stalled:a3', {
+      attemptId: 'a3',
+      taskId: 'T1',
+      type: 'needs_owner',
+      reason: 'delivery_unknown',
+      planHash: h,
+      time: at(61)
+    });
+    ps = look([m]);
+    p = shapeHome(ps, NOW).projects[0];
+    assert.equal(p.waits.length, 1);
+    assert.match(p.waits[0].title, /لم يثبت أن الطلب وصل/);
+    assert.doesNotMatch(p.waits[0].title, /قاله الوكيل/);
+    assert.equal(shapeTask(ps[0], p.plan.key, 'T1', NOW).state, 'delivery_unknown');
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('the engine’s own reasons are never shown as an agent’s words, and a retry is said where the exit is a retry', () => {
+  const m = manager();
+  try {
+    const h = working(m);
+    for (const reason of [
+      'cancelled',
+      'invalid_result',
+      'invalid_or_failed_result',
+      'run_unavailable',
+      'receipt_unavailable',
+      'check_process_unresolved'
+    ]) {
+      setTask(m, h, 'T1', { state: 'blocked_external', reason });
+      const ps = look([m]),
+        w = shapeHome(ps, NOW).projects[0].stops[0];
+      assert.doesNotMatch(w.title, /قاله الوكيل/, reason);
+      assert.notEqual(w.body, reason);
+      done(ps);
+    }
+    setTask(m, h, 'T1', { state: 'awaiting_owner', reason: 'review_inconclusive' });
+    let ps = look([m]);
+    assert.match(shapeHome(ps, NOW).projects[0].waits[0].say.join(' '), /أعد المحاولة على T1/);
+    done(ps);
+    // A worker's word that is also a name every object has.
+    setTask(m, h, 'T1', { state: 'blocked_external', reason: 'constructor' });
+    ps = look([m]);
+    assert.equal(shapeHome(ps, NOW).projects[0].stops[0].body, 'constructor');
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('a damaged record hides only its own project, on the page and in the snapshot', () => {
+  const m = manager('good'),
+    bad = manager('bad');
+  try {
+    working(m);
+    working(bad);
+    bad.d.db.prepare("UPDATE records SET value = '{not json' WHERE kind = 'event'").run();
+    const ps = look([m, bad]),
+      home = shapeHome(ps, NOW);
+    assert.deepEqual(
+      home.projects.map((p: any) => p.state),
+      ['ok', 'unreadable']
+    );
+    const all = bundle(ps, NOW);
+    assert.equal(all.projects.good.project.state, 'ok');
+    assert.equal(Object.keys(all.projects.good.plans).length, 1);
+    assert.equal(all.projects.bad.project.state, 'unreadable');
+    done(ps);
+  } finally {
+    m.cleanup();
+    bad.cleanup();
+  }
+});
+
+test('the snapshot never writes over a file: not a note, and not a record behind a link', () => {
+  const m = manager();
+  try {
+    working(m);
+    settle(m);
+    const before = readFileSync(m.file),
+      notes = join(m.root, 'notes.md'),
+      link = join(m.root, 'page.html');
+    writeFileSync(notes, 'mine');
+    symlinkSync(m.file, link);
+    for (const out of [notes, link])
+      assert.throws(() => snapshot({ files: [m.folder], out, trust: true }), /not written over: choose a new name/);
+    assert.equal(readFileSync(notes, 'utf8'), 'mine');
+    assert.ok(readFileSync(m.file).equals(before));
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('an approval taken back is waited for since it was taken back; one folder named twice is one project; only a web address is a link', () => {
+  const m = manager();
+  try {
+    const h = working(m);
+    m.d.revoke();
+    ev(m, 'revoked', at(70));
+    const link = join(m.root, 'same');
+    symlinkSync(m.folder, link);
+    const ps = projectsOf([m.folder, link], { trust: true });
+    assert.equal(ps.length, 1);
+    refresh(ps[0]);
+    assert.equal(shapeHome(ps, NOW).projects[0].waits[0].since, at(70));
+    done(ps);
+    m.d.put('delivery', h, { mode: 'pr', branch: 'b', pr: { url: 'javascript:alert(1)' }, tasks: {} });
+    const again = look([m]);
+    assert.ok(!JSON.stringify(shapeProject(again[0], NOW)).includes('javascript:'));
+    done(again);
+  } finally {
+    m.cleanup();
   }
 });

@@ -154,7 +154,7 @@ export function exitHint(t: any, d?: Director): string {
       : t.reason === 'run_limit' && d?.acceptOffer(t)
         ? EXIT.run_limit_acceptable
         : undefined) ??
-    EXIT[t.reason] ??
+    (Object.hasOwn(EXIT, t.reason ?? '') ? EXIT[t.reason] : undefined) ??
     (t.state === 'delivery_unknown'
       ? EXIT.delivery_unknown + ' (إن لم تُحسم تلقائيًا)'
       : ['blocked_external', 'awaiting_owner'].includes(t.state)
