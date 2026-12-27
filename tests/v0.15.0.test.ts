@@ -1402,6 +1402,24 @@ test('12d: the engine that leads asks the decider itself, and a run that failed 
     await tick();
     assert.equal(x.d.get('control').approved, h);
     assert.equal(x.d.task('T1').state, 'running', 'and goes on with it');
+    // Nobody free to decide: the reason is on record, and it is not tried again at every cycle.
+    x.adapter.finish(x.d.get('attempt', x.d.task('T1').executionId), undefined, 'failed');
+    await x.d.tick(x.adapter, { collect: true, notify: 'none' });
+    x.d.abandon('enough');
+    const next = x.d.setPlan(good('third')),
+      inspect = x.adapter.inspect;
+    let looks = 0;
+    x.adapter.inspect = async (id: string) => {
+      const s: any = await inspect(id);
+      if (id === 'review') looks++;
+      return id === 'review' ? { ...s, status: 'running' } : s;
+    };
+    await tick();
+    assert.match(x.d.get('decision-wanted', next).last, /no reviewer session can take the decision/);
+    const had = looks;
+    await tick();
+    assert.equal(looks, had);
+    assert.match(cli(x, 'report'), /لم يصدر حكم بعد: no reviewer session can take the decision/);
   }));
 
 test('12e: the short form and the long form of the decider say the same, and the guides name what a manager needs', () => {

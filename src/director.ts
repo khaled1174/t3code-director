@@ -6682,8 +6682,17 @@ export class Director {
       } catch (e: any) {
         if (e?.upgraded) throw e;
         // Not asked (no reviewer session is free, an allowance is out): the reason is for the report, and it is tried again after a while.
-        const w = this.get('decision-wanted', now.hash);
-        if (w) this.put('decision-wanted', now.hash, { ...w, last: clip(e.message, 500), lastAt: this.now() });
+        this.put('decision-wanted', now.hash, {
+          id: now.hash,
+          planHash: now.hash,
+          stage: now.spec.stage?.id ?? null,
+          at: this.stamp(),
+          state: 'wanted',
+          tries: 0,
+          ...this.get('decision-wanted', now.hash),
+          last: clip(e.message, 500),
+          lastAt: this.now()
+        });
       }
     }
     if (d?.shadow || this.mandate()?.state === 'shadow') return;
