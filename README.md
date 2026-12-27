@@ -1,6 +1,6 @@
 # Project Director for T3 Code
 
-Give a T3 manager a project folder and a goal. It turns the goal into tasks, coordinates the coding sessions, checks their work and can deliver the verified changes on a branch or in a pull request. You approve the plan and decide what gets merged.
+Give a T3 manager a project folder and a goal. It turns the goal into tasks, coordinates the coding sessions, checks their work and can deliver the verified changes on a branch or in a pull request. You approve the plan, or give a mandate for plans inside a law you set, and decide what gets merged.
 
 [Quick start](#quick-start) · [How it works](#how-it-works) · [Full guide](docs/GUIDE.md) · [الدليل بالعربية](docs/ar/README.md)
 

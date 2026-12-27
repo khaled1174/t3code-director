@@ -56,7 +56,7 @@ No default and no choice carries over from an earlier plan; «اختر أنت» 
 
 **Then one word from you in the chat:** «موافق» [approved]. The manager records it verbatim (`approve --owner-said`) and starts. You need no terminal and no IDs.
 
-- **The approval is your decision.** The manager cannot record it without your exact words, and the words are saved next to the hash of the plan you approved. You can also run `./director approve --hash …` yourself from a terminal.
+- **The approval is your decision.** What goes on under a mandate of yours ([below](#the-mandate)) is recorded as the mandate's and never as yours. The manager cannot record your approval without your exact words, and the words are saved next to the hash of the plan you approved. You can also run `./director approve --hash …` yourself from a terminal.
 - This is a textual barrier, not a technical one: a manager that breaks its instructions can write words you never said. The record shows this at review time but does not prevent it. (This is the guarded level.)
 - `./director` inside the manager folder is pinned to that folder's record and rejects `--state`. A copied folder is refused until you say the move is intended (`rehome --reason`).
 - After updating the package, `./director refresh` in the manager folder updates its instructions and skills. It does not touch the record or the plans. Since 0.13.1 anything in its way is named before anything is written, and `./director refresh --check` says what it would do without writing; since 0.13.3 that includes a folder it would have to make inside one it cannot write. What a refresh guarantees (0.13.3, as `docs/DESIGN-0.13.2.md` says it): a failure before the renames begin changes no file; a failure among the renames can leave some files replaced and others not, the index last, and running `./director refresh` again completes it. Since 0.13.2 it writes only what changes: a file already as this version ships it is not touched, and a read-only file it would have to change is named as in its way. Since 0.12.2 `new` and `refresh` record the hash of each file they write (`.director-furnished.json` in the manager folder): a file that still has that hash holds nothing of the manager's and is replaced with no copy; an instruction file, prompt template or skill that the manager changed is kept beside the new one as `X.before-refresh`, and a later one as `X.before-refresh.2`, `.3` and so on, so a kept copy is never overwritten. A manager folder from before 0.12.2 has no such record, so every file that differs from the new text is kept once.
@@ -65,7 +65,7 @@ No default and no choice carries over from an earlier plan; «اختر أنت» 
 ## Your first real run
 
 - **Start in `branch` delivery mode.** In the plan, `"delivery": {"mode": "branch"}`: the engine commits each verified task on one branch and pushes nothing. Move to a pull request once you have seen a plan through.
-- **After the install, look once:** the version line (`./director help` says `Project Director v0.14.0`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
+- **After the install, look once:** the version line (`./director help` says `Project Director v0.15.0`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
 - **`./director report` is the truth; a notification is only a nudge.** A notification outside T3 tells you once that something waits for you; what it is and what you can do is in the report. When the two seem to disagree, the report is right.
 - **When the install stops on a failed test,** nothing was changed: it stops before the package is touched. Run the same line again (one test of the suite can fail by chance; see the limits below). If it fails again, send the log it names.
 - **The limits that stay:**
@@ -120,7 +120,7 @@ EOF
 
 The manager may wait for a run within its turn, or end its turn. In the second case it needs someone to wake it, and that is the relay's job: a small process with no model that collects the evidence and sends the manager a message at each decision (evidence ready, checks failed, the reviewer's verdict, an agent asking the owner, completion).
 
-- **It runs on its own.** Any command the manager runs on an approved, unfinished plan makes sure one relay is running; if it has died, the next command restarts it. It stops when the plan is complete.
+- **It runs on its own.** Any command the manager runs on an approved, unfinished plan makes sure one relay is running; if it has died, the next command restarts it. It stops when the plan is complete. Under a mandate it also runs while a plan waits for its decision.
 - **It does not wake a manager that is already active.** If the manager's session is in a running turn, the event waits: the manager will collect it with `collect`, and a message sent now would queue behind its turn and arrive late. That is why waiting within the turn and the relay work safely together.
 - `./director report` shows its status, and `./director watch --stop` stops it. Its log is in `instance/relay.log`.
 - **On macOS it is run by the system, not by the session (since 0.13.15).** T3 closes a Claude session about two minutes after its turn ended and kills what the session started, a detached process too; before 0.13.15 that ended the relay just when it was needed. The relay is now started through `launchd`: nothing is installed, nothing starts at login, and it still stops when the plan is complete. Its environment is that of the command that started it.
@@ -170,7 +170,48 @@ A project that takes more than one plan has an order: what comes first, what eac
 ./director main-plan --allow S2 --owner-said "..."               # one plan out of the order
 ```
 
-Each plan then carries `"stage":{"id":"S1","closes":"which part of the exit condition it meets"}`, and `plan` and `approve` refuse one that is not for the current stage. The report opens with the stage and what you can use today. The engine checks the stage a plan names; whether its tasks really serve that stage is for you to read in the summary. Without a main plan nothing is refused, and each summary says that none is recorded.
+Each plan then carries `"stage":{"id":"S1","closes":"which part of the exit condition it meets"}`, and `plan` and `approve` refuse one that is not for the current stage. The report opens with the stage and what you can use today. The engine checks the stage a plan names; whether its tasks really serve that stage is for you to read in the summary, or for the decider under a mandate. Without a main plan nothing is refused, and each summary says that none is recorded.
+
+## The mandate
+
+By default each plan waits for your approval. Since 0.15.0 you can say once that plans inside a law go on without you:
+
+```sh
+./director mandate --shadow --owner-said "..."     # try it: the decider decides, you still approve, the report compares
+./director mandate --grant --owner-said "..."      # from now on a plan inside the law goes on
+./director mandate                                 # its state, what went on under it, the last decision with its reasons
+./director mandate --revoke --owner-said "..."     # over; nothing more of a plan it approved is sent
+```
+
+**The law.** A plan, or tasks added to one, goes on without you when all five hold:
+
+| | Holds when | Who says so |
+|---|---|---|
+| `in_stage` | It is for the current stage of the main plan, and every task is needed for the stage's exit condition | Code for the stage, the decider for the tasks |
+| `reversible` | It delivers exactly as the mandate allows, and nothing publishes, buys, deletes outside the project or touches keys | Code for the delivery, the decider for the tasks |
+| `checked` | Every task has a machine check, what judges the work is protected and enforced, and the limits cover the worst case | Code |
+| `no_open_danger` | No earlier work of the stage has an open blocking finding of security, data loss or unsaid risk | Code |
+| `as_agreed` | It changes neither the specification, nor the order of the stages, nor the team | Code for the team and the models, the decider for the rest |
+
+- **The decider** is an independent run on the reviewer's session. It is read only, never the manager's or the coordinator's, and costs the plan none of its runs. It says pass or fail for its three with what it read; the engine computes the outcome. What is missing, unreadable or not exactly `pass` is a fail.
+- **What code finds goes back to the manager at once** and costs no run. The first fail of the decider in a stage goes back to the manager with its reasons; the next one is your question. A run that ended with no answer is no decision: it is asked again, three times at most, then it is your question too.
+- **What it is bound to:** the main plan you approved, the team on record, and the delivery of the plan you approved last (mode, remote, base, draft). It is refused without them. The team then stays for the next plan without being said again.
+- **Isolation is a condition.** Both sessions must have an access other than `full-access`, and T3 must say it. It is read at the grant, at each approval and at each send. Lost, the mandate is suspended: nothing is sent, you are told once, and it goes on by itself when it is right again. `auto` is the setting that does not stand still at questions. If the agents run on a machine of their own, say so: `--machine-isolated`.
+- **What it never does:** merge, close a stage, publish beyond that delivery, make a repository, or answer in your place (`resolve`, `accept`, `abandon`, `spend`, `notify`). A task that needs a third repair still stops for you.
+- **Open findings:** the grant names the ones that would hold the stage. `--knowing` says that you were shown them and give it all the same.
+- **`pause`** stops it at once, for the next plans too, until `resume`. It ends when you revoke it, when the main plan is replaced, and when every stage is closed.
+- A plan with `"review": "checks"`, or with a result that only you can judge, is yours to approve. So is one out of the stages' order.
+
+| What the report says | The way out |
+|---|---|
+| The decision is yours | `approve --hash HASH --owner-said`, a changed version (yours to approve too), or `abandon` |
+| No judgement after every try | The same, or `mandate --grant` again and `decide` once the cause is gone |
+| Suspended | Set both sessions to `auto` in T3; or `mandate --grant --machine-isolated`; or approve this plan yourself |
+| The plan went on under a mandate that is not in force | Approve it yourself, give the mandate again, or `abandon` |
+| Committed here and not pushed | The same, then `deliver`; or leave the work on its branch |
+| The decider's run is not settled | Answer in the reviewer's session, or `resolve --attempt ID --as stopped`, then `decide` |
+
+What code cannot see: a file that judges the work and that no check command names, directly or through a package script; and whether a task's own test is a good one. The reviewer still reads every task. This too is the guarded level: the words of the grant are the manager's to relay.
 
 ## The plan
 
@@ -209,7 +250,7 @@ Every review request carries the reviewer's method of work, whatever skills its 
 - **The verdict:** `fail` needs at least one blocking note, with evidence (file:line or command output). `pass` with non-blocking notes remains `pass`.
 
 - **What changed (since 0.14.0):** the request carries the files the plan expected (`files`), the protected paths and what the task may change in them, and `changed`: every path that differs from the project as it was at the task's first send, over all its runs, also after a repair or an added task. It marks what the plan did not expect (`outsidePlan`) and what no report of the task named (`unreported`), and the reviewer says in its summary what each of those is. The list is of the folder, whoever changed it: another task's file or yours can be on it, and being on it is not a finding. It names at most 200 files of each kind and counts the rest; fewer when the message would pass T3's limit. Ignored files and files that look like secrets are not on it. When the first send's file list is not on record (an older record, or a project of more than 5,000 files), the request says so.
-- **Risk (since 0.14.0):** each finding says what it puts at risk: `security`, `data_loss` or `other`. A blocking finding that does not say is kept as `unsaid`. Nothing acts on it yet; `./director brief` shows it.
+- **Risk (since 0.14.0):** each finding says what it puts at risk: `security`, `data_loss` or `other`. A blocking finding that does not say is kept as `unsaid`. `./director brief` shows it. Under a mandate (0.15.0) an open blocking one of `security`, `data_loss` or `unsaid` keeps the next plan of its stage for you; without a mandate nothing acts on it.
 
 The engine enforces what it can of this:
 
@@ -236,7 +277,7 @@ The plan hash protects the text of the check command, not the files it runs. The
 - Known limit: a new file that `.gitignore` ignores does not enter the source hash, so it is not seen here.
 - `"protectedMode":"observe"` records what would have been blocked and tags the task without stopping it. Start with it on a new project to measure the false alarms, then remove it (the default is `enforce`).
 
-**What an agent may do without asking is T3's setting, not this engine's (since 0.14.0 it is shown).** `./director report` has a line for each active session with its access as T3 last showed it, and when. `full-access` is said as «بلا عزل» (no isolation): the agent runs any command and edits any file of your account without asking. «غير معروفة» (unknown) means T3 did not say, or no send or session command has read the session since 0.14.0. The report asks T3 nothing, so a mode changed in T3 shows after the next send, or at once after `./director session-sync --thread ID`. The engine refuses nothing for it.
+**What an agent may do without asking is T3's setting, not this engine's (since 0.14.0 it is shown).** `./director report` has a line for each active session with its access as T3 last showed it, and when. `full-access` is said as «بلا عزل» (no isolation): the agent runs any command and edits any file of your account without asking. «غير معروفة» (unknown) means T3 did not say, or no send or session command has read the session since 0.14.0. The report asks T3 nothing, so a mode changed in T3 shows after the next send, or at once after `./director session-sync --thread ID`. The engine refuses nothing for it, except under a mandate (0.15.0), where both sessions must be isolated.
 
 This is detection, not prevention: the level is guarded. `reviewNotes` is text that reaches the reviewer with every review; it lives in the approved plan, outside the target project.
 

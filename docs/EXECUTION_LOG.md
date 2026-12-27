@@ -939,3 +939,14 @@ package versions before building (`.github/workflows/release.yml`, "Align packag
 4. **Older assertions changed, both by the plan:** tests/review-protocol.test.ts (the exact keys of a finding in the format gain `risk`)
    and tests/phase2.test.ts, item 14 (a task's `files` did not reach the reviewer; now they do). No guarded sentence was reworded.
 5. **Tests:** tests/v0.14.0.test.ts.
+
+## 27 December 2026 — v0.15.0: the mandate
+
+1. **Plan:** docs/PLAN-0.14-0.17.md, "0.15.0: the mandate"; the design is docs/DESIGN-0.15.0.md.
+2. **Engine:** `src/mandate.ts` (the law's parts that need no record, the decider's protocol, the reading of its reply); in `src/director.ts`
+   the records `mandate/main`, `decision-wanted/<hash>` and `decision/<id>`, `grantMandate`, `revokeMandate`, `law`, `decide`,
+   `gatherDecision`, `takeDecision`, `approveDecided`, `mandateMay`, `isolation`, `mandateStep`, `standing`, `publishHeld`; an attempt of kind
+   `decide`. `src/cli.ts`: `mandate`, `decide`, `mandateLines`, nine new keys of `EXIT`. `src/tell.ts`: the owner's notices.
+3. **Decider:** the short form (`DECIDE_PROTOCOL`) and the long one (`skills/director-review`, "When the request is a decision") together.
+4. **Tests:** tests/v0.15.0.test.ts, tests/mandate-lab.ts, and the fourth property of tests/properties.test.ts with its owner policy.
+   The scripted `t3` of tests/cli-lab.ts answers a decision.

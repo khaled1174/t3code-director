@@ -1327,6 +1327,9 @@ test('12e: the short form and the long form of the decider say the same, and the
     'mandate_suspended',
     'mandate_not_active',
     'mandate_stopped',
+    'mandate_back',
+    'mandate_waits',
+    'mandate_publish',
     'decision_unsettled'
   ])
     assert.match(c, new RegExp(`^  ${k}:`, 'm'));

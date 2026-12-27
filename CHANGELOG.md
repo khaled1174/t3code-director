@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.14.0, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.15.0, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,19 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.15.0 — the mandate (unreleased)
+
+The second of four versions towards work that goes on without the owner (`docs/PLAN-0.14-0.17.md`). In the two projects read for it, 40 plans were approved nearly always with one word, work stood still 73 hours waiting for the owner, and the approvals did not prevent drift. So the owner can now say once what a plan may do, and code and an independent decider hold each plan to it. With no mandate on record nothing changes, and no prompt changes by a byte.
+
+1. **The record.** `./director mandate --grant | --shadow | --revoke --owner-said "WORDS"`, bound to the main plan, the team on record and the delivery the owner approved last. A plan it approves is recorded as the mandate's (`via: "mandate"`, with the decision's id), never as the owner's: in the record, the report, the prompts, the commits (`Director-Mandate:`) and the pull request.
+2. **The law.** Five conditions: `in_stage`, `reversible`, `checked`, `no_open_danger`, `as_agreed`. What code can find goes back to the manager at once and costs no run. What judges a check is followed through package scripts, shell lines and test runners.
+3. **The decider.** An independent, read-only run on the reviewer's session judges what needs reading. It gives pass or fail with what it read; the engine computes the outcome and takes no verdict. Its run goes through the same outbox, marker, receipt and absence proof as every other, and is not on the plan's account. The first fail goes back to the manager, the second of a stage to the owner.
+4. **Isolation is a condition**, read at the grant, at each approval and at each send. Lost, the mandate is suspended: the owner is told once and it goes on by itself.
+5. **Shadow.** The decider decides, the owner still approves, and the report says how often both said the same.
+6. **The team stays** for the next plan, and the relay stays while a plan waits for its decision.
+
+**Limits.** A file that judges the work and that no command names is not found by code. A test that the task itself writes is protected from every other task, not from its own. A finding that the owner accepted holds its stage until they give the mandate knowing of it. The manager still relays the owner's words. **Established locally** (`tests/v0.15.0.test.ts`, and a property over random plans, answers, losses and owner acts). **Not yet seen live:** a real decider, and how often it agrees with the owner; that is what shadow is for.
 
 ### v0.14.0 — safety: what the reviewer sees and what the record keeps, 27 December 2026
 

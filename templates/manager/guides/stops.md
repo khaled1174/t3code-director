@@ -1,4 +1,4 @@
-Read when: `./director report` shows a task or delivery stopped with its exits; `./director collect` answers `needsOwner`; the run line says the limit cannot cover what is left; or a task ends without being done
+Read when: `./director report` shows a task or delivery stopped with its exits; `./director collect` answers `needsOwner`; the run line says the limit cannot cover what is left; the report shows a stop of the mandate; or a task ends without being done
 
 # Stops and their exits
 
@@ -33,6 +33,22 @@ A task stopped `blocked_external` with a question as its reason is a worker aski
 ## Delivery blocked
 
 If delivery is blocked (`delivery_blocked`), give the owner its cause; after they fix it, `./director deliver` finishes it.
+
+## Stops of a mandate (v0.15.0)
+
+`./director report` prints each with its exit, under the line `التفويض`.
+
+| What the report says | What it is | The way out |
+|---|---|---|
+| The decision came back to the manager | A condition does not hold; the reasons are listed | Yours: put it right and submit the changed version, or `./director decide` when the cause was outside the plan and is gone. The owner may also approve it as it is |
+| The decision is the owner's | The decider sent a plan of this stage back a second time | Show them the plan's summary and the reasons: `approve --hash … --owner-said`, a changed version (theirs to approve too), or `abandon` |
+| No judgement after every try | Three runs of the decider ended with no answer | The owner approves the plan themselves; or, once the cause is gone, gives the mandate again, and `./director decide` |
+| The mandate is suspended | A session has full access, or T3 does not say what it may do | Both sessions back to `auto` in T3: the work goes on by itself. Or the owner's word that the machine is the agents' own, or their approval of this plan |
+| The plan went on under a mandate that is no longer in force | It was revoked, it ended, or it is in shadow now | The owner approves this plan, gives the mandate again, or abandons the plan |
+| The work is committed here and nothing is pushed | A pull request goes out only while the mandate stands, to the repository it was given for | The same, then `./director deliver`; or the work stays on its branch |
+| The decider's run is not settled | It asks a question in the reviewer's session, or T3 does not show how it ended | Look at that session. Answered there, it goes on; stopped: `./director resolve --attempt … --as stopped`, then `./director decide` |
+
+A pause of the owner holds all of this: nothing is decided until they say `resume`.
 
 ## A task that ends without being done
 

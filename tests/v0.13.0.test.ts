@@ -99,7 +99,10 @@ test('A3: the always-read file holds only what 0.12.5 said, by the table: each o
     'Adding tasks under the same plan is an amendment the owner approves (`guides/start.md`).',
     // v0.13.14, a rule added after 0.12.5: the project's order of stages, and the report that opens with it.
     "**The main plan is the project's order, and you do not leave it.**",
-    'say first the stage of the main plan and what the owner can use today'
+    'say first the stage of the main plan and what the owner can use today',
+    // v0.15.0: the mandate is the owner's to give, and what went on under it is never said to be theirs.
+    "You never give, widen or take back the owner's mandate yourself",
+    'A plan the mandate approved was not approved by the owner: say which it was, always'
   ];
   for (const para of body
     .split(/\n\n|\n(?=- )/)

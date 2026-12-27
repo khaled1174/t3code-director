@@ -1,0 +1,63 @@
+# Design 0.15.0: the mandate
+
+The second version of `docs/PLAN-0.14-0.17.md`. The owner writes the law once; code and an independent decider hold each plan to it.
+
+## Records
+
+- `mandate/main`: one grant (`id`), its `state` (active, shadow, suspended, revoked, ended), the owner's words, and what it is bound to: the
+  main plan's hash, the team, the models, the delivery. The remote is kept as a fingerprint of its address, never the address, which can hold a token.
+- `decision-wanted/<hash>`: from the transaction that records a plan or additions. It holds the count of tries, what code settled, and
+  `agreed`: a digest of the main plan, the team, the models and the delivery the decider was shown.
+- `decision/<id>`: five criteria with who judged each and what was read, the outcome (`go`, `back`, `owner`), and `agreed`.
+- The decider's run is an attempt of kind `decide` with `planHash` null (`decides` names the plan). So "one run at a time", receipts, the
+  absence proof and `resolve` apply to it as to any run, and no plan's count holds it.
+
+## The road
+
+A plan is recorded with its request in one transaction. `decide` (the manager's act; `plan` and `amend` do it by themselves) reads the
+isolation, then the law's code. A failure there is a decision, with no run. Otherwise the decider is sent. When its run ends, the run and the
+decision are one write. Then the isolation and the law's code are read again, and the approval, its event and its notice are one write, inside
+which `mandateMay` checks everything once more. Stopped at any write and started again there is one decision, one approval, one notice.
+
+While the decider runs, no plan and no additions can be recorded. After it, a decision holds only for its hash and for what was agreed when it
+was asked: when the owner changed the team or the main plan meanwhile, it is undone and asked again.
+
+The relay approves what was decided and takes up a suspended mandate. It never asks the decider: that is a run, and the manager's to start.
+`--lead engine` asks by itself.
+
+## Who judges what
+
+| | Code | The decider |
+|---|---|---|
+| `in_stage` | the plan names the current stage; the main plan is the mandate's | each task is needed for the exit condition |
+| `reversible` | mode, remote and its address, base, draft, the branch's name, the repository's own readiness | what the tasks and checks do |
+| `checked` | all of it | - |
+| `no_open_danger` | all of it | facts only: open findings that did not block |
+| `as_agreed` | the team, the sessions' models, `allowedModels` | the specification, the order, what agents may do |
+
+**`checked`, read safely.** Every task has at least one machine check. `"review": "checks"` fails: taking the reader away is the owner's
+decision. `maxRepairs` is 2 and `maxRuns` covers the worst case, so the one stop left is a third repair of one task. What judges a check is
+read from its command: the program or script it runs, the package or make file and what a package script runs in turn, test files, the settings
+of a known runner. A runner that names no test file is judged by every test file of the project; where there is none yet, the plan names one.
+All of it must be under `protectedPaths`, enforced.
+
+**Criteria that only the owner can judge** have no field in the engine. A criterion with no check is the reviewer's, as before. One that only
+the owner can judge must say so in its words, and the decider fails `as_agreed` for it.
+
+## Decisions the plan left open
+
+- A second fail of the decider in a stage is the owner's question for the rest of that grant, also after they answered the first one.
+- A version that replaces an unanswered question is the owner's too: it is not decided around them.
+- The same text is not judged twice. Exceptions: only code failed it, no judgement was given, or it was judged in shadow.
+- A finding the owner accepted still holds its stage. They open it with `--knowing`, which names the findings they were shown.
+- In shadow the isolation is not required, since nothing goes on by it, and the grant says what is missing. What was decided is not shown before
+  the owner answers. A version that replaces another, and `abandon`, count as the owner's no.
+- `pause` (and `revoke`, of a plan) outlasts the plan it was said in while a mandate is on record: the next plan would otherwise go on without the owner.
+- A pull request of a plan the mandate approved is pushed only while the mandate stands. The commits on the branch here go on.
+- Every "<" in the request to the decider is written as `\u003c`, so that no text of a plan can close its part and speak as the engine.
+
+## Left out
+
+- The review list, holding a task and going on with the rest, and closing stages: 0.16.
+- Judging a task's own new test. It is protected from every other task; the reviewer reads it.
+- Proof that the words of a grant are the owner's. It is the guarded level, as with every approval.
