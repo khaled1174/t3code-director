@@ -663,6 +663,24 @@ test("4h: what Finder writes is nobody's work: it is not kept beside the branch,
     assert.deepEqual([x.d.deliveryRecord().aside.T1.state, x.d.deliveryRecord().blocked], ['kept', null]);
   }));
 
+test('4j: a `.DS_Store` that Finder wrote while nobody works stops neither the first send nor a later one; any other new file still does', () =>
+  within(async x => {
+    writeFileSync(join(x.project, '.DS_Store'), 'finder');
+    assert.deepEqual(G.changes(x.project), []);
+    await go(x, 'one', [step('T1'), step('S1')]);
+    await sendWork(x, 'T1', { 'T1.txt': '1' });
+    assert.equal(x.d.deliveryRecord().blocked ?? null, null);
+    writeFileSync(join(x.project, 'mine.txt'), 'm');
+    mkdirSync(join(x.project, 'deep'), { recursive: true });
+    writeFileSync(join(x.project, 'deep/.DS_Store'), 'finder');
+    assert.deepEqual(
+      G.changes(x.project)
+        .map(c => c.path)
+        .filter(p => p !== 'T1.txt'),
+      ['mine.txt']
+    );
+  }));
+
 test('4i: an entry whose plan was abandoned still holds its stage until the owner decides on it', () =>
   within(async x => {
     await go(x, 'one', [step('T1', { checks: [{ id: 'AC1', argv: [process.execPath, 'tests/exit.js', 'NEVER'] }] })]);
