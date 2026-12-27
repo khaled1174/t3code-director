@@ -31,7 +31,7 @@
       sayTo: 'قل للمدير في المحادثة',
       copy: 'انسخ',
       copied: 'نُسخ',
-      exit: 'المخرج في المحرك',
+      exit: 'مخرج المحرك',
       ago: 'منذ {0}',
       notRecorded: 'غير مسجّل',
       waiting: 'ينتظرك',
@@ -47,7 +47,7 @@
       onTask: '{0} على',
       checksRunning: 'فحوص آلية تعمل',
       idleNow: 'لا شيء يعمل',
-      idleSub: 'الخطوة للمدير، ولا شيء ينتظرك في السجل',
+      idleSub: 'الخطوة للمدير، وقد يكون ينتظر ردّك في المحادثة',
       idleNoWake: 'ولا أحد يوقظ المدير: المتابعة التلقائية لا تعمل',
       between: 'بين خطوتين',
       ended: 'اكتملت آخر خطة',
@@ -60,7 +60,6 @@
       relayOffRun: 'لا متابعة تلقائية تعمل: إن انتهى التشغيل فلن يوقظ أحدٌ المدير',
       relayOk: 'المتابعة التلقائية حيّة',
       relayOkSession: 'المتابعة التلقائية حيّة من جلسة المدير، وتنتهي معها',
-      tasksWord: 'مهام',
       lastAct: 'آخر نشاط',
       openPlan: 'افتح الخطة',
       openProject: 'افتح المشروع',
@@ -105,10 +104,10 @@
       r_sentBack: 'أُعيدت',
       r_not_sent: 'لم يُرسل',
       r_none: 'بلا نتيجة',
-      blocking_1: 'مانعة واحدة',
-      blocking_2: 'مانعتان',
-      blocking_n: '{0} مانعة',
-      blocking_m: '{0} مانعة',
+      blocking_1: 'ملاحظة مانعة واحدة',
+      blocking_2: 'ملاحظتان مانعتان',
+      blocking_n: '{0} ملاحظات مانعة',
+      blocking_m: '{0} ملاحظة مانعة',
       accepted: 'قبلتها',
       waited: 'انتظرتك',
       waitedFor: 'انتظرتك {0}',
@@ -116,7 +115,6 @@
       noEnd: 'لا نهاية مسجّلة',
       blind: 'بلا متابعة',
       notStarted: 'لم تبدأ بعد',
-      runTime: '{0} تشغيلًا',
       rounds_1: 'جولة واحدة',
       rounds_2: 'جولتان',
       rounds_n: '{0} جولات',
@@ -139,11 +137,6 @@
       p_draft: 'تنتظر موافقتك',
       p_paused: 'متوقفة مؤقتًا',
       p_replaced: 'استُبدلت',
-      verifiedOf: '{0} مثبتة من {1}',
-      acceptedN: '{0} مقبولة بملاحظة',
-      droppedN: '{0} ملغاة',
-      runsOf: '{0} من {1} تشغيلًا',
-      runsN: '{0} تشغيلًا',
       amendments_1: 'إضافة واحدة',
       amendments_2: 'إضافتان',
       amendments_n: '{0} إضافات',
@@ -176,11 +169,8 @@
       evidence: 'الدليل',
       challenge: 'كيف تُنقض',
       files: 'ملفات ({0})',
-      andMore: 'و{0} غيرها',
       direction: 'توجيه المدير',
       prompt: 'نص الطلب، أوله',
-      leftOut: 'حُذف من العرض {0} حرفًا',
-      notKept: 'نص النتيجة غير مسجّل: هذا الإصدار يحفظ نتيجة آخر جولة فقط',
       checkList: 'الفحوص ({0})',
       chk_pass: 'نجح',
       chk_fail: 'فشل ({0})',
@@ -213,7 +203,7 @@
       searchTasks: 'بحث في المهام',
       searchEvents: 'بحث في الأحداث',
       f_all: 'الكل',
-      f_open: 'جارية',
+      f_open: 'مفتوحة',
       f_complete: 'مكتملة',
       f_abandoned: 'ملغاة',
       f_accepted: 'فيها قبول بملاحظة',
@@ -270,15 +260,12 @@
       dependsOn: 'تعتمد على',
       guidance: 'إرشاد الخطة',
       changed: 'ما تغيّر',
-      changedLast: 'في آخر تنفيذ: {0} ملفًا. ما تغيّر منذ أول إرسال غير مسجّل في هذا الإصدار.',
-      changedAll: 'منذ أول إرسال: {0} ملفًا',
       outsidePlan: 'خارج ما توقعته الخطة',
       unreported: 'تغيّر ولم يذكره أي تقرير',
       notChanged: 'ذكره التقرير ولم يتغيّر',
       allFiles: 'كل الملفات',
       noFiles: 'لا ملفات مسجّلة بعد',
       roundsTitle: 'الجولات',
-      repairsOf: '{0} من {1} إصلاحًا مسموحًا',
       roundFirst: 'الجولة الأولى',
       roundN: 'الجولة {0}',
       notSentYet: 'لم تُرسل هذه المهمة بعد',
@@ -314,6 +301,179 @@
       ev_team_changed: 'غيّر المالك الفريق',
       k_execute: 'للتنفيذ',
       k_review: 'للمراجعة',
+      unread_1: 'مشروع واحد لم يُقرأ، وقد ينتظرك شيء فيه',
+      unread_2: 'مشروعان لم يُقرآ، وقد ينتظرك شيء فيهما',
+      unread_n: '{0} مشاريع لم تُقرأ، وقد ينتظرك شيء فيها',
+      unread_m: '{0} مشروعًا لم تُقرأ، وقد ينتظرك شيء فيها',
+      copyHow: 'لم يُنسخ: النص محدّد، انسخه بيدك',
+      tasks_1: 'مهمة واحدة',
+      tasks_2: 'مهمتان',
+      tasks_n: '{0} مهام',
+      tasks_m: '{0} مهمة',
+      runs_1: 'تشغيل واحد',
+      runs_2: 'تشغيلان',
+      runs_n: '{0} تشغيلات',
+      runs_m: '{0} تشغيلًا',
+      files_1: 'ملف واحد',
+      files_2: 'ملفان',
+      files_n: '{0} ملفات',
+      files_m: '{0} ملفًا',
+      chars_1: 'حرف واحد',
+      chars_2: 'حرفان',
+      chars_n: '{0} أحرف',
+      chars_m: '{0} حرفًا',
+      acceptedN_1: 'واحدة مقبولة بملاحظة',
+      acceptedN_2: 'اثنتان مقبولتان بملاحظة',
+      acceptedN_n: '{0} مقبولة بملاحظة',
+      acceptedN_m: '{0} مقبولة بملاحظة',
+      droppedN_1: 'واحدة ملغاة',
+      droppedN_2: 'اثنتان ملغاتان',
+      droppedN_n: '{0} ملغاة',
+      droppedN_m: '{0} ملغاة',
+      more_1: 'وواحد غيره',
+      more_2: 'واثنان غيرهما',
+      more_n: 'و{0} غيرها',
+      more_m: 'و{0} غيرها',
+      repairsUsed: 'الإصلاحات: {0} من {1} مسموحة',
+      repairsOver: 'الإصلاحات: استُنفدت المسموحة كلها ({0})، ثم فشلت مرة أخرى فتوقفت',
+      leftOutOf: 'حُذف من العرض {0}',
+      changedLastN: 'في آخر تنفيذ: {0}. ما تغيّر منذ أول إرسال غير مسجّل في هذا الإصدار.',
+      changedAllN: 'منذ أول إرسال: {0}',
+      runTimeOf: 'زمن التشغيل {0}',
+      r_settled: 'حسمه المالك',
+      r_settled_finished: 'حُسم على أنه انتهى',
+      r_settled_stopped: 'حُسم على أنه توقف',
+      'r_settled_not-delivered': 'حُسم على أنه لم يصل',
+      r_noVerdict: 'بلا حكم',
+      whyStopped: 'سبب التوقف',
+      noVerdictWhy: 'المراجع لم يحكم في هذه الجولة: {0}',
+      noVerdictSettled: 'لا حكم في هذه الجولة: حسمها المالك',
+      noVerdictNone: 'لا نتيجة مسجّلة لهذا التشغيل',
+      notKeptText: 'نص هذه النتيجة غير مسجّل (السجلات قبل 0.14 تحفظ نص آخر جولة فقط)',
+      st_mandate: 'التفويض',
+      acceptedMandate: 'قُبلت بالتفويض',
+      reasonOnRecord: 'السبب المسجّل',
+      acceptedNoteMandate: 'قُبلت بالتفويض {0} وملاحظة المراجع قائمة',
+      'ver_mandate-accepted': 'قبول بالتفويض',
+      c_decider: 'بانتظار قرار التفويض',
+      dec_plan_wanted: 'خطة تنتظر قرار التفويض',
+      dec_plan_deciding: 'الخطة عند المقرِّر الآن',
+      dec_plan_back: 'عادت الخطة إلى المدير بقرار التفويض',
+      dec_plan_passed: 'أجاز التفويض الخطة، والموافقة تُسجَّل',
+      dec_amendment_wanted: 'إضافة تنتظر قرار التفويض',
+      dec_amendment_deciding: 'الإضافة عند المقرِّر الآن',
+      dec_amendment_back: 'عادت الإضافة إلى المدير بقرار التفويض',
+      dec_amendment_passed: 'أجاز التفويض الإضافة، والموافقة تُسجَّل',
+      decSub: 'لا تنتظر موافقتك: يقرّرها التفويض',
+      deciderReads: 'المقرِّر يقرأ الخطة',
+      decider: 'المقرِّر',
+      roleOther: 'وكيل آخر',
+      crit_in_stage: 'تخدم المرحلة الحالية',
+      crit_reversible: 'يمكن التراجع عنها',
+      crit_checked: 'عملها تحكم عليه فحوص محمية',
+      crit_no_open_danger: 'لا خطر مفتوح قبلها',
+      crit_as_agreed: 'لا تغيّر ما اتُّفق عليه',
+      crit_other: 'شرط آخر',
+      dec_ownerApproved: 'وافق المالك',
+      dec_ownerRefused: 'لم يوافق المالك',
+      pr_open: 'مفتوح',
+      pr_closed: 'أُغلق دون دمج',
+      pr_merged: 'دُمج',
+      acc_auto: 'يعمل دون سؤال داخل عزله',
+      'acc_auto-accept-edits': 'يعدّل الملفات دون سؤال ويسأل عن غيرها',
+      'acc_approval-required': 'يسأل قبل كل فعل',
+      acc_other: 'صلاحية لا تعرفها هذه الصفحة',
+      s_other: 'حالة لا تعرفها هذه الصفحة',
+      p_other: 'حالة لا تعرفها هذه الصفحة',
+      m_other: 'حالة لا تعرفها هذه الصفحة',
+      ver_other: 'طريقة لا تعرفها هذه الصفحة',
+      res_other: 'على وجه آخر',
+      k_decide: 'للقرار',
+      ev_other: 'حدث لا تعرف هذه الصفحة اسمه',
+      ev_bound: 'رُبط السجل بالمشروع',
+      ev_delivery_adopted: 'ضُمّت تثبيتات موجودة إلى التسليم',
+      ev_delivery_branch_created: 'أُنشئ فرع التسليم',
+      ev_delivery_pr_adopted: 'ضُمّ طلب دمج موجود',
+      ev_delivery_pr_body_not_updated: 'لم يُحدَّث وصف طلب الدمج',
+      ev_delivery_pr_merged_foreign: 'دُمج طلب الدمج من خارج المحرك',
+      ev_delivery_pr_not_read: 'تعذّرت قراءة طلب الدمج',
+      ev_delivery_pr_opened: 'فُتح طلب الدمج',
+      ev_delivery_pr_replaced: 'استُبدل طلب الدمج بآخر',
+      ev_delivery_pushed: 'دُفع الفرع إلى المستودع البعيد',
+      ev_delivery_released: 'أُعيدت المهام التي أوقفها التسليم',
+      ev_delivery_unknown: 'أُرسل طلب ولم يثبت وصوله بعد',
+      ev_dispatch_not_sent: 'لم يُرسل الطلب',
+      ev_draft_plan_replaced: 'استُبدلت مسودة خطة بأخرى',
+      ev_git_init: 'أُنشئ مستودع Git للمشروع',
+      ev_git_init_started: 'بدأ إنشاء مستودع Git',
+      ev_home_recorded: 'سُجّل مجلد المدير',
+      ev_main_plan_approved: 'وافق المالك على الخطة الرئيسية',
+      ev_main_plan_prepared: 'عُرضت خطة رئيسية',
+      ev_main_plan_withdrawn: 'سُحبت مسودة الخطة الرئيسية',
+      ev_manager_changed: 'تغيّرت جلسة المدير',
+      ev_manager_idle: 'لا شيء يعمل، والمدير قد يكون ينتظر ردّك',
+      ev_map_entry_forgotten: 'حُذفت ملاحظة من خريطة المشروع',
+      ev_map_entry_removed: 'أُزيلت ملاحظة من خريطة المشروع',
+      ev_map_offer_dropped: 'لم تُقبل ملاحظات عُرضت للخريطة',
+      ev_map_offer_not_confirmed: 'لم تتأكد ملاحظة عُرضت للخريطة',
+      ev_map_offer_rejected: 'رفض المراجع ملاحظة عُرضت للخريطة',
+      ev_map_wrong_not_applied: 'قال المراجع إن ملاحظة في الخريطة خاطئة، ولم تُطبَّق',
+      ev_notification_superseded: 'تنبيه أُلغي بما جاء بعده',
+      ev_notification_undelivered: 'تنبيه لم يصل إلى المدير',
+      ev_owner_notice_withdrawn: 'سُحب تنبيه للمالك لأن سببه زال',
+      ev_owner_notify_changed: 'غيّر المالك طريقة تنبيهه',
+      ev_owner_notify_failed: 'فشل تنبيه المالك',
+      ev_paused: 'أوقف المالك الخطة مؤقتًا',
+      ev_protected_changed_observed: 'لوحظ تغيّر في ملف محمي',
+      ev_rehomed: 'ثُبّت مجلد المدير من جديد',
+      ev_relay_died: 'وُجدت المتابعة التلقائية ميتة',
+      ev_relay_error: 'خطأ في المتابعة التلقائية',
+      ev_relay_launchd: 'شُغّلت المتابعة التلقائية من النظام',
+      ev_resumed: 'استأنف المالك الخطة',
+      ev_review_rejected: 'رفض المحرك ردّ المراجع',
+      ev_review_unstructured: 'ردّ المراجع ليس بالصيغة المطلوبة',
+      ev_revoked: 'سحب المالك موافقته',
+      ev_runs_short_ended: 'انتهى نقص التشغيلات',
+      ev_runs_short_held: 'وقفت الخطة: التشغيلات الباقية لا تكفي',
+      ev_runs_spend_chosen: 'اختار المالك صرف التشغيلات الباقية',
+      ev_session_model_changed: 'تغيّر موديل جلسة',
+      ev_session_registered: 'سُجّلت جلسة',
+      ev_session_retired: 'أُخرجت جلسة من العمل',
+      ev_stage_closed: 'أُقفلت مرحلة',
+      ev_stage_out_of_order: 'أذن المالك بخطة خارج ترتيب المراحل',
+      ev_team_not_carried_over: 'فريق الخطة السابقة لم ينتقل إلى هذه',
+      ev_team_not_recoverable: 'تعذّر استرجاع فريق الخطة',
+      ev_team_task_choices_dropped: 'سقطت اختيارات الفريق الخاصة بمهام',
+      ev_team_carried_over: 'انتقل الفريق إلى الخطة التالية',
+      ev_unrecognized_status: 'T3 عرض حالة لا يعرفها المحرك',
+      ev_workspace_authorized: 'أذن المالك بمجلد العمل',
+      ev_decision_taken: 'اتُّخذ قرار بالتفويض',
+      ev_decision_asked: 'سُئل المقرِّر',
+      ev_decision_run_failed: 'انتهى تشغيل المقرِّر بلا حكم',
+      ev_decision_undone: 'تراجع المحرك عن قرار بالتفويض',
+      ev_mandate_granted: 'منح المالك التفويض',
+      ev_mandate_shadow: 'بدأ المالك تجربة التفويض',
+      ev_mandate_suspended: 'عُلّق التفويض',
+      ev_mandate_resumed: 'عاد التفويض',
+      ev_mandate_revoked: 'سحب المالك التفويض',
+      ev_mandate_ended: 'انتهى التفويض',
+      evWhy: 'السبب: {0}',
+      ev_plan_approved_mandate: 'أُجيزت الخطة بالتفويض',
+      ev_owner_accepted_findings_mandate: 'قُبلت المهمة بالتفويض وملاحظة المراجع قائمة',
+      ev_stage_closed_mandate: 'أُقفلت مرحلة بفحوصها تحت التفويض',
+      acceptedShort: 'قُبلت',
+      tasksOf_1: '{1} من مهمة واحدة',
+      tasksOf_2: '{1} من مهمتين',
+      tasksOf_n: '{1} من {0} مهام',
+      tasksOf_m: '{1} من {0} مهمة',
+      runsOf_1: '{1} من تشغيل واحد',
+      runsOf_2: '{1} من تشغيلين',
+      runsOf_n: '{1} من {0} تشغيلات',
+      runsOf_m: '{1} من {0} تشغيلًا',
+      verifiedOf_1: '{1} مثبتة من مهمة واحدة',
+      verifiedOf_2: '{1} مثبتة من مهمتين',
+      verifiedOf_n: '{1} مثبتة من {0} مهام',
+      verifiedOf_m: '{1} مثبتة من {0} مهمة',
       u_d: 'ي',
       u_h: 'س',
       u_m: 'د',
@@ -347,7 +507,7 @@
       sayTo: 'Say to the manager in the chat',
       copy: 'Copy',
       copied: 'Copied',
-      exit: 'Exit in the engine',
+      exit: 'The engine’s way out',
       ago: '{0} ago',
       notRecorded: 'not recorded',
       waiting: 'Waiting for you',
@@ -363,7 +523,7 @@
       onTask: '{0} on',
       checksRunning: 'Machine checks running',
       idleNow: 'Nothing is running',
-      idleSub: 'The manager’s move; nothing on record waits for you',
+      idleSub: 'The manager’s move; it may be waiting for your reply in the chat',
       idleNoWake: 'and nobody wakes the manager: no relay is running',
       between: 'Between two steps',
       ended: 'Last plan completed',
@@ -376,7 +536,6 @@
       relayOffRun: 'No relay is running: when this run ends, nobody wakes the manager',
       relayOk: 'Relay alive',
       relayOkSession: 'Relay alive from the manager’s session, and it ends with it',
-      tasksWord: 'tasks',
       lastAct: 'Last activity',
       openPlan: 'Open plan',
       openProject: 'Open project',
@@ -406,7 +565,7 @@
       round: 'Round {0}',
       st_execute: 'Execute',
       st_repair: 'Repair',
-      st_answer: 'Answered',
+      st_answer: 'After the answer',
       st_retry: 'Retry',
       st_checks: 'Checks',
       st_review: 'Review',
@@ -421,10 +580,10 @@
       r_sentBack: 'Sent back',
       r_not_sent: 'Not sent',
       r_none: 'No result',
-      blocking_1: '1 blocking',
-      blocking_2: '2 blocking',
-      blocking_n: '{0} blocking',
-      blocking_m: '{0} blocking',
+      blocking_1: '1 blocking finding',
+      blocking_2: '2 blocking findings',
+      blocking_n: '{0} blocking findings',
+      blocking_m: '{0} blocking findings',
       accepted: 'Accepted',
       waited: 'Waited',
       waitedFor: 'Waited {0}',
@@ -432,7 +591,6 @@
       noEnd: 'No end on record',
       blind: 'Unwatched',
       notStarted: 'Not started yet',
-      runTime: '{0} run time',
       rounds_1: '1 round',
       rounds_2: '2 rounds',
       rounds_n: '{0} rounds',
@@ -455,11 +613,6 @@
       p_draft: 'Awaiting your approval',
       p_paused: 'Paused',
       p_replaced: 'Replaced',
-      verifiedOf: '{0} verified of {1}',
-      acceptedN: '{0} accepted with a finding',
-      droppedN: '{0} abandoned',
-      runsOf: '{0} of {1} runs',
-      runsN: '{0} runs',
       amendments_1: '1 addition',
       amendments_2: '2 additions',
       amendments_n: '{0} additions',
@@ -492,11 +645,8 @@
       evidence: 'Evidence',
       challenge: 'How to refute it',
       files: 'Files ({0})',
-      andMore: 'and {0} more',
       direction: 'Manager’s direction',
       prompt: 'Prompt, its start',
-      leftOut: '{0} characters left out',
-      notKept: 'The result text is not on record: this version kept the last round only',
       checkList: 'Checks ({0})',
       chk_pass: 'Passed',
       chk_fail: 'Failed ({0})',
@@ -529,7 +679,7 @@
       searchTasks: 'Search tasks',
       searchEvents: 'Search events',
       f_all: 'All',
-      f_open: 'Running',
+      f_open: 'Open',
       f_complete: 'Complete',
       f_abandoned: 'Abandoned',
       f_accepted: 'With an accepted finding',
@@ -586,15 +736,12 @@
       dependsOn: 'Depends on',
       guidance: 'The plan’s guidance',
       changed: 'What changed',
-      changedLast: 'In the last execution: {0} files. What changed since the first send is not recorded by this version.',
-      changedAll: 'Since the first send: {0} files',
       outsidePlan: 'Outside what the plan expected',
       unreported: 'Changed, and named by no report',
       notChanged: 'Named by the report, and not changed',
       allFiles: 'All files',
       noFiles: 'No files on record yet',
       roundsTitle: 'Rounds',
-      repairsOf: '{0} of {1} repairs allowed',
       roundFirst: 'First round',
       roundN: 'Round {0}',
       notSentYet: 'This task has not been sent yet',
@@ -630,6 +777,179 @@
       ev_team_changed: 'The owner changed the team',
       k_execute: 'to execute',
       k_review: 'to review',
+      unread_1: '1 project could not be read, and something may wait for you there',
+      unread_2: '2 projects could not be read, and something may wait for you there',
+      unread_n: '{0} projects could not be read, and something may wait for you there',
+      unread_m: '{0} projects could not be read, and something may wait for you there',
+      copyHow: 'Not copied: the text is selected, copy it yourself',
+      tasks_1: '1 task',
+      tasks_2: '2 tasks',
+      tasks_n: '{0} tasks',
+      tasks_m: '{0} tasks',
+      runs_1: '1 run',
+      runs_2: '2 runs',
+      runs_n: '{0} runs',
+      runs_m: '{0} runs',
+      files_1: '1 file',
+      files_2: '2 files',
+      files_n: '{0} files',
+      files_m: '{0} files',
+      chars_1: '1 character',
+      chars_2: '2 characters',
+      chars_n: '{0} characters',
+      chars_m: '{0} characters',
+      acceptedN_1: '1 accepted with a finding',
+      acceptedN_2: '2 accepted with a finding',
+      acceptedN_n: '{0} accepted with a finding',
+      acceptedN_m: '{0} accepted with a finding',
+      droppedN_1: '1 abandoned',
+      droppedN_2: '2 abandoned',
+      droppedN_n: '{0} abandoned',
+      droppedN_m: '{0} abandoned',
+      more_1: 'and 1 more',
+      more_2: 'and 2 more',
+      more_n: 'and {0} more',
+      more_m: 'and {0} more',
+      repairsUsed: '{0} repairs used, {1} allowed',
+      repairsOver: 'All {0} repairs allowed were used, and it failed once more: that is what stopped it',
+      leftOutOf: '{0} left out',
+      changedLastN: 'In the last execution: {0}. What changed since the first send is not recorded by this version.',
+      changedAllN: 'Since the first send: {0}',
+      runTimeOf: '{0} run time',
+      r_settled: 'Settled by the owner',
+      r_settled_finished: 'Settled as finished',
+      r_settled_stopped: 'Settled as stopped',
+      'r_settled_not-delivered': 'Settled as not delivered',
+      r_noVerdict: 'No verdict',
+      whyStopped: 'Why it stopped',
+      noVerdictWhy: 'The reviewer gave no verdict in this round: {0}',
+      noVerdictSettled: 'No verdict in this round: the owner settled it',
+      noVerdictNone: 'No result is on record for this run',
+      notKeptText: 'The text of this result is not on record (records before 0.14 keep the last round’s text only)',
+      st_mandate: 'Mandate',
+      acceptedMandate: 'Set aside by the mandate',
+      reasonOnRecord: 'Reason on record',
+      acceptedNoteMandate: 'Accepted under the mandate {0}, with the reviewer’s finding standing',
+      'ver_mandate-accepted': 'accepted under the mandate',
+      c_decider: 'Waiting for the mandate’s decision',
+      dec_plan_wanted: 'A plan waits for the mandate’s decision',
+      dec_plan_deciding: 'The plan is with the decider now',
+      dec_plan_back: 'The plan went back to the manager by the mandate’s decision',
+      dec_plan_passed: 'The mandate passed the plan; the approval is being recorded',
+      dec_amendment_wanted: 'An addition waits for the mandate’s decision',
+      dec_amendment_deciding: 'The addition is with the decider now',
+      dec_amendment_back: 'The addition went back to the manager by the mandate’s decision',
+      dec_amendment_passed: 'The mandate passed the addition; the approval is being recorded',
+      decSub: 'It does not wait for your approval: the mandate decides it',
+      deciderReads: 'The decider is reading the plan',
+      decider: 'Decider',
+      roleOther: 'Another agent',
+      crit_in_stage: 'Serves the current stage',
+      crit_reversible: 'Can be undone',
+      crit_checked: 'Its work is judged by protected checks',
+      crit_no_open_danger: 'No open danger stands before it',
+      crit_as_agreed: 'Changes nothing that was agreed',
+      crit_other: 'Another condition',
+      dec_ownerApproved: 'the owner approved',
+      dec_ownerRefused: 'the owner did not approve',
+      pr_open: 'open',
+      pr_closed: 'closed without merging',
+      pr_merged: 'merged',
+      acc_auto: 'works without asking, inside its isolation',
+      'acc_auto-accept-edits': 'edits files without asking, asks for the rest',
+      'acc_approval-required': 'asks before every act',
+      acc_other: 'an access this page does not know',
+      s_other: 'A state this page does not know',
+      p_other: 'A state this page does not know',
+      m_other: 'a state this page does not know',
+      ver_other: 'a way this page does not know',
+      res_other: 'another way',
+      k_decide: 'to decide',
+      ev_other: 'An event this page has no name for',
+      ev_bound: 'The record was bound to the project',
+      ev_delivery_adopted: 'Existing commits were taken into the delivery',
+      ev_delivery_branch_created: 'The delivery branch was created',
+      ev_delivery_pr_adopted: 'An existing pull request was taken over',
+      ev_delivery_pr_body_not_updated: 'The pull request’s description was not updated',
+      ev_delivery_pr_merged_foreign: 'The pull request was merged outside the engine',
+      ev_delivery_pr_not_read: 'The pull request could not be read',
+      ev_delivery_pr_opened: 'The pull request was opened',
+      ev_delivery_pr_replaced: 'The pull request was replaced by another',
+      ev_delivery_pushed: 'The branch was pushed to the remote',
+      ev_delivery_released: 'The tasks delivery had held were given back',
+      ev_delivery_unknown: 'A request was sent and its arrival is not proven yet',
+      ev_dispatch_not_sent: 'The request was not sent',
+      ev_draft_plan_replaced: 'A draft plan was replaced by another',
+      ev_git_init: 'A Git repository was created for the project',
+      ev_git_init_started: 'Creating the Git repository started',
+      ev_home_recorded: 'The manager’s folder was recorded',
+      ev_main_plan_approved: 'The owner approved the main plan',
+      ev_main_plan_prepared: 'A main plan was shown',
+      ev_main_plan_withdrawn: 'The main plan draft was withdrawn',
+      ev_manager_changed: 'The manager’s session changed',
+      ev_manager_idle: 'Nothing is running; the manager may be waiting for your reply',
+      ev_map_entry_forgotten: 'A note was removed from the project map',
+      ev_map_entry_removed: 'A note was taken out of the project map',
+      ev_map_offer_dropped: 'Notes offered for the map were not taken',
+      ev_map_offer_not_confirmed: 'A note offered for the map was not confirmed',
+      ev_map_offer_rejected: 'The reviewer rejected a note offered for the map',
+      ev_map_wrong_not_applied: 'The reviewer called a map note wrong, and that was not applied',
+      ev_notification_superseded: 'A notice was replaced by a later one',
+      ev_notification_undelivered: 'A notice did not reach the manager',
+      ev_owner_notice_withdrawn: 'A notice to the owner was withdrawn: its cause is gone',
+      ev_owner_notify_changed: 'The owner changed how he is notified',
+      ev_owner_notify_failed: 'Notifying the owner failed',
+      ev_paused: 'The owner paused the plan',
+      ev_protected_changed_observed: 'A change to a protected file was noted',
+      ev_rehomed: 'The manager’s folder was settled again',
+      ev_relay_died: 'The relay was found dead',
+      ev_relay_error: 'An error in the relay',
+      ev_relay_launchd: 'The relay was started by the system',
+      ev_resumed: 'The owner resumed the plan',
+      ev_review_rejected: 'The engine refused the reviewer’s reply',
+      ev_review_unstructured: 'The reviewer’s reply was not in the required form',
+      ev_revoked: 'The owner took his approval back',
+      ev_runs_short_ended: 'The shortage of runs ended',
+      ev_runs_short_held: 'The plan was held: the runs left cannot cover it',
+      ev_runs_spend_chosen: 'The owner chose to spend the runs left',
+      ev_session_model_changed: 'A session’s model changed',
+      ev_session_registered: 'A session was registered',
+      ev_session_retired: 'A session was retired',
+      ev_stage_closed: 'A stage was closed',
+      ev_stage_out_of_order: 'The owner allowed a plan out of the stages’ order',
+      ev_team_not_carried_over: 'The previous plan’s team was not carried over',
+      ev_team_not_recoverable: 'The plan’s team could not be recovered',
+      ev_team_task_choices_dropped: 'The team choices made for single tasks were dropped',
+      ev_team_carried_over: 'The team was carried over to the next plan',
+      ev_unrecognized_status: 'T3 showed a status the engine does not know',
+      ev_workspace_authorized: 'The owner authorized the workspace',
+      ev_decision_taken: 'A decision was taken under the mandate',
+      ev_decision_asked: 'The decider was asked',
+      ev_decision_run_failed: 'The decider’s run ended with no judgement',
+      ev_decision_undone: 'A decision under the mandate was undone',
+      ev_mandate_granted: 'The owner gave the mandate',
+      ev_mandate_shadow: 'The owner started the mandate in shadow',
+      ev_mandate_suspended: 'The mandate was suspended',
+      ev_mandate_resumed: 'The mandate is back',
+      ev_mandate_revoked: 'The owner revoked the mandate',
+      ev_mandate_ended: 'The mandate ended',
+      evWhy: 'why: {0}',
+      ev_plan_approved_mandate: 'The plan was passed by the mandate',
+      ev_owner_accepted_findings_mandate: 'The task was set aside by the mandate, with the reviewer’s finding standing',
+      ev_stage_closed_mandate: 'A stage was closed by its checks under the mandate',
+      acceptedShort: 'Accepted',
+      tasksOf_1: '{1} of 1 task',
+      tasksOf_2: '{1} of 2 tasks',
+      tasksOf_n: '{1} of {0} tasks',
+      tasksOf_m: '{1} of {0} tasks',
+      runsOf_1: '{1} of 1 run',
+      runsOf_2: '{1} of 2 runs',
+      runsOf_n: '{1} of {0} runs',
+      runsOf_m: '{1} of {0} runs',
+      verifiedOf_1: '{1} verified of 1 task',
+      verifiedOf_2: '{1} verified of 2 tasks',
+      verifiedOf_n: '{1} verified of {0} tasks',
+      verifiedOf_m: '{1} verified of {0} tasks',
       u_d: 'd',
       u_h: 'h',
       u_m: 'm',
@@ -651,7 +971,7 @@
       return d;
     }
   };
-  const S = { lang: pref('lang', ['ar', 'en'], 'ar'), theme: pref('theme', ['dark', 'light'], 'dark'), side: false, needs: new Set(), tasks: new Map() };
+  const S = { lang: pref('lang', ['ar', 'en'], 'ar'), theme: pref('theme', ['dark', 'light'], 'dark'), side: false, needs: new Set(), tasks: new Map(), copied: null, notCopied: null };
   const st = { data: null, error: null, missing: false, live: !SNAP, offset: 0, loadedFor: null, seq: 0, detail: new Map(), asking: new Set(), homeMeta: null };
 
   // ---- words, times, small tools ------------------------------------------------------------------------------------------------------
@@ -661,9 +981,13 @@
     return s === undefined ? k : s.replace(/\{(\d)\}/g, (_m, i) => String(a[i] ?? ''));
   };
   /** A word of ours for a value of the record (a state, a role, an event type); the value itself when we have no word for it. */
-  const tv = (prefix, v) => word(prefix + v) ?? String(v ?? '');
-  /** A count in words: one, two, a few (3 to 10), many, as Arabic counts; English has the same four keys. */
-  const tn = (k, n) => t(`${k}_${n === 1 ? 1 : n === 2 ? 2 : n >= 3 && n <= 10 ? 'n' : 'm'}`, n);
+  const tv = (prefix, v) => word(prefix + v) ?? word(prefix + 'other') ?? '';
+  /**
+   * A counted noun, as Arabic counts: one, two, a few (3 to 10, and the same in every hundred), many; English has the same four keys.
+   * `shown` is the number as it is written when that is not the plain number (1,234).
+   */
+  const tn = (k, n, shown, ...more) => t(`${k}_${n === 1 ? 1 : n === 2 ? 2 : n === 0 || (n % 100 >= 3 && n % 100 <= 10) ? 'n' : 'm'}`, shown ?? n, ...more);
+  const roleWord = r => (r === 'executor' || r === 'reviewer' || r === 'decider' ? t(r) : t('roleOther'));
   /** A text of ours from the server comes as a pair {ar, en}. */
   const tx = v => (v && typeof v === 'object' ? v[S.lang] || v.ar || '' : v || '');
   const now = () => (SNAP ? Date.parse(SNAP.home.now) : Date.now() + st.offset);
@@ -753,6 +1077,25 @@
   }
   /** A text from the record: its own direction, isolated from the language around it. */
   const rec = (spec, text, attrs) => h(spec, { dir: 'auto', ...(attrs || {}) }, text ?? '');
+  /**
+   * A text of ours: it takes the direction of the page. In Arabic an id, a number or a command inside it is set apart, so that it reads
+   * left to right where it stands and the sentence around it stays right to left (a sentence that begins with T3 is still an Arabic one).
+   */
+  const LATIN = /(?:\.\/|--?)?[A-Za-z0-9](?:[\x20-\x7E…]*[A-Za-z0-9"])?/g;
+  function ours(text) {
+    if (S.lang !== 'ar') return String(text ?? '');
+    // The engine's own Arabic writes "then" as an arrow to the right; in a line that runs right to left it points the other way.
+    const v = String(text ?? '').replace(/→/g, '←');
+    const out = [];
+    let at = 0;
+    for (const m of v.matchAll(LATIN)) {
+      if (m.index > at) out.push(v.slice(at, m.index));
+      out.push(h(m[0].length <= 28 ? 'bdi.nw' : 'bdi', { dir: 'ltr' }, m[0]));
+      at = m.index + m[0].length;
+    }
+    if (at < v.length) out.push(v.slice(at));
+    return out;
+  }
   const bdi = (text, cls) => h(cls ? `bdi.${cls}` : 'bdi', null, text ?? '');
   const ltr = (spec, text) => h(spec, { dir: 'ltr' }, text ?? '');
   /** Makes `a` what `b` is, keeping the nodes: what is open stays open, and the scroll, the focus and what is typed stay where they are. */
@@ -825,7 +1168,7 @@
     if (!r.slug) return SNAP.home;
     const P = own(SNAP.projects, r.slug);
     if (!P) return null;
-    if (!r.plan) return P.project;
+    if (!r.plan || P.project.state !== 'ok') return P.project;
     const pl = own(P.plans, r.plan);
     if (!pl) return null;
     return r.task ? own(pl.tasks, r.task) : pl.plan;
@@ -838,7 +1181,9 @@
     return res.json();
   }
   /** Is this what the screen at this address shows? A project that could not be read answers a plan's address with itself: that is not a plan. */
-  const fits = (r, d) => !!d && (r.task ? Array.isArray(d.rounds) : r.plan ? !!d.plan && Array.isArray(d.tasks) : r.slug ? typeof d.state === 'string' : Array.isArray(d.projects));
+  /** A project that could not be read: its answer holds the problem, whatever address was asked. */
+  const unread = d => !!d && !!d.problem && typeof d.folder === 'string' && d.state !== 'ok';
+  const fits = (r, d) => !!d && ((!!r.slug && unread(d)) || (r.task ? Array.isArray(d.rounds) : r.plan ? !!d.plan && Array.isArray(d.tasks) : r.slug ? typeof d.state === 'string' : Array.isArray(d.projects)));
   async function load() {
     const r = parse(),
       key = pathOf(r),
@@ -907,7 +1252,7 @@
         { type: 'button', 'aria-expanded': String(open), 'data-need': x.id },
         h('span.tag', null, x.tag),
         h('span.proj', null, x.name ? bdi(x.name) : null),
-        h('span.what', { dir: 'auto' }, x.what),
+        h('span.what', null, ours(x.what)),
         h('span.since', null, ago(x.since)),
         h('span.chev', null, icon('chev'))
       ),
@@ -915,12 +1260,12 @@
         ? h(
             'div.more',
             null,
-            w ? w.body.map((b, i) => h('div.body', { 'data-k': 'b' + i }, b.label ? h('span.lbl', null, tx(b.label), ': ') : null, rec('span', b.text))) : null,
-            w && w.does.length ? [h('div.lbl', null, t('doYou')), h('ul.acts', null, w.does.map(a => h('li', { dir: 'auto' }, tx(a))))] : null,
+            w ? w.body.map((b, i) => h('div.body', { 'data-k': 'b' + i }, b.label ? h('span.lbl', null, tx(b.label), ': ') : null, b.ours ? h('span', null, ours(tx(b.ours))) : rec('span', b.text))) : null,
+            w && w.does.length ? [h('div.lbl', null, t('doYou')), h('ul.acts', null, w.does.map(a => h('li', null, ours(tx(a)))))] : null,
             w && web(w.link) ? h('a.lnk', { href: web(w.link), target: '_blank', rel: 'noreferrer noopener' }, ltr('span', w.link)) : null,
-            w && w.say.length ? [h('div.lbl', null, t('sayTo')), h('div.say', null, w.say.map((s, i) => h('div.word', { 'data-k': 's' + i }, bdi(tx(s), 'w'), s.note ? h('span.wn', null, tx(s.note)) : null, h('button.copy', { type: 'button', 'data-copy': tx(s) }, t('copy')))))] : null,
-            w && w.hint ? h('div.hint', null, tx(w.hint)) : null,
-            w && w.exit ? [h('div.lbl', { css: { 'margin-top': '8px' } }, t('exit')), h('div.body', { dir: 'auto' }, tx(w.exit))] : null,
+            w && w.say.length ? [h('div.lbl', null, t('sayTo')), h('div.say', null, w.say.map((s, i) => h('div.word', { 'data-k': 's' + i }, h('span.w', null, ours(tx(s))), S.notCopied === tx(s) ? h('span.wn.bad', { role: 'status' }, t('copyHow')) : s.note ? h('span.wn', null, ours(tx(s.note))) : null, h('button.copy', { type: 'button', 'data-copy': tx(s) }, S.copied === tx(s) ? t('copied') : t('copy')))))] : null,
+            w && w.hint ? h('div.hint', null, ours(tx(w.hint))) : null,
+            w && w.exit ? [h('div.lbl', { css: { 'margin-top': '8px' } }, t('exit')), h('div.body', null, ours(tx(w.exit)))] : null,
             x.to ? h('a.btn', { href: x.to }, x.toText) : null
           )
         : null
@@ -932,13 +1277,20 @@
       name = many ? p.name : null;
     if (blindRun(p)) rows.push({ id: `a:${p.slug}`, alert: true, tag: t('a_blind'), name, what: t(p.relay.state === 'dead' ? 'relayDead' : 'relayOffRun'), since: p.running[0].since, to: planTo, toText: t('openPlan') });
     else if (stalled(p)) rows.push({ id: `i:${p.slug}`, alert: true, tag: t('a_idle'), name, what: `${t('idleNow')}: ${t('idleSub')}${p.relay.state !== 'alive' ? t('comma') + t('idleNoWake') : ''}`, since: p.idle.since, to: planTo, toText: t('openPlan') });
-    for (const w of p.waits) rows.push({ id: `w:${p.slug}:${w.kind}:${w.taskId || ''}:${w.since || ''}`, tag: t('needs'), name, what: tx(w.title), since: w.since, w, to: w.taskId && w.planKey ? href(p.slug, w.planKey, w.taskId) : w.planKey ? href(p.slug, w.planKey) : null, toText: w.taskId ? t('openTask') : t('openPlan') });
+    for (const w of p.waits) rows.push({ id: `w:${p.slug}:${w.key}`, tag: t('needs'), name, what: tx(w.title), since: w.since, w, to: w.taskId && w.planKey ? href(p.slug, w.planKey, w.taskId) : w.planKey ? href(p.slug, w.planKey) : null, toText: w.taskId ? t('openTask') : t('openPlan') });
     return rows;
   }
-  const stopsOf = p => p.stops.map(w => ({ id: `s:${p.slug}:${w.taskId || ''}`, tag: t('b_stop'), what: tx(w.title), since: w.since, w, to: w.taskId && w.planKey ? href(p.slug, w.planKey, w.taskId) : null, toText: t('openTask') }));
-  function needsPanel(rows, title, key, always) {
+  const stopsOf = p => p.stops.map(w => ({ id: `s:${p.slug}:${w.key}`, tag: t('b_stop'), what: tx(w.title), since: w.since, w, to: w.taskId && w.planKey ? href(p.slug, w.planKey, w.taskId) : w.planKey ? href(p.slug, w.planKey) : null, toText: w.taskId ? t('openTask') : t('openPlan') }));
+  /** `unread`: how many projects could not be read. Then "nothing needs you" is never said: something may wait where the page cannot see. */
+  function needsPanel(rows, title, key, always, unread) {
     if (!rows.length && !always) return null;
-    return h('section.panel.needs', { 'data-k': key }, h('div.ph', null, icon('bell'), title, h('span.count', null, String(rows.length))), rows.length ? rows.map(x => need(x, S.needs.has(x.id))) : h('div.dim', { css: { padding: '14px 16px' } }, t('nothing')));
+    return h(
+      'section.panel.needs',
+      { 'data-k': key },
+      h('div.ph', null, icon('bell'), title, h('span.count', null, String(rows.length))),
+      rows.map(x => need(x, S.needs.has(x.id))),
+      unread ? h('div.warnline.unread', { 'data-k': 'unread' }, icon('warn'), h('span', null, tn('unread', unread))) : rows.length ? null : h('div.dim', { 'data-k': 'none', css: { padding: '14px 16px' } }, t('nothing'))
+    );
   }
   /** What runs now and whether anything watches it. */
   function nowBox(p) {
@@ -951,10 +1303,13 @@
             : p.relay.needed
               ? h('div.okline', { 'data-k': 'relay' }, icon('pause'), t('relayOff'))
               : null;
+    const dc = p.deciding;
     return [
       r
-        ? h(`div.nowbox${r.role === 'reviewer' ? '.rev' : ''}`, { 'data-k': 'now' }, h('i.ric.pulse', null, icon(r.role === 'reviewer' ? 'eye' : 'code')), h('div.tx', null, h('b', null, t('onTask', tv('', r.role)), ' ', bdi(r.taskId)), h('span', { dir: 'ltr' }, r.model || '')), h('span.clock', { 'data-clock': T(r.since), dir: 'ltr' }, clockOf(now() - T(r.since))))
-        : h(
+        ? h(`div.nowbox${r.role === 'executor' ? '' : '.rev'}`, { 'data-k': 'now' }, h('i.ric.pulse', null, icon(r.kind === 'decide' ? 'flag' : r.role === 'reviewer' ? 'eye' : 'code')), h('div.tx', null, r.kind === 'decide' ? h('b', null, dc ? t(`dec_${dc.what}_deciding`) : t('deciderReads')) : h('b', null, t('onTask', roleWord(r.role)), ' ', bdi(r.taskId)), h('span', { dir: 'ltr' }, r.model || '')), h('span.clock', { 'data-clock': T(r.since), dir: 'ltr' }, clockOf(now() - T(r.since))))
+        : dc && !p.checking
+          ? h('div.nowbox.quiet', { 'data-k': 'now' }, h('i.ric', null, icon('flag')), h('div.tx', null, h('b', null, t(`dec_${dc.what}_${dc.state}`)), h('span', null, t('decSub'))), dc.since ? h('span.clock', { 'data-clock': T(dc.since), dir: 'ltr' }, clockOf(now() - T(dc.since))) : null)
+          : h(
             'div.nowbox.quiet',
             { 'data-k': 'now' },
             h('i.ric', null, icon(p.checking ? 'list' : p.idle ? 'pause' : p.ended ? 'check' : 'dots')),
@@ -972,7 +1327,7 @@
 
   // ---- home -----------------------------------------------------------------------------------------------------------------------------
   function card(p) {
-    if (p.state !== 'ok') return h('article.panel.card', { 'data-k': p.slug }, h('div.hd', null, ltr('h3', p.folder), h('span.badge.bad', null, icon('warn'), t('b_broken'))), h('div.warnline', null, icon('warn'), h('span', null, tx(p.problem))));
+    if (p.state !== 'ok') return h('article.panel.card', { 'data-k': p.slug }, h('div.hd', null, ltr('h3', p.folder), h('span.badge.bad', null, icon('warn'), t('b_broken'))), h('div.warnline', null, icon('warn'), h('span', null, ours(tx(p.problem)))));
     const [c, k, ic] = stateOf(p),
       stg = p.stage;
     return h(
@@ -991,7 +1346,7 @@
         ? h(
             'div.planline',
             { 'data-k': 'plan' },
-            h('div.row', null, h('a', { href: href(p.slug, p.plan.key), dir: 'auto', title: p.plan.title || '' }, short(p.plan.title) || t('openPlan')), h('span.dim.nw', null, `${p.plan.done + p.plan.accepted} ${t('of')} ${p.plan.total} ${t('tasksWord')}`)),
+            h('div.row', null, h('a', { href: href(p.slug, p.plan.key), dir: 'auto', title: p.plan.title || '' }, short(p.plan.title) || t('openPlan')), h('span.dim.nw', null, tn('tasksOf', p.plan.total, null, p.plan.done + p.plan.accepted))),
             h(
               'div.cells',
               { role: 'img', 'aria-label': `${p.plan.done + p.plan.accepted} ${t('of')} ${p.plan.total}` },
@@ -1005,9 +1360,9 @@
       h('div.ft', { 'data-k': 'ft' }, h('span', null, `${t('lastAct')}: ${ago(p.lastWork)}`), h('a', { href: p.plan ? href(p.slug, p.plan.key) : href(p.slug) }, p.plan ? t('openPlan') : t('openProject')))
     );
   }
-  function stats(ps) {
+  /** `waits`: the rows of the panel above, counted once, so that the tile and the panel say the same number. */
+  function stats(ps, waits) {
     const ok = ps.filter(p => p.state === 'ok'),
-      waits = ok.reduce((n, p) => n + p.waits.length, 0),
       running = ok.reduce((n, p) => n + p.running.length, 0),
       open = ok.filter(p => p.plan && ['running', 'paused'].includes(p.plan.state)),
       done = open.reduce((n, p) => n + p.plan.done + p.plan.accepted, 0),
@@ -1022,7 +1377,8 @@
   function home(d) {
     const ok = d.projects.filter(p => p.state === 'ok'),
       many = d.projects.length > 1;
-    return [needsPanel(ok.flatMap(p => needsOf(p, many)), t('needs'), 'needs', true), stats(d.projects), h('section.cards', { 'data-k': 'cards' }, ordered(d.projects).map(card))];
+    const rows = ok.flatMap(p => needsOf(p, many));
+    return [needsPanel(rows, t('needs'), 'needs', true, d.projects.length - ok.length), stats(d.projects, rows.length), h('section.cards', { 'data-k': 'cards' }, ordered(d.projects).map(card))];
   }
 
   // ---- project --------------------------------------------------------------------------------------------------------------------------
@@ -1038,10 +1394,10 @@
           'div.sub',
           null,
           [
-            t('verifiedOf', p.done, p.total),
-            p.accepted ? t('acceptedN', p.accepted) : null,
-            p.dropped ? t('droppedN', p.dropped) : null,
-            p.maxRuns ? t('runsOf', p.runs, p.maxRuns) : t('runsN', p.runs),
+            tn('verifiedOf', p.total, null, p.done),
+            p.accepted ? tn('acceptedN', p.accepted) : null,
+            p.dropped ? tn('droppedN', p.dropped) : null,
+            p.maxRuns ? tn('runsOf', p.maxRuns, null, p.runs) : tn('runs', p.runs),
             p.amendments ? tn('amendments', p.amendments) : null,
             p.approved ? t(p.approved.via === 'mandate' ? 'approvedMandate' : 'approvedAt', when(p.approved.at)) : t('notApproved'),
             p.completed ? t('completedAt', when(p.completed)) : null,
@@ -1055,7 +1411,7 @@
     ];
   }
   function project(d, r) {
-    if (d.state !== 'ok') return [h('div.h1row', { 'data-k': 'h' }, ltr('h1', d.folder), h('span.badge.bad', null, icon('warn'), t('b_broken'))), h('p.banner.err', { 'data-k': 'p' }, tx(d.problem))];
+    if (d.state !== 'ok') return [h('div.h1row', { 'data-k': 'h' }, ltr('h1', d.folder), h('span.badge.bad', null, icon('warn'), t('b_broken'))), h('p.banner.err', { 'data-k': 'p' }, ours(tx(d.problem))), h('a.btn', { href: '#/', 'data-k': 'home' }, t('goHome'))];
     const q = (r.q.q || '').trim().toLowerCase(),
       f = r.q.f || 'all',
       match = p => (f === 'all' || (f === 'open' ? ['running', 'paused', 'draft'].includes(p.state) : f === 'accepted' ? p.accepted > 0 : p.state === f)) && (!q || `${p.title || ''} ${p.key}`.toLowerCase().includes(q)),
@@ -1085,7 +1441,7 @@
                   kv([
                     [t('usable'), rec('span', s.usable)],
                     [t('endsWhen'), rec('span', s.exit)],
-                    s.closed ? [t('ownerSaid'), rec('span.quote', s.closed.said || t('notRecorded'))] : null,
+                    s.closed ? [s.closed.via === 'mandate' ? t('reasonOnRecord') : t('ownerSaid'), rec('span.quote', s.closed.said || t('notRecorded'))] : null,
                     s.closed ? [t('evidence'), rec('span', s.closed.evidence || t('notRecorded'))] : null,
                     s.exitChecks !== undefined ? [t('exitChecks'), `${s.exitChecks}${s.ownerSees ? t('comma') + t('ownerSees') : ''}`] : null
                   ])
@@ -1134,8 +1490,8 @@
                 h(
                   'details.row.fold',
                   { 'data-k': x.id },
-                  h('summary', null, `${when(x.at)}: ${t(x.outcome === 'go' ? 'dec_go' : x.outcome === 'back' ? 'dec_back' : 'dec_owner')}`, x.shadow ? [' ', h('span.tag', null, t('dec_shadow'))] : null),
-                  x.criteria.map((c2, i) => h(`div.crit.${c2.verdict === 'pass' ? 'met' : 'unmet'}`, { 'data-k': 'c' + i }, icon(c2.verdict === 'pass' ? 'check' : 'x'), h('span', null, ltr('b', c2.name), ` ${t(c2.verdict === 'pass' ? 'v_pass' : 'v_fail')} (${t(c2.by === 'code' ? 'by_code' : 'by_decider')}) `, c2.evidence ? rec('span.dim', c2.evidence) : null)))
+                  h('summary', null, `${when(x.at)}: ${t(x.outcome === 'go' ? 'dec_go' : x.outcome === 'back' ? 'dec_back' : 'dec_owner')}`, x.owner ? `${t('comma')}${t(x.owner === 'approved' ? 'dec_ownerApproved' : 'dec_ownerRefused')}` : '', x.shadow ? [' ', h('span.tag', null, t('dec_shadow'))] : null),
+                  x.criteria.map((c2, i) => h(`div.crit.${c2.verdict === 'pass' ? 'met' : 'unmet'}`, { 'data-k': 'c' + i }, icon(c2.verdict === 'pass' ? 'check' : 'x'), h('span', null, h('b', null, tv('crit_', c2.name)), `: ${t(c2.verdict === 'pass' ? 'v_pass' : 'v_fail')} (${t(c2.by === 'code' ? 'by_code' : 'by_decider')}) `, c2.evidence ? rec('span.dim', c2.evidence) : null)))
                 )
               )
             )
@@ -1164,8 +1520,8 @@
             [t('coordinator'), rec('span', d.team.coordinator || t('notRecorded'))],
             [t('subagents'), rec('span', d.team.subagents || t('notRecorded'))],
             [t('reviewer'), rec('span', d.team.reviewer || t('notRecorded'))],
-            [t('sessions'), d.sessions.filter(s => s.active).map(s => h('div', null, `${tv('', s.role)} `, bdi(`${s.model || '?'} …${s.session}`, 'dim')))],
-            d.delivery ? [t('delivery'), [t(d.delivery.mode === 'pr' ? 'd_pr' : 'd_branch'), ' ', bdi(d.delivery.branch || ''), t('comma'), d.delivery.commits ? tn('commits', d.delivery.commits) : t('commits_m', 0), web(d.delivery.pr) ? [t('comma'), h('a.lnk', { href: web(d.delivery.pr), target: '_blank', rel: 'noreferrer noopener' }, t('prLink')), d.delivery.prState ? [' ', bdi(`(${d.delivery.prState})`)] : null] : null]] : null,
+            [t('sessions'), d.sessions.filter(s => s.active).map(s => h('div', null, `${roleWord(s.role)} `, bdi(`${s.model || '?'} …${s.session}`, 'dim')))],
+            d.delivery ? [t('delivery'), [t(d.delivery.mode === 'pr' ? 'd_pr' : 'd_branch'), ' ', bdi(d.delivery.branch || ''), t('comma'), d.delivery.commits ? tn('commits', d.delivery.commits) : t('commits_m', 0), web(d.delivery.pr) ? [t('comma'), h('a.lnk', { href: web(d.delivery.pr), target: '_blank', rel: 'noreferrer noopener' }, t('prLink')), d.delivery.prState ? ` (${t('pr_' + d.delivery.prState)})` : null] : null]] : null,
             d.mandate ? [t('mandate'), [tv('m_', d.mandate.state), d.mandate.machineIsolated ? t('comma') + t('machineIsolated') : '', d.mandate.why ? [': ', rec('span', d.mandate.why)] : null]] : null
           ]),
           h('p.dim.small', null, t('noCost'))
@@ -1175,15 +1531,34 @@
   }
 
   // ---- plan -----------------------------------------------------------------------------------------------------------------------------
-  const ICON = { execute: 'code', repair: 'wrench', answer: 'code', retry: 'code', checks: 'list', review: 'eye', wait: 'hour', owner: 'user' };
-  const CLS = { execute: 'exec', repair: 'exec', answer: 'exec', retry: 'exec', checks: 'chk', review: 'rev', wait: 'own', owner: 'own' };
+  const ICON = { execute: 'code', repair: 'wrench', answer: 'code', retry: 'code', checks: 'list', review: 'eye', wait: 'hour', owner: 'user', mandate: 'flag' };
+  const CLS = { execute: 'exec', repair: 'exec', answer: 'exec', retry: 'exec', checks: 'chk', review: 'rev', wait: 'own', owner: 'own', mandate: 'man' };
+  /** A decision that ended a task's wait is the owner's, or the mandate's: one taken under the mandate is never said as the owner's. */
+  const soloKind = g => (g.kind === 'owner' && g.via === 'mandate' ? 'mandate' : g.kind);
+  /** What a run came to, in words: the same on the row, in the panel and on the task's own page. */
+  const cameWords = (c, review) =>
+    c.result === 'settled'
+      ? word('r_settled_' + c.resolved) ?? t('r_settled')
+      : review && c.result === 'fail'
+        ? c.blocking === null || c.blocking === undefined
+          ? t('r_sentBack')
+          : c.blocking === 0
+            ? t('r_fail')
+            : tn('blocking', c.blocking)
+        : review && (c.result === 'stopped' || c.result === 'none')
+          ? t('r_noVerdict')
+          : tv('r_', c.result);
+  /** Why a run stopped: the engine's reason in our words, or the agent's own words as they are. */
+  const whyNode = c => (c.why ? h('span', null, ours(tx(c.why))) : c.reason ? rec('span', c.reason) : null);
   /** What a step came to: pass, fail or neither; the words; the mark. */
   function outcome(s) {
     if (s.type === 'checks') return { state: s.checks.failed ? 'fail' : 'pass', rs: bdi(`${s.checks.all - s.checks.failed}/${s.checks.all}`), mark: s.checks.failed ? 'x' : 'check', du: s.checks.ms === null ? '' : dur(s.checks.ms) };
     const du = s.running ? clockOf(now() - s.a) : s.b === null ? t('noEnd') : dur(s.b - s.a);
-    if (s.type === 'review' && s.result === 'pass') return { state: 'pass', rs: t('r_pass'), mark: 'check', du };
-    if (s.type === 'review' && s.result === 'fail') return { state: 'fail', mark: 'x', du, rs: s.blocking === null || s.blocking === undefined ? t('r_sentBack') : s.blocking === 0 ? t('r_fail') : tn('blocking', s.blocking) };
-    return { state: s.result === 'asked' ? 'ask' : '', rs: tv('r_', s.result), du, mark: s.result === 'asked' ? 'ask' : null };
+    const rs = cameWords(s, s.type === 'review');
+    if (s.type === 'review' && s.result === 'pass') return { state: 'pass', rs, mark: 'check', du };
+    if (s.type === 'review' && s.result === 'fail') return { state: 'fail', mark: 'x', du, rs };
+    if (s.result === 'stopped') return { state: 'halt', rs, du, mark: 'pause' };
+    return { state: s.result === 'asked' ? 'ask' : '', rs, du, mark: s.result === 'asked' ? 'ask' : s.result === 'settled' ? 'user' : null };
   }
   function stepBox(s, id, sel) {
     const o = outcome(s);
@@ -1193,17 +1568,19 @@
       h('span.nm', null, icon(ICON[s.type]), tv('st_', s.type)),
       h('span.du', s.running ? { 'data-clock': s.a, dir: 'ltr' } : null, o.du),
       h('span.rs', null, o.mark ? icon(o.mark) : null, o.rs),
+      s.result === 'stopped' && s.why ? h('span.why', null, ours(tx(s.why))) : null,
       s.unwatched ? h('span.blind', null, t('blind')) : null
     );
   }
   function soloBox(g, id, sel) {
-    const owner = g.kind === 'owner';
+    const owner = g.kind === 'owner',
+      k = soloKind(g);
     return h(
-      `button.step.own.t-${g.kind}${sel === id ? '.sel' : ''}`,
+      `button.step.${CLS[k]}.t-${g.kind}${sel === id ? '.sel' : ''}`,
       { type: 'button', tabindex: '-1', 'data-step': id, 'data-k': id, 'aria-pressed': String(sel === id) },
-      h('span.nm', null, icon(ICON[g.kind]), t('st_' + g.kind)),
-      h('span.du', null, owner ? t('accepted') : dur((g.b ?? now()) - g.a)),
-      owner && g.waited !== null ? h('span.rs', null, t('waitedFor', dur(g.waited))) : null,
+      h('span.nm', null, icon(ICON[k]), t('st_' + k)),
+      h('span.du', null, k === 'mandate' ? t('acceptedShort') : owner ? t('accepted') : dur((g.b ?? now()) - g.a)),
+      owner && g.waited !== null ? h('span.rs', null, k === 'mandate' ? dur(g.waited) : t('waitedFor', dur(g.waited))) : null,
       h('span.rs', null, owner ? when(g.b) : t('since', when(g.a)))
     );
   }
@@ -1220,7 +1597,7 @@
                 const o = outcome(s);
                 return h(`i.${CLS[s.type] || 'exec'}${o.state === 'pass' || o.state === 'fail' ? '.' + o.state : ''}`, null, icon(o.state === 'fail' ? 'x' : o.state === 'pass' ? 'check' : o.state === 'ask' ? 'ask' : ICON[s.type]));
               })
-            : h('i.own', null, icon(ICON[g.kind]))
+            : h(`i.${CLS[soloKind(g)]}`, null, icon(ICON[soloKind(g)]))
         )
       )
     );
@@ -1238,6 +1615,7 @@
         ['work', tot.work || 0, 'var(--exec)', 'code'],
         ['unwatched', tot.unwatched || 0, 'var(--bad)', 'warn'],
         ['checks', tot.checks || 0, 'var(--chk)', 'list'],
+        ['decider', tot.decider || 0, 'var(--mgr)', 'flag'],
         ['owner', owner, 'var(--own)', 'hour'],
         ['other', tot.other || 0, 'var(--faint)', 'pause']
       ].filter(x => x[1] > 0),
@@ -1250,7 +1628,7 @@
       parts.map(([k, v, c, ic]) => h('div.trow', { 'data-k': k, css: { '--c': c } }, h('span.nm', null, icon(ic), t('c_' + k)), h('div.track', null, h('div.fill', { css: { width: `${(v / max) * 100}%` } })), h('span.fig', null, dur(v), h('small', null, bdi(`${Math.round((v / all) * 100)}%`))), word('n_' + k) ? h('span.note', null, t('n_' + k)) : null))
     );
   }
-  const leftOut = x => (x.left ? h('div.dim.small', null, t('leftOut', x.left.toLocaleString('en-US'))) : null);
+  const leftOut = x => (x.left ? h('div.dim.small', null, t('leftOutOf', tn('chars', x.left, x.left.toLocaleString('en-US')))) : null);
   const bounded = x => (x ? [rec('div.prose', x.text), leftOut(x)] : null);
   const finding = (f, i) =>
     h(`div.find${f.severity === 'blocking' ? '.block' : ''}`, { 'data-k': 'f' + i }, h('span.sv', null, t(f.severity === 'blocking' ? 'sevB' : 'sevN'), 'risk' in f ? [' ', h(`span.tag.${f.risk === 'other' ? 'q' : 'bad'}`, null, t('risk_' + f.risk))] : null), rec('div', f.claim || ''), f.evidence ? [h('div.lbl', null, t('evidence')), rec('div.dim.small', f.evidence)] : null, f.challenge ? [h('div.lbl', null, t('challenge')), rec('div.dim.small', f.challenge)] : null);
@@ -1267,26 +1645,50 @@
         !x.out && !x.err && !x.spawnError ? h('div.dim', null, t('noOutput')) : null
       );
     });
-  /** The result of a run, as the record kept it: the report or the verdict, its findings, its files. */
+  /**
+   * The result of a run, as the record kept it: the report or the verdict, its findings, its files. A review that gave no verdict the engine
+   * took says so, with the recorded reason, before anything the reviewer wrote.
+   */
   function resultOf(x) {
-    const res = x.result;
-    if (!res) return x.running ? null : h('div.dim.small', null, t('notKept'));
+    const res = x.result,
+      c = x.came || {},
+      review = x.kind === 'review',
+      said = c.why ? tx(c.why) : c.reason || t('notRecorded'),
+      none =
+        x.running || c.result === 'not_sent'
+          ? null
+          : c.result === 'settled'
+            ? t(review ? 'noVerdictSettled' : 'r_settled')
+            : c.result === 'stopped' || c.result === 'asked'
+              ? // The reason is among the facts above; said again only over a reply that was kept and not taken.
+                review && res
+                ? t('noVerdictWhy', said)
+                : null
+              : c.result === 'none'
+                ? t('noVerdictNone')
+                : res
+                  ? null
+                  : t('notKeptText');
+    if (!res) return none ? h('div.dim.small', null, ours(none)) : null;
     return [
+      none ? h('div.alertbox.soft', null, ours(none)) : null,
       res.summary ? h('div', null, h('div.lbl', null, t('summary')), bounded(res.summary)) : null,
       res.criteria ? h('div', null, res.criteria.map((c, i) => h(`div.crit.${c.met ? 'met' : 'unmet'}`, { 'data-k': 'k' + i }, icon(c.met ? 'check' : 'x'), rec('span', c.text)))) : null,
       res.findings && res.findings.length ? h('div.col', null, h('div.lbl', null, t('findings', res.findings.length)), [...res.findings].sort((a, b) => (a.severity === 'blocking' ? 0 : 1) - (b.severity === 'blocking' ? 0 : 1)).map(finding)) : null,
-      res.files ? h('details.fold', { 'data-k': 'files' }, h('summary', null, t('files', res.files.names.length + res.files.more)), h('div.files', { dir: 'ltr' }, res.files.names.map(f => h('span', null, f))), res.files.more ? h('div.dim', null, t('andMore', res.files.more)) : null) : null
+      res.files ? h('details.fold', { 'data-k': 'files' }, h('summary', null, t('files', res.files.names.length + res.files.more)), h('div.files', { dir: 'ltr' }, res.files.names.map(f => h('span', null, f))), res.files.more ? h('div.dim', null, tn('more', res.files.more)) : null) : null
     ];
   }
   const runFacts = (x, s) =>
     kv([
-      [t('role'), [tv('', x.role), ' ', bdi(x.model || '', 'dim'), x.session ? [' ', bdi(`…${x.session}`, 'dim')] : null]],
+      [t('role'), [roleWord(x.role), ' ', bdi(x.model || '', 'dim'), x.session ? [' ', bdi(`…${x.session}`, 'dim')] : null]],
       [t('sent'), when(x.a)],
       [t('endSeen'), x.running ? t('r_running') : x.b === null ? t('noEnd') : `${when(x.b)}${x.endBy === 'result' ? t('comma') + t('endByResult') : ''}`],
       [t('duration'), x.b === null ? (x.running ? clockOf(now() - x.a) : t('notRecorded')) : dur(x.b - x.a)],
-      'access' in x ? [t('access'), x.access === 'full-access' ? t('accessNone') : x.access ? ltr('span', x.access) : t('accessUnknown')] : null,
+      x.running ? null : [t('result'), cameWords(s, x.kind === 'review')],
+      s.result === 'stopped' && whyNode(s) ? [t('whyStopped'), whyNode(s)] : null,
+      'access' in x ? [t('access'), x.access === 'full-access' ? t('accessNone') : x.access ? tv('acc_', x.access) : t('accessUnknown')] : null,
       x.resolution ? [t('resolvedBy'), [tv('res_', x.resolution.as), x.resolution.reason ? [': ', rec('span', x.resolution.reason)] : null]] : null,
-      s && s.reason && s.result === 'asked' ? [t('question'), rec('span', s.reason)] : null
+      s.reason && s.result === 'asked' ? [t('question'), rec('span', s.reason)] : null
     ]);
   const promptFold = x => (x.prompt ? h('details.fold', { 'data-k': 'prompt' }, h('summary', null, t('prompt')), ltr('div.prose.mono', x.prompt.text), leftOut(x.prompt)) : null);
   const directionFold = x => (x.direction ? h('details.fold', { 'data-k': 'dir' }, h('summary', null, t('direction')), bounded(x.direction)) : null);
@@ -1298,9 +1700,9 @@
       s = solo ? null : task.story.flatMap(g => g.steps || []).find(x => String(x.i) === i);
     if ((!s && !solo) || (solo && solo.kind === 'round')) return null;
     const bd = [],
-      kind = solo ? solo.kind : s.type;
+      kind = solo ? soloKind(solo) : s.type;
     if (solo && solo.kind === 'wait') bd.push(kv([[t('from'), when(solo.a)], [t('to'), solo.b ? when(solo.b) : t('stillWaiting')], [t('duration'), dur((solo.b ?? now()) - solo.a)]]), h('div.dim', null, t('stopWaited')));
-    else if (solo) bd.push(kv([solo.waited !== null ? [t('waited'), dur(solo.waited)] : null, [t('result'), `${t('accepted')}${solo.via === 'mandate' ? ` (${t('viaMandate')})` : ''}${t('comma')}${when(solo.b)}`]]), h('div', null, h('div.lbl', null, t('said')), rec('div.prose', solo.said || t('notRecorded'))));
+    else if (solo) bd.push(kv([solo.waited !== null ? [t(solo.via === 'mandate' ? 'duration' : 'waited'), dur(solo.waited)] : null, [t('result'), `${t(solo.via === 'mandate' ? 'acceptedMandate' : 'accepted')}${t('comma')}${when(solo.b)}`]]), h('div', null, h('div.lbl', null, t(solo.via === 'mandate' ? 'reasonOnRecord' : 'said')), rec('div.prose', solo.said || t('notRecorded'))));
     else {
       const k = `${r.slug}/${r.plan}/${tid}`,
         full = detailOf(r, tid),
@@ -1309,7 +1711,7 @@
       if (full === undefined) bd.push(h('div.dim', null, t('loadingDetail')));
       else if (!x) bd.push(kv([[t('sent'), when(s.a)]]));
       else if (s.type === 'checks') bd.push(kv([[t('duration'), s.checks.ms === null ? t('notRecorded') : dur(s.checks.ms)], [t('result'), bdi(`${s.checks.all - s.checks.failed}/${s.checks.all}`)]]), x.checks ? h('div', null, h('div.lbl', null, t('checkList', x.checks.results.length)), checkRows(x.checks)) : h('div.dim', null, t('noChecks')));
-      else bd.push(runFacts(x, s), x.unwatched ? h('div.alertbox', null, t('blindNote')) : null, resultOf(x), directionFold(x), promptFold(x));
+      else bd.push(runFacts(x, x.came), x.unwatched ? h('div.alertbox', null, t('blindNote')) : null, resultOf(x), directionFold(x), promptFold(x));
     }
     return h(
       'aside.panel.detail',
@@ -1327,16 +1729,16 @@
       selTask = dt ? (r.q.sel || '').split('~')[0] : null,
       tasks = d.tasks.filter(x => (f === 'all' || (f === 'unsettled' ? !['verified_done', 'accepted', 'abandoned'].includes(x.state) : f === 'stopped' ? !!x.wait : x.state === f)) && (!q || `${x.id} ${x.goal || ''}`.toLowerCase().includes(q)));
     return [
-      h('div.crumb', { 'data-k': 'crumb' }, h('a', { href: '#/' }, t('all')), icon('right'), h('a', { href: href(d.slug) }, bdi(d.name || d.slug))),
+      h('div.crumb', { 'data-k': 'crumb' }, h('a', { href: '#/' }, t('all')), icon('right'), h('a', { href: href(d.slug) }, bdi(nameOf(d.slug)))),
       rec('h1', p.title || p.key, { 'data-k': 'h' }),
       h(
         'div.planhead',
         { 'data-k': 'head' },
         planBadge(p.state),
         p.stage ? h('span.badge.q', null, t('stageOf', p.stage.index, p.stage.of)) : null,
-        h('span.badge.q', null, [t('verifiedOf', p.done, p.total), p.accepted ? t('acceptedN', p.accepted) : null].filter(Boolean).join(t('comma'))),
-        h('span.badge.q', null, p.maxRuns ? t('runsOf', p.runs, p.maxRuns) : t('runsN', p.runs)),
-        p.approved ? h('span.badge.q', null, icon('user'), t(p.approved.via === 'mandate' ? 'approvedMandate' : 'approvedAt', when(p.approved.at)), p.approved.said ? [' ', rec('bdi', `«${p.approved.said.split('\n')[0].slice(0, 40)}»`)] : null) : h('span.badge.wait', null, t('notApproved')),
+        h('span.badge.q', null, [tn('verifiedOf', p.total, null, p.done), p.accepted ? tn('acceptedN', p.accepted) : null].filter(Boolean).join(t('comma'))),
+        h('span.badge.q', null, p.maxRuns ? tn('runsOf', p.maxRuns, null, p.runs) : tn('runs', p.runs)),
+        p.approved ? h('span.badge.q.long', null, icon(p.approved.via === 'mandate' ? 'flag' : 'user'), t(p.approved.via === 'mandate' ? 'approvedMandate' : 'approvedAt', when(p.approved.at)), p.approved.said ? [' ', rec('bdi', `«${p.approved.said.split('\n')[0].slice(0, 40)}»`)] : null) : h('span.badge.wait', null, t('notApproved')),
         p.delivery && web(p.delivery.pr) ? h('a.badge.q', { href: web(p.delivery.pr), target: '_blank', rel: 'noreferrer noopener' }, t('prLink')) : null
       ),
       d.live ? h('div.col.livebox', { 'data-k': 'live' }, nowBox({ ...d.live, plan: p })) : null,
@@ -1350,7 +1752,7 @@
           h(
             'section.panel.tasks',
             { 'data-k': 'tasks' },
-            h('div.ph', null, icon('list'), t('taskList'), h('span.count', null, `${d.tasks.length} ${t('tasksWord')}`)),
+            h('div.ph', null, icon('list'), t('taskList'), h('span.count', null, tn('tasks', d.tasks.length))),
             h(
               'div.tools',
               null,
@@ -1366,7 +1768,7 @@
                   return h(
                     `div.task${open ? '.open' : ''}`,
                     { 'data-k': x.id },
-                    h('button.thead', { type: 'button', 'data-task': x.id, 'aria-expanded': String(open) }, bdi(x.id, 'tid'), x.wait ? h('span.badge.bad', null, t(x.wait.tier === 'owner' ? 'b_wait' : 'b_stop')) : stateBadge(x.state), rec('span.goal', x.goal), storyline(x.story), h('span.tot', null, x.runs ? `${t('runTime', dur(x.worked))}${t('comma')}${tn('rounds', rounds)}` : t('notStarted')), h('span.chev', null, icon('chev'))),
+                    h('button.thead', { type: 'button', 'data-task': x.id, 'aria-expanded': String(open) }, bdi(x.id, 'tid'), x.wait ? h('span.badge.bad', null, t(x.wait.tier === 'owner' ? 'b_wait' : 'b_stop')) : stateBadge(x.state), rec('span.goal', x.goal), storyline(x.story), h('span.tot', null, x.runs ? `${t('runTimeOf', dur(x.worked))}${t('comma')}${tn('rounds', rounds)}` : t('notStarted')), h('span.chev', null, icon('chev'))),
                     open
                       ? h(
                           'div.steps',
@@ -1385,10 +1787,12 @@
   }
 
   // ---- task -----------------------------------------------------------------------------------------------------------------------------
-  const eventLine = (e, i) => h('div', { 'data-k': 'e' + i }, h('time', null, when(e.time)), h('b', null, word('ev_' + e.type) ?? ltr('span', e.type || '')), e.kind ? h('span.dim', null, tv('k_', e.kind)) : null, e.ownerSaid || e.said ? rec('span.quote', e.ownerSaid || e.said) : null, e.reason ? rec('span.dim', e.reason) : null, e.commit ? ltr('span.dim.code', e.commit) : null);
+  /** An event in words; one this page has no name for is said as that, never by its code. What the mandate did is said as the mandate's. */
+  const eventWord = e => (e.via === 'mandate' ? word(`ev_${e.type}_mandate`) : undefined) ?? word('ev_' + e.type) ?? t('ev_other');
+  const eventLine = (e, i) => h('div', { 'data-k': 'e' + i }, h('time', null, when(e.time)), h('b', null, eventWord(e)), word('k_' + e.kind) ? h('span.dim', null, t('k_' + e.kind)) : null, e.ownerSaid || e.said ? rec('span.quote', e.ownerSaid || e.said) : null, e.why ? h('span.dim', null, ours(tx(e.why))) : e.reason ? rec('span.dim', e.reason) : null, e.commit ? ltr('span.dim.code', e.commit) : null);
   function task(d, r) {
     const eq = (r.q.e || '').trim().toLowerCase(),
-      ev = d.events.filter(e => !eq || `${e.type} ${word('ev_' + e.type) || ''} ${e.reason || ''} ${e.ownerSaid || ''}`.toLowerCase().includes(eq)),
+      ev = d.events.filter(e => !eq || `${eventWord(e)} ${e.why ? tx(e.why) : e.reason || ''} ${e.ownerSaid || e.said || ''}`.toLowerCase().includes(eq)),
       last = d.rounds
         .flatMap(x => x.runs)
         .filter(x => x.kind === 'review' && x.result && x.result.criteria)
@@ -1396,10 +1800,10 @@
       met = new Map(last ? last.result.criteria.map(c => [c.text, c.met]) : []),
       files = names => h('div.files', { dir: 'ltr' }, names.map(f => h('span', null, f)));
     return [
-      h('div.crumb', { 'data-k': 'crumb' }, h('a', { href: '#/' }, t('all')), icon('right'), h('a', { href: href(d.slug) }, bdi(d.slug)), icon('right'), h('a', { href: href(d.slug, d.planKey) }, rec('bdi', short(d.planTitle) || d.planKey))),
-      h('div.h1row', { 'data-k': 'h' }, h('h1', null, bdi(d.id)), d.wait ? h('span.badge.bad', null, t(d.wait.tier === 'owner' ? 'b_wait' : 'b_stop')) : stateBadge(d.state), d.verification ? h('span.badge.q', null, `${t('howVerified')}: ${tv('ver_', d.verification.kind)}`) : null, d.commit ? h('span.badge.q', null, `${t('commit')} `, bdi(d.commit.id)) : null),
+      h('div.crumb', { 'data-k': 'crumb' }, h('a', { href: '#/' }, t('all')), icon('right'), h('a', { href: href(d.slug) }, bdi(nameOf(d.slug))), icon('right'), h('a', { href: href(d.slug, d.planKey) }, rec('bdi', short(d.planTitle) || d.planKey))),
+      h('div.h1row', { 'data-k': 'h' }, h('h1', null, bdi(d.id)), d.wait ? h('span.badge.bad', null, t(d.wait.tier === 'owner' ? 'b_wait' : 'b_stop')) : stateBadge(d.state), d.verification ? h('span.badge.q.long', null, `${t('howVerified')}: ${tv('ver_', d.acceptance && d.acceptance.via === 'mandate' && d.verification.kind === 'owner-accepted' ? 'mandate-accepted' : d.verification.kind)}`) : null, d.commit ? h('span.badge.q', null, `${t('commit')} `, bdi(d.commit.id)) : null),
       d.wait ? needsPanel([{ id: 'tw', tag: t(d.wait.tier === 'owner' ? 'needs' : 'b_stop'), what: tx(d.wait.title), since: d.wait.since, w: d.wait }], t(d.wait.tier === 'owner' ? 'needs' : 'stops'), 'needs', false) : null,
-      d.acceptance ? h('p.banner', { 'data-k': 'acc' }, t('acceptedNote', when(d.acceptance.at)), d.acceptance.via === 'mandate' ? ` (${t('viaMandate')})` : '', ': ', rec('span.quote', d.acceptance.reason || t('notRecorded'))) : null,
+      d.acceptance ? h('p.banner', { 'data-k': 'acc' }, t(d.acceptance.via === 'mandate' ? 'acceptedNoteMandate' : 'acceptedNote', when(d.acceptance.at)), ': ', rec('span.quote', d.acceptance.reason || t('notRecorded'))) : null,
       h(
         'section.panel.sect',
         { 'data-k': 'asked' },
@@ -1424,13 +1828,13 @@
           null,
           d.changedAll
             ? [
-                h('div.dim', null, t('changedAll', d.changedAll.names.length + d.changedAll.more)),
+                h('div.dim', null, t('changedAllN', tn('files', d.changedAll.names.length + d.changedAll.more))),
                 d.changedAll.outsidePlan.length ? h('div', null, h('div.lbl', null, t('outsidePlan')), files(d.changedAll.outsidePlan)) : null,
                 d.changedAll.unreported.length ? h('div', null, h('div.lbl', null, t('unreported')), files(d.changedAll.unreported)) : null,
-                h('details.fold', { 'data-k': 'all' }, h('summary', null, t('allFiles')), files(d.changedAll.names), d.changedAll.more ? h('div.dim', null, t('andMore', d.changedAll.more)) : null)
+                h('details.fold', { 'data-k': 'all' }, h('summary', null, t('allFiles')), files(d.changedAll.names), d.changedAll.more ? h('div.dim', null, tn('more', d.changedAll.more)) : null)
               ]
             : d.changed
-              ? [h('div.dim', null, t('changedLast', d.changed.names.length + d.changed.more)), h('details.fold', { 'data-k': 'last' }, h('summary', null, t('allFiles')), files(d.changed.names), d.changed.more ? h('div.dim', null, t('andMore', d.changed.more)) : null)]
+              ? [h('div.dim', null, t('changedLastN', tn('files', d.changed.names.length + d.changed.more))), h('details.fold', { 'data-k': 'last' }, h('summary', null, t('allFiles')), files(d.changed.names), d.changed.more ? h('div.dim', null, tn('more', d.changed.more)) : null)]
               : h('div.dim', null, t('noFiles')),
           d.reportCheck && d.reportCheck.unreported.length ? h('div', null, h('div.lbl', null, t('unreported')), files(d.reportCheck.unreported)) : null,
           d.reportCheck && d.reportCheck.notChanged.length ? h('div', null, h('div.lbl', null, t('notChanged')), files(d.reportCheck.notChanged)) : null
@@ -1439,7 +1843,7 @@
       h(
         'section.panel.sect',
         { 'data-k': 'rounds' },
-        h('div.ph', null, icon('list'), t('roundsTitle'), h('span.count', null, d.maxRepairs !== null ? t('repairsOf', d.repairs, d.maxRepairs) : String(d.rounds.length))),
+        h('div.ph', null, icon('list'), t('roundsTitle'), h('span.count', null, d.maxRepairs === null ? tn('rounds', d.rounds.length) : d.repairs > d.maxRepairs ? t('repairsOver', d.maxRepairs) : t('repairsUsed', d.repairs, d.maxRepairs))),
         h(
           'div.bd',
           null,
@@ -1453,8 +1857,8 @@
                     h(
                       `div.runbox${x.kind === 'review' ? '.rev' : ''}`,
                       { 'data-k': x.attemptId },
-                      h('div.rh', null, icon(x.kind === 'review' ? 'eye' : 'code'), t(x.kind === 'review' ? 'verdict' : 'report'), x.kind === 'review' && x.result ? h(`span.tag.${x.result.status === 'pass' ? 'ok' : 'bad'}`, null, t(x.result.status === 'pass' ? 'r_pass' : 'r_fail')) : null),
-                      runFacts(x, null),
+                      h('div.rh', null, icon(x.kind === 'review' ? 'eye' : 'code'), t(x.kind === 'review' ? 'verdict' : 'report'), x.running ? null : h(`span.tag.${x.kind !== 'review' ? 'q' : x.came.result === 'pass' ? 'ok' : x.came.result === 'fail' ? 'bad' : 'q'}`, null, cameWords(x.came, x.kind === 'review'))),
+                      runFacts(x, x.came),
                       x.unwatched ? h('div.alertbox', null, t('blindNote')) : null,
                       x.how ? h('div', null, h('span.lbl', null, t('subagents'), ': '), rec('span', x.how)) : null,
                       directionFold(x),
@@ -1512,6 +1916,12 @@
     if (st.error) out.push(h('p.banner.err', { 'data-k': 'err', role: 'alert' }, st.error, st.data ? ' ' + t('lastRead') : ''));
     return out;
   }
+  /** A project's name as the home screen knows it; its address until then. */
+  const nameOf = slug => {
+    const hd = SNAP ? SNAP.home : st.homeMeta,
+      p = hd && hd.projects.find(x => x.slug === slug);
+    return (p && (p.name || p.folder)) || slug;
+  };
   const notFound = () => h('div.panel.notfound', { 'data-k': 'nf' }, h('h1', null, t('notFound')), h('p.dim', null, t('notFoundSub')), h('a.btn', { href: '#/' }, t('goHome')));
   /** The element whose place on the screen is kept across a redraw: what has the focus, else the first keyed thing in view. */
   function anchor() {
@@ -1537,6 +1947,7 @@
     let body;
     if (r.bad || (st.missing && st.loadedFor === pathOf(r))) body = [notFound()];
     else if (!d) body = [st.error ? null : h('p.dim', { 'data-k': 'wait' }, t('reading'))];
+    else if (r.slug && unread(d)) body = project(d, r);
     else if (r.task) body = task(d, r);
     else if (r.plan) body = plan(d, r);
     else if (r.slug) body = project(d, r);
@@ -1581,6 +1992,7 @@
     return true;
   }
   document.addEventListener('click', e => {
+    if (e.target.closest('a[href^="#"]')) byLink = true;
     const el = e.target.closest('[data-need],[data-copy],[data-task],[data-step],[data-close],[data-set],[data-lang],[data-theme-next],[data-side],[data-skip]');
     if (!el) {
       if (S.side && e.target.closest('.side a')) S.side = false;
@@ -1594,14 +2006,33 @@
       return;
     }
     if (ds.copy !== undefined) {
-      const done = () => {
-        el.textContent = t('copied');
-        setTimeout(draw, 1500);
+      // "Copied" is said only when it was. When the browser refuses, the words are selected for the owner to copy, and the page says so.
+      const said = (ok, no) => {
+        S.copied = ok;
+        S.notCopied = no;
+        draw();
+        clearTimeout(said.t);
+        if (ok) said.t = setTimeout(() => ((S.copied = null), draw()), 1500);
       };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ds.copy).then(done, done);
-      else done();
+      const select = () => {
+        const w = el.parentElement.querySelector('.w'),
+          g = window.getSelection(),
+          range = document.createRange();
+        range.selectNodeContents(w);
+        g.removeAllRanges();
+        g.addRange(range);
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch {}
+        if (ok) g.removeAllRanges();
+        said(ok ? ds.copy : null, ok ? null : ds.copy);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ds.copy).then(() => said(ds.copy, null), select);
+      else select();
       return;
     }
+    S.notCopied = null;
     if (ds.close) return void closePanel();
     if (ds.step) return setQ('sel', parse().q.sel === ds.step ? '' : ds.step);
     if (ds.set) return setQ(ds.set, ds.v);
@@ -1636,15 +2067,29 @@
     const next = e.key === 'Home' ? steps[0] : e.key === 'End' ? steps[steps.length - 1] : fwd ? steps[at + 1] : at <= 0 ? head : steps[at - 1];
     if (next) next.focus();
   });
+  // Where the reader was on each screen. A link opens a screen at its top; Back and Forward return to where he was on it.
+  const was = new Map();
+  let byLink = false;
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (st.loadedFor && st.loadedFor === pathOf(parse())) was.set(st.loadedFor, window.scrollY);
+    },
+    { passive: true }
+  );
   window.addEventListener('hashchange', () => {
     const before = st.loadedFor,
-      to = pathOf(parse());
+      to = pathOf(parse()),
+      y = byLink ? 0 : was.get(to) || 0;
+    byLink = false;
     if (to !== before) {
       S.side = false;
       app.style.minHeight = '';
     }
     load().then(() => {
-      if (to !== before) window.scrollTo(0, 0);
+      if (to === before) return;
+      if (y) app.style.minHeight = `${y + window.innerHeight}px`;
+      window.scrollTo(0, y);
     });
   });
   // Clocks of what runs now: once a second, the text only.
