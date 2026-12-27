@@ -348,7 +348,9 @@ export const failedOf = (v: Verdicts): [Criterion, Verdict][] =>
 export const reasons = (v: Verdicts): string[] => failedOf(v).map(([k, c]) => `${k}: ${c.evidence}`);
 /** Shadow: of the decisions the owner has answered, in how many both said the same. */
 export function agreement(decisions: any[]): { agreed: number; answered: number; waiting: number } {
-  const all = decisions.filter(x => x.shadow && !x.noJudgement),
+  const tried = decisions.filter(x => x.shadow && !x.noJudgement),
+    // One plan is one question to each of the two: the last decision on it counts.
+    all = tried.filter((x, i) => !tried.slice(i + 1).some(y => y.planHash === x.planHash)),
     done = all.filter(x => x.owner);
   return {
     agreed: done.filter(x => (x.outcome === 'go') === (x.owner === 'approved')).length,

@@ -2737,7 +2737,7 @@ export class Director {
     await this.earlierWriters(adapter, this.get('session', threadId)?.workspace);
     const s = await this.sessionFor(threadId, kind === 'execute' ? 'executor' : 'reviewer', adapter);
     // v0.15.0: work that goes on under the mandate goes on only while the mandate is in force and the sessions are isolated, read now.
-    if (this.underMandate()) {
+    if (this.mandated(t)) {
       const why = await this.mandateHolds(adapter);
       if (why) throw new Error(`${why}. Nothing was sent`);
     }
@@ -2957,7 +2957,7 @@ export class Director {
       if (this.get('plan')?.hash !== plan.hash || JSON.stringify(this.task(id)) !== seen) throw changed();
       eligible(t);
       chosen();
-      if (this.underMandate() && this.mandate()?.state !== 'active')
+      if (this.mandated(t) && this.mandate()?.state !== 'active')
         throw new Error(`${this.mandateHoldSaid()}. Nothing was sent`);
       this.put('attempt', a.id, a);
       this.put('outbox', a.id, { ...a, state: 'prepared' });
@@ -3664,7 +3664,7 @@ export class Director {
       this.nudgeIdleManager(hash);
     }
     // v0.15.0: held by the mandate: no error every cycle; mandateStep looks again and says when it goes on.
-    if (options.advance && this.underMandate() && this.mandate()?.state !== 'active') return this.status();
+    if (options.advance && this.underMandate(true) && this.mandate()?.state !== 'active') return this.status();
     if (options.advance && !this.get('control')?.paused && this.get('control')?.approved === hash) {
       const tasks = this.currentTasks(),
         unsettled =
@@ -5470,7 +5470,7 @@ export class Director {
         guideSaid('run')
       );
     // v0.15.0: nothing is sent under a mandate that does not stand; the exits are the owner's.
-    const stands = this.underMandate() ? this.mandateHoldSaid() : null;
+    const stands = this.underMandate(true) ? this.mandateHoldSaid() : null;
     if (stands) return `Your move: nothing is sent now: ${stands}.${guideSaid('stops')}`;
     if (held) return `Your move: ${this.runsSaid(runs!)}`;
     if (t?.state === 'reported_done' && t.checkEvidence)
@@ -5691,6 +5691,9 @@ export class Director {
   private lastApproval(hash: string, all = this.approvals()): any {
     return all.findLast(e => e.hash === hash) ?? null;
   }
+  approvedBy(hash: string): 'mandate' | 'owner' {
+    return this.lastApproval(hash)?.via === 'mandate' ? 'mandate' : 'owner';
+  }
   /** The plan the owner approved last, in their own words or by their own hand. */
   private lastOwnerPlan(): any {
     const e = this.approvals().findLast(e => e.via !== 'mandate');
@@ -5725,11 +5728,11 @@ export class Director {
   private agreedNow(m: Mandate): string {
     return digest({ mainPlan: m.mainPlan, team: m.team, models: m.models, delivery: m.delivery });
   }
-  /** Does any part of the plan in force go on by the mandate alone? */
-  underMandate(): boolean {
+  /** Does any part of the plan in force go on by the mandate alone? `open`: any part that is still to be done. */
+  underMandate(open = false): boolean {
     if (!this.get('mandate')) return false;
     const all = this.approvals();
-    return this.currentTasks().some(t => this.mandated(t, all));
+    return this.currentTasks().some(t => !(open && CLOSED.includes(t.state)) && this.mandated(t, all));
   }
   private ownerStopped(): boolean {
     const c = this.get('control');
@@ -6336,6 +6339,7 @@ export class Director {
       throw new Error(
         `no reviewer session can take the decision: ${why.join('; ') || 'none is registered'}. The plan is recorded and waits: ./director decide when one can`
       );
+    await this.earlierWriters(adapter, s.workspace); // as before every send: nobody is still writing what the decider is to read
     const id = randomUUID(),
       prompt = this.decisionPrompt(x, id, settled),
       a = {

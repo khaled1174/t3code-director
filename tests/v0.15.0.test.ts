@@ -1223,6 +1223,17 @@ test('12a: no commit, pull request, report or message says that the owner approv
     await collect(x);
     assert.match(x.d.prBody(), /not by the owner in person: T2$/m);
     assert.deepEqual([x.d.mandated(x.d.task('T1')), typeof x.d.mandated(x.d.task('T2'))], [null, 'string']);
+    assert.match(cli(x, 'report'), /الخطة: معتمدة؛ بالتفويض لا بموافقة المالك: T2/);
+    // The other way round, with the mandate gone: what the owner added themselves goes on, what the mandate approved does not.
+    await carry(x);
+    await submit(x, good('by the mandate'));
+    await carry(x);
+    x.d.revokeMandate('enough');
+    x.d.approve(x.d.prepareAmendment({ tasks: [step('T3')] }), chat);
+    assert.equal(x.d.mandated(x.d.task('T3')), null);
+    assert.match(x.d.nextStep(undefined), /dispatch --task T3/);
+    await carry(x);
+    assert.equal(x.d.task('T3').state, 'verified_done');
   }));
 
 test('12b: a prompt with no mandate is, to the byte, what it was', () => {

@@ -711,8 +711,7 @@ function mandateLines(d: Director): string[] {
     );
   if (m.state === 'suspended') out.push(mandateExit('mandate_suspended', x?.hash ?? plan));
   else if (d.publishHeld()) out.push(`   ${d.publishHeld()}`, mandateExit('mandate_publish', plan));
-  else if (m.state !== 'active' && d.underMandate() && d.currentTasks().some((t: any) => !CLOSED.includes(t.state)))
-    out.push(mandateExit('mandate_not_active', plan));
+  else if (m.state !== 'active' && d.underMandate(true)) out.push(mandateExit('mandate_not_active', plan));
   if (x && ['active', 'suspended'].includes(m.state) && !n.deciding) {
     const mine = d.standing(x.hash),
       want = n.waits.request;
@@ -729,6 +728,15 @@ function mandateLines(d: Director): string[] {
       );
   }
   return out;
+}
+/** v0.15.0: by whose word the plan in force goes on: the owner's, the mandate's, or some tasks by one and some by the other. */
+function approvedSaid(d: Director): string {
+  const tasks = d.currentTasks(),
+    by = tasks.filter((t: any) => d.mandated(t)).map((t: any) => t.id);
+  if (!by.length) return 'معتمدة';
+  return by.length === tasks.length
+    ? 'معتمدة بالتفويض، لا بموافقة المالك'
+    : `معتمدة؛ بالتفويض لا بموافقة المالك: ${by.join(', ')}`;
 }
 /** v0.13.14: where the project is and what can be used today; the report opens with it. */
 function mainPlanLines(d: Director): string[] {
@@ -767,7 +775,7 @@ function report(d: Director) {
   return [
     `مدير مشروع واحد — ${s.binding?.projectId ?? 'غير مربوط'}`,
     ...mainPlanLines(d),
-    `الحالة: ${s.control?.paused ? 'متوقف مؤقتًا' : 'نشط'}؛ الخطة: ${s.control?.approved ? (d.underMandate() ? 'معتمدة بالتفويض، لا بموافقة المالك' : 'معتمدة') : 'غير معتمدة'}`,
+    `الحالة: ${s.control?.paused ? 'متوقف مؤقتًا' : 'نشط'}؛ الخطة: ${s.control?.approved ? approvedSaid(d) : 'غير معتمدة'}`,
     ...mandateLines(d),
     `تقدم الخطة المثبت: ${done.length}/${live.length}${weak ? ` (منها بمراجع فقط: ${weak})` : ''}${taken.length ? `؛ قبلها المالك بملاحظة قائمة: ${taken.length}` : ''}${dropped ? `؛ ملغاة: ${dropped}` : ''}`,
     ...(d.amendment()
@@ -1223,7 +1231,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
             console.log(
               JSON.stringify(
                 {
-                  ...(on ? { approved: { hash: waited, via: d.underMandate() ? 'mandate' : 'owner' } } : {}),
+                  ...(on ? { approved: { hash: waited, via: d.approvedBy(waited) } } : {}),
                   ...(n.deciding ? { deciding: n.deciding } : {}),
                   decision: n.lastDecision?.planHash === waited ? n.lastDecision : null,
                   next: d.nextStep(undefined, { decides: waited })
@@ -1574,7 +1582,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
         if (has('revoke')) {
           d.revokeMandate(said);
           console.log(
-            `Revoked: no plan goes on without the owner.${d.underMandate() && d.currentTasks().some((t: any) => !CLOSED.includes(t.state)) ? ` The plan in force went on under it, so nothing more of it is sent until the owner approves it (./director approve --hash ${d.get('plan').hash} --owner-said "..."), grants again, or abandons it.` : ''}`
+            `Revoked: no plan goes on without the owner.${d.underMandate(true) ? ` The plan in force went on under it, so nothing more of it is sent until the owner approves it (./director approve --hash ${d.get('plan').hash} --owner-said "..."), grants again, or abandons it.` : ''}`
           );
           break;
         }
