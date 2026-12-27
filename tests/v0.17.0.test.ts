@@ -46,6 +46,13 @@ import {
 } from '../src/view.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+/** IBM Plex Sans Arabic 6.0.0 (@fontsource), the subsets and weights the page uses: what each file is, to the byte. */
+const FONT_SHA: Record<string, string> = {
+  'plex-arabic-400.woff2': '1b4244b65b40e53189c449de3ce11a63a1c775a6edd8d9d7be05c67adb53587b',
+  'plex-arabic-600.woff2': 'cea6d97a5e9fab27bf5cb6259ee36288eff77f5500991c00a38c19fa5159b6a5',
+  'plex-latin-400.woff2': '637eacdd0dcd5583a0f75cbc9c248958833405f3a106fdba66df526c35b88872',
+  'plex-latin-600.woff2': 'bc98b88c8e105baaf71a42e0b5ff3b39edc36e49ed5d95f40e6ddce87b06f3f5'
+};
 const chat = { via: 'chat' as const, said: 'نعم' };
 const T0 = Date.parse('2030-03-01T08:00:00.000Z');
 const at = (min: number) => new Date(T0 + min * 60000).toISOString();
@@ -526,7 +533,7 @@ test('a finished plan with no merge and no stage asks nothing of the owner: it i
   }
 });
 
-test('0.14 to 0.16: every kind is read when it is there, and nothing at all is said of it when it is not', () => {
+test('0.14: what a record keeps of a run is read when it is there, and nothing at all is said of 0.14 to 0.16 when it is not', () => {
   const m = manager();
   try {
     const h = working(m);
@@ -558,93 +565,13 @@ test('0.14 to 0.16: every kind is read when it is there, and nothing at all is s
     setTask(m, h, 'T1', {
       changedAll: { files: ['a.js', 'b.js'], more: 3, outsidePlan: ['b.js'], unreported: ['b.js'] }
     });
-    m.d.put('mandate', 'main', {
-      state: 'suspended',
-      mainPlan: 'x',
-      said: 'go on',
-      at: at(80),
-      why: 'the reviewer session is full-access'
-    });
-    m.d.put('decision', 'd1', {
-      id: 'd1',
-      planHash: h,
-      stage: 'S1',
-      at: at(8),
-      criteria: {
-        in_stage: { verdict: 'pass', by: 'code', evidence: 'stage S1' },
-        as_agreed: { verdict: 'fail', by: 'decider', evidence: 'changes the team' }
-      },
-      outcome: 'owner'
-    });
-    m.d.put('decision', 'd2', {
-      id: 'd2',
-      planHash: h,
-      stage: 'S1',
-      at: at(9),
-      criteria: {},
-      outcome: 'owner',
-      shadow: true
-    });
-    m.d.put('review-list', 'r1', {
-      id: 'r1',
-      taskId: 'T2',
-      planHash: h,
-      stage: 'S1',
-      finding: { claim: 'slow on big files', evidence: 'bench' },
-      risk: 'other',
-      at: at(90)
-    });
-    m.d.put('review-list', 'r2', {
-      id: 'r2',
-      taskId: 'T1',
-      planHash: h,
-      stage: 'S1',
-      finding: 'old',
-      risk: 'other',
-      at: at(91),
-      decided: { as: 'keep', said: 'خلّها', at: at(95) }
-    });
-    m.d.put('question', 'q1', { id: 'q1', stage: 'S1', text: 'CSV or JSON?', recommend: 'CSV', at: at(92) });
-    m.d.put('question', 'q2', {
-      id: 'q2',
-      stage: 'S1',
-      text: 'answered one',
-      recommend: 'x',
-      at: at(93),
-      answered: { said: 'JSON', at: at(94) }
-    });
     ps = look([m]);
     pr = shapeProject(ps[0], NOW);
-    const kinds = pr.waits.map((x: any) => x.kind);
-    // The decision is about a plan that is approved already: it waits for nobody (the draft's own test is further down).
-    assert.deepEqual(kinds.sort(), ['mandate', 'question', 'review']);
-    const of = (k: string) => pr.waits.find((x: any) => x.kind === k);
-    assert.match(of('review').exit.en, /^list --decide r1 --fix\|--keep/);
-    assert.match(body(of('review')), /slow on big files/);
-    assert.deepEqual(
-      of('review').say.map((x: any) => x.en),
-      ['Fix T2', 'Keep T2 as it is']
-    );
-    assert.deepEqual(of('question').body, [
-      { text: 'CSV or JSON?' },
-      { label: { ar: 'توصية المدير', en: 'The manager recommends' }, text: 'CSV' }
-    ]);
-    assert.equal(body(of('mandate')), 'the reviewer session is full-access');
-    assert.equal(pr.mandate.state, 'suspended');
-    assert.deepEqual(
-      pr.reviewList.map((r: any) => [r.id, r.risk, r.decided?.as ?? null, r.planKey]),
-      [
-        ['r1', 'other', null, key],
-        ['r2', 'other', 'keep', key]
-      ]
-    );
-    assert.equal(pr.decisions.length, 2);
     const pl = shapePlan(ps[0], key, NOW),
       t = shapeTask(ps[0], key, 'T1', NOW);
     assert.equal(pl.items.find((i: any) => i.id === 'a3').access, 'full-access');
     assert.equal(pl.items.find((i: any) => i.id === 'a4').access, null, 'kept and unknown: said as unknown');
     assert.equal(pl.items.find((i: any) => i.id === 'a1').access, null);
-    assert.equal(pl.items.filter((i: any) => i.lane === 'decider').length, 2);
     assert.deepEqual(t.changedAll, { names: ['a.js', 'b.js'], more: 3, outsidePlan: ['b.js'], unreported: ['b.js'] });
     const [second] = t.rounds.slice(-1);
     assert.equal(second.runs[0].result.summary.text, 'second try');
@@ -1475,7 +1402,9 @@ test('two languages: every exit of the engine has its English, and a new one wit
   for (const k of Object.keys(EXIT)) {
     assert.match(EXIT_EN[k], /^[\x20-\x7e’…→—]+$/, `${k}: English only`);
     // The commands are the same in both: every command word of the Arabic is in the English.
-    for (const cmd of EXIT[k].match(/\b(resolve|retry|accept|abandon|deliver|tick)\b|--[a-z-]+/g) ?? [])
+    for (const cmd of EXIT[k].match(
+      /\b(resolve|retry|accept|abandon|deliver|tick|approve|decide|collect|resume|pause|amend|plan-show|session-retire|session-add)\b|--[a-z-]+|\b(HASH|ENTRY|QUESTION|STAGE)\b/g
+    ) ?? [])
       assert.ok(EXIT_EN[k].includes(cmd), `${k}: the English names ${cmd} too`);
   }
   // The exits the table does not hold (exitHint's own fallbacks) have their English as well.
@@ -1756,7 +1685,12 @@ test('two languages on the page: every word of ours is in both tables, key for k
     'awaiting_owner',
     'blocked_external',
     'abandoned',
-    'delivery_unknown'
+    'delivery_unknown',
+    // 0.16: held for the owner, taken by him, out of the plan by his word, set aside by the mandate.
+    'held',
+    'taking',
+    'dropped',
+    'aside'
   ])
     assert.ok(`s_${s}` in W.ar, `a task state without a word: ${s}`);
   for (const s of ['execute', 'repair', 'answer', 'retry', 'checks', 'review', 'owner', 'wait'])
@@ -1806,6 +1740,29 @@ test('two languages on the page: every word of ours is in both tables, key for k
     [W.en.st_answer, W.en.exit, W.en.f_open, W.ar.f_open],
     ['After the answer', 'The engine’s way out', 'Open', 'مفتوحة']
   );
+  // 0.15 and 0.16: the mandate's states in a badge, a run of the decider, and the words for a person who was away.
+  for (const k of [
+    'mb_active',
+    'mb_shadow',
+    'mb_suspended',
+    'mb_revoked',
+    'mb_ended',
+    'r_decided_go',
+    'r_decided_back',
+    'r_decided_owner',
+    'r_decided_hidden',
+    'r_no_judgement',
+    'dec_plan_stuck',
+    'dec_amendment_stuck'
+  ])
+    assert.ok(k in W.ar, k);
+  for (const what of ['plan', 'amendment'])
+    for (const state of ['wanted', 'deciding', 'back', 'passed', 'stuck'])
+      assert.ok(`dec_${what}_${state}` in W.ar, `dec_${what}_${state}`);
+  // The review list makes no project wait; what the mandate did is never drawn as the owner's.
+  assert.match(js, /const hard = p => p\.waits\.filter\(w => !w\.soft\);/);
+  assert.match(js, /stateBadge\(x\.aside \? 'aside' : x\.state\)/);
+  assert.match(js, /if \(tid === '@decide'\) return d\.decision && i \? decideDetail\(d, r, i\) : null;/);
   // A text of ours takes the page's direction; only a text from the record is laid out by its own first letter.
   assert.doesNotMatch(js, /\{ dir: 'auto' \}, (x\.what|tx\()/);
   assert.match(js, /h\('span\.what', null, ours\(x\.what\)\)/);
@@ -1842,8 +1799,25 @@ test('the fonts: four files of the page’s own, served by name with the policy,
       assert.equal(r.headers.get('content-type'), 'font/woff2');
       assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
       assert.equal(body.subarray(0, 4).toString('latin1'), 'wOF2', f);
-      assert.deepEqual(body, readFileSync(join(ROOT, 'src/view', f)));
+      // The bytes are those of the font as it was taken from its package: kept as text (fonts.json), decoded, and the same to the byte.
+      assert.equal(createHash('sha256').update(body).digest('hex'), FONT_SHA[f], f);
       total += body.length;
+    }
+    // Kept as text that `patch` can carry: no binary file in the page's folder, lines of at most 130 characters, and nothing else in it.
+    assert.deepEqual(readdirSync(join(ROOT, 'src/view')).sort(), [
+      'fonts.json',
+      'index.html',
+      'plex-OFL.txt',
+      'view.css',
+      'view.js'
+    ]);
+    const kept = readFileSync(join(ROOT, 'src/view/fonts.json'), 'utf8');
+    assert.deepEqual(Object.keys(JSON.parse(kept)).sort(), [...FONTS].sort());
+    assert.ok(kept.split('\n').every(l => l.length <= 130));
+    for (const f of ['fonts.json', 'view.css', 'view.js', 'index.html']) {
+      const text = readFileSync(join(ROOT, 'src/view', f), 'utf8');
+      assert.ok(text.endsWith('\n'), `${f} ends with a newline`);
+      assert.doesNotMatch(text, /\0|\r/, `${f} holds no NUL and no CR`);
     }
     assert.equal(FONTS.length, 4);
     assert.ok(total <= 150 * 1024, `the fonts are ${total} bytes in all`);
@@ -2066,101 +2040,7 @@ test('the engine told the owner that a task has no session: it waits for the own
   }
 });
 
-test('under a mandate a draft is the mandate’s to decide: said as what is happening, one wait when it is the owner’s, and none for another plan', () => {
-  const m = manager();
-  try {
-    const old = m.d.setPlan({ ...plan(1), title: 'First draft' }),
-      h = m.d.setPlan({ ...plan(2), title: 'Second draft' });
-    ev(m, 'plan_prepared', at(1), { hash: h });
-    const key = h.slice(0, 12),
-      mandate = (state: string) => m.d.put('mandate', 'main', { state, mainPlan: 'x', said: 'go on', at: at(0) }),
-      decision = (id: string, planHash: string, outcome: string, more: any = {}) =>
-        m.d.put('decision', id, {
-          id,
-          planHash,
-          stage: null,
-          at: at(3),
-          outcome,
-          criteria: {
-            in_stage: { verdict: 'pass', by: 'code', evidence: 'yes' },
-            as_agreed: {
-              verdict: outcome === 'go' ? 'pass' : 'fail',
-              by: 'decider',
-              evidence: 'it names another model'
-            }
-          },
-          ...more
-        }),
-      home = () => {
-        const ps = look([m]),
-          p = shapeHome(ps, NOW).projects[0];
-        done(ps);
-        return p;
-      };
-    assert.deepEqual(
-      home().waits.map((w: any) => w.kind),
-      ['plan'],
-      'no mandate: the owner approves'
-    );
-    mandate('shadow');
-    assert.deepEqual(
-      home().waits.map((w: any) => w.kind),
-      ['plan'],
-      'in shadow the owner still approves'
-    );
-    mandate('active');
-    let p = home();
-    assert.deepEqual([p.waits, p.stops], [[], []], 'the draft does not wait for the owner');
-    assert.deepEqual(p.deciding, { what: 'plan', state: 'wanted', since: null, planKey: key });
-    run(m, 'dx', h, 'DECISION', 'decide', at(2), null, { state: 'running', outcome: undefined, threadId: 'review' });
-    p = home();
-    assert.deepEqual([p.deciding.state, p.deciding.since], ['deciding', at(2)]);
-    assert.deepEqual(
-      p.running.map((r: any) => [r.kind, r.role]),
-      [['decide', 'decider']]
-    );
-    assert.deepEqual(p.waits, []);
-    m.d.put('attempt', 'dx', { ...m.d.get('attempt', 'dx'), state: 'terminal', outcome: 'completed' });
-    // It came back to the manager: the manager's move, with the reasons in words.
-    decision('d1', h, 'back');
-    p = home();
-    assert.deepEqual(p.waits, []);
-    assert.deepEqual(
-      p.stops.map((w: any) => [w.kind, w.tier, w.planKey]),
-      [['decision_back', 'manager', key]]
-    );
-    assert.deepEqual(p.stops[0].body, [
-      { text: 'Second draft' },
-      {
-        label: { ar: 'لم يتحقق شرط «لا تغيّر ما اتُّفق عليه»', en: 'Not met, “it changes nothing that was agreed”' },
-        text: 'it names another model'
-      }
-    ]);
-    assert.equal(p.deciding.state, 'back');
-    // The owner's question: one wait for one thing.
-    decision('d2', h, 'owner');
-    p = home();
-    assert.deepEqual(
-      p.waits.map((w: any) => [w.kind, w.key, w.planKey, w.say[0].en]),
-      [['decision', 'decision:d2', key, 'I approve the plan']]
-    );
-    assert.equal(p.stops.length, 0);
-    assert.ok(!('deciding' in p));
-    // Answered, or about a plan that is no longer the one in the record: it waits for nobody.
-    m.d.put('decision', 'd2', { ...m.d.get('decision', 'd2'), owner: 'refused' });
-    decision('d0', old, 'owner');
-    p = home();
-    assert.deepEqual(p.waits, [], 'a decision about another plan waits for nobody');
-    // With the mandate gone the draft is the owner's again, as one wait.
-    mandate('revoked');
-    assert.deepEqual(
-      home().waits.map((w: any) => w.kind),
-      ['plan']
-    );
-  } finally {
-    m.cleanup();
-  }
-});
+// A draft under a mandate, a held task, the review list and the questions are tested on records the engine wrote: tests/v0.17.0-mandate.test.ts.
 
 test('what the mandate did is the mandate’s: the time before its approval, and a task it set aside', () => {
   const m = manager();
