@@ -164,7 +164,7 @@ test('1b: the summary says plainly which stages close without the owner, on whic
     said = describeMainPlan(m, 'h');
   assert.match(
     said,
-    /WARNING: DECISION for the owner: under a mandate of yours stage S1 closes WITHOUT you.*You close: S2, S3\. Exit checks that fail 3 times become your question/
+    /WARNING: DECISION for the owner: under a mandate of yours stage S1 closes WITHOUT you.*You close: S2, S3\. Exit checks that still fail after 3 plans that were to end the stage, or after 8 plans in all, become your question/
   );
   assert.match(
     said,
@@ -579,7 +579,7 @@ test('4e: an entry of finished work can be put right too, by an addition; and wh
     await doTask(x, 'S1');
     assert.throws(
       () => x.d.accept('T1', 'take it'),
-      /the machine checks failed.*--fix has it done again; --keep leaves it out/s
+      /--decide L1 --keep.* leaves it out, because its machine checks do not pass; --fix has it done again/s
     );
     assert.match(cli(x, 'list').stdout, /فحوصها الآلية لا تنجح[\s\S]*--keep لتُترك خارج الخطة/);
     assert.equal(x.d.decideEntry('L1', 'keep', 'اتركوها').result, 'left_out');
@@ -589,11 +589,11 @@ test('4e: an entry of finished work can be put right too, by an addition; and wh
   });
 });
 
-test('4f: `accept` and `abandon` work on a held task as before, and an entry outlives its plan', () =>
+test('4f: `abandon` works on a held task as before, and an entry outlives its plan', () =>
   within(async x => {
     await go(x, 'one', [step('T1'), step('S1')]);
     await useUp(x, 'T1', 'security');
-    assert.equal(x.d.accept('T1', 'آخذها'), 'findings');
+    x.d.decideEntry('L1', 'keep', 'آخذها');
     await collect(x);
     assert.equal(t(x, 'T1').acceptance.reason, 'آخذها');
     x.d.abandon('stop');
@@ -659,7 +659,7 @@ test("4h: what Finder writes is nobody's work: it is not kept beside the branch,
     writeFileSync(junk, 'two');
     x.d.put('delivery', rec.root, { ...rec, dirtyBy: 'T1', aside: { T1: { ...kept, state: 'moving' } } });
     await collect(x);
-    clean(x);
+    assert.equal(sh(x.project, 'status', '--porcelain'), '?? .DS_Store', 'it stays where Finder put it');
     assert.deepEqual([x.d.deliveryRecord().aside.T1.state, x.d.deliveryRecord().blocked], ['kept', null]);
   }));
 
@@ -776,7 +776,7 @@ test("6b: checks that fail after a plan that was to end the stage: a bounded num
     }
     const q = x.d.all('question')[0];
     assert.deepEqual([q.by, q.exit, q.stage], ['engine', 'S1', 'S1']);
-    assert.match(q.text, /failed on 3 delivered commits[\s\S]*S1\.txt is missing/);
+    assert.match(q.text, /failed after 3 plans that were to end it[\s\S]*S1\.txt is missing/);
     assert.equal(letters(x).length, 1);
     const back = await submit(x, good('try 4', { tasks: [step('S1')] }));
     assert.match(

@@ -43,7 +43,7 @@ import {
   checkOutput
 } from './director.ts';
 import { hasLaunchd, labelOf, launch, remove, sleepSync, T3_MARK } from './launchd.ts';
-import { closesAlone, currentStage, describeMainPlan, describeStage, EXIT_ROUNDS } from './mainplan.ts';
+import { closesAlone, currentStage, describeMainPlan, describeStage, EXIT_PLANS, EXIT_ROUNDS } from './mainplan.ts';
 import { reasons, REMIND_AT } from './mandate.ts';
 import { sourcePolicy } from './evidence.ts';
 import type { Resolution, Notify } from './director.ts';
@@ -532,7 +532,7 @@ function runLines(d: Director, s: any): string[] {
       `   ← ${step ? 'وإن بقي لا يكفي: ' : ''}الباقي (${r.left}) لا يكفي لإتمام الخطة حتى بلا أي إصلاح جديد (يلزم ${r.needed} على الأقل). ${r.left > 0 ? 'لا يُصرف أي تشغيل حتى يقرر المالك. ' : ''}القرار للمالك، والمخارج المتاحة هي: ${r.left > 0 ? '(1) صرف الباقي بالترتيب: تُسجَّل كلماته بـ ./director spend --owner-said "…"، وعند الحد abandon --reason "…" وخطة جديدة لما بقي؛ (2) ' : ''}abandon --reason "…" الآن ثم خطة جديدة.${(() => {
         const c = d.acceptChoice(r);
         return c
-          ? ` (3) إن قبل المالك ${c.id} كما هي وملاحظة المراجع مسجّلة: accept --task ${c.id} --reason "…"، وبعدها يبدأ ما يعتمد عليها.${c.rest > r.left ? ` قبول ${c.id} مسموح ولا ينهي النقص: بعد قبول ${c.id} يبقى للمهام الأخرى ${c.rest} تشغيلات على الأقل، والباقي ${r.left}.` : ''}`
+          ? ` (3) إن قبل المالك ${c.id} كما هي وملاحظة المراجع مسجّلة: ${isHeld(d.task(c.id)) ? `list --decide ${d.task(c.id).entry} --keep --owner-said "…"` : `accept --task ${c.id} --reason "…"`}، وبعدها يبدأ ما يعتمد عليها.${c.rest > r.left ? ` قبول ${c.id} مسموح ولا ينهي النقص: بعد قبول ${c.id} يبقى للمهام الأخرى ${c.rest} تشغيلات على الأقل، والباقي ${r.left}.` : ''}`
           : ' لا يوجد accept بملاحظة المراجع لهذه الحالة.';
       })()}${guideLine('stops')}`
     );
@@ -854,6 +854,11 @@ function listLines(d: Director): string[] {
         ...(e.returned ? [`      أخذتها من قبل وعادت: ${para(e.returned)}`] : []),
         `      توصية المدير: ${w.recommend ? para(w.recommend) : 'لم يكتبها بعد'}`,
         ...(w.kept ? [`      عملها محفوظ خارج الفرع: git show ${w.kept}`] : []),
+        ...(w.built
+          ? [
+              `      بقي في المشروع ما بنته تحت قاعدة تجاهل أضافتها، مخفيًّا عن Git في .git/info/exclude: ${w.built.join('، ')}`
+            ]
+          : []),
         say(listExit(w.takes ? 'held' : 'held_failing', { entry: e.id }))
       );
     } else if (w.kind === 'question') {
@@ -1035,6 +1040,7 @@ Plan (owner approves once)
   amend --file tasks.json                 add tasks to the approved plan: {"tasks":[...]}. Prints what is added and a hash; nothing changes
                                          until the owner approves that hash. Additions only; applied between runs
   approve --hash SHA256 [--owner-said "WORDS"]   in a terminal by the owner, or by the manager with the owner's words from the chat
+          [--from-base]                 under a mandate: the plan starts from the base it names, not from the last plan's branch
   git-init [--owner-said "WORDS"]       the owner's decision: make a project that is not in Git a repository with one first commit of what it
                                          holds (secrets and caches kept out in .git/info/exclude), so plans can deliver; refused mid-task
 Manager loop
@@ -1854,7 +1860,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
         console.log(mandateLines(d).join('\n'));
         if (r.mandate.state === 'active')
           console.log(
-            `   ما يمضي وحده: مهمة استنفدت إصلاحاتها تُوضع في قائمتك إن نجحت فحوصها ولم يكن في ملاحظتها خطر أمني أو على البيانات، وإلا تُحجز وحدها؛ والمرحلة التي لها فحوص نهاية تُقفل بها. يصلك إشعار واحد عند نهاية كل مرحلة أو حين لا يمضي شيء دونك. حدود الانتظار: ${EXIT_ROUNDS} جولات لفحوص نهاية المرحلة ثم سؤال لك؛ وتذكير المدير بعد ${REMIND_AT.map(k => k * 10).join(' و')} دقيقة، ومع الأخير تُبلَّغ أنت`
+            `   ما يمضي وحده: مهمة استنفدت إصلاحاتها تُوضع في قائمتك إن نجحت فحوصها ولم يكن في ملاحظتها خطر أمني أو على البيانات، وإلا تُحجز وحدها؛ والمرحلة التي لها فحوص نهاية تُقفل بها. يصلك إشعار واحد عند نهاية كل مرحلة أو حين لا يمضي شيء دونك. حدود الانتظار: ${EXIT_ROUNDS} جولات لفحوص نهاية المرحلة (أو ${EXIT_PLANS} خطط لم تقل واحدة منها إنها تنهيها) ثم سؤال لك؛ وتذكير المدير بعد ${REMIND_AT.map(k => k * 10).join(' و')} دقيقة، ومع الأخير تُبلَّغ أنت`
           );
         if (d.decisionTarget()) console.log(d.nextStep(undefined, { decides: d.decisionTarget()!.hash }));
         break;
@@ -1891,7 +1897,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
           break;
         }
         if (p?.hash === h) console.error(`${stageSaid(d, p.spec)}\n${describePlan(p.spec, h)}`);
-        d.approve(h, said ? { via: 'chat', said } : { via: 'terminal' });
+        d.approve(h, said ? { via: 'chat', said } : { via: 'terminal' }, { fromBase: has('from-base') });
         console.log('Plan approved');
         break;
       }

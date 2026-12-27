@@ -60,10 +60,11 @@ What waits for the owner under a mandate (v0.16.0) is in `./director list`, with
 | It came back to the list | Taken, and its change did not fit on the work done since, or its checks failed there | The same two |
 | An entry to look at | The mandate set the task aside; its work is on the branch | Nothing has to be done. `--keep` or `--fix` when they have looked |
 | `--fix` decided, no task yet | The next plan has to take it up | Yours: a task with `"answers": ["L1"]`, in the next plan or with `./director amend` |
-| A question (`Q1`) | Yours, or the director's about a stage's exit checks: they failed in three rounds, or could not be judged in three tries | `./director list --answer Q1 --owner-said "…"`; for the second kind also `./director main-plan --close …`, or a new version of the main plan |
-| A stage whose exit checks passed is theirs to close | `ownerSees`, or something that judges it could have changed unseen | `./director main-plan --close S1 --evidence "…" --owner-said "…"`, or the next plan of the stage |
+| A question (`Q1`) | Yours, or the director's about a stage's exit checks: they failed after three plans that were to end the stage (or eight that never said so), or could not be judged in three tries | `./director list --answer Q1 --owner-said "…"`; for the second kind also `./director main-plan --close …`, or a new version of the main plan |
+| A stage whose exit checks passed is theirs to close | `ownerSees`; or something that judges it was changed or removed, or could have been unseen; or a danger is open that the mandate was not given over | `./director main-plan --close S1 --evidence "…" --owner-said "…"`, or the next plan of the stage |
 | A check of a stage left a process running | Nothing is sent while it runs | The owner stops that process; then `./director collect` |
-| Delivery stopped, `aside_failed` | The work of a held task could not be moved out of the project, or back; it is kept (`git show …`) | The owner puts right what the lines name; then `./director deliver` |
+| Delivery stopped, `aside_failed` | The work of a held task could not be moved out of the project, or back; it is kept (`git show …`) | The owner keeps what is theirs outside the project, puts right what the lines name (`.git/info/exclude`, never `.gitignore`), then `./director deliver`. Move none of their files yourself |
+| The next plan's branch stands on work they turned down | They abandoned its plan, or closed its pull request without merging, and later work stands on it | They name the branch to start from in `delivery.base`, then `./director approve --hash … --from-base --owner-said "…"` |
 
 A pause of the owner holds all of this: nothing is decided until they say `resume`.
 
