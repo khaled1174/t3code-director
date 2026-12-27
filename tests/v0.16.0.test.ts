@@ -1570,7 +1570,10 @@ test('11a: the command line: three stages to their end with one task held on the
     assert.match(l.mainSaid, /stages S1, S2, S3 close WITHOUT you/);
     const grant = l.run_('mandate', '--grant', ...l.said).stdout;
     assert.match(grant, /مراحل تُقفل وحدها إذا نجحت فحوصها: S1, S2, S3/);
-    assert.match(grant, /3 جولات لفحوص نهاية المرحلة \(أو 8 خطط لم تقل واحدة منها إنها تنهيها\) ثم سؤال لك؛ وتذكير المدير بعد 10 و40 و100 دقيقة/);
+    assert.match(
+      grant,
+      /3 جولات لفحوص نهاية المرحلة \(أو 8 خطط لم تقل واحدة منها إنها تنهيها\) ثم سؤال لك؛ وتذكير المدير بعد 10 و40 و100 دقيقة/
+    );
     const submitPlan = (title: string, stage: string, tasks: any[]) => {
       l.run_('plan', '--file', l.file('p.json', l.plan(title, stage, tasks)));
       assert.equal(JSON.parse(l.run_('collect').stdout).approved.via, 'mandate');
