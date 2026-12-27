@@ -213,7 +213,7 @@ By default each plan waits for your approval. Since 0.15.0 you can say once that
 | Committed here and not pushed | The same, then `deliver`; or leave the work on its branch |
 | The decider's run is not settled | Answer in the reviewer's session, or `resolve --attempt ID --as stopped`, then `decide` |
 
-What code cannot see: a file that judges the work and that no check command names, directly or through a package script; and whether a task's own test is a good one. The reviewer still reads every task. This too is the guarded level: the words of the grant are the manager's to relay.
+What code only guesses about a check (a script that may be the work itself, a name inside the check's own code) is no refusal: the decider is told and looks. What code cannot see: a file that judges the work and that no check command names; and whether a task's own test is a good one. The reviewer still reads every task. This too is the guarded level: the words of the grant are the manager's to relay.
 
 ## The plan
 

@@ -31,15 +31,27 @@ The relay approves what was decided and takes up a suspended mandate. It never a
 |---|---|---|
 | `in_stage` | the plan names the current stage; the main plan is the mandate's | each task is needed for the exit condition |
 | `reversible` | mode, remote and its address, base, draft, the branch's name, the repository's own readiness | what the tasks and checks do |
-| `checked` | all of it | - |
+| `checked` | what it knows | - |
 | `no_open_danger` | all of it | facts only: open findings that did not block |
-| `as_agreed` | the team, the sessions' models, `allowedModels` | the specification, the order, what agents may do |
+| `as_agreed` | the team, the models of the sessions the plan can use, `allowedModels` | the specification, the order, what agents may do, and what code could not settle about the checks |
 
 **`checked`, read safely.** Every task has at least one machine check. `"review": "checks"` fails: taking the reader away is the owner's
-decision. `maxRepairs` is 2 and `maxRuns` covers the worst case, so the one stop left is a third repair of one task. What judges a check is
-read from its command: the program or script it runs, the package or make file and what a package script runs in turn, test files, the settings
-of a known runner. A runner that names no test file is judged by every test file of the project; where there is none yet, the plan names one.
-All of it must be under `protectedPaths`, enforced.
+decision. `maxRepairs` is 2 and `maxRuns` covers the worst case, so the one stop left is a third repair of one task. What code knows to
+judge a check is under `protectedPaths`, enforced.
+
+**Code refuses what it knows; what it can only guess goes to the decider** (`unsure` in the request, judged under `as_agreed`). A law that sends
+sound plans back would put the owner back in the loop. Read over 56 past plans of four projects, 46 pass `checked`. The other 10 are refused
+rightly: `observe` (7), another number of repairs (3), a run limit below the worst case (2). The first form of the rule passed 8.
+
+- Known: the test files a runner is given, the folder it is told to search when it is given no file, a script of the project whose own name says
+  it judges (test, check, verify), a package or make file and what a package script runs in turn, the settings of a known runner. A runner that
+  names nothing is judged by every test file of the project; where there is none yet, the plan names one.
+- A name is looked for where the command suggests, in the folder of an option (`-s`, `--rootdir`), then anywhere in the project as the end of a
+  path, and among what the tasks write (`files`, `allowProtected`). Every place found must be protected. A judge that is nowhere, and whose place
+  is not protected, is refused in words of its own.
+- Guessed: another script of the project (it may be the work itself), names given to a program outside the project, names in code the command
+  carries. That code is fixed by the plan, and a program outside the project is nothing its agents can change, so neither needs protection. Where
+  such code loads tests, the ones it names are known; when it names none, the decider is told.
 
 A judge also has to be seen. The engine's file lists leave out folders named `node_modules`, `dist`, `build`, `coverage` or a cache, what Git
 ignores, and names that look like secrets; one of those fails `checked`, protected or not. A protected path that matches no file the engine

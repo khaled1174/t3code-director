@@ -6094,15 +6094,20 @@ export class Director {
       ...repo.map(p => `delivery cannot start from this repository: ${p}`)
     ]);
     const tasks = x.added ? x.spec.tasks.filter((t: any) => x.added!.includes(t.id)) : x.spec.tasks,
-      size = this.decisionPrompt(x, 'x'.repeat(36), out).length;
+      work = M.uncheckedWork(x.spec, tasks, this.binding().root, matcher, !!x.added, [
+        ...G.git(this.binding().root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
+          .out.split('\0')
+          .filter(f => f && !unlisted(f) && existsSync(join(this.binding().root, f))),
+        ...(x.spec.sourceIncludes ?? [])
+      ]),
+      unsure = [
+        ...work.unsure.slice(0, 20).map(l => clip(l, 600)),
+        ...(work.unsure.length > 20 ? [`and ${work.unsure.length - 20} more of the same kinds: read every check`] : [])
+      ],
+      size = this.decisionPrompt(x, 'x'.repeat(36), out).length + JSON.stringify(unsure).length;
     if (
       !fail('checked', [
-        ...M.uncheckedWork(x.spec, tasks, this.binding().root, matcher, !!x.added, [
-          ...G.git(this.binding().root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
-            .out.split('\0')
-            .filter(f => f && !unlisted(f) && existsSync(join(this.binding().root, f))),
-          ...(x.spec.sourceIncludes ?? [])
-        ]),
+        ...work.broken,
         ...(size > T3_MESSAGE_MAX - 4000 // what the settled criteria add
           ? [
               `the plan is too long for the decider to read whole (about ${size} characters, and T3 takes ${T3_MESSAGE_MAX}): split it`
@@ -6113,8 +6118,9 @@ export class Director {
       out.checked = {
         verdict: 'pass',
         by: 'code',
+        ...(unsure.length ? { unsure } : {}),
         evidence: clip(
-          `each task has a machine check, and the files its checks name are under protectedPaths; maxRuns ${x.spec.maxRuns} covers the worst case. Tasks: ${tasks.map((t: any) => t.id).join(', ')}. Protected: ${x.spec.protectedPaths.join(', ')}`,
+          `each task has a machine check, and what code knows to judge it is under protectedPaths; maxRuns ${x.spec.maxRuns} covers the worst case. Tasks: ${tasks.map((t: any) => t.id).join(', ')}. Protected: ${x.spec.protectedPaths.join(', ')}`,
           1500
         )
       };
@@ -6143,8 +6149,9 @@ export class Director {
         : [
             "the team on record for this plan is not the one the mandate is bound to: who works is changed with ./director team, in the owner's words"
           ]),
+      // A session whose model the plan leaves out is never sent anything of it.
       ...models
-        .filter(s => !m.models.includes(s.model))
+        .filter(s => !(named.length && s.model && !named.includes(s.model)) && !m.models.includes(s.model))
         .map(
           s =>
             `session ${s.threadId} runs ${s.model ?? 'a model that is not on record'}, which the owner did not choose: record their choice with ./director team … --owner-said`
@@ -6152,11 +6159,14 @@ export class Director {
       ...named
         .filter(n => !m.models.includes(n))
         .map(n => `allowedModels names ${n}, which is not in the team: take it out`),
-      ...(named.length
-        ? models
-            .filter(s => s.model && !named.includes(s.model))
-            .map(s => `allowedModels leaves out ${s.model}, the model of the ${s.role} session ${s.threadId}`)
-        : [])
+      ...['executor', 'reviewer'].flatMap(role => {
+        const mine = models.filter(s => s.role === role && s.model);
+        return named.length && mine.length && !mine.some(s => named.includes(s.model))
+          ? [
+              `allowedModels leaves out ${mine.map(s => s.model).join(', ')}, the model of the ${role} session: nothing could be sent to it`
+            ]
+          : [];
+      })
     ]);
     return out;
   }
@@ -6200,7 +6210,8 @@ export class Director {
         agreed: { team: m.team, models: m.models, delivery: M.boundSaid(m.delivery) },
         openFindings: open.list,
         ...(open.more ? { openFindingsMore: open.more } : {}),
-        settled: Object.fromEntries(Object.entries(settled).map(([k, v]) => [k, v!.evidence]))
+        settled: Object.fromEntries(Object.entries(settled).map(([k, v]) => [k, v!.evidence])),
+        ...(settled.checked?.unsure ? { unsure: settled.checked.unsure } : {})
       },
       format: {
         taskId: M.DECISION,
