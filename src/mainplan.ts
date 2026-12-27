@@ -5,9 +5,27 @@
  * after it and the condition that ends it. The owner approves it once; a plan belongs to the current stage or is refused; working out of
  * order is a decision of its own, in the owner's words, good for one plan.
  */
-export type Stage = { id: string; title: string; usable: string; exit: string };
+/** v0.16.0: `exitChecks` are the machine checks that prove the exit condition; `ownerSees`: the owner looks before it closes, whatever they say. */
+export type ExitCheck = { id: string; argv: string[]; timeoutMs?: number };
+export type Stage = {
+  id: string;
+  title: string;
+  usable: string;
+  exit: string;
+  exitChecks?: ExitCheck[];
+  ownerSees?: true;
+};
+/**
+ * Failed rounds of a stage's exit checks before it is the owner's question, counted from the first plan that is to end the stage: the first
+ * try and two repairs, the number a task has.
+ */
+export const EXIT_ROUNDS = 3;
+/** Under a mandate the engine closes this stage by itself. Every other stage is the owner's to close. */
+export const closesAlone = (s: Stage): boolean => !!s.exitChecks?.length && !s.ownerSees;
 export type MainPlan = { title: string; source: string; departures: string; stages: Stage[] };
-export type StageState = Stage & { closed?: { via: string; said?: string; evidence: string; at: string } };
+export type StageState = Stage & {
+  closed?: { via: string; said?: string; evidence: string; at: string; run?: string; commit?: string };
+};
 export type Allowance = {
   stage: string;
   ahead: string[];
@@ -31,7 +49,9 @@ const said = (v: unknown, name: string, max: number): string => {
 
 export function normalizeMainPlan(input: any): MainPlan {
   if (!input || typeof input !== 'object' || Array.isArray(input))
-    throw new Error('invalid main plan: {"title","source","departures","stages":[{"id","title","usable","exit"}]}');
+    throw new Error(
+      'invalid main plan: {"title","source","departures","stages":[{"id","title","usable","exit","exitChecks"?,"ownerSees"?}]}'
+    );
   const extra = Object.keys(input).filter(k => !['title', 'source', 'departures', 'stages'].includes(k));
   if (extra.length) throw new Error(`invalid main plan: unknown ${extra.join(', ')}`);
   if (!Array.isArray(input.stages) || !input.stages.length || input.stages.length > 30)
@@ -41,13 +61,14 @@ export function normalizeMainPlan(input: any): MainPlan {
     const id = said(s?.id, 'a stage id', 40);
     if (ids.has(id)) throw new Error(`invalid main plan: stage ${id} is named twice`);
     ids.add(id);
-    const more = Object.keys(s).filter(k => !['id', 'title', 'usable', 'exit'].includes(k));
+    const more = Object.keys(s).filter(k => !['id', 'title', 'usable', 'exit', 'exitChecks', 'ownerSees'].includes(k));
     if (more.length) throw new Error(`invalid main plan: unknown ${more.join(', ')} in stage ${id}`);
     return {
       id,
       title: said(s.title, `the title of stage ${id}`, 300),
       usable: said(s.usable, `usable of stage ${id} (what the owner can use after it; "none" is an answer)`, 600),
-      exit: said(s.exit, `exit of stage ${id} (the condition that ends it)`, 1000)
+      exit: said(s.exit, `exit of stage ${id} (the condition that ends it)`, 1000),
+      ...exitFields(s, id)
     };
   });
   return {
@@ -60,6 +81,33 @@ export function normalizeMainPlan(input: any): MainPlan {
     ),
     stages
   };
+}
+
+/** v0.16.0: read as a task's checks are, with the same limits. A stage without the two fields keeps its text and its hash. */
+function exitFields(s: any, id: string): Pick<Stage, 'exitChecks' | 'ownerSees'> {
+  if (s.ownerSees !== undefined && s.ownerSees !== true)
+    throw new Error(`invalid main plan: ownerSees of stage ${id} is true, or left out`);
+  const list = s.exitChecks,
+    bad = (why: string) => new Error(`invalid main plan: exitChecks of stage ${id}: ${why}`);
+  if (list !== undefined) {
+    if (!Array.isArray(list) || !list.length || list.length > 20)
+      throw bad('a list of 1 to 20 checks, each {"id","argv","timeoutMs"?}');
+    for (const c of list) {
+      if (!c || typeof c !== 'object' || Object.keys(c).some(k => !['id', 'argv', 'timeoutMs'].includes(k)))
+        throw bad('each is {"id","argv","timeoutMs"?} and nothing else');
+      if (typeof c.id !== 'string' || !c.id.trim() || c.id.length > 200)
+        throw bad('an id is text of at most 200 characters');
+      if (
+        !Array.isArray(c.argv) ||
+        !c.argv[0] ||
+        c.argv.some((a: any) => typeof a !== 'string' || a.includes('\0')) ||
+        (c.timeoutMs !== undefined && (!Number.isInteger(c.timeoutMs) || c.timeoutMs < 1 || c.timeoutMs > 600000))
+      )
+        throw bad(`${c.id}: argv is the program and its arguments, and timeoutMs is 1 to 600000`);
+    }
+    if (new Set(list.map((c: any) => c.id)).size !== list.length) throw bad('an id is used twice');
+  }
+  return { ...(list ? { exitChecks: list } : {}), ...(s.ownerSees ? { ownerSees: true } : {}) };
 }
 
 /** The first stage that is not closed; null when all are. */
@@ -78,6 +126,13 @@ export function describeMainPlan(m: MainPlan, hash: string): string {
     warn.push(
       `DECISION for the owner: nothing can be used until stage ${m.stages[first].id} is closed (${first} stage${first === 1 ? '' : 's'} before it). Ask this as its own question, or put something usable first`
     );
+  // v0.16.0: said only where a stage has one of the two fields, so an older main plan reads as it did.
+  const alone = m.stages.filter(closesAlone).map(s => s.id),
+    his = m.stages.filter(s => !closesAlone(s)).map(s => s.id);
+  if (alone.length)
+    warn.push(
+      `DECISION for the owner: under a mandate of yours stage${alone.length > 1 ? 's' : ''} ${alone.join(', ')} close${alone.length > 1 ? '' : 's'} WITHOUT you, when the plan is complete, nothing of it waits for you, and the exit checks above pass on the delivered branch. You close: ${his.join(', ') || 'none'}. Exit checks that fail ${EXIT_ROUNDS} times become your question. Without a mandate you close every stage. Ask this as its own question`
+    );
   return [
     `Main plan: ${m.title}`,
     `Hash: ${hash}`,
@@ -86,7 +141,15 @@ export function describeMainPlan(m: MainPlan, hash: string): string {
     ...m.stages.flatMap(s => [
       `- Stage ${s.id}: ${s.title}`,
       `    usable after it: ${s.usable}`,
-      `    ends when: ${s.exit}`
+      `    ends when: ${s.exit}`,
+      ...(s.exitChecks || s.ownerSees
+        ? [
+            `    closed by: ${closesAlone(s) ? 'the director under a mandate, without the owner, when these pass' : `the owner, who looks at it first${s.exitChecks ? '; these run before that' : ''}`}`,
+            ...(s.exitChecks ?? []).map(
+              c => `      runs [${c.id}]: ${JSON.stringify(c.argv)}${c.timeoutMs ? ` (timeout ${c.timeoutMs}ms)` : ''}`
+            )
+          ]
+        : [])
     ]),
     ...warn.map(w => `WARNING: ${w}`)
   ].join('\n');
@@ -115,7 +178,7 @@ export function stageProblem(m: MainPlanRecord | null, stage: { id: string } | u
 /** Where the project is, for the head of a plan's summary: the stage, what is usable now, and what this plan does to the order. */
 export function describeStage(
   m: MainPlanRecord | null,
-  stage: { id: string; closes: string } | undefined,
+  stage: { id: string; closes: string; ends?: true } | undefined,
   plans: number
 ): string {
   if (!m)
@@ -128,7 +191,8 @@ export function describeStage(
       `Main plan: stage ${s?.id ?? '?'} (${at + 1} of ${m.stages.length}): ${s?.title ?? 'none named'}`,
       `  usable today: ${open?.usable ?? 'nothing yet'} | usable after this stage: ${s?.usable ?? '?'}`,
       `  the stage ends when: ${s?.exit ?? '?'}`,
-      `  this plan's part of that: ${stage?.closes ?? '?'}`
+      ...(s?.exitChecks ? [`  its exit checks: ${s.exitChecks.map(c => c.id).join(', ')}`] : []),
+      `  this plan's part of that: ${stage?.closes ?? '?'}${stage?.ends ? '; it is to end the stage' : ''}`
     ];
   if (plans > 0)
     lines.push(

@@ -1,6 +1,7 @@
 // v0.10.0: delivery (docs/DESIGN-0.10.0.md). Every Git and gh command the engine runs is here: argument arrays, no shell, the project
 // folder as cwd, no prompts, bounded time and output. Nothing here keeps state; the record (src/director.ts) decides when each runs.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -231,7 +232,43 @@ export type Preflight = {
   branch: string;
   base: string | null;
   startRef: string | null;
+  /** v0.16.0: the plan starts from the last plan's branch, because `base` (as approved) does not hold its work. */
+  on?: Stand;
 };
+/** v0.16.0: the branch another one stands on, its last commit of the director's, and the base the owner approved. */
+export type Stand = { branch: string; head: string; base: string | null };
+/**
+ * v0.16.0: does this commit hold that work? Only what Git proves: it is an ancestor, or merging it would change nothing (a squash or a rebase
+ * of it is there). Anything Git cannot say is no.
+ */
+export function holds(cwd: string, ref: string, work: string): boolean {
+  if (ancestor(cwd, work, ref)) return true;
+  const m = git(cwd, ['merge-tree', '--write-tree', '--no-messages', ref, work]),
+    tree = treeOf(cwd, ref);
+  return m.ok && !!tree && m.out.trim() === tree;
+}
+/**
+ * v0.16.0: where the next plan starts under a mandate. `ref`: where it would start by itself. When that holds the last plan's work, it is
+ * there; otherwise it is the last plan's branch. When neither can be shown to hold the work there is a problem, and nothing is guessed.
+ */
+export function standing(
+  cwd: string,
+  last: { branch: string; head: string },
+  ref: string | null
+): { startRef?: string; problem?: string } {
+  if (!resolve(cwd, last.head))
+    return {
+      problem: `the last plan's work (${last.branch} at ${last.head.slice(0, 12)}) is not in this repository any more, so nothing shows where the next plan starts: the owner brings the branch back (git fetch, or git branch), or approves this plan themselves`
+    };
+  if (ref && resolve(cwd, ref) && holds(cwd, ref, last.head)) return {};
+  const tip = resolve(cwd, `refs/heads/${last.branch}`);
+  if (!tip) return { startRef: last.head };
+  return ancestor(cwd, last.head, tip)
+    ? { startRef: `refs/heads/${last.branch}` }
+    : {
+        problem: `${last.branch} was moved and does not hold the last plan's work (${last.head.slice(0, 12)}) any more, and neither does ${ref ? ref.replace(/^refs\/(heads|remotes)\//, '') : 'any base'}: the owner puts the branch back, or approves this plan themselves`
+      };
+}
 /**
  * What stands between this repository and the plan's delivery. Read-only, except `git fetch <remote> <base>` and `git ls-remote` when
  * `fetch` is set (approval and the first send, mode pr).
@@ -239,7 +276,15 @@ export type Preflight = {
 export function preflight(
   cwd: string,
   dl: Delivery,
-  o: { title: string; root: string; rec?: any; fetch?: boolean; workspaces?: string[] }
+  o: {
+    title: string;
+    root: string;
+    rec?: any;
+    fetch?: boolean;
+    workspaces?: string[];
+    /** v0.16.0: the last delivered branch, when this plan is to stand on it. */
+    last?: { branch: string; head: string } | null;
+  }
 ): Preflight {
   const problems: string[] = [],
     warnings: string[] = [],
@@ -272,7 +317,7 @@ export function preflight(
   }
   if (dl.mode === 'branch') {
     if (!base) {
-      base = branchOf(cwd);
+      base = branchOf(cwd) ?? o.last?.branch ?? null;
       if (!base)
         problems.push('HEAD is detached, so there is no current branch to start from: name the base in delivery.base');
     }
@@ -323,6 +368,20 @@ export function preflight(
     if (email && githubRepo(remoteUrl(cwd, dl.remote)) && !/@users\.noreply\.github\.com$/i.test(email))
       warnings.push(NOREPLY_WARNING);
   }
+  let on: Stand | undefined;
+  if (o.last && !mine && !problems.length) {
+    const s = standing(cwd, o.last, startRef);
+    if (s.problem) problems.push(s.problem);
+    else if (s.startRef) {
+      on = { ...o.last, base };
+      if (dl.mode === 'pr')
+        warnings.push(
+          `it starts from ${o.last.branch}, the last plan's branch, because ${dl.remote}/${base} does not hold that work yet: its pull request stands on that branch and says so`
+        );
+      startRef = s.startRef;
+      base = o.last.branch;
+    }
+  }
   if (base && base === branch)
     problems.push(
       `the delivery branch "${branch}" is the base branch: the director never commits on the base; name another branch`
@@ -335,7 +394,42 @@ export function preflight(
     else if (l.out.trim())
       problems.push(`branch "${branch}" already exists on ${dl.remote} and was not created by this plan`);
   }
-  return { problems, warnings, branch, base, startRef };
+  return { problems, warnings, branch, base, startRef, ...(on ? { on } : {}) };
+}
+
+// ------------------------------------------------------------------------------------------------ v0.16.0: work kept beside the branch
+/**
+ * Where the work of a task that waits for the owner is kept while the others go on: a commit of its own on a ref of the director's, outside
+ * the branches. It is never pushed, and never removed.
+ */
+export const asideRef = (root: string, task: string) =>
+  `refs/director/held/${root.slice(0, 12)}/${task.replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 40)}-${createHash('sha256').update(task).digest('hex').slice(0, 8)}`;
+/** Everything Git sees changed, as a commit on `ref` that follows HEAD. HEAD, the branch and the files stay as they are. */
+export function keepAside(cwd: string, ref: string, message: string): { commit: string } | Run {
+  const tree = indexTree(cwd),
+    head = headOf(cwd);
+  if (!tree || !head) return { ok: false, code: null, out: '', err: 'git write-tree gave nothing' };
+  const c = git(cwd, ['commit-tree', tree, '-p', head, '-F', '-'], { input: message });
+  if (!c.ok) return c;
+  const u = git(cwd, ['update-ref', ref, c.out.trim()]);
+  return u.ok ? { commit: c.out.trim() } : u;
+}
+/** The paths, of what is staged now, that are neither as in `a` nor as in `b`: somebody else's. Null when Git cannot say. */
+export function strangers(cwd: string, a: string, b: string): string[] | null {
+  const now = indexTree(cwd),
+    x = now && treeDiff(cwd, now, `${a}^{tree}`),
+    y = now && treeDiff(cwd, now, `${b}^{tree}`);
+  return x && y ? x.filter(p => y.includes(p)) : null;
+}
+/** The files as HEAD has them. Called only for work that a commit already keeps; what Git ignores is not touched, and HEAD does not move. */
+export function backToHead(cwd: string): Run {
+  const r = git(cwd, ['add', '-A']); // a new file leaves with the rest only when it is staged
+  return r.ok ? git(cwd, ['reset', '--quiet', '--hard', 'HEAD']) : r;
+}
+/** That commit's change on top of HEAD, in the files and not committed. Not ok: it does not go on, and `backToHead` takes away what it did. */
+export function putBackWork(cwd: string, commit: string): Run {
+  const r = git(cwd, ['cherry-pick', '--no-commit', '--allow-empty', commit]);
+  return r.ok ? git(cwd, ['reset', '--quiet']) : r;
 }
 
 // ------------------------------------------------------------------------------------------------ writes

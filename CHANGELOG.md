@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.15.0, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.16.0, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,19 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.16.0 — the work goes on (unreleased)
+
+The third of four versions towards work that goes on without the owner. In the records read for it, 20 tasks stopped at their repair limit and the owner took all 20, and 85 hours were lost between the end of one plan and the summary of the next, 73 of them waiting for an answer. Under an active mandate a stage now runs to its end and the next one begins. Without an active one every behaviour is that of 0.15.
+
+1. **The review list.** A task that used up its repairs is set aside as accepted by the mandate (`via: "mandate"`), committed, and listed for the owner, when its machine checks pass on the very source that was reviewed and no blocking finding is `security`, `data_loss` or `unsaid`. It is never said to be the owner's: in the record, the report, the commit and the pull request.
+2. **Held.** Any other such task waits, with what depends on it, and the rest goes on. Its work leaves the project as a commit outside the branches, and comes back when the owner takes it.
+3. **One message.** Held tasks, the manager's questions (`./director question`, with its recommendation) and the review list reach the owner together, when nothing goes on without them or a stage ends; again only for something new. `./director list` shows it all, `--decide ID --fix|--keep` and `--answer ID` settle it, with their words. `--fix` stays open until a task names it, and the law asks for that task.
+4. **Stages.** A stage of the main plan may carry `exitChecks` and `ownerSees`. The engine runs the checks once for each delivered commit and closes the stage on their evidence. Failing ones go back to the manager, three rounds at most, then they are the owner's question. The summary the owner approves says which stages close without them. A main plan without the fields is unchanged, to its hash.
+5. **The next plan starts from the last branch,** merged or not; that the base already holds the work is proven from Git, for a merge and for a squash. A pull request that stands on another says so.
+6. **The relay stays** while a stage is open, and reads one number when idle. The manager is woken after a plan, a stage, a decision and an answer, and reminded after 10, 40 and 100 minutes; with the last the owner is told, once. At the end the mandate ends and a last message has the review list.
+
+**Limits.** What is held for another reason than its repairs (a protected file, a commit by an agent) still stops at once. A weak exit check closes a stage that is not done: it is the owner's to read in the summary. A stage that spans plans without delivery is the owner's to close. **Established locally** (`tests/v0.16.0.test.ts`, with one main plan of three stages carried to its end with no owner act; and a property over random failures, answers and decisions). **Not yet seen live.**
 
 ### v0.15.0 — the mandate (unreleased)
 

@@ -36,11 +36,15 @@ import {
   unreadSaid,
   createRecord,
   GUIDES,
-  guideSaid
+  guideSaid,
+  finished,
+  isHeld,
+  byMandate,
+  checkOutput
 } from './director.ts';
 import { hasLaunchd, labelOf, launch, remove, sleepSync, T3_MARK } from './launchd.ts';
-import { currentStage, describeMainPlan, describeStage } from './mainplan.ts';
-import { reasons } from './mandate.ts';
+import { closesAlone, currentStage, describeMainPlan, describeStage, EXIT_ROUNDS } from './mainplan.ts';
+import { reasons, REMIND_AT } from './mandate.ts';
 import { sourcePolicy } from './evidence.ts';
 import type { Resolution, Notify } from './director.ts';
 import { CliAdapter } from './t3.ts';
@@ -97,7 +101,7 @@ function scaffold(dir: string): string {
 }
 // v0.13.1 (A): what new and refresh place, and the order, are decided whole in src/furnish.ts before anything is written.
 const furnish = (dir: string) => placeAll(dir, PACKAGE);
-const VERSION = '0.15.0';
+const VERSION = '0.16.0';
 const relayFile = (state: string) => join(dirname(state), 'relay.json');
 /** D3 at submission: what stands in the way of delivery is shown with the summary, as warnings; approval refuses it. No network here. */
 function deliveryWarnings(d: Director, out: (s: string) => void = console.error) {
@@ -183,6 +187,7 @@ const unfinished = (d: Director) => {
   const c = d.get('control'),
     tasks = d.currentTasks();
   return (
+    d.stageOpen() || // v0.16.0: between two plans too, so that a manager that ended its turn is woken for the next one
     d.decisionPending() || // v0.15.0: a plan that waits for its decision wakes the manager with the result
     (!!c?.approved &&
       !c.paused &&
@@ -399,8 +404,30 @@ const EXIT: Record<string, string> = {
     'اكتمل العمل وثُبّت هنا، ولا يُدفع شيء للسبب المذكور. القرار للمالك: approve --hash HASH --owner-said "…" إن وافق على الخطة بنفسه، أو mandate --grant --owner-said "…"، ثم deliver؛ أو يبقى العمل على فرعه هنا',
   mandate_stopped: 'أوقف المالك العمل، فلا يُقرَّر شيء حتى يقول: resume',
   decision_unsettled:
-    'افتح جلسة المراجع في T3: إن كانت تسأل فأجب، وإن كانت تعمل فانتظر؛ وإن توقفت أو لم تعد تُقرأ → resolve --attempt ID --as stopped --reason "…" (وإن لم تصلها الرسالة: --as not-delivered)، ثم decide'
+    'افتح جلسة المراجع في T3: إن كانت تسأل فأجب، وإن كانت تعمل فانتظر؛ وإن توقفت أو لم تعد تُقرأ → resolve --attempt ID --as stopped --reason "…" (وإن لم تصلها الرسالة: --as not-delivered)، ثم decide',
+  // v0.16.0: what waits for the owner under a mandate. ENTRY is an entry of ./director list, QUESTION a question, STAGE a stage.
+  held: 'محجوزة لقرار المالك: استُنفدت إصلاحاتها وفحوصها الآلية ناجحة، وبقية المهام تمضي. list --decide ENTRY --keep --owner-said "…" ليأخذ عملها كما هو، أو --fix ليُعاد في مهمة جديدة؛ أو abandon --reason "…" لإنهاء الخطة كلها',
+  held_failing:
+    'محجوزة لقرار المالك: استُنفدت إصلاحاتها وفحوصها الآلية لا تنجح، وبقية المهام تمضي. list --decide ENTRY --fix --owner-said "…" ليُعاد عملها في مهمة جديدة، أو --keep لتُترك خارج الخطة مع ما يعتمد عليها؛ أو abandon --reason "…"',
+  taking_back:
+    'أخذها المالك كما هي: يعيد المحرّك عملها إلى المشروع ويشغّل فحوصها الآلية وحده ← collect. إن فشلت أو تعارض عملها مع ما بعده عادت إلى قائمته',
+  question: 'سؤال من المدير للمالك: list --answer QUESTION --owner-said "…"',
+  exit_rounds:
+    'لم تنجح فحوص نهاية المرحلة بعد كل الجولات، أو لم يمكن الحكم بها: list --answer QUESTION --owner-said "…" فيُكمل المدير بجولات جديدة؛ أو main-plan --close STAGE --evidence "…" --owner-said "…" إن رأى المالك أنها انتهت؛ أو خطة رئيسية معدّلة',
+  stage_close:
+    'نجحت فحوص المرحلة وإقفالها للمالك: main-plan --close STAGE --evidence "…" --owner-said "…"؛ وإن أراد عملًا آخر فيها فهو الخطة التالية للمرحلة',
+  exit_check_process:
+    'فحص من فحوص نهاية المرحلة ترك عملية ما زالت تعمل. أوقفها بيدك (رقم مجموعتها في الإشعار) أو انتظر انتهاءها، ثم tick أو collect؛ تُعاد الفحوص وحدها',
+  list_fix:
+    'قرر المالك إصلاحها ولم تأخذها مهمة بعد: على المدير أن يضيف مهمة فيها "answers": ["ENTRY"] في الخطة التالية أو بـ amend',
+  manager_next:
+    'اكتملت الخطة والمرحلة مفتوحة: على المدير أن يكتب الخطة التالية (plan --file). إن سكت: افتح جلسته؛ أو pause، أو mandate --revoke --owner-said "…"'
 };
+const listExit = (reason: string, o: { entry?: string; question?: string; stage?: string }) =>
+  `   ← ${EXIT[reason]
+    .replace(/ENTRY/g, o.entry ?? 'ENTRY')
+    .replace(/QUESTION/g, o.question ?? 'QUESTION')
+    .replace(/STAGE/g, o.stage ?? 'STAGE')}`;
 const mandateExit = (reason: string, hash?: string | null, id?: string) =>
   `   ← ${EXIT[reason].replace(/HASH/g, hash ?? 'HASH').replace('--attempt ID', `--attempt ${id ?? 'ID'}`)}${guideLine('stops')}`;
 // Every blocked task gets its exit printed. A reason the table does not know (a worker's own words) is still retryable once quiescent.
@@ -408,11 +435,13 @@ function exit(t: any, d?: Director) {
   if (t.state === 'abandoned') return '';
   // v0.13.3 (B.2): whether accept is offered is one answer (acceptOffer), the same the run line gives.
   const hint =
-    (t.reason === 'repair_limit' && d?.acceptOffer(t)
-      ? EXIT.repair_limit_acceptable
-      : t.reason === 'run_limit' && d?.acceptOffer(t)
-        ? EXIT.run_limit_acceptable
-        : undefined) ??
+    (isHeld(t)
+      ? (d?.acceptOffer(t) ? EXIT.held : EXIT.held_failing).replace(/ENTRY/g, t.entry)
+      : t.reason === 'repair_limit' && d?.acceptOffer(t)
+        ? EXIT.repair_limit_acceptable
+        : t.reason === 'run_limit' && d?.acceptOffer(t)
+          ? EXIT.run_limit_acceptable
+          : undefined) ??
     EXIT[t.reason] ??
     (t.state === 'delivery_unknown'
       ? EXIT.delivery_unknown + ' (إن لم تُحسم تلقائيًا)'
@@ -431,13 +460,15 @@ function stamp(t: any) {
   const v = t.verification;
   if (!v) return '';
   const how =
-    v.kind === 'owner-accepted'
-      ? `قبلها المالك وملاحظة المراجع الحاجبة قائمة؛ فحوص آلية: ${v.machineChecks}${v.uncheckedCriteria?.length ? `؛ معايير بلا فحص آلي: ${v.uncheckedCriteria.length}` : ''}`
-      : v.kind === 'review-only'
-        ? 'مراجع فقط، بلا فحص آلي'
-        : v.kind === 'checks-only'
-          ? `فحوص آلية فقط: ${v.machineChecks}، بلا مراجع (قرار المالك)`
-          : `فحوص آلية: ${v.machineChecks} + مراجع${v.uncheckedCriteria?.length ? `؛ معايير بلا فحص آلي: ${v.uncheckedCriteria.length}` : ''}`;
+    v.kind === 'mandate-accepted'
+      ? `وُضعت جانبًا بالتفويض وملاحظة المراجع قائمة (${t.acceptance?.entry} في قائمة المالك)، لا بقراره؛ فحوص آلية: ${v.machineChecks}`
+      : v.kind === 'owner-accepted'
+        ? `قبلها المالك وملاحظة المراجع الحاجبة قائمة؛ فحوص آلية: ${v.machineChecks}${v.uncheckedCriteria?.length ? `؛ معايير بلا فحص آلي: ${v.uncheckedCriteria.length}` : ''}`
+        : v.kind === 'review-only'
+          ? 'مراجع فقط، بلا فحص آلي'
+          : v.kind === 'checks-only'
+            ? `فحوص آلية فقط: ${v.machineChecks}، بلا مراجع (قرار المالك)`
+            : `فحوص آلية: ${v.machineChecks} + مراجع${v.uncheckedCriteria?.length ? `؛ معايير بلا فحص آلي: ${v.uncheckedCriteria.length}` : ''}`;
   const notes = v.advisories ? `؛ ملاحظات غير حاجبة: ${v.advisories}` : '';
   const guard =
     (
@@ -688,7 +719,7 @@ function mandateLines(d: Director): string[] {
       `التفويض: ${STATE[m.state]} منذ ${at(m.at)}${m.why ? ` (${m.why})` : ''}؛ كلمات المالك: «${m.said}»`,
       ...(live
         ? [
-            `   حدوده: التسليم: ${m.delivery.mode === 'branch' ? 'فرع في هذا المستودع، ولا يُدفع شيء' : `فرع وطلب دمج${m.delivery.draft ? ' (مسودة)' : ''} على ${m.delivery.remote}${m.delivery.base ? `/${m.delivery.base}` : ''}`}؛ الدمج وإغلاق المراحل للمالك${m.machineIsolated ? '؛ قال المالك إن الوكلاء على جهاز خاص بهم' : ''}`
+            `   حدوده: التسليم: ${m.delivery.mode === 'branch' ? 'فرع في هذا المستودع، ولا يُدفع شيء' : `فرع وطلب دمج${m.delivery.draft ? ' (مسودة)' : ''} على ${m.delivery.remote}${m.delivery.base ? `/${m.delivery.base}` : ''}`}؛ الدمج للمالك${stagesAlone(d)}${m.machineIsolated ? '؛ قال المالك إن الوكلاء على جهاز خاص بهم' : ''}`
           ]
         : []),
       `   مضت تحته: خطط ${n.plans}${n.additions ? `، وإضافات مهام ${n.additions}` : ''}`,
@@ -709,6 +740,7 @@ function mandateLines(d: Director): string[] {
       `   المقرِّر يعمل الآن في الجلسة ${n.deciding.session} (المحاولة ${n.deciding.attemptId})${n.deciding.stuck ? `؛ ${n.deciding.stuck.why}` : ''}`,
       ...(n.deciding.stuck ? [mandateExit('decision_unsettled', null, n.deciding.attemptId)] : [])
     );
+  if (m.state === 'active' || d.waiting().length) out.push(...onwardLines(d));
   if (m.state === 'suspended') out.push(mandateExit('mandate_suspended', x?.hash ?? plan));
   else if (d.publishHeld()) out.push(`   ${d.publishHeld()}`, mandateExit('mandate_publish', plan));
   else if (m.state !== 'active' && d.underMandate(true)) out.push(mandateExit('mandate_not_active', plan));
@@ -727,6 +759,140 @@ function mandateLines(d: Director): string[] {
         mandateExit('mandate_waits', x.hash)
       );
   }
+  return out;
+}
+/** v0.16.0: which stages close by their checks and which are the owner's. */
+function stagesAlone(d: Director): string {
+  const open = (d.mainPlan()?.stages ?? []).filter(s => !s.closed),
+    alone = open.filter(closesAlone).map(s => s.id),
+    his = open.filter(s => !closesAlone(s)).map(s => s.id);
+  return `${alone.length ? `؛ مراحل تُقفل وحدها إذا نجحت فحوصها: ${alone.join(', ')}` : ''}${his.length ? `؛ مراحل يقفلها المالك: ${his.join(', ')}` : ''}`;
+}
+/** v0.16.0: in the report, what waits for the owner and what the manager owes; the whole of it is in ./director list. */
+function onwardLines(d: Director): string[] {
+  const n = d.listNow(),
+    s = n.stages.find((x: any) => x.now),
+    stage = d.mainPlan()?.stages.find(x => x.id === s?.id),
+    run = stage && d.exitRunNow(stage),
+    tasks = d.currentTasks(),
+    out: string[] = [];
+  if (n.waits.length || n.review.length)
+    out.push(
+      `   ينتظر المالك: ${n.waits.length}؛ في قائمة المراجعة: ${n.review.length} ← ./director list`,
+      ...n.waits
+        .filter((w: any) => w.kind !== 'held' && w.kind !== 'plan')
+        .map((w: any) =>
+          w.kind === 'close'
+            ? listExit('stage_close', { stage: w.id })
+            : listExit(w.question.exit ? 'exit_rounds' : 'question', { question: w.id, stage: w.question.exit })
+        )
+    );
+  for (const e of n.fixes) out.push(listExit('list_fix', { entry: e.id }));
+  if (d.exitJobOpen()) out.push(listExit('exit_check_process', {}));
+  if (run)
+    out.push(
+      `   فحوص نهاية المرحلة ${s.id} على ${String(run.commit).slice(0, 12)}: ${run.state === 'done' ? (run.passed ? 'ناجحة' : `لم ينجح ${run.failed.join(', ')}${run.round ? `؛ الجولة ${run.round} من ${EXIT_ROUNDS}` : '، والمرحلة تحتاج خطة أخرى'}`) : `لم يُحكم بها بعد${run.why ? ` (${run.why})` : ''}؛ المحاولة ${run.tries}`}`
+    );
+  if (
+    d.mandate()?.state === 'active' &&
+    s &&
+    tasks.length &&
+    tasks.every(finished) &&
+    !n.waits.length &&
+    !d.exitJobOpen() &&
+    !d.decisionTarget()
+  )
+    out.push(listExit('manager_next', {}));
+  return out;
+}
+/** v0.16.0: `./director list`: for a person who was away: what was done, what waits for them and what is advised, then what they can look at. */
+function listLines(d: Director): string[] {
+  const n = d.listNow(),
+    at = (iso: any) => (iso ? String(iso).slice(0, 16).replace('T', ' ') + ' UTC' : ''),
+    para = (s: unknown, pad = '      ') =>
+      String(s ?? '')
+        .trim()
+        .replace(/\n+/g, `\n${pad}`),
+    RISK: Record<string, string> = {
+      security: 'خطر أمني',
+      data_loss: 'خطر على البيانات',
+      other: 'بلا خطر أمني أو على البيانات',
+      unsaid: 'لم يُذكر خطرها'
+    },
+    say = (l: string) => l.replace(/^ {3}/, '      '),
+    out: string[] = [`مشروع ${basename(d.binding().root)}: ما تم، وما ينتظرك`, '', 'ما تم:'];
+  if (!n.stages.length) out.push('   لا خطة رئيسية مسجّلة');
+  for (const s of n.stages.filter((s: any) => s.closed || s.now)) {
+    out.push(
+      s.closed
+        ? `- المرحلة ${s.id} (${s.title}): أُقفلت ${at(s.closed.at)}، ${s.closed.via === 'mandate' ? 'أقفلها المحرّك تحت التفويض' : 'أقفلها المالك'}. الدليل: ${para(s.closed.evidence)}`
+        : `- المرحلة ${s.id} (${s.title}): جارية`,
+      ...(s.closed ? [`      تقدر تستخدم: ${s.usable}`] : []),
+      ...s.plans.map(
+        (p: any) =>
+          `      خطة «${p.title}» (${p.via === 'mandate' ? 'بالتفويض' : 'بموافقتك'}): مثبتة ${p.verified} من ${p.tasks}${p.byMandate ? `؛ وُضعت جانبًا بالتفويض: ${p.byMandate}` : ''}${p.accepted ? `؛ قبلتها أنت: ${p.accepted}` : ''}${p.dropped ? `؛ خارج الخطة: ${p.dropped}` : ''}${p.open ? `؛ مفتوحة: ${p.open}` : ''}${p.branch ? `؛ الفرع ${p.branch} (${p.commits})` : ''}${p.pr ? `؛ ${p.pr}` : ''}`
+      )
+    );
+  }
+  const later = n.stages.filter((s: any) => !s.closed && !s.now);
+  if (later.length) out.push(`   بعدها: ${later.map((s: any) => `${s.id} (${s.title})`).join('، ')}`);
+  out.push('', n.waits.length ? `ينتظر قرارك: ${n.waits.length}` : 'لا شيء ينتظر قرارك.');
+  for (const w of n.waits) {
+    if (w.kind === 'held') {
+      const e = w.entry;
+      out.push(
+        `- ${e.id}: المهمة ${e.taskId}، ${RISK[e.risk] ?? e.risk}؛ ${e.failed === 'checks' ? 'فحوصها الآلية لا تنجح' : 'ملاحظة المراجع قائمة'} بعد كل إصلاحاتها${w.waitsWith.length ? `. تنتظر معها: ${w.waitsWith.join(', ')}` : ''}`,
+        `      المطلوب منها: ${para(e.goal)}`,
+        `      الملاحظة: ${para(e.finding)}`,
+        ...(e.returned ? [`      أخذتها من قبل وعادت: ${para(e.returned)}`] : []),
+        `      توصية المدير: ${w.recommend ? para(w.recommend) : 'لم يكتبها بعد'}`,
+        ...(w.kept ? [`      عملها محفوظ خارج الفرع: git show ${w.kept}`] : []),
+        say(listExit(w.takes ? 'held' : 'held_failing', { entry: e.id }))
+      );
+    } else if (w.kind === 'question') {
+      const q = w.question;
+      if (n.waits.some((x: any) => x.kind === 'held' && x.entry.taskId === q.taskId)) {
+        out.push(`- ${q.id}: سؤال المدير عن ${q.taskId} أعلاه: ${para(q.text)}`, '      يُجاب بقرارك في المهمة نفسها');
+        continue;
+      }
+      out.push(
+        `- ${q.id}: ${q.by === 'engine' ? 'من المحرّك' : 'سؤال من المدير'}${q.taskId ? ` عن ${q.taskId}` : ''} (${at(q.at)}): ${para(q.text)}`,
+        `      التوصية: ${para(q.recommend)}`,
+        say(listExit(q.exit ? 'exit_rounds' : 'question', { question: q.id, stage: q.exit }))
+      );
+    } else if (w.kind === 'close')
+      out.push(
+        `- المرحلة ${w.stage.id} (${w.stage.title}): نجحت فحوصها على ${w.run.branch}، وإقفالها لك: ${para(w.run.his)}`,
+        `      تنتهي إذا: ${para(w.stage.exit)}`,
+        say(listExit('stage_close', { stage: w.stage.id }))
+      );
+    else
+      out.push(
+        `- خطة لم يُجِزها التفويض: ${para(w.why.join('; '))}`,
+        say(mandateExit('mandate_decision', w.id).split('\n')[0])
+      );
+  }
+  out.push('', n.review.length ? `قائمة المراجعة، متى شئت: ${n.review.length}` : 'قائمة المراجعة فارغة.');
+  for (const e of n.review)
+    out.push(
+      `- ${e.id}: ${e.taskId} (المرحلة ${e.stage}): وُضعت جانبًا بالتفويض بعد كل إصلاحاتها، وعملها على الفرع وفحوصها الآلية ناجحة. ${RISK[e.risk] ?? e.risk}`,
+      `      الملاحظة: ${para(e.finding)}`,
+      `      ← list --decide ${e.id} --fix|--keep --owner-said "…"`
+    );
+  if (n.fixes.length) {
+    out.push('', 'قررت إصلاحها ولم تأخذها مهمة بعد:');
+    for (const e of n.fixes) out.push(`- ${e.id} (${e.taskId}): «${e.decided.said}»`);
+  }
+  if (n.settled.length || n.answered.length)
+    out.push(
+      '',
+      'حُسم:',
+      ...n.settled.map(
+        (e: any) =>
+          `- ${e.id} (${e.taskId}): ${e.decided.as === 'fix' ? `إصلاح، في المهمة ${e.by}` : e.result === 'left_out' ? 'تُركت خارج الخطة' : e.held ? 'أُخذت كما هي' : 'تبقى كما هي'} («${e.decided.said}»)`
+      ),
+      ...n.answered.map((q: any) => `- ${q.id}: «${q.answered.said}»`)
+    );
   return out;
 }
 /** v0.15.0: by whose word the plan in force goes on: the owner's, the mandate's, or some tasks by one and some by the other. */
@@ -764,7 +930,8 @@ function report(d: Director) {
   const s = d.status(),
     live = s.tasks.filter((t: any) => t.state !== 'abandoned'),
     done = live.filter((t: any) => t.state === 'verified_done'),
-    taken = live.filter((t: any) => t.state === 'accepted'),
+    aside = live.filter(byMandate),
+    taken = live.filter((t: any) => t.state === 'accepted' && !byMandate(t)),
     weak = done.filter((t: any) => t.verification?.kind === 'review-only').length,
     dropped = s.tasks.length - live.length,
     open = s.attempts.filter(
@@ -777,7 +944,7 @@ function report(d: Director) {
     ...mainPlanLines(d),
     `الحالة: ${s.control?.paused ? 'متوقف مؤقتًا' : 'نشط'}؛ الخطة: ${s.control?.approved ? approvedSaid(d) : 'غير معتمدة'}`,
     ...mandateLines(d),
-    `تقدم الخطة المثبت: ${done.length}/${live.length}${weak ? ` (منها بمراجع فقط: ${weak})` : ''}${taken.length ? `؛ قبلها المالك بملاحظة قائمة: ${taken.length}` : ''}${dropped ? `؛ ملغاة: ${dropped}` : ''}`,
+    `تقدم الخطة المثبت: ${done.length}/${live.length}${weak ? ` (منها بمراجع فقط: ${weak})` : ''}${taken.length ? `؛ قبلها المالك بملاحظة قائمة: ${taken.length}` : ''}${aside.length ? `؛ وُضعت جانبًا بالتفويض: ${aside.length}` : ''}${dropped ? `؛ ملغاة: ${dropped}` : ''}`,
     ...(d.amendment()
       ? [
           ['active', 'suspended'].includes(d.mandate()?.state ?? '') &&
@@ -838,6 +1005,8 @@ Main plan (the project's stages, in order; the owner approves it once)
   main-plan --file main-plan.json        check and show the stages, hash on stdout | main-plan (where the project is) | main-plan --withdraw
   main-plan --approve HASH --owner-said "WORDS"    from then on a plan names its stage, and a plan out of order is refused
   main-plan --close STAGE --evidence TEXT --owner-said "WORDS"    the owner says the stage's exit condition is met
+                                         a stage may carry "exitChecks" (machine checks) and "ownerSees": true. Under a mandate the director
+                                         runs the checks when the stage's plan is complete, and closes the stage unless the owner looks first
   main-plan --allow STAGE --owner-said "WORDS"     the owner takes one plan out of the order
 Mandate (v0.15.0): the owner's word that plans inside a law go on without them. Never given, taken back or tried by the manager alone
   mandate --grant --owner-said "WORDS" [--machine-isolated] [--knowing]    bound to the main plan, the team and the delivery on record;
@@ -846,6 +1015,11 @@ Mandate (v0.15.0): the owner's word that plans inside a law go on without them. 
   mandate --shadow --owner-said "WORDS"  the decider decides, and the owner still approves: the report says how often both said the same
   mandate --revoke --owner-said "WORDS" | mandate (its state, what went on under it, the last decision)
   decide                                 ask for the decision on the plan or the tasks that wait (plan and amend ask by themselves)
+The owner's list (v0.16.0): under a mandate, what waits for them comes in one message, when nothing goes on without them or a stage ends
+  list [--json]                          what was done, what waits for the owner with the recommendation, then the review list
+  list --decide ID --fix|--keep --owner-said "WORDS"    --fix: a task of the next plan does it again; --keep: it stays as it is
+  list --answer ID --owner-said "WORDS"  the owner's answer to a question
+  question --text TEXT --recommend TEXT [--task ID]    the manager asks, with what it advises. It stops nothing and reaches them with the rest
 Plan (owner approves once)
   plan --file plan.json (summary on stderr, hash on stdout) | plan-show
   skill list | skill check NAME          skills for the agents (prompts/skills/NAME.md, on the form in prompts/skill.md): each one's state,
@@ -1136,7 +1310,8 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
     ['status', 'report', 'plan-show', 'brief', 'guard-task'].includes(command) ||
     (command === 'deliver' && has('status')) ||
     (command === 'map' && !has('forget')) ||
-    (command === 'mandate' && !['grant', 'shadow', 'revoke'].some(has));
+    (command === 'mandate' && !['grant', 'shadow', 'revoke'].some(has)) ||
+    (command === 'list' && !has('decide') && !has('answer'));
   const d = new Director(state, { readOnly }),
     a = new CliAdapter(d);
   // The relay holds the record for a moment every few seconds. A command that meets it waits instead of failing; the relay itself tries again next cycle.
@@ -1449,8 +1624,13 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
           );
         const h = d.setPlan(input);
         console.error(stageSaid(d, d.get('plan').spec));
-        console.error(describePlan(d.get('plan').spec, h));
+        console.error(describePlan(d.get('plan').spec, h, d.deliveryPreflight()?.on));
         deliveryWarnings(d);
+        for (const e of d.openFixes())
+          if (!input.tasks.some((t: any) => t.answers?.includes(e.id)))
+            console.error(
+              `WARNING: the owner decided that ${e.id} (${e.taskId}) be put right, and no task of this plan names it in "answers"`
+            );
         // Choices the owner made for single tasks of the plan before this one do not carry over. Say so, so they are asked again and not assumed.
         const dropped = d.all('event').find((e: any) => e.type === 'team_task_choices_dropped' && e.by === h);
         if (dropped)
@@ -1500,7 +1680,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
         const p = d.get('plan');
         if (!p) throw new Error('no plan');
         console.log(stageSaid(d, p.spec));
-        console.log(describePlan(p.spec, p.hash));
+        console.log(describePlan(p.spec, p.hash, d.deliveryPreflight()?.on));
         deliveryWarnings(d, console.log);
         break;
       }
@@ -1564,6 +1744,55 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
           );
         }
         console.log(mainPlanLines(d).join('\n') || 'No main plan is recorded');
+        // v0.16.0: what the exit checks of the stage said the last time, for the manager that repairs or the owner who closes it.
+        const now = d.mainPlan() && currentStage(d.mainPlan()!),
+          ran = now && d.exitRunNow(now);
+        if (ran)
+          console.log(
+            `Exit checks of stage ${now.id} on ${ran.branch} at ${String(ran.commit).slice(0, 12)}: ${ran.state === 'done' ? (ran.passed ? 'passed' : `failed${ran.round ? ` (round ${ran.round} of ${EXIT_ROUNDS})` : ''}`) : `not judged yet, try ${ran.tries}${ran.why ? `: ${ran.why}` : ''}`}\n${(ran.results ?? []).map((x: any) => `[${x.id}] exit ${x.exitCode ?? 'none'}${x.timedOut ? ', timed out' : ''}\n${checkOutput(x, 3000)}`).join('\n')}`
+          );
+        break;
+      }
+      case 'question': {
+        const q = d.ask({ text: required('text'), recommend: required('recommend'), taskId: flag('task') });
+        console.log(
+          JSON.stringify(
+            {
+              asked: q.id,
+              next: `It stops nothing: it reaches the owner with everything else that waits for them (./director list). Do not ask it again in the chat. ${d.nextStep(undefined)}`
+            },
+            null,
+            2
+          )
+        );
+        break;
+      }
+      case 'list': {
+        if (has('decide') && has('answer')) throw new Error('pass --decide or --answer, not both');
+        if (!has('decide') && !has('answer')) {
+          console.log(has('json') ? JSON.stringify(d.listNow(), null, 2) : listLines(d).join('\n'));
+          break;
+        }
+        const said = flag('owner-said')?.trim();
+        if (!said || said.startsWith('--'))
+          throw new Error(
+            `the list is the owner's to decide. Manager: show it to them (./director list) with what you advise; when they say it, run this with --owner-said "<their exact words>"`
+          );
+        if (has('answer')) {
+          const q = d.answerQuestion(required('answer'), said);
+          console.log(`Recorded: ${q.id} is answered: «${q.answered.said}»`);
+          break;
+        }
+        if (has('fix') === has('keep')) throw new Error('pass one of --fix and --keep');
+        const e = d.decideEntry(required('decide'), has('fix') ? 'fix' : 'keep', said),
+          DONE: Record<string, string> = {
+            to_fix: `${e.id} is to be put right: a task of the next plan, or an added one, names it in "answers". It stays open until then${e.held ? `. ${e.taskId} and what waited for it are out of the plan in force; its work is kept beside the branch` : ''}`,
+            kept: `${e.id} stays as it is`,
+            taking: `${e.taskId} is taken as it is: its work goes back into the project and its machine checks run on it (./director collect). If they fail, or it does not fit on the work done since, it comes back to the list`,
+            taken: `${e.taskId} is accepted by the owner with the finding on record; what waited for it can start`,
+            left_out: `${e.taskId} is left out, with what waited for it: its machine checks do not pass, so it cannot be taken. Its work is kept beside the branch`
+          };
+        console.log(`Recorded, with the owner's words: ${DONE[e.result]}`);
         break;
       }
       case 'mandate': {
@@ -1604,6 +1833,10 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
             `WARNING: ${r.open.length} finding(s) of this stage were never put right, and no plan of the stage goes on under the mandate while they stand:\n${r.open.map(x => '- ' + x).join('\n')}\nShow them to the owner. If they give the mandate knowing of them, run it again with --knowing and their words`
           );
         console.log(mandateLines(d).join('\n'));
+        if (r.mandate.state === 'active')
+          console.log(
+            `   ما يمضي وحده: مهمة استنفدت إصلاحاتها تُوضع في قائمتك إن نجحت فحوصها ولم يكن في ملاحظتها خطر أمني أو على البيانات، وإلا تُحجز وحدها؛ والمرحلة التي لها فحوص نهاية تُقفل بها. يصلك إشعار واحد عند نهاية كل مرحلة أو حين لا يمضي شيء دونك. حدود الانتظار: ${EXIT_ROUNDS} جولات لفحوص نهاية المرحلة ثم سؤال لك؛ وتذكير المدير بعد ${REMIND_AT.map(k => k * 10).join(' و')} دقيقة، ومع الأخير تُبلَّغ أنت`
+          );
         if (d.decisionTarget()) console.log(d.nextStep(undefined, { decides: d.decisionTarget()!.hash }));
         break;
       }
@@ -1842,6 +2075,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
           console.log(`relay ${process.pid} started ${new Date().toISOString()} (Project Director v${VERSION})`);
         try {
           for (let i = 0; i < max && !stopped; i++) {
+            const seen = d.changes();
             // A manager in its own turn collects for itself; a wake-up then would queue behind that turn and arrive stale. Wake only a sleeping one.
             try {
               await d.tick(
@@ -1891,7 +2125,11 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
             // record's own policy (confirm, resend once after the stall threshold, then record it as undelivered): the relay stays for that long,
             // measured in time passed and not in cycles, whatever the interval.
             const tasks = d.currentTasks(),
-              over = tasks.length > 0 && tasks.every((t: any) => CLOSED.includes(t.state)) && !d.decisionPending(),
+              over =
+                tasks.length > 0 &&
+                tasks.every((t: any) => CLOSED.includes(t.state)) &&
+                !d.decisionPending() &&
+                !d.stageOpen(),
               owed = d.all('inbox').some((e: any) => ['pending', 'unknown'].includes(e.notification));
             if (over && owed && !lingerSince) lingerSince = Date.now();
             // v0.12.2 (D): a description refused by gh is tried again by this loop's delivery steps (at most six tries of the same text): stay for them.
@@ -1913,6 +2151,13 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
               break;
             }
             if (i + 1 < max && !stopped) await pause();
+            // v0.16.0: it stays while the mandate is open, for days if it must. With nothing in flight and nothing to send it reads one number,
+            // whether another process wrote the record; a whole step follows a change, and once a minute for what waits on the clock.
+            for (
+              const from = Date.now(), sleeps = relay && i + 1 < max && d.asleep();
+              sleeps && !stopped && d.changes() === seen && Date.now() - from < d.stallMs;
+            )
+              await pause();
           }
         } finally {
           process.off('SIGINT', stop);
@@ -2013,7 +2258,10 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
       ['approve', 'dispatch', 'verify', 'collect', 'retry', 'resume', 'accept', 'resolve', 'checks', 'spend'].includes(
         command!
       ) ||
-      (d.get('mandate') && (['plan', 'amend', 'decide'].includes(command!) || (command === 'mandate' && has('grant'))))
+      (d.get('mandate') &&
+        !readOnly &&
+        (['plan', 'amend', 'decide', 'question', 'list', 'main-plan'].includes(command!) ||
+          (command === 'mandate' && has('grant'))))
     )
       ensureRelay(state, d);
   } finally {

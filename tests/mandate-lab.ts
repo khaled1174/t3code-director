@@ -16,6 +16,23 @@ export const MAIN = {
     { id: 'S2', title: 'Gate', usable: 'checked merges', exit: 'a bad merge is refused' }
   ]
 };
+// v0.16.0: three stages that close by a check of the project: `tests/exit.js NAME` passes when NAME.txt is on the branch.
+export const exitCheck = (name: string) => ({
+  id: `${name} is there`,
+  argv: [process.execPath, 'tests/exit.js', name]
+});
+export const MAIN3 = {
+  title: 'The product',
+  source: 'SPEC.md',
+  departures: 'none',
+  stages: ['S1', 'S2', 'S3'].map(id => ({
+    id,
+    title: `Part ${id}`,
+    usable: `use ${id}`,
+    exit: `${id}.txt is there`,
+    exitChecks: [exitCheck(id)]
+  }))
+};
 export const TEAM = { coordinator: 'agent A', reviewer: 'agent B' };
 export const step = (id: string, over: any = {}): any => ({
   id,
@@ -42,7 +59,7 @@ export type World = Lab & {
   /** Reopens the record as a new process would. */
   again(): World;
 };
-export async function world(o: { grant?: boolean; first?: any } = {}): Promise<World> {
+export async function world(o: { grant?: boolean; first?: any; main?: any } = {}): Promise<World> {
   const x = labFixture() as World;
   x.access = { worker: 'auto', review: 'auto' };
   x.clock = { t: Date.parse('2026-12-28T08:00:00Z') };
@@ -59,11 +76,16 @@ export async function world(o: { grant?: boolean; first?: any } = {}): Promise<W
   x.d.now = () => x.clock.t;
   mkdirSync(join(x.project, 'tests'));
   writeFileSync(join(x.project, 'tests', 'ok.js'), 'process.exit(0)\n');
+  if (o.main)
+    writeFileSync(
+      join(x.project, 'tests', 'exit.js'),
+      `const has=require('fs').existsSync(process.argv[2]+'.txt');console.log(has?'there':process.argv[2]+'.txt is missing');process.exit(has?0:1)\n`
+    );
   writeFileSync(join(x.project, 'SPEC.md'), 'build the engine, then the gate\n');
   sh(x.project, 'add', '-A');
   sh(x.project, 'commit', '-q', '-m', 'a check and the specification');
   if (o.first?.delivery?.mode === 'pr') sh(x.project, 'push', '-q', 'origin', 'main');
-  x.d.approveMainPlan(x.d.setMainPlan(MAIN), chat);
+  x.d.approveMainPlan(x.d.setMainPlan(o.main ?? MAIN), chat);
   x.d.setTeam(TEAM, 'A works and B reviews');
   if (o.first !== null) {
     x.d.approve(x.d.setPlan(o.first ?? good('the first, by the owner')), chat);
@@ -116,3 +138,47 @@ export const approvals = (x: World, h?: string) =>
   x.d.all('event').filter((e: any) => e.type === 'plan_approved' && (!h || e.hash === h));
 export const notices = (x: World, reason: string) => x.d.all('inbox').filter((e: any) => e.reason === reason);
 export const text = (p: string) => readFileSync(p, 'utf8');
+
+// ------------------------------------------------------------------ v0.16.0
+/** One run of the reviewer that fails with this finding; `risk` undefined leaves it unsaid. */
+export async function reviewFails(x: World, id: string, risk?: string, claim = 'the empty input is wrong') {
+  const a = await x.d.dispatchReview(id, 'review', x.adapter),
+    c = promptContract(x.d.get('attempt', a.id).prompt);
+  x.adapter.finish(x.d.get('attempt', a.id), {
+    taskId: id,
+    attemptId: a.id,
+    status: 'fail',
+    sourceHash: c.sourceHash,
+    criteria: Object.fromEntries(c.criteria.map((k: string) => [k, false])),
+    findings: [{ severity: 'blocking', ...(risk ? { risk } : {}), criterion: null, claim, evidence: 'a.js:2' }]
+  });
+}
+/** A task whose reviewer never passes it: three rounds, each with other content, until its repairs are used up. */
+export async function useUp(
+  x: World,
+  id: string,
+  risk?: string,
+  files: (n: number) => Record<string, string> = n => ({ [`${id}.txt`]: `try ${n}` })
+) {
+  for (let n = 1; ['ready', 'needs_fix'].includes(x.d.task(id).state) && n < 6; n++) {
+    await sendWork(x, id, files(n));
+    await collect(x);
+    if (x.d.task(id).state !== 'reported_done') continue;
+    await reviewFails(x, id, risk);
+    await collect(x);
+  }
+  return x.d.task(id);
+}
+/** One task worked, checked, passed and committed. */
+export async function doTask(
+  x: World,
+  id: string,
+  files: Record<string, string> = { [`${id}.txt`]: `${id} of ${x.d.get('plan').spec.title}` }
+) {
+  await sendWork(x, id, files);
+  await collect(x);
+  await sendReview(x, id, true);
+  await collect(x);
+  return x.d.task(id);
+}
+export const letters = (x: World) => x.d.all('inbox').filter((e: any) => e.type === 'letter');

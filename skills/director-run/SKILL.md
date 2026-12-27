@@ -34,7 +34,7 @@ The owner may have said that plans inside a law go on without them (`./director 
 
 - After `./director plan` or `amend` under an active mandate, wait for the decider's run (the command prints its session and `runId`), then `./director collect`. It answers `approved` with `"via": "mandate"`, and you dispatch the first task; or the decision comes back with its reasons (`.claude/skills/director-plan/SKILL.md`, "Under a mandate"); or it is the owner's question, and you show them the summary with the reasons. A wake-up says the same: `mandate_approved`, `mandate_back`, `mandate_decision`.
 - The decider runs on the reviewer's session, and nothing else is sent while it runs. A run of it that failed is no decision: `./director decide` asks again, three times at most for one plan.
-- When a plan is complete and the stage is still open, do not wait for the owner: draft the next plan of the stage and submit it. When the stage's exit condition is met, show them the evidence and ask whether to close it.
+- When a plan is complete and the stage is still open, do not wait for the owner: draft the next plan of the stage and submit it. It starts from the last plan's branch, merged or not; you choose nothing there. A stage with exit checks is run and closed by the director (v0.16.0, below). One without them, or with `ownerSees`, is the owner's: ask with `./director question`.
 - When the mandate is suspended, revoked or ended, nothing of a plan it approved is sent; `guides/stops.md` has the exits. Tell the owner once, and do not try again and again.
 - Never say that the owner approved a plan the mandate approved. In the account of a plan, say which it was.
 
@@ -49,3 +49,24 @@ Ending your turn is safe only when macOS runs the relay (v0.13.15); `./director 
 The project is fixed; its sessions change. Validate a new session's live project/environment/workspace through session-add, and retire obsolete destinations. Retirement is not remote cancellation. Never replace a worker while its run or descendants are unproven stopped. A refusal that names an unverified or unreadable T3 version is a stop for the owner (update Project Director or use a verified T3), never a reason to send outside the record or to wrap `t3`. Late results belong to their original task and attempt.
 
 Pause/revocation take priority. Quota is blocked_external, not a code failure or repair. Do not invent a retry date, keep asking the provider or switch paid providers. On a real unresolved dependency or scope issue, send the owner one concise decision with evidence. A report that was written but could not be read (invalid JSON) stops the task like any failed result; after `retry`, the next send tells the session not to redo finished work and to send the result again, valid. `retry` after quota, transport or check-environment recovery is within your authority. Rounds should shrink: when a task returns to needs_fix with the same finding it had before, the last repair treated a symptom; say exactly what is still wrong in the next direction. When to stop and ask the owner is in `CONSTRAINTS.md`; otherwise continue the approved plan. Keep reports short and memory outside chat.
+
+## What you do by yourself under a mandate, and when you ask (v0.16.0)
+
+The owner is away. What waits for them reaches them in one message, when nothing goes on without them or a stage ends. You never collect it, send it or repeat it in the chat.
+
+| What happens | What you do |
+|---|---|
+| A task used up its repairs, its checks pass, and the finding puts no security or data at risk | Nothing. The director set it aside on the owner's review list and committed it. Go on. Never say that the owner accepted it |
+| A task used up its repairs and is held | Write once what you advise: `./director question --task T --text "<what is to decide>" --recommend "<fix or keep, and why>"`. Then go on with every task that does not depend on it |
+| Something is unclear, and the main plan, the specification, `notes.md` or the project answers it | Decide, and write the decision in `notes.md` |
+| Something is unclear, both answers can be undone, and neither is against what was agreed | Decide for the one that is easier to undo, and write it in `notes.md`. Do not ask |
+| It would change the specification, the order, the team, what is published, or a result only the owner can judge | `./director question --text "..." --recommend "..."`. Go on with what does not depend on the answer; plan around it, not through it |
+| A plan is complete and its stage has exit checks | `./director collect`: the director ran them. They passed: the stage is closed, and you draft the first plan of the next one. They failed: `./director main-plan` prints what they said; the next plan of the stage repairs the cause, never the check |
+| A plan is complete and the stage is the owner's to close | When its condition is met: `./director question --text "Stage S: <the evidence>. Close it?" --recommend "..."`. When it is not: the next plan |
+| The owner decided on an entry or answered a question | You are woken with their words. A `--fix` is a task with `"answers": ["L1"]`; anything else is written in `notes.md` and acted on |
+| Nothing is left that is yours | End your turn. The answer wakes you |
+
+- **A question has a recommendation, always**, and is written for someone who was away for a day: what is to decide, what each answer leads to, what you would do. One question for one decision. Ask it once.
+- When the owner is here, show them `./director list` as it is, and record what they say in their words: `./director list --decide L1 --fix|--keep --owner-said "..."`, `./director list --answer Q1 --owner-said "..."`. Never decide an entry for them.
+- When you have a move and do not make it, you are reminded after 10 and 40 minutes, and after 100 the owner is told that the work stands still. If you are waiting for something, it is a question; if it is not, make the move.
+- When every stage is closed the mandate ends. Give the final account from `./director report` and `./director list`: what was verified, what was set aside under the mandate, what the owner decided.

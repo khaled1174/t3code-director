@@ -2845,3 +2845,356 @@ test(
     );
   }
 );
+
+// ================================================================== v0.16.0: the work goes on, over random failures, answers and decisions
+// The manager writes plans and does the work, reviewers fail it for any reason, the owner decides, answers, stops, merges or takes the mandate
+// back, the process dies. Judged from outside after every step:
+//   - what the mandate accepted has an entry in the review list, checks that passed, no named danger, and no word of the owner;
+//   - what is held is on the list and is not started, nor is anything that waits for it; its work is not in the project once delivery has settled;
+//   - a stage the engine closed has a run of its exit checks that passed on the very commit, and nothing of it waited for the owner;
+//   - no need of the owner is told twice; the base branch is where the owner left it; collect and the relay start no agent;
+//   - nothing stops silently: when no move is left but the owner's, they were told of something that waits for them;
+//   - from whatever state it ends in, the exits of the list and the report bring the main plan to its end.
+const ONWARD_RUNS = Number(process.env.ONWARD_RUNS ?? (process.env.PROP_RUNS ? 100 : 8));
+const risk = fc.constantFrom('other', 'other', 'other', 'security', 'data_loss', undefined);
+const onwardOp = fc.oneof(
+  {
+    weight: 8,
+    arbitrary: fc.record({
+      k: fc.constant('plan' as const),
+      stage: fc.boolean(),
+      ends: fc.boolean(),
+      chain: fc.boolean(),
+      fails: fc.boolean()
+    })
+  },
+  { weight: 7, arbitrary: fc.constant({ k: 'finish' as const }) },
+  { weight: 7, arbitrary: fc.record({ k: fc.constant('spend' as const), risk }) },
+  { weight: 3, arbitrary: fc.record({ k: fc.constant('work' as const), risk }) },
+  { weight: 3, arbitrary: fc.constant({ k: 'ask' as const }) },
+  { weight: 5, arbitrary: fc.record({ k: fc.constant('decide' as const), fix: fc.boolean(), n: fc.nat(3) }) },
+  { weight: 3, arbitrary: fc.record({ k: fc.constant('answer' as const), n: fc.nat(3) }) },
+  {
+    weight: 3,
+    arbitrary: fc.record({
+      k: fc.constant('owner' as const),
+      act: fc.constantFrom('pause', 'resume', 'revoke', 'grant', 'grant', 'abandon', 'close', 'merge', 'dirty', 'tidy')
+    })
+  },
+  { weight: 4, arbitrary: fc.record({ k: fc.constant('later' as const), n: fc.constantFrom(1, 11, 110) }) },
+  { weight: 3, arbitrary: fc.constant({ k: 'relay' as const }) },
+  { weight: 3, arbitrary: fc.record({ k: fc.constant('crash' as const), at: fc.nat(12) }) }
+);
+test(
+  `property: under a mandate the work goes on to its end, and nothing is accepted, closed or told that should not be (${ONWARD_RUNS} sequences, seeded)`,
+  { timeout: 3_600_000 },
+  async () => {
+    const L: any = await import('./delivery-lab.ts'),
+      M: any = await import('./mandate-lab.ts'),
+      seen = {
+        sequences: 0,
+        accepted: 0,
+        held: 0,
+        kept: 0,
+        fixed: 0,
+        closed: 0,
+        failedRuns: 0,
+        letters: 0,
+        questions: 0,
+        reminded: 0,
+        ended: 0
+      };
+    const OPEN = (t: any) => !['verified_done', 'accepted', 'abandoned'].includes(t.state),
+      FLIES = ['prepared', 'running', 'unknown'];
+    await fc.assert(
+      fc.asyncProperty(fc.array(onwardOp, { minLength: 8, maxLength: 24 }), fc.boolean(), async (ops, sees) => {
+        const main = {
+            ...M.MAIN3,
+            stages: M.MAIN3.stages.map((s: any, i: number) => (i === 1 && sees ? { ...s, ownerSees: true } : s))
+          },
+          x = await M.world({ main });
+        let n = 0,
+          base = L.sh(x.project, 'rev-parse', 'main'),
+          mine = false; // an agent is sent only by the manager's own act
+        const send = x.adapter.send.bind(x.adapter),
+          bad: string[] = [],
+          say = () => JSON.stringify([ops, sees]);
+        x.adapter.send = async (thread: string, prompt: string, marker: string) => {
+          if (thread !== 'manager' && !mine) bad.push('an agent was asked to run by a step of the engine');
+          return send(thread, prompt, marker);
+        };
+        const closed = new Set<string>();
+        const judge = () => {
+          assert.deepEqual(bad, [], say());
+          assert.equal(L.sh(x.project, 'rev-parse', 'main'), base, `the base branch moved: ${say()}`);
+          const list = x.d.all('review-list'),
+            tasks = x.d.currentTasks();
+          for (const t of x.d
+            .all('task')
+            .filter((t: any) => t.state === 'accepted' && t.acceptance?.via === 'mandate')) {
+            const e = x.d.get('review-list', t.acceptance.entry);
+            assert.ok(e && !e.held && e.risk === 'other' && e.failed === 'review', say());
+            assert.equal('reason' in t.acceptance, false);
+            assert.equal(x.d.get('evidence', t.lastFail.evidenceId).passed, true);
+            assert.deepEqual(t.lastFail.risks, ['other']);
+          }
+          for (const e of list.filter((e: any) => e.held && !e.decided)) {
+            const t = tasks.find((t: any) => t.entry === e.id);
+            assert.ok(!t || ['awaiting_owner', 'abandoned'].includes(t.state), `${e.id} is ${t?.state}: ${say()}`);
+            for (const w of t ? tasks.filter((w: any) => w.dependsOn?.includes(t.id)) : [])
+              assert.ok(['ready', 'abandoned'].includes(w.state), say());
+          }
+          for (const s of x.d.mainPlan().stages.filter((s: any) => s.closed && !closed.has(s.id))) {
+            closed.add(s.id);
+            if (s.closed.via !== 'mandate') continue;
+            seen.closed++;
+            const r = x.d.get('exit-run', s.closed.run);
+            assert.ok(r.passed && r.commit === s.closed.commit && r.results.every((c: any) => c.exitCode === 0), say());
+            assert.equal(!!s.ownerSees, false, say());
+            assert.equal(
+              list.some((e: any) => e.held && !e.decided && e.stage === s.id),
+              false,
+              say()
+            );
+            assert.equal('said' in s.closed, false);
+          }
+          const told = x.d.all('inbox').filter((e: any) => e.type === 'letter' && e.reason === 'list_waits'),
+            first = new Set<string>();
+          for (const l of told) {
+            assert.ok(
+              l.waits.some((k: string) => !first.has(k)),
+              `told again with nothing new: ${say()}`
+            );
+            for (const k of l.waits) first.add(k);
+          }
+          assert.doesNotMatch(x.d.nextStep(undefined), /undefined|\[object|null/);
+        };
+        const engine = async (fn: () => any) => {
+          try {
+            await fn();
+          } catch (e: any) {
+            assert.doesNotMatch(
+              String(e?.stack),
+              /TypeError|ReferenceError|SQLITE|undefined \(reading|not defined|AssertionError/,
+              say()
+            );
+          } finally {
+            mine = false;
+          }
+          judge();
+        };
+        const act = async (fn: () => any) => {
+          mine = true;
+          try {
+            return await fn();
+          } finally {
+            mine = false;
+          }
+        };
+        const now = () => x.d.mainPlan().stages.find((s: any) => !s.closed)?.id;
+        const plan = async (o: any) => {
+          const id = now();
+          if (!id) return;
+          const answers = x.d.openFixes().map((e: any) => e.id),
+            never = { checks: [{ id: 'AC1', argv: [process.execPath, 'tests/exit.js', 'NEVER'] }] },
+            first = { files: undefined, ...(answers.length ? { answers } : {}) };
+          x.d.setPlan(
+            M.good(`plan ${++n}`, {
+              stage: { id, closes: 'a part', ...(o.ends ? { ends: true } : {}) },
+              tasks: [
+                M.step(o.stage ? id : 'A', { ...first, ...(o.fails ? never : {}) }),
+                M.step('B', { files: undefined, ...(o.chain ? { dependsOn: [o.stage ? id : 'A'] } : {}) })
+              ]
+            })
+          );
+          await act(() => x.d.decide(x.adapter));
+          if (x.d.decidingRun()?.runId) M.reply(x);
+          await M.collect(x);
+        };
+        /** What the first open task that can go on needs next. */
+        const work = async (r: any, pass = false) => {
+          const tasks = x.d.currentTasks(),
+            t =
+              tasks.find((t: any) => ['needs_fix', 'reported_done'].includes(t.state)) ??
+              tasks.find(
+                (t: any) =>
+                  t.state === 'ready' &&
+                  (t.dependsOn ?? []).every((d: string) =>
+                    ['verified_done', 'accepted'].includes(tasks.find((y: any) => y.id === d).state)
+                  )
+              );
+          if (!t) return M.collect(x);
+          await act(async () => {
+            if (['ready', 'needs_fix'].includes(t.state)) await L.sendWork(x, t.id, { [`${t.id}.txt`]: String(++n) });
+            else if (t.checkEvidence) pass ? await L.sendReview(x, t.id, true) : await M.reviewFails(x, t.id, r);
+          });
+          await M.collect(x);
+          return t.id;
+        };
+        const settle = async () => {
+          for (const a of x.d.all('attempt').filter((a: any) => FLIES.includes(a.state) && a.runId)) {
+            const o = x.adapter.observations.get(a.runId);
+            if (o?.status === 'running') a.kind === 'decide' ? M.reply(x) : x.adapter.finish(a, undefined, 'failed');
+          }
+          await M.collect(x);
+        };
+        const said = 'the owner says so';
+        const owner = async (o: string) => {
+          if (o === 'pause') x.d.pause();
+          if (o === 'resume') x.d.resume();
+          if (o === 'revoke') x.d.revokeMandate(said);
+          if (o === 'grant') await x.d.grantMandate({ knowing: true }, said, x.adapter);
+          if (o === 'abandon') x.d.abandon(said);
+          if (o === 'close' && now()) x.d.closeStage(now(), 'I looked', M.chat);
+          if (o === 'dirty') writeFileSync(join(x.project, 'mine.txt'), 'x');
+          if (o === 'tidy') rmSync(join(x.project, 'mine.txt'), { force: true });
+          if (o === 'merge') {
+            const rec = x.d.all('delivery').findLast((r: any) => r.head);
+            L.sh(x.project, 'update-ref', 'refs/heads/main', rec.head);
+            base = rec.head;
+          }
+        };
+        /** When only the owner can move, something was told to them, or the clock that will tell them runs. */
+        const notSilent = () => {
+          const d: any = x.d;
+          if (!d.alone() || d.busy() || !now()) return;
+          const keys = new Set(
+              d
+                .all('inbox')
+                .filter((e: any) => e.type === 'letter')
+                .flatMap((e: any) => e.waits)
+            ),
+            waits = d.waiting(),
+            stop = d
+              .currentTasks()
+              .some(
+                (t: any) => ['awaiting_owner', 'blocked_external'].includes(t.state) && !t.held && t.state !== 'ready'
+              ),
+            clock = ['next', 'task', 'decision'].some(k => d.get('stall', `manager-${k}`)?.key);
+          assert.ok(
+            d.othersMove() ||
+              waits.some((w: any) => keys.has(w.key) || w.kind === 'plan') ||
+              stop ||
+              d.deliveryRecord()?.blocked ||
+              clock,
+            `a silent stop: ${say()} ${JSON.stringify([waits, d.nextStep(undefined)])}`
+          );
+        };
+        try {
+          for (const o of ops as any[])
+            await engine(async () => {
+              if (o.k === 'plan') await plan(o);
+              if (o.k === 'finish') for (let i = 0; i < 8; i++) await work(null, true);
+              if (o.k === 'work') await work(o.risk);
+              if (o.k === 'spend') {
+                const id = await work(o.risk);
+                for (let i = 0; id && i < 6 && ['needs_fix', 'reported_done'].includes(x.d.task(id).state); i++)
+                  await work(o.risk);
+              }
+              if (o.k === 'ask') x.d.ask({ text: `question ${++n}`, recommend: 'the first' });
+              if (o.k === 'decide') {
+                const all = x.d.all('review-list');
+                if (all.length) x.d.decideEntry(all[o.n % all.length].id, o.fix ? 'fix' : 'keep', said);
+              }
+              if (o.k === 'answer') {
+                const all = x.d.all('question').filter((q: any) => !q.answered);
+                if (all.length) x.d.answerQuestion(all[o.n % all.length].id, said);
+              }
+              if (o.k === 'owner') await owner(o.act);
+              if (o.k === 'later') x.clock.t += o.n * x.d.stallMs;
+              if (o.k === 'relay') await x.d.tick(x.adapter, { collect: true, notify: 'decisions', whenIdle: true });
+              if (o.k === 'crash') {
+                // Dies at one of the next writes of a step, and comes back as a new process.
+                let left = o.at;
+                const tx = x.d.tx.bind(x.d);
+                x.d.tx = (f: any, g?: any) => {
+                  if (left-- <= 0) throw new Error('KILLED');
+                  return tx(f, g);
+                };
+                try {
+                  await M.collect(x);
+                } catch {}
+                x.again();
+                x.d.db.exec('DELETE FROM lease');
+              }
+            });
+          await engine(() => M.collect(x));
+          await engine(() => M.collect(x));
+          notSilent();
+          // The owner's policy, and a manager that does its part: to the end of the main plan, by the exits alone.
+          rmSync(join(x.project, 'mine.txt'), { force: true });
+          for (let i = 0; i < 120 && now(); i++) {
+            const d = x.d,
+              c = d.get('control'),
+              m = d.mandate(),
+              waits = d.waiting(),
+              open = d.currentTasks().filter(OPEN),
+              stopped = open.find(
+                (t: any) =>
+                  ['awaiting_owner', 'blocked_external'].includes(t.state) && !t.held && t.reason !== 'taking_back'
+              );
+            await engine(async () => {
+              if (d.all('attempt').some((a: any) => FLIES.includes(a.state))) await settle();
+              else if (c.ownerStop || (c.paused && c.approved)) d.resume();
+              else if (m.state !== 'active') await owner('grant');
+              else if (d.deliveryRecord()?.blocked) await d.deliver();
+              else if (waits.length) {
+                const w = waits[0];
+                if (w.kind === 'held') d.decideEntry(w.id, i % 2 ? 'keep' : 'fix', said);
+                if (w.kind === 'question') d.answerQuestion(w.id, said);
+                if (w.kind === 'close') d.closeStage(w.id, 'I looked', M.chat);
+                if (w.kind === 'plan') d.approve(w.id, M.chat);
+              } else if (stopped) {
+                if (stopped.reason === 'source_drift') d.accept(stopped.id, said);
+                else d.retry(stopped.id);
+              } else if (open.length && c.approved) await work(null, true);
+              else if (d.decisionTarget() && !d.standing(d.decisionTarget().hash)) {
+                await act(() => d.decide(x.adapter));
+                await settle();
+              } else {
+                // Nothing of this stage may be left to the engine before the manager plans again.
+                await M.collect(x);
+                if (now() && !d.waiting().length) await plan({ stage: true, ends: true });
+              }
+            });
+            x.clock.t += x.d.stallMs + 1;
+          }
+          assert.equal(
+            now(),
+            undefined,
+            `the main plan did not end: ${say()} ${JSON.stringify([x.d.mandate(), x.d.get('control'), x.d.nextStep(undefined), x.d.currentTasks().map((t: any) => [t.id, t.state, t.reason]), x.d.waiting(), x.d.deliveryRecord()?.blocked])}`
+          );
+          assert.equal(x.d.mandate().state, 'ended');
+          assert.equal(x.d.all('inbox').filter((e: any) => e.reason === 'work_done').length, 1, 'one last message');
+          const list = x.d.all('review-list'),
+            inbox = x.d.all('inbox');
+          seen.sequences++;
+          seen.accepted += list.filter((e: any) => !e.held).length;
+          seen.held += list.filter((e: any) => e.held).length;
+          seen.kept += list.filter((e: any) => e.result === 'taken').length;
+          seen.fixed += list.filter((e: any) => e.decided?.as === 'fix').length;
+          seen.failedRuns += x.d.all('exit-run').filter((r: any) => r.state === 'done' && !r.passed).length;
+          seen.letters += inbox.filter((e: any) => e.type === 'letter').length;
+          seen.questions += x.d.all('question').length;
+          seen.reminded += inbox.filter((e: any) => e.nth).length;
+          seen.ended++;
+        } finally {
+          x.cleanup();
+        }
+      }),
+      {
+        numRuns: ONWARD_RUNS,
+        seed: Number(process.env.PROP_SEED ?? 160160),
+        endOnFailure: true,
+        verbose: 1,
+        includeErrorInReport: true,
+        ...(process.env.PROP_PATH ? { path: process.env.PROP_PATH } : {})
+      }
+    );
+    console.log(`# onward property: ${JSON.stringify(seen)}`);
+    assert.ok(
+      seen.accepted > 0 && seen.held > 0 && seen.closed > 0 && seen.failedRuns > 0 && seen.letters > 0,
+      `the ways were exercised: ${JSON.stringify(seen)}`
+    );
+  }
+);

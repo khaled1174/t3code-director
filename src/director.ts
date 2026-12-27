@@ -28,8 +28,8 @@ import {
   excluded as NEVER_READ
 } from './evidence.ts';
 import * as G from './delivery.ts';
-import { currentStage, normalizeMainPlan, stageProblem } from './mainplan.ts';
-import type { MainPlan, MainPlanRecord, Stage } from './mainplan.ts';
+import { EXIT_ROUNDS, closesAlone, currentStage, normalizeMainPlan, stageProblem } from './mainplan.ts';
+import type { MainPlan, MainPlanRecord, Stage, StageState } from './mainplan.ts';
 import * as M from './mandate.ts';
 import type { Mandate } from './mandate.ts';
 
@@ -68,6 +68,8 @@ export type TaskSpec = {
   /** v0.11.0: the owner's answers to the two planning questions (director-plan): what must stay true, and what must have happened in the end. "none" is an answer. */
   rule?: string;
   eventually?: string;
+  /** v0.16.0: entries of the owner's review list (L1, L2) that the owner wants put right and this task puts right. */
+  answers?: string[];
 };
 /** What the manager found the project needs before work starts, each need tied to what it saw. Part of what the owner approves. */
 export type Readiness = {
@@ -236,6 +238,13 @@ export const BODY_RETRY_MS = 10 * 60 * 1000;
 export const BODY_TRIES_MAX = 6;
 /** Nothing more will run for these tasks under this plan. */
 export const CLOSED = [...SETTLED, 'abandoned'];
+/** v0.16.0: the plan waits for nothing more of this task: settled, or taken out by the owner's decision about it (`dropped`: the entry). */
+export const finished = (t: any): boolean =>
+  SETTLED.includes(t.state) || (t.state === 'abandoned' && typeof t.dropped === 'string');
+/** v0.16.0: this task used up its repairs under the mandate and waits for the owner, while the others go on. */
+export const isHeld = (t: any): boolean => t?.state === 'awaiting_owner' && !!t.held;
+/** v0.16.0: accepted by the mandate, with an entry in the review list; the owner has not said anything about it. */
+export const byMandate = (t: any): boolean => t?.state === 'accepted' && t.acceptance?.via === 'mandate';
 /**
  * Who is told what. 'decisions' is the manager-led mode: the manager is woken at every point where it decides
  * (evidence ready, checks failed, review verdict, exceptions, completion) but not for a bare "reported" with no evidence yet.
@@ -283,6 +292,8 @@ const REPAIR_PROTOCOL = [
   '3. Where it is wrong, change nothing for it and answer it in "responses" with the evidence: the code path, the guard that already handles it, or the test that pins the behavior.'
 ].join('\n');
 const clip = (v: any, n: number) => String(v ?? '').slice(0, n);
+/** The same on one line, for a sentence. */
+const short = (v: any, n: number) => clip(String(v ?? '').replace(/\s+/g, ' '), n);
 /**
  * v0.13.11: a reviewer's text cut for length ends at the last sentence end that fits, and says it was cut, so the coordinator never reads a
  * sentence that stops in the middle as if it were the whole evidence.
@@ -1129,7 +1140,8 @@ export const worstCaseRuns = (tasks: number, maxRepairs: number) => Math.min(100
 const MEANS_NONE =
   /^\s*(none|no|nobody|n\/a|without|zero|0|بدون|بلا|لا\s*يوجد|لا\s*أحد|لا\s*احد|ولا\s*أحد)(?=$|[\s:;,.،؛\-—(])/i;
 /** What the owner is about to approve: every command that will run with their privileges, and what will not be checked. */
-export function describePlan(spec: any, hash: string): string {
+// v0.16.0 `on`: under a mandate, the branch of the last plan that this one starts from.
+export function describePlan(spec: any, hash: string, on?: G.Stand): string {
   const lines = [
     `Plan: ${spec.title}`,
     `Hash: ${hash}`,
@@ -1214,13 +1226,15 @@ export function describePlan(spec: any, hash: string): string {
   if (spec.delivery) {
     const dl = spec.delivery,
       branch = dl.branch ?? G.defaultBranch(spec.title, hash);
-    const from = dl.base
-      ? dl.mode === 'pr'
-        ? `${dl.remote}/${dl.base}`
-        : dl.base
-      : dl.mode === 'pr'
-        ? `${dl.remote}'s default branch`
-        : 'the branch checked out at the first send';
+    const from = on
+      ? `${on.branch}, the last plan's branch, whose work is not in ${on.base ?? 'another branch'} yet`
+      : dl.base
+        ? dl.mode === 'pr'
+          ? `${dl.remote}/${dl.base}`
+          : dl.base
+        : dl.mode === 'pr'
+          ? `${dl.remote}'s default branch`
+          : 'the branch checked out at the first send';
     lines.push(
       `Delivery: ${dl.mode}; branch ${branch}, from ${from}${dl.mode === 'pr' ? `; remote ${dl.remote}${dl.draft ? '; draft pull request' : ''}` : ''}`
     );
@@ -1229,7 +1243,7 @@ export function describePlan(spec: any, hash: string): string {
     );
     if (dl.mode === 'pr')
       warnings.push(
-        `DECISION for the owner: when the plan is complete the director pushes ${branch} to ${dl.remote} and opens a ${dl.draft ? 'draft ' : ''}pull request against ${dl.base ?? 'its default branch'}: the work leaves this machine. Its description is the director's report (per task: commit, checks, review, the reviewer's advisories). Merging stays the owner's`
+        `DECISION for the owner: when the plan is complete the director pushes ${branch} to ${dl.remote} and opens a ${dl.draft ? 'draft ' : ''}pull request against ${on ? on.branch : (dl.base ?? 'its default branch')}: the work leaves this machine. Its description is the director's report (per task: commit, checks, review, the reviewer's advisories). Merging stays the owner's`
       );
     // v0.12.4 (A): what the owner approves includes the rule: nothing is written to GitHub that a reading of the same step does not prove.
     if (dl.mode === 'pr')
@@ -1347,7 +1361,9 @@ export function checkUpgrade(
 export function closingSentence(tasks: any[]): string {
   const how = (t: any) =>
     t.state === 'accepted'
-      ? 'accepted'
+      ? byMandate(t)
+        ? 'mandate'
+        : 'accepted'
       : t.state !== 'verified_done'
         ? 'not'
         : t.verification?.kind === 'checks+review'
@@ -1374,6 +1390,10 @@ export function closingSentence(tasks: any[]): string {
       "was accepted by the owner with a reviewer's blocking finding standing (kept in the director's record)",
       "were accepted by the owner with a reviewer's blocking finding standing (kept in the director's record)"
     ],
+    mandate: [
+      "used up its repairs and was set aside under the owner's mandate with a reviewer's blocking finding standing (in the owner's review list)",
+      "used up their repairs and were set aside under the owner's mandate with a reviewer's blocking finding standing (in the owner's review list)"
+    ],
     not: ['was not verified, and nothing of it is committed', 'were not verified, and nothing of them is committed']
   };
   const groups = new Map<string, string[]>();
@@ -1384,7 +1404,7 @@ export function closingSentence(tasks: any[]): string {
   if (tasks.length && groups.size === 1 && groups.has('both'))
     return "This work was produced by AI agents under Project Director: each task passed its machine checks and an independent review before the director committed it. Merging is the owner's decision.";
   const and = (l: string[]) => (l.length < 2 ? l[0] : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`);
-  const parts = ['both', 'review', 'checks', 'accepted', 'not']
+  const parts = ['both', 'review', 'checks', 'accepted', 'mandate', 'not']
     .filter(k => groups.has(k))
     .map(k => {
       const ids = groups.get(k)!;
@@ -1814,11 +1834,12 @@ export class Director {
       if (
         !g ||
         typeof g !== 'object' ||
-        Object.keys(g).some(k => !['id', 'closes'].includes(k)) ||
+        Object.keys(g).some(k => !['id', 'closes', 'ends'].includes(k)) ||
+        (g.ends !== undefined && g.ends !== true) || // v0.16.0
         [g.id, g.closes].some(v => typeof v !== 'string' || !v.trim() || v.length > 1000)
       )
         throw new Error(
-          'invalid stage: {"id":"the stage of the main plan","closes":"which part of its exit condition this plan meets"}'
+          'invalid stage: {"id":"the stage of the main plan","closes":"which part of its exit condition this plan meets"}, and "ends": true when this plan is to finish the stage'
         );
     }
     if (!Array.isArray(input.tasks) || !input.tasks.length || input.tasks.length > 100)
@@ -1849,6 +1870,17 @@ export class Director {
           t.files.some(p => !safePattern(p) || p.length > 500))
       )
         throw new Error(`invalid files in ${t.id}: a list of paths inside the project, relative, without ..`);
+      if (
+        t.answers !== undefined &&
+        (!Array.isArray(t.answers) ||
+          !t.answers.length ||
+          t.answers.length > 20 ||
+          new Set(t.answers).size !== t.answers.length ||
+          t.answers.some(a => typeof a !== 'string' || !this.get('review-list', a)))
+      )
+        throw new Error(
+          `invalid answers in ${t.id}: a list of entries of the owner's review list that this task puts right, such as ["L1"] (./director list)`
+        );
       if (!Array.isArray(t.criteria) || !t.criteria.length || new Set(t.criteria).size !== t.criteria.length)
         throw new Error('invalid criteria');
       t.criteria.forEach(c => text(c, 'criterion'));
@@ -2077,7 +2109,11 @@ export class Director {
       // A stage the owner closed stays closed in a new version only while its text is the same; a changed one is open again.
       const kept = (s: Stage) => {
         const o = old?.stages.find(x => x.id === s.id);
-        return o?.closed && o.title === s.title && o.usable === s.usable && o.exit === s.exit
+        return o?.closed &&
+          o.title === s.title &&
+          o.usable === s.usable &&
+          o.exit === s.exit &&
+          digest([o.exitChecks ?? null, !!o.ownerSees]) === digest([s.exitChecks ?? null, !!s.ownerSees])
           ? { closed: o.closed }
           : {};
       };
@@ -2101,28 +2137,34 @@ export class Director {
   /** The owner says the stage's exit condition is met, from what the manager showed them. */
   closeStage(id: string, evidence: string, by: { via: 'terminal' | 'chat'; said?: string }): MainPlanRecord {
     text(evidence, 'evidence');
-    return this.tx(() => {
-      const m = this.mainPlan();
-      if (!m) throw new Error('no main plan is approved');
-      const s = m.stages.find(x => x.id === id);
-      if (!s) throw new Error(`the main plan has no stage ${id}`);
-      if (s.closed) throw new Error(`stage ${id} is already closed`);
-      if (this.get('plan')?.spec.stage?.id === id && this.currentTasks().some(t => !CLOSED.includes(t.state)))
-        throw new Error(
-          `stage ${id} still has open tasks in the plan in force: finish them, or abandon the plan, first`
-        );
-      const closed = {
-          via: by.via,
-          ...(by.said ? { said: by.said.slice(0, 500) } : {}),
-          evidence: evidence.slice(0, 2000),
-          at: new Date(this.now()).toISOString()
-        },
-        rec = { ...m, stages: m.stages.map(x => (x.id === id ? { ...x, closed } : x)) };
-      this.put('main-plan', 'main', rec);
-      this.event('stage_closed', { stage: id, ...closed });
-      if (!currentStage(rec)) this.endMandate('every stage of the main plan is closed');
-      return rec;
-    });
+    return this.tx(() => this.closeStageIn(id, evidence, by));
+  }
+  /** Inside a transaction. v0.16.0: or by the mandate, on the evidence of the exit run it names; that road is taken by stageStep alone. */
+  private closeStageIn(
+    id: string,
+    evidence: string,
+    by: { via: 'terminal' | 'chat' | 'mandate'; said?: string; run?: string; commit?: string }
+  ): MainPlanRecord {
+    const m = this.mainPlan();
+    if (!m) throw new Error('no main plan is approved');
+    const s = m.stages.find(x => x.id === id);
+    if (!s) throw new Error(`the main plan has no stage ${id}`);
+    if (s.closed) throw new Error(`stage ${id} is already closed`);
+    if (this.get('plan')?.spec.stage?.id === id && this.currentTasks().some(t => !CLOSED.includes(t.state)))
+      throw new Error(`stage ${id} still has open tasks in the plan in force: finish them, or abandon the plan, first`);
+    const closed = {
+        via: by.via,
+        ...(by.said ? { said: by.said.slice(0, 500) } : {}),
+        evidence: evidence.slice(0, 2000),
+        at: new Date(this.now()).toISOString(),
+        ...(by.run ? { run: by.run, commit: by.commit } : {})
+      },
+      rec = { ...m, stages: m.stages.map(x => (x.id === id ? { ...x, closed } : x)) };
+    this.put('main-plan', 'main', rec);
+    this.event('stage_closed', { stage: id, ...closed });
+    this.stageEnded(id, by.via, currentStage(rec));
+    if (!currentStage(rec)) this.endMandate('every stage of the main plan is closed');
+    return rec;
   }
   /** The owner's decision to take one plan out of the main plan's order. */
   allowStage(id: string, by: { via: 'terminal' | 'chat'; said?: string }): MainPlanRecord {
@@ -2207,6 +2249,7 @@ export class Director {
     const spec = this.normalize(input);
     const hash = digest(spec);
     this.messagesFit(spec, spec.tasks);
+    this.answersHold(spec.tasks);
     this.tx(() => {
       this.notDeciding();
       if (this.get('plan-history', hash)) throw new Error('plan hash already exists; replay refused');
@@ -2325,6 +2368,8 @@ export class Director {
       spec,
       spec.tasks.filter((t: TaskSpec) => !ids.has(t.id))
     );
+    this.answersHold(input.tasks);
+    this.dependsOnDropped(spec);
     if (this.get('plan-history', hash)) throw new Error('plan hash already exists; replay refused');
     this.tx(() => {
       this.notDeciding();
@@ -2343,6 +2388,7 @@ export class Director {
     const plan = this.get('plan');
     if (!plan || plan.hash !== am.base || this.get('control')?.approved !== am.base)
       throw new Error('the plan changed since these additions were prepared; prepare them again');
+    this.dependsOnDropped(am.spec);
     if (
       this.all('attempt').some(a => UNSETTLED.includes(a.state)) ||
       this.all('check-job').some(j => ['prepared', 'started'].includes(j.state))
@@ -2458,6 +2504,10 @@ export class Director {
         if (m?.allowance && m.allowance.usedBy === null && m.allowance.stage === p!.spec.stage?.id)
           this.put('main-plan', 'main', { ...m, allowance: { ...m.allowance, usedBy: hash } });
       }
+      // v0.16.0: approved while the mandate is in force, the plan starts from what holds the last plan's work, as its summary said.
+      const dr = this.deliveryRecord();
+      if (dr && dr.state !== 'active' && dr.stands === undefined && this.standsNow())
+        this.putDelivery({ ...dr, stands: true });
       this.put('control', 'main', { paused: false, approved: hash });
       this.event('plan_approved', { hash, via: by.via, ...approvalSaid(by) });
       tell();
@@ -2723,7 +2773,7 @@ export class Director {
           throw new Error('another task pending verification');
         form(t);
         if (t.repairs > plan.spec.maxRepairs) {
-          this.tx(() => this.attention(t, 'repair_limit', true));
+          this.tx(() => this.repairsSpent(t));
           throw new Error('repair limit exhausted');
         }
       } else {
@@ -3063,7 +3113,9 @@ export class Director {
       if (
         !['blocked_external', 'awaiting_owner'].includes(t.state) ||
         !t.quiescent ||
-        ['repair_limit', 'run_limit', 'source_drift', 'protected_changed', 'git_changed'].includes(t.reason)
+        ['repair_limit', 'run_limit', 'source_drift', 'protected_changed', 'git_changed', 'taking_back'].includes(
+          t.reason
+        )
       )
         throw new Error('cannot retry unresolved run or exhausted policy');
       this.saveTask({
@@ -3196,7 +3248,7 @@ export class Director {
           quiet,
           listUpTo(changedPaths(signatures(source), signatures(after)), 20)
         );
-      else if (next.repairs > this.get('plan').spec.maxRepairs) this.attention(next, 'repair_limit', true);
+      else if (next.repairs > this.get('plan').spec.maxRepairs && (defect || !next.taking)) this.repairsSpent(next);
       else if (environment)
         this.eventOnce(`check-environment:${e.id}`, { taskId: id, type: 'needs_owner', reason: 'check_environment' });
       // The point where a leading manager decides: evidence is in (request the review), or the checks failed (write the repair).
@@ -3208,6 +3260,7 @@ export class Director {
           reason: 'checks_failed',
           detail: failed.map(r => r.id)
         });
+      else if (passed && this.task(id).taking) this.taken(this.task(id), e);
       else if (passed && this.task(id).review === 'checks') {
         // Item 35: the owner chose machine checks alone for this task. It is verified here and says so wherever it is shown.
         const pl = this.get('plan').spec,
@@ -3380,6 +3433,10 @@ export class Director {
   async step(adapter: Adapter, options: { advance?: boolean; collect?: boolean; notify?: Notify; whenIdle?: boolean }) {
     for (const j of this.all('check-job').filter(j => ['prepared', 'started'].includes(j.state))) {
       const quiet = j.pid === null || groupAlive(j.pid) === false;
+      if (j.stage) {
+        this.tx(() => this.exitJobLeft(j, quiet));
+        continue;
+      }
       this.tx(() => {
         const t = this.task(j.taskId);
         if (quiet) {
@@ -3664,14 +3721,21 @@ export class Director {
     }
     let hash = this.get('plan')?.hash;
     const all = this.currentTasks();
-    if (all.length && all.every(t => SETTLED.includes(t.state)))
-      this.eventOnce(`plan-complete:${hash}`, { type: 'plan_complete', reason: null });
+    if (all.length && all.every(finished))
+      this.eventOnce(`plan-complete:${hash}`, {
+        type: 'plan_complete',
+        reason: null,
+        ...(this.alone() ? { ownerNotified: 'in_list' } : {}) // v0.16.0: under a mandate the owner hears at the end of the stage
+      });
     // v0.10.0: commit what settled; at completion (pr) push and open the pull request. Outside every transaction; never un-completes the plan.
     this.deliveryStep();
     // v0.13.2 (B.3): an episode of shortage whose runs now cover the plan (an accept, tasks added with their runs) ends here, before any notice goes.
     // v0.13.3 (A.4): and one begins here, under either lead, told once (shortStep).
     this.shortStep();
-    if (this.get('mandate')) await this.mandateStep(adapter, !!options.advance);
+    if (this.get('mandate')) {
+      await this.mandateStep(adapter, !!options.advance);
+      await this.workStep();
+    }
     await this.deliverNotifications(adapter, options.notify ?? 'all', options.whenIdle);
     hash = this.get('plan')?.hash; // tasks added under the mandate in this very step gave the plan its new hash
     // Manager lead: gather evidence (deterministic, no model), tell the manager, and stop there. Starting work is the manager's act.
@@ -3780,7 +3844,7 @@ export class Director {
           ? 'superseded'
           : e.type === 'plan_complete' &&
               ((/^plan-complete:/.test(String(e.id)) && !String(e.id).endsWith(':' + current)) ||
-                !this.currentTasks().every(t => SETTLED.includes(t.state)))
+                !this.currentTasks().every(finished))
             ? 'superseded'
             : this.shortOver(e) || this.deliveryOver(e) || this.mandateOver(e)
               ? 'ended'
@@ -3876,13 +3940,13 @@ export class Director {
     });
     this.saveTask(next);
     if (next.state === 'needs_fix' && next.repairs > this.get('plan').spec.maxRepairs) {
-      this.attention(next, 'repair_limit', true);
+      this.repairsSpent(next, true);
       next = this.task(t.id);
     }
     this.eventOnce(a.id, {
       attemptId: a.id,
       taskId: t.id,
-      type: next.state,
+      type: isHeld(next) ? 'held' : next.state,
       reason: next.reason ?? null,
       detail: next.detail ?? null,
       ...(next.detailMore ? { detailMore: next.detailMore } : {})
@@ -4530,7 +4594,7 @@ export class Director {
       if (
         notify === 'decisions' &&
         (e.type === 'reported_done' ||
-          (e.type === 'verified_done' && this.currentTasks().every(t => SETTLED.includes(t.state))))
+          (['verified_done', 'accepted'].includes(e.type) && this.currentTasks().every(finished)))
       ) {
         this.put('inbox', e.id, { ...e, notification: 'suppressed' });
         continue;
@@ -4764,6 +4828,16 @@ export class Director {
     return this.tx(() => {
       text(reason, 'reason');
       const t = this.task(id);
+      // v0.16.0: a task held under the mandate has its entry in the owner's list; taking it is one decision, whichever command says it.
+      if (isHeld(t)) {
+        const why = this.unacceptable(t, { source: false });
+        if (why)
+          throw new Error(
+            `nothing to accept: ${why}. ./director list --decide ${t.entry} --fix has it done again; --keep leaves it out`
+          );
+        this.decideIn(t.entry, 'keep', reason);
+        return 'findings';
+      }
       // v0.13.2 (B.4): at the run limit too: the engine's lead met the limit at once where the manager's offered accept.
       if (
         t.state === 'needs_fix' ||
@@ -4852,30 +4926,48 @@ export class Director {
       throw new Error('work still in flight; resolve it first');
     const why = this.unacceptable(t);
     if (why) throw new Error('nothing to accept: ' + why);
+    const f = t.lastFail;
+    this.saveTask(
+      this.acceptedAs(t, { reason: reason.trim().slice(0, 1000) }, this.get('evidence', f.evidenceId), f.sourceHash)
+    );
+    this.event('owner_accepted_findings', {
+      taskId: t.id,
+      was: t.reason ?? 'needs_fix',
+      reason: reason.trim().slice(0, 500),
+      reviewAttemptId: f.reviewAttemptId,
+      sourceHash: f.sourceHash
+    });
+  }
+  /** The task as `accepted`: by the owner, with their words, or (v0.16.0) by the mandate, with its entry in the review list and no word of theirs. */
+  private acceptedAs(
+    t: any,
+    by: { reason: string; was?: string } | { via: 'mandate'; entry: string; was: string },
+    evidence: any,
+    sourceHash: string
+  ) {
     const f = t.lastFail,
-      evidence = this.get('evidence', f.evidenceId),
       plan = this.get('plan').spec,
       unchecked = t.criteria.filter((c: string) => !t.checks.some((k: Check) => k.id === c));
-    this.saveTask({
+    return {
       ...t,
       state: 'accepted',
       reason: null,
       ...det(null),
       quiescent: true,
       acceptance: {
-        reason: reason.trim().slice(0, 1000),
+        ...by,
         findings: t.findings ?? null,
-        was: t.reason ?? 'needs_fix',
+        was: by.was ?? t.reason ?? 'needs_fix',
         reviewAttemptId: f.reviewAttemptId,
-        sourceHash: f.sourceHash,
+        sourceHash,
         at: new Date(this.now()).toISOString()
       },
       verification: {
-        kind: 'owner-accepted',
+        kind: 'via' in by ? 'mandate-accepted' : 'owner-accepted',
         machineChecks: evidence.results.length,
         uncheckedCriteria: unchecked,
         reviewer: this.get('attempt', f.reviewAttemptId)?.threadId ?? null,
-        sourceHash: f.sourceHash,
+        sourceHash,
         advisories: (t.advisories ?? []).length,
         protected: !plan.protectedPaths?.length
           ? 'none-declared'
@@ -4885,14 +4977,7 @@ export class Director {
               ? 'observed-changes'
               : 'clean'
       }
-    });
-    this.event('owner_accepted_findings', {
-      taskId: t.id,
-      was: t.reason ?? 'needs_fix',
-      reason: reason.trim().slice(0, 500),
-      reviewAttemptId: f.reviewAttemptId,
-      sourceHash: f.sourceHash
-    });
+    };
   }
   /**
    * v0.13.7: the owner's decision to keep a project that is not a Git repository in Git. The engine, never an agent, runs `git init` and
@@ -5099,12 +5184,13 @@ export class Director {
     // is the state `awaiting_owner` (raised when a run's result is read: a protected file, a commit, drift under a review).
     // A stop that belongs to a plan since replaced is not something the owner can act on any more.
     const current = this.get('plan')?.hash ?? null,
-      open = !this.currentTasks().every(t => SETTLED.includes(t.state));
+      open = !this.currentTasks().every(finished);
     // v0.13.3 (A.5, departure 2 of docs/DESIGN-0.13.3.md): a shortage or a delivery stop is owed even when it was noted before the owner
     // turned notifying on: its notice is checked when it is handed over and sent only while its need stands. Every other kind keeps 0.5.0's rule.
     return this.all('inbox').filter(
       e =>
-        ['needs_owner', 'awaiting_owner', 'plan_complete', 'manager_idle'].includes(e.type) &&
+        ['needs_owner', 'awaiting_owner', 'plan_complete', 'manager_idle', 'letter'].includes(e.type) &&
+        !(e.nth && !e.last) && // v0.16.0: under a mandate the manager is reminded first
         !e.ownerNotified &&
         !['superseded', 'unattributed'].includes(e.notification) &&
         this.planOf(e) === current &&
@@ -5112,7 +5198,7 @@ export class Director {
         (!cfg.since ||
           String(e.time) >= cfg.since ||
           ['runs_short', 'delivery_blocked'].includes(e.reason) ||
-          (!!e.mandate && e.type === 'needs_owner')) // v0.15.0: the same: mandateOver says when its need is over
+          (!!e.mandate && ['needs_owner', 'letter'].includes(e.type))) // v0.15.0: the same: mandateOver says when its need is over
     );
   }
   // v0.12.4 (B): a receipt: the notice was sent (or tried) before this write; an upgrade that began since does not refuse its record.
@@ -5172,6 +5258,7 @@ export class Director {
     // resumed at its checks or its execution, or had its execution in flight.
     if (t.reason === 'run_limit') return n;
     if (t.reason === 'delivery_blocked' && t.deliveryHeld) t = { ...t, ...t.deliveryHeld };
+    if (t.taking) return n; // v0.16.0: its own checks run again, and no agent
     const own = t.review === 'checks' ? 0 : 1; // item 35: a task accepted on its checks alone has no review run
     if (t.state === 'reported_done' || t.state === 'running') return n + own;
     if (t.state === 'ready' || t.state === 'needs_fix') return n + 1 + own;
@@ -5413,6 +5500,8 @@ export class Director {
         'Your move: there is no plan yet: draft one and submit it with `./director plan --file <file>`.' +
         guideSaid('start')
       );
+    const onward = this.get('mandate') ? this.onwardMove(t, e) : null;
+    if (onward) return onward;
     const decided = this.get('mandate') ? this.decisionMove(e) : null;
     if (decided) return decided;
     if (c?.approved !== plan.hash) {
@@ -5441,7 +5530,7 @@ export class Director {
         "Your move: the plan is paused, and nothing is sent until it is resumed. Resuming is the owner's to say; when they do: `./director resume`." +
         guideSaid('run')
       );
-    if (tasks.length && tasks.every(x => SETTLED.includes(x.state))) {
+    if (tasks.length && tasks.every(finished)) {
       const am = this.amendment();
       if (am)
         return (
@@ -5452,10 +5541,10 @@ export class Director {
       if (held)
         return `Your move: the plan is complete and its work is committed here, and nothing is pushed: ${held}.${guideSaid('stops')}`;
       const stage = this.mandate()?.state === 'active' ? currentStage(this.mainPlan()!) : null;
-      if (stage)
-        return `Your move: the plan is complete, and the mandate goes on: stage ${stage.id} is open until the owner closes it. Read the account in \`./director report\`. When the stage's exit condition is met ("${clip(stage.exit, 300)}"), show the owner the evidence and ask whether to close it; that is theirs. When it is not, draft the next plan of this stage now, for what it still lacks, and submit it with \`./director plan --file <file>\`: it is decided under the mandate, with no question to the owner.${guideSaid('run')}`;
+      if (stage) return this.stageMove(stage);
       return (
-        'Your move: the plan is complete. Give the owner the final account from `./director report`, whose line for each task says how it was verified (machine checks and a review, a review only, checks only, or accepted by the owner): read the kind of verification from the record before you describe a result.' +
+        `Your move: the plan is complete${this.mainPlan() && !currentStage(this.mainPlan()!) && this.get('mandate') ? ' and every stage is closed; the mandate has ended. Show the owner `./director list` with it' : ''}. ` +
+        'Give the owner the final account from `./director report`, whose line for each task says how it was verified (machine checks and a review, a review only, checks only, or accepted by the owner): read the kind of verification from the record before you describe a result.' +
         guideSaid('run')
       );
     }
@@ -5519,6 +5608,9 @@ export class Director {
     }
     if (ready)
       return `Your move: ${t?.state === 'verified_done' ? `${t.id} is verified. ` : t?.state === 'accepted' ? `${t.id} is accepted by the owner with the reviewer's finding on record. ` : ''}read \`./director brief --task ${t?.id ?? ready.id}\`, then start the next task with what you learned, written on the form in prompts/direction-first.md to a file: \`./director dispatch --task ${ready.id} --direction-file <file>\`.${guideSaid('run')}`;
+    const kept = tasks.filter(isHeld).map(x => x.id);
+    if (kept.length)
+      return `Your move: nothing else can go on: ${kept.join(', ')} wait${kept.length > 1 ? '' : 's'} for the owner, and the director has told them, or tells them now. Show them \`./director list\` when they are here, record what they say with \`./director list --decide ID --fix|--keep --owner-said "<their words>"\`, and otherwise end your turn: their decision wakes you.${guideSaid('stops')}`;
     return 'Your move: nothing to start yet; `./director report` shows what is in flight.';
   }
   /** One reminder when a leading manager has had a decision in front of it for too long with nothing in flight. */
@@ -5538,15 +5630,22 @@ export class Director {
         t =>
           t.state === 'ready' &&
           (t.dependsOn ?? []).every((d: string) => SETTLED.includes(tasks.find(y => y.id === d)?.state))
-      );
+      ) ??
+      // v0.16.0: and a stop that is the manager's to end (retry), which nobody was reminded of.
+      (this.alone()
+        ? tasks.find(
+            t => t.state === 'blocked_external' && t.quiescent && !(t.retryAt && this.now() < Date.parse(t.retryAt))
+          )
+        : undefined);
     // v0.13.3 (A.8, S12): while no task waits for the manager the idle wait is reset, and the wait's start is in the key (as no-session's): the
     // same states again after a task was held and given back is another wait, told again (0.13.2: the same key, told nobody).
     if (!waiting) {
       if (this.get('stall', 'idle')?.key) this.put('stall', 'idle', { key: null });
       return;
     }
-    const key = `${hash}:${this.all('attempt').length}:${tasks.map(t => t.state).join(',')}`,
-      old = this.get('stall', 'idle'),
+    const key = `${hash}:${this.all('attempt').length}:${tasks.map(t => t.state).join(',')}`;
+    if (this.alone()) return this.remind(`task:${key}`, { taskId: waiting.id });
+    const old = this.get('stall', 'idle'),
       since = old?.key === key ? old.since : this.now();
     this.put('stall', 'idle', { key, since });
     if (this.now() - since >= this.idleMs)
@@ -5868,7 +5967,7 @@ export class Director {
         (this.repoOf(p.spec.delivery.remote) === m.delivery.repo
           ? null
           : `${m.delivery.remote} no longer names the repository it named when the owner gave the mandate: the owner puts its address back, or approves this plan themselves (\`./director approve --hash ${p.hash} --owner-said "<their words>"\`)`);
-    if (!why || !this.currentTasks().every(t => SETTLED.includes(t.state))) return null;
+    if (!why || !this.currentTasks().every(finished)) return null;
     return this.owed(this.deliveryRecord(), sha256(this.prBody())).any ? why : null;
   }
   private async mandateHolds(adapter: Adapter): Promise<string | null> {
@@ -6035,6 +6134,7 @@ export class Director {
     for (const t of this.all('task')) {
       const spec = this.get('plan-history', t.planHash);
       if (spec?.stage?.id !== stage || replaced.has(t.planHash) || t.state === 'verified_done') continue;
+      if (t.entry && this.get('review-list', t.entry)?.decided) continue; // v0.16.0: the owner was shown it and decided
       const listed = Array.isArray(t.lastReview?.findings) ? t.lastReview.findings : [],
         blocking = listed.filter((f: any) => f?.severity === 'blocking'),
         risks = new Set<string>([
@@ -6075,8 +6175,14 @@ export class Director {
         if (why.length) out[k] = { verdict: 'fail', by: 'code', evidence: why.join('\n') };
         return why.length > 0;
       };
+    const rounds = stage && this.roundsQuestion(stage.id);
     fail('in_stage', [
       ...(main?.hash === m.mainPlan ? [] : ['the mandate was given for another main plan']),
+      ...(rounds
+        ? [
+            `the exit checks of stage ${stage!.id} failed ${EXIT_ROUNDS} times and it is the owner's question now (${rounds.id}): nothing more is planned for this stage until they answer it`
+          ]
+        : []),
       ...(stage && x.spec.stage?.id === stage.id
         ? []
         : [
@@ -6108,6 +6214,7 @@ export class Director {
     if (
       !fail('checked', [
         ...work.broken,
+        ...(stage && !x.added ? this.exitUnprotected(stage, x.spec) : []),
         ...(size > T3_MESSAGE_MAX - 4000 // what the settled criteria add
           ? [
               `the plan is too long for the decider to read whole (about ${size} characters, and T3 takes ${T3_MESSAGE_MAX}): split it`
@@ -6143,6 +6250,7 @@ export class Director {
       models = this.all('session').filter(s => s.active),
       named: string[] = x.spec.allowedModels ?? [];
     fail('as_agreed', [
+      ...this.fixesLeftOut(x),
       ...(Object.keys(team).length ? [] : ['no team is on record for this plan']),
       ...(digest(team) === digest(m.team)
         ? []
@@ -6180,6 +6288,7 @@ export class Director {
       m = this.mandate()!,
       { tasks, skillTexts, amends, ...rest } = x.spec,
       open = stage ? this.openFindings(stage.id) : { list: [], more: 0 },
+      fixes = this.fixesNamed(x),
       mine = (t: any) => !x.added || x.added.includes(t.id);
     return M.renderDecision({
       marker: `[DIRECTOR:${x.hash}:${M.DECISION}:${attemptId}]`,
@@ -6201,6 +6310,8 @@ export class Director {
           title: stage.title,
           usable: stage.usable,
           exit: stage.exit,
+          ...(stage.exitChecks ? { exitChecks: stage.exitChecks } : {}),
+          ...(x.spec.stage?.ends ? { ends: true } : {}),
           closes: x.spec.stage?.closes ?? null
         },
         plan: { ...rest, tasks: tasks.filter(mine), ...(skillTexts ? { skillTexts } : {}) },
@@ -6208,6 +6319,7 @@ export class Director {
           ? { addsTo: tasks.filter((t: any) => !mine(t)).map((t: any) => ({ id: t.id, goal: clip(t.goal, 600) })) }
           : {}),
         agreed: { team: m.team, models: m.models, delivery: M.boundSaid(m.delivery) },
+        ...(fixes.length ? { ownerFixes: { note: M.FIXES_NOTE, list: fixes } } : {}),
         openFindings: open.list,
         ...(open.more ? { openFindingsMore: open.more } : {}),
         settled: Object.fromEntries(Object.entries(settled).map(([k, v]) => [k, v!.evidence])),
@@ -6712,14 +6824,7 @@ export class Director {
       old = this.get('stall', 'decision'),
       since = old?.key === key ? old.since : this.now();
     if (old?.key !== key) this.put('stall', 'decision', { key, since });
-    if (this.now() - since >= this.idleMs)
-      this.eventOnce(`manager-idle:decision:${key}`, {
-        taskId: null,
-        type: 'manager_idle',
-        reason: 'manager_idle',
-        mandate: true,
-        decides: now.hash
-      });
+    this.remind(`decision:${key}`, { taskId: null, mandate: true, decides: now.hash }, since);
   }
   /** A notice about the mandate whose need is over: not told to the manager or to the owner. */
   mandateOver(e: any): boolean {
@@ -6731,6 +6836,10 @@ export class Director {
       return this.get('control')?.approved !== this.get('plan')?.hash || !this.chain().includes(e.approves);
     if (e.reason === 'decision_unsettled') return !UNSETTLED.includes(this.get('attempt', e.attemptId)?.state);
     if (e.decides) return this.decisionTarget()?.hash !== e.decides || !this.liveMandate();
+    // v0.16.0
+    if (e.type === 'letter') return this.letterOver(e);
+    if (e.toPlan) return !this.liveMandate() || this.get('plan')?.hash !== e.toPlan || !!this.decisionTarget();
+    if (e.exitJob) return this.get('check-job', e.exitJob)?.state !== 'started';
     return false;
   }
   /** A relay has something to wait for before the plan is approved: a decision under way, or one the manager has not acted on. */
@@ -6762,7 +6871,7 @@ export class Director {
         : `Your move: wait for the decider's run in session ${run.threadId}${run.runId ? ` (t3_thread_wait runId=${run.runId})` : ''}, then \`./director collect\`. Nothing else is sent while it is in flight.${guideSaid('run')}`;
     if (!m || !x || m.state === 'shadow') return null;
     // Work of the plan in force goes on beside additions that wait.
-    if (x.added && !e?.decides && !this.currentTasks().every(t => SETTLED.includes(t.state))) return null;
+    if (x.added && !e?.decides && !this.currentTasks().every(finished)) return null;
     if (this.ownerStopped())
       return `Your move: the owner stopped the work, and nothing is decided until they say so; when they do: \`./director resume\`.${guideSaid('run')}`;
     const d = this.standing(x.hash),
@@ -6816,6 +6925,1070 @@ export class Director {
       deciding: run ? { attemptId: run.id, session: run.threadId, runId: run.runId, stuck: run.stuck ?? null } : null
     };
   }
+  // ------------------------------------------------------------------ v0.16.0: the work goes on (docs/DESIGN-0.16.0.md)
+  // Records: `review-list/<L1>`, what a task of the mandate left for the owner to look at, or (`held`) waits for them with; `question/<Q1>`;
+  // `exit-run/<stage>:<commit>:<checks>`, one run of a stage's exit checks. The one message to the owner is an inbox record of type `letter`.
+  /** The mandate stands and the owner has not stopped the work: the condition of everything in this part. */
+  private alone(): Mandate | null {
+    const m = this.mandate();
+    return m?.state === 'active' && this.mainPlan()?.hash === m.mainPlan && !this.ownerStopped() ? m : null;
+  }
+  private busy(): boolean {
+    return (
+      this.all('attempt').some(a => UNSETTLED.includes(a.state)) ||
+      this.all('check-job').some(j => ['prepared', 'started'].includes(j.state))
+    );
+  }
+  /**
+   * Inside a transaction: this task's repairs are used up. Without a mandate it stops for the owner, as before. Under one it is set aside as
+   * accepted, with an entry in the review list, when its machine checks pass on the very source that was reviewed and no blocking finding puts
+   * security or data at risk or leaves the risk unsaid. Otherwise it is held: it waits, with what depends on it, and the others go on.
+   * `told`: the caller tells the manager itself.
+   */
+  private repairsSpent(t: any, told = false) {
+    const stage = this.get('plan').spec.stage?.id;
+    // One the owner took and that came back keeps its entry, whatever became of the mandate meanwhile.
+    if (!t.entry && (!stage || !this.alone())) return this.attention(t, 'repair_limit', true);
+    const f = t.lastFail,
+      risks: string[] = f?.by === 'review' ? (f.risks?.length ? f.risks : ['unsaid']) : ['unsaid'],
+      harmless =
+        risks.every(r => r === 'other') &&
+        !t.taking &&
+        this.unacceptable(t) === null &&
+        this.get('evidence', f.evidenceId).results.length > 0 &&
+        !(t.protectedChanged?.length && !t.protectedAccepted),
+      old = t.entry ? this.get('review-list', t.entry) : null,
+      id = old?.id ?? `L${this.all('review-list').length + 1}`,
+      { taking, ...rest } = t;
+    this.put('review-list', id, {
+      id,
+      taskId: t.id,
+      planHash: t.planHash,
+      stage: old?.stage ?? stage,
+      goal: clip(t.goal, 600),
+      finding: clipSaid(t.findings ?? 'no finding is on record', 6000),
+      risk: ['security', 'data_loss', 'unsaid', 'other'].find(r => risks.includes(r)),
+      at: this.stamp(),
+      source: f?.by === 'review' ? f.sourceHash : t.sourceHash,
+      reviewAttemptId: f?.reviewAttemptId ?? null,
+      failed: f?.by === 'checks' ? 'checks' : 'review',
+      ...(harmless ? {} : { held: true, asked: (old?.asked ?? 0) + 1 }),
+      ...(taking
+        ? { returned: clip(taking.why ?? 'on top of the work done since, its machine checks fail', 600) }
+        : {}),
+      ...(old?.decided ? { before: [...(old.before ?? []), old.decided].slice(-10) } : {})
+    });
+    if (harmless) {
+      this.saveTask({
+        ...this.acceptedAs(
+          rest,
+          { via: 'mandate', entry: id, was: 'repair_limit' },
+          this.get('evidence', f.evidenceId),
+          f.sourceHash
+        ),
+        entry: id
+      });
+      // The type is the one the record has for a finding accepted as it stands; `via` says that it was not the owner.
+      this.event('owner_accepted_findings', {
+        taskId: t.id,
+        via: 'mandate',
+        entry: id,
+        reviewAttemptId: f.reviewAttemptId,
+        sourceHash: f.sourceHash
+      });
+    } else {
+      this.saveTask({
+        ...rest,
+        state: 'awaiting_owner',
+        reason: 'repair_limit',
+        quiescent: true,
+        held: true,
+        entry: id,
+        ...det(null)
+      });
+      this.event('task_held', { taskId: t.id, entry: id, risks, failed: f?.by ?? null });
+    }
+    if (!told)
+      this.eventOnce(`aside:${id}:${this.get('review-list', id).asked ?? 0}:${t.executionId ?? 'none'}`, {
+        taskId: t.id,
+        type: harmless ? 'accepted' : 'held',
+        reason: harmless ? null : 'repair_limit'
+      });
+  }
+  /** Tasks that had stopped at their repair limit before the mandate stood (given since, or suspended meanwhile). */
+  private sweepSpent() {
+    for (const t of this.currentTasks())
+      if (t.state === 'awaiting_owner' && t.reason === 'repair_limit' && !t.held && this.get('plan').spec.stage)
+        this.tx(() => {
+          this.repairsSpent(this.task(t.id));
+          for (const e of this.all('inbox').filter(
+            e => e.taskId === t.id && e.reason === 'repair_limit' && e.type !== 'held' && this.planOf(e) === t.planHash
+          ))
+            this.put('inbox', e.id, {
+              ...e,
+              ...(e.notification === 'pending' ? { notification: 'ended' } : {}),
+              ...(e.ownerNotified ? {} : { ownerNotified: 'in_list' })
+            });
+        });
+  }
+  // --- the owner's decisions
+  /** `--fix` or `--keep` for one entry of the list, in the owner's words. */
+  decideEntry(id: string, as: 'fix' | 'keep', said: string) {
+    return this.tx(() => this.decideIn(id, as, said));
+  }
+  private decideIn(id: string, as: 'fix' | 'keep', said: string): any {
+    if (typeof said !== 'string' || !said.trim())
+      throw new Error("the list is the owner's to decide: pass the owner's words with --owner-said");
+    const e = this.get('review-list', id);
+    if (!e)
+      throw new Error(
+        `the review list has no entry ${id}; it has ${
+          this.all('review-list')
+            .map(x => x.id)
+            .join(', ') || 'none'
+        }`
+      );
+    const t = this.currentTasks().find(t => t.entry === id),
+      by = this.answeredBy(e);
+    if (t?.taking) throw new Error(`${t.id} is being put back in the project and checked: ./director collect first`);
+    if (e.decided?.as === as) throw new Error(`${id} was decided already: ${as}, «${e.decided.said}»`);
+    if (e.decided?.as === 'fix' && by)
+      throw new Error(`${by.id} already answers ${id} (${by.state}), so it is no longer open to decide`);
+    let result: string = as === 'fix' ? 'to_fix' : 'kept';
+    const words = said.trim().slice(0, 1000);
+    if (isHeld(t)) {
+      if (as === 'keep' && this.acceptOffer(t)) {
+        const kept = this.deliveryRecord()?.aside?.[t.id],
+          why = kept ? null : this.unacceptable(t);
+        if (why) throw new Error(`${t.id} cannot be taken as it is: ${why}. --fix has it done again`);
+        if (kept) {
+          const { held, ...rest } = t;
+          this.saveTask({ ...rest, reason: 'taking_back', taking: { said: words, entry: id } });
+          result = 'taking';
+        } else {
+          this.acceptFindings(t, words);
+          result = 'taken';
+        }
+      } else {
+        this.dropTask(t, id);
+        if (as === 'keep') result = 'left_out';
+      }
+    }
+    const next = {
+      ...e,
+      ...(e.decided ? { before: [...(e.before ?? []), e.decided].slice(-10) } : {}),
+      decided: { as, said: words, at: this.stamp() },
+      result
+    };
+    this.put('review-list', id, next);
+    // What the manager asked or advised about a held task is settled by the decision on it.
+    if (e.held)
+      for (const q of this.all('question').filter(q => !q.answered && q.taskId === e.taskId))
+        this.put('question', q.id, { ...q, answered: { said: words, at: this.stamp(), entry: id } });
+    this.event('list_decided', { entry: id, taskId: e.taskId, as, result, ownerSaid: words.slice(0, 500) });
+    this.eventOnce(`list-decided:${id}:${(next.before ?? []).length + 1}`, {
+      taskId: null,
+      type: 'decision',
+      reason: 'list_decided',
+      mandate: true,
+      entry: id
+    });
+    return next;
+  }
+  /** Inside a transaction: the owner's decision takes a held task out of the plan, with every task that waited for it. None of those was started. */
+  private dropTask(t: any, entry: string) {
+    const out = new Set([t.id]);
+    for (let n = 0; n !== out.size;) {
+      n = out.size;
+      for (const x of this.currentTasks())
+        if (!CLOSED.includes(x.state) && (x.dependsOn ?? []).some((d: string) => out.has(d))) out.add(x.id);
+    }
+    for (const x of this.currentTasks().filter(x => out.has(x.id)))
+      this.saveTask({
+        ...x,
+        abandonedFrom: { state: x.state, reason: x.reason ?? null },
+        state: 'abandoned',
+        reason: 'abandoned',
+        quiescent: true,
+        held: false,
+        dropped: entry
+      });
+    this.event('tasks_dropped', { entry, tasks: [...out] });
+  }
+  /** Inside a transaction: the owner took a held task, its work is back, and its machine checks passed on the project as it is now. */
+  private taken(t: any, evidence: any) {
+    const { taking, ...rest } = t;
+    this.saveTask(this.acceptedAs(rest, { reason: taking.said, was: 'repair_limit' }, evidence, t.sourceHash));
+    this.put('review-list', taking.entry, { ...this.get('review-list', taking.entry), result: 'taken' });
+    this.event('owner_accepted_findings', {
+      taskId: t.id,
+      was: 'repair_limit',
+      reason: taking.said.slice(0, 500),
+      entry: taking.entry,
+      sourceHash: t.sourceHash
+    });
+    this.eventOnce(`evidence:${evidence.id}`, { taskId: t.id, type: 'accepted', reason: null });
+  }
+  // --- what the owner wants put right
+  /** The task, of a plan that was approved, that names this entry in `answers`; null while none does (or the one that did was abandoned). */
+  answeredBy(e: any): any {
+    return (
+      this.all('task').findLast(
+        t => t.answers?.includes(e.id) && t.state !== 'abandoned' && !!this.lastApproval(t.planHash)
+      ) ?? null
+    );
+  }
+  /** Entries the owner wants put right and no task has taken up. */
+  openFixes(): any[] {
+    return this.all('review-list').filter(e => e.decided?.as === 'fix' && !this.answeredBy(e));
+  }
+  private answersHold(tasks: any[]) {
+    for (const t of tasks)
+      for (const id of t.answers ?? [])
+        if (this.get('review-list', id)?.decided?.as !== 'fix')
+          throw new Error(
+            `${t.id} answers ${id}, and the owner has not decided that it be put right (./director list). Nothing was recorded`
+          );
+  }
+  private dependsOnDropped(spec: any) {
+    const gone = this.currentTasks().filter(t => t.state === 'abandoned' && t.dropped);
+    for (const t of spec.tasks)
+      for (const d of t.dependsOn ?? [])
+        if (gone.some(g => g.id === d) && !gone.some(g => g.id === t.id))
+          throw new Error(
+            `${t.id} depends on ${d}, which the owner's decision took out of the plan: it would never start`
+          );
+  }
+  /** The law, `as_agreed`: a new plan takes up what the owner had said, before it was written, must be put right. */
+  private fixesLeftOut(x: { hash: string; spec: any; added: string[] | null }): string[] {
+    if (x.added) return [];
+    const at = this.get('decision-wanted', x.hash)?.at ?? this.stamp(),
+      named = new Set(x.spec.tasks.flatMap((t: any) => t.answers ?? []));
+    return this.openFixes()
+      .filter(e => !named.has(e.id) && e.decided.at <= at)
+      .map(
+        e =>
+          `the owner decided that ${e.id} be put right (${e.taskId}: ${short(e.finding, 200)}), and no task of this plan does it: add one, with "answers": ["${e.id}"]`
+      );
+  }
+  private fixesNamed(x: { spec: any; added: string[] | null }) {
+    return x.spec.tasks
+      .filter((t: any) => !x.added || x.added.includes(t.id))
+      .flatMap((t: any) => (t.answers ?? []).map((id: string) => ({ task: t.id, e: this.get('review-list', id) })))
+      .map(({ task, e }: any) => ({ task, entry: e.id, of: e.taskId, finding: clip(e.finding, 1500) }));
+  }
+  // --- the manager's questions
+  /** One question for the owner, with the manager's recommendation. It stops nothing: it reaches them with the rest. */
+  ask(o: { text: string; recommend: string; taskId?: string }): any {
+    for (const [k, max] of [
+      ['text', 2000],
+      ['recommend', 1000]
+    ] as const)
+      if (typeof o[k] !== 'string' || !o[k].trim() || o[k].length > max)
+        throw new Error(
+          `a question needs its ${k === 'text' ? 'text' : 'recommendation: what you would do, and why'} (at most ${max} characters)`
+        );
+    return this.tx(() => {
+      if (!['active', 'suspended'].includes(this.mandate()?.state ?? ''))
+        throw new Error('no mandate is in force: ask the owner in this chat. Nothing was recorded');
+      if (o.taskId !== undefined) this.task(o.taskId);
+      const same = this.all('question').find(q => !q.answered && q.text === o.text.trim());
+      if (same) throw new Error(`that question is open already (${same.id}, asked ${same.at})`);
+      return this.putQuestion({
+        ...(o.taskId !== undefined ? { taskId: o.taskId } : {}),
+        text: o.text.trim(),
+        recommend: o.recommend.trim()
+      });
+    });
+  }
+  private putQuestion(q: any): any {
+    const main = this.mainPlan(),
+      rec = {
+        id: `Q${this.all('question').length + 1}`,
+        ...q,
+        stage: q.stage ?? (main ? (currentStage(main)?.id ?? null) : null),
+        at: this.stamp()
+      };
+    this.put('question', rec.id, rec);
+    this.event('question_asked', { question: rec.id, taskId: rec.taskId ?? null, by: rec.by ?? 'manager' });
+    return rec;
+  }
+  answerQuestion(id: string, said: string): any {
+    if (typeof said !== 'string' || !said.trim())
+      throw new Error("the answer is the owner's: pass the owner's words with --owner-said");
+    return this.tx(() => {
+      const q = this.get('question', id);
+      if (!q)
+        throw new Error(
+          `there is no question ${id}; there is ${
+            this.all('question')
+              .map(x => x.id)
+              .join(', ') || 'none'
+          }`
+        );
+      if (q.answered) throw new Error(`${id} was answered already: «${q.answered.said}»`);
+      const next = { ...q, answered: { said: said.trim().slice(0, 1000), at: this.stamp() } };
+      this.put('question', id, next);
+      this.event('question_answered', { question: id, ownerSaid: next.answered.said.slice(0, 500) });
+      this.eventOnce(`answer:${id}`, {
+        taskId: null,
+        type: 'decision',
+        reason: 'question_answered',
+        mandate: true,
+        question: id
+      });
+      return next;
+    });
+  }
+  // --- a stage and its exit checks
+  /** The engine's own question about this stage, still open: its exit checks failed EXIT_ROUNDS times, or could not be judged. */
+  roundsQuestion(stage: string): any {
+    return this.all('question').find(q => q.exit === stage && !q.answered) ?? null;
+  }
+  /** The runs of this stage's exit checks since the owner last answered about them. */
+  private exitRuns(stage: string): any[] {
+    return this.all('exit-run').filter(r => r.stage === stage && r.era === this.exitEra(stage));
+  }
+  /** How many times the owner answered about this stage's exit checks: each answer starts the count of rounds, and of tries, again. */
+  private exitEra(stage: string): number {
+    return this.all('question').filter(q => q.exit === stage && q.answered).length;
+  }
+  private exitRunId(s: Stage): string | null {
+    const rec = this.deliveryRecord();
+    return rec?.state === 'active' && this.get('plan')?.spec.stage?.id === s.id && s.exitChecks
+      ? `${s.id}:${rec.head}:${digest(s.exitChecks).slice(0, 8)}`
+      : null;
+  }
+  /** The exit run for the branch as it is delivered now, or null. */
+  exitRunNow(s: Stage): any {
+    const id = this.exitRunId(s);
+    return id ? this.get('exit-run', id) : null;
+  }
+  /** Why the exit checks of this stage cannot be run yet, from the record; null when they can. */
+  private stageWorkOpen(s: Stage): string | null {
+    const p = this.get('plan'),
+      tasks = this.currentTasks(),
+      rec = this.deliveryRecord();
+    if (!p || p.spec.stage?.id !== s.id || !tasks.length || this.get('control')?.approved !== p.hash)
+      return 'no plan of this stage is carried out';
+    if (!tasks.every(finished)) return 'its plan has open tasks';
+    if (!p.spec.delivery) return 'its plan names no delivery, so there is no delivered branch to check';
+    const held = this.all('review-list').filter(e => e.held && e.stage === s.id && !e.decided),
+      fixes = this.openFixes();
+    if (held.length) return `${held.map(e => e.id).join(', ')} waits for the owner`;
+    if (fixes.length) return `the owner wants ${fixes.map(e => e.id).join(', ')} put right, and no task does it yet`;
+    if (this.decisionTarget()) return 'another plan, or added tasks, wait for their approval';
+    if (this.busy()) return 'a run or a check is in flight';
+    if (rec?.state !== 'active' || rec.blocked || rec.dirtyBy) return 'delivery has not settled';
+    if (tasks.some(t => SETTLED.includes(t.state) && !rec.tasks?.[t.id]?.commit && !rec.tasks?.[t.id]?.empty))
+      return 'delivery has not settled';
+    if (p.spec.delivery.mode === 'pr' && this.worthPublishing()) {
+      const o = this.owed(rec, '');
+      if (o.push || o.request) return 'the pull request is not open yet';
+    }
+    return null;
+  }
+  /**
+   * A stage of the mandate's main plan whose plan is complete: its exit checks are run by the engine on the delivered branch, once for each
+   * delivered commit, in the way a task's checks are. They pass: the engine closes the stage, or, where the owner looks first, asks them to.
+   * They fail: the manager plans the repair. What judged nothing (a program that does not start, a time limit once, a check that leaves files)
+   * is tried again EXIT_TRIES times in all.
+   */
+  private async stageStep() {
+    const main = this.mainPlan()!,
+      s = currentStage(main),
+      id = s && this.exitRunId(s);
+    if (!s || !id || this.stageWorkOpen(s) || this.roundsQuestion(s.id)) return;
+    const was = this.get('exit-run', id),
+      rec = this.deliveryRecord(),
+      root = this.binding().root,
+      era = this.exitEra(s.id),
+      fresh = was?.era === era;
+    // Once for each delivered commit; and once more when the owner has answered about it (they may have put right what the checks need).
+    if (was?.state === 'done' && (was.passed || fresh)) return;
+    if (fresh && was.lastAt && this.now() - was.lastAt < this.stallMs) return;
+    const clean = () => G.branchOf(root) === rec.branch && G.headOf(root) === rec.head && !G.dirty(root).length;
+    if (!clean()) return; // delivery's own step says what is wrong
+    // Stopped in the middle, by a crash or an upgrade, it judged nothing and is not a try.
+    const tries = fresh ? was.tries + (was.state === 'running' ? 0 : 1) : 1,
+      run = {
+        id,
+        stage: s.id,
+        commit: rec.head,
+        branch: rec.branch,
+        planHash: this.get('plan').hash,
+        mainPlan: main.hash,
+        ends: !!this.get('plan').spec.stage.ends,
+        at: this.stamp(),
+        era,
+        tries,
+        state: 'running'
+      };
+    this.put('exit-run', id, run);
+    const results: any[] = [];
+    for (const c of s.exitChecks!) {
+      const job = randomUUID(),
+        base = { id: job, stage: s.id, run: id, taskId: null, planHash: run.planHash };
+      this.put('check-job', job, { ...base, state: 'prepared', pid: null });
+      const r = await executeCheck(root, c.argv, c.timeoutMs, pid =>
+        this.put('check-job', job, { ...base, state: 'started', pid })
+      );
+      this.put('check-job', job, { ...this.get('check-job', job), state: r.quiescent ? 'done' : 'started' });
+      results.push({
+        id: c.id,
+        argv: c.argv,
+        exitCode: r.exitCode,
+        ms: r.elapsedMs,
+        timedOut: r.timedOut,
+        quiescent: r.quiescent,
+        ...(r.spawnError ? { spawnError: r.spawnError } : {}),
+        stdout: r.stdout.slice(-20000),
+        stderr: r.stderr.slice(-20000)
+      });
+      if (!r.quiescent) break;
+    }
+    const left = clean() ? [] : G.dirty(root),
+      failed = results.filter(r => r.exitCode !== 0 || r.timedOut || r.spawnError),
+      why = results.some(r => !r.quiescent)
+        ? 'a check left a process that still runs'
+        : results.some(r => r.spawnError)
+          ? `a check could not be started (${results.find(r => r.spawnError).spawnError})`
+          : results.some(r => r.timedOut) && tries < 2
+            ? 'a check passed its time limit'
+            : left.length || !clean()
+              ? `the checks changed the project: ${upTo(left, 10) || 'its branch or commit'}`
+              : null,
+      doubt = why || failed.length ? null : this.exitDoubt(s);
+    this.tx(() => {
+      const now = this.get('exit-run', id),
+        ended = { ...now, results, lastAt: this.now(), endedAt: this.stamp() };
+      if (why) {
+        this.put('exit-run', id, { ...ended, state: 'again', why });
+        this.event('stage_exit_unsure', { stage: s.id, commit: rec.head, try: tries, why });
+        if (tries >= M.EXIT_TRIES)
+          this.putQuestion({
+            by: 'engine',
+            stage: s.id,
+            exit: s.id,
+            text: `The exit checks of stage ${s.id} (${s.title}) could not be judged in ${tries} tries on ${rec.branch}: ${why}.`,
+            recommend: `Put the cause right on this machine and answer that it is done: they are then run again. Or look at the stage and close it yourself: ./director main-plan --close ${s.id}`
+          });
+        return;
+      }
+      const passed = !failed.length;
+      this.put('exit-run', id, {
+        ...ended,
+        state: 'done',
+        passed,
+        failed: failed.map(r => r.id),
+        ...(passed && (s.ownerSees || doubt)
+          ? { his: doubt ?? 'the main plan says that the owner looks at it first' }
+          : {})
+      });
+      this.event('stage_exit_checked', { stage: s.id, commit: rec.head, passed, failed: failed.map(r => r.id) });
+      const complete = this.get('inbox', `plan-complete:${run.planHash}`);
+      if (complete?.notification === 'pending')
+        this.put('inbox', complete.id, { ...complete, notification: 'superseded' }); // one message for both
+      if (passed) {
+        if (s.ownerSees || doubt) return;
+        this.closeStageIn(
+          s.id,
+          `its exit checks passed on ${rec.branch} at ${rec.head.slice(0, 12)}: ${results.map(r => `${r.id} (exit 0, ${(r.ms / 1000).toFixed(1)} s)`).join('; ')}`,
+          { via: 'mandate', run: id, commit: rec.head }
+        );
+        return;
+      }
+      // A stage can take several plans, and its checks fail until the last: the rounds are counted from the first plan that is to end it.
+      const runs = this.exitRuns(s.id),
+        round = runs
+          .slice(
+            Math.max(
+              0,
+              runs.findIndex(r => r.ends)
+            )
+          )
+          .filter(r => r.state === 'done' && !r.passed && runs.some(x => x.ends)).length;
+      this.put('exit-run', id, { ...this.get('exit-run', id), round });
+      if (round >= EXIT_ROUNDS)
+        this.putQuestion({
+          by: 'engine',
+          stage: s.id,
+          exit: s.id,
+          text: `The exit checks of stage ${s.id} (${s.title}) failed on ${round} delivered commits, after a repair each time. The last to fail: ${failed.map(r => r.id).join(', ')}.\n${failedChecksReport(failed, 1200)}`,
+          recommend: `Say what to do in your own words: try another way (the manager then plans again, for ${EXIT_ROUNDS} more rounds), change the condition (a new version of the main plan), or close the stage as it is: ./director main-plan --close ${s.id}`
+        });
+      this.eventOnce(`exit-failed:${id}:${era}`, {
+        taskId: null,
+        type: 'decision',
+        reason: 'stage_exit_failed',
+        mandate: true,
+        toPlan: run.planHash,
+        stage: s.id,
+        detail: [clip(failedChecksReport(failed, 1500), 1500)]
+      });
+    });
+  }
+  /** At the start of a step: a check of a stage that the engine stopped in the middle of. */
+  private exitJobLeft(j: any, quiet: boolean) {
+    if (quiet) {
+      this.put('check-job', j.id, { ...j, state: 'interrupted' });
+      this.event('stage_exit_interrupted', { stage: j.stage, job: j.id });
+    } else
+      this.eventOnce(`exit-process:${j.id}`, {
+        taskId: null,
+        type: 'needs_owner',
+        reason: 'exit_check_process',
+        mandate: true,
+        exitJob: j.id,
+        detail: [`process group ${j.pid}, a check of stage ${j.stage}`]
+      });
+  }
+  /** A check of a stage whose process is not known to have ended: nothing is sent before it has. */
+  exitJobOpen(): any {
+    return this.all('check-job').find(j => j.stage && j.state === 'started') ?? null;
+  }
+  /** The files that judge the exit checks, as far as code knows them, in the project as it is now. */
+  private exitJudged(s: Stage, writes: string[] = []): { known: string[]; blind: string[] } {
+    const root = this.binding().root,
+      files = G.git(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
+        .out.split('\0')
+        .filter(f => f && !unlisted(f) && existsSync(join(root, f))),
+      known = M.exitJudges(s.exitChecks ?? [], { root, files, writes, match: matcher });
+    return {
+      known,
+      blind: known.filter(p => existsSync(join(root, p)) && !files.some(f => f === p || f.startsWith(p + '/')))
+    };
+  }
+  /** The law, `checked`: what judges the stage's end is protected like what judges a task. */
+  private exitUnprotected(s: Stage, spec: any): string[] {
+    if (!closesAlone(s)) return [];
+    const writes = spec.tasks.flatMap((t: any) => [...(t.allowProtected ?? []), ...(t.files ?? [])]),
+      covers = matcher(spec.protectedPaths ?? []),
+      { known, blind } = this.exitJudged(s, writes),
+      open = known.filter(p => !covers(p) && !blind.includes(p));
+    return open.length
+      ? [
+          `the end of stage ${s.id} is judged by ${upTo(open, 5)}, which protectedPaths does not cover, so the work could change what judges the stage: add ${open.length > 1 ? 'them' : 'it'} to protectedPaths, and to the allowProtected of the one task that must write ${open.length > 1 ? 'them' : 'it'}`
+        ]
+      : [];
+  }
+  /** Why exit checks that passed do not close the stage by themselves: something that judges them could have been changed with nobody told. */
+  private exitDoubt(s: Stage): string | null {
+    const { known, blind } = this.exitJudged(s),
+      root = this.binding().root;
+    if (blind.length)
+      return `${upTo(blind, 5)} judges it, and the director does not see a change to it (Git ignores it, or its name or folder is left out)`;
+    for (const h of this.approvedPlans()) {
+      const spec = this.get('plan-history', h),
+        rec = spec?.stage?.id === s.id ? this.get('delivery', this.chain(h).at(-1)!) : null;
+      if (rec?.state !== 'active') continue;
+      const covers = (spec.protectedMode ?? 'enforce') === 'enforce' ? matcher(spec.protectedPaths ?? []) : () => false,
+        changed = G.treeDiff(root, `${rec.start}^{tree}`, `${rec.head}^{tree}`);
+      if (!changed) return `what the plan "${clip(spec.title, 100)}" changed cannot be read from Git any more`;
+      const open = changed.filter(p => known.includes(p) && !covers(p));
+      if (open.length)
+        return `${upTo(open, 5)} judges it, and the plan "${clip(spec.title, 100)}" changed it without protecting it`;
+    }
+    return null;
+  }
+  /** Inside the transaction that closes a stage: the owner's message about it, and the manager's next move. */
+  private stageEnded(id: string, via: string, next: StageState | null) {
+    if (!next) {
+      if (this.standsNow()) this.putLetter('end', { stage: id });
+      return;
+    }
+    if (!this.alone()) return;
+    if (via === 'mandate') this.putLetter('stage', { stage: id });
+    else
+      this.eventOnce(`stage-closed:${this.mainPlan()!.hash.slice(0, 12)}:${id}`, {
+        taskId: null,
+        type: 'decision',
+        reason: 'stage_closed',
+        mandate: true,
+        toPlan: this.get('plan')?.hash ?? null,
+        stage: id
+      });
+  }
+  // --- the one message to the owner
+  /**
+   * What waits for the owner now, and only for them: held tasks, questions, a stage to close, a plan the mandate did not pass. `key` names one
+   * need: told once, and again only when the need is a new one.
+   */
+  waiting(): { key: string; kind: 'held' | 'question' | 'close' | 'plan'; id: string }[] {
+    const main = this.mainPlan(),
+      s = main && currentStage(main),
+      run = s && this.exitRunNow(s),
+      x = this.get('mandate') ? this.decisionTarget() : null;
+    return [
+      ...this.all('review-list')
+        .filter(e => e.held && !e.decided)
+        .map(e => ({ key: `entry:${e.id}:${e.asked ?? 1}`, kind: 'held' as const, id: e.id })),
+      ...this.all('question')
+        .filter(q => !q.answered)
+        .map(q => ({ key: `question:${q.id}`, kind: 'question' as const, id: q.id })),
+      ...(s && run?.his && this.alone() ? [{ key: `close:${run.id}`, kind: 'close' as const, id: s.id }] : []),
+      ...(x && this.standing(x.hash)?.outcome === 'owner'
+        ? [{ key: `plan:${x.hash}`, kind: 'plan' as const, id: x.hash }]
+        : [])
+    ];
+  }
+  private letters(): any[] {
+    return this.all('inbox').filter(e => e.type === 'letter');
+  }
+  /** Inside a transaction. One message, with everything that is on the list now: `waits`, or a stage that ended, or the end of the main plan. */
+  private putLetter(why: 'waits' | 'stage' | 'end', o: { stage?: string } = {}) {
+    const m = this.mandate()!,
+      waits = this.waiting().map(w => w.key),
+      n = this.letters().length + 1;
+    this.eventOnce(`letter:${n}`, {
+      taskId: null,
+      type: 'letter',
+      reason: { waits: 'list_waits', stage: 'stage_closed', end: 'work_done' }[why],
+      mandate: true,
+      grant: m.id,
+      waits,
+      ...(o.stage ? { stage: o.stage } : {})
+    });
+    this.event('owner_letter', { letter: n, why, stage: o.stage ?? null, waits });
+    // Said by its own notice in 0.15; here it goes with the rest.
+    for (const e of this.all('inbox').filter(
+      e => ['mandate_decision', 'mandate_no_judgement'].includes(e.reason) && !e.ownerNotified
+    ))
+      this.put('inbox', e.id, { ...e, ownerNotified: 'in_list' });
+  }
+  /** A message whose every need is over before it was sent. One that says a stage or the work has ended is never over. */
+  private letterOver(e: any): boolean {
+    if (e.reason !== 'list_waits') return false;
+    const now = this.waiting().map(w => w.key);
+    return !e.waits.some((k: string) => now.includes(k));
+  }
+  /** Is there a move left that is not the owner's? */
+  private othersMove(): boolean {
+    if (this.busy()) return true;
+    const p = this.get('plan'),
+      x = this.decisionTarget(),
+      tasks = this.currentTasks(),
+      done = (d: string) => SETTLED.includes(tasks.find(t => t.id === d)?.state);
+    const shut = () => {
+      // A new plan of this stage would come back at once: only the owner's answer opens it.
+      const m = this.mandate()!,
+        s = currentStage(this.mainPlan()!);
+      return (
+        !s ||
+        !!this.roundsQuestion(s.id) ||
+        !!this.exitRunNow(s)?.his ||
+        this.dangers(s.id).some(d => !m.known?.includes(d.review))
+      );
+    };
+    if (this.get('control')?.approved === p?.hash && tasks.some(t => !CLOSED.includes(t.state))) {
+      if (x && this.standing(x.hash)?.outcome !== 'owner') return true;
+      return tasks.some(
+        t =>
+          ['needs_fix', 'reported_done', 'blocked_external'].includes(t.state) ||
+          t.reason === 'taking_back' ||
+          (t.state === 'ready' && (t.dependsOn ?? []).every(done))
+      );
+    }
+    if (x && this.standing(x.hash)?.outcome === 'owner') return false;
+    return !shut();
+  }
+  /**
+   * The relay's part, and `collect`'s, under a mandate: what stopped is set aside, a finished stage is checked and closed, the owner gets the
+   * one message when nothing goes on without them, and a manager with a move in front of it is reminded. Nothing here asks an agent to run.
+   */
+  private async workStep() {
+    const m = this.mandate()!;
+    if (this.ownerStopped()) return;
+    const told = () => new Set(this.letters().flatMap(l => l.waits)),
+      untold = () => this.waiting().filter(w => w.kind !== 'plan' && !told().has(w.key));
+    const write = () =>
+      this.tx(() => {
+        if (untold().length) this.putLetter('waits');
+      });
+    if (!this.alone()) {
+      // Taken back, ended or in shadow with something kept for the owner: they hear of it now.
+      if (m.state !== 'suspended' && untold().length) write();
+      return;
+    }
+    if (this.busy()) return;
+    this.sweepSpent();
+    await this.stageStep();
+    if (!this.alone() || this.busy()) return;
+    const waits = this.waiting(),
+      others = this.othersMove();
+    if (!others && untold().length) return write();
+    // Between two plans the next move is the manager's.
+    const p = this.get('plan'),
+      s = currentStage(this.mainPlan()!)!,
+      tasks = this.currentTasks();
+    if (this.decisionTarget() || tasks.some(t => !CLOSED.includes(t.state)) || this.deliveryRecord()?.blocked) return;
+    if (waits.length && (!others || !untold().length)) return; // the owner knows, and their answer wakes the manager
+    const key = `next:${p?.hash ?? 'none'}:${s.id}:${this.all('question').filter(q => q.answered).length}:${this.all('review-list').filter(e => e.decided).length}`;
+    if (waits.length) {
+      // A question, and no next plan: after a while the manager is taken to be waiting for the answer.
+      if (this.waitedSince(key).ms >= this.idleMs) write();
+      return;
+    }
+    this.remind(key, { taskId: null, mandate: true, toPlan: p?.hash ?? null, stage: s.id });
+  }
+  /** How long this very state has stood. One clock for each kind of move (`key` begins with it): two can stand at once. */
+  private waitedSince(key: string, since?: number): { at: number; ms: number } {
+    const kind = `manager-${key.split(':')[0]}`,
+      old = this.get('stall', kind),
+      at = old?.key === key ? old.since : (since ?? this.now());
+    if (old?.key !== key) this.put('stall', kind, { key, since: at });
+    return { at, ms: this.now() - at };
+  }
+  /** A manager with a move in front of it and nothing in flight: reminded at each of REMIND_AT, and with the last the owner is told, once. */
+  private remind(key: string, e: any, since?: number) {
+    const { at, ms } = this.waitedSince(key, since),
+      n = M.REMIND_AT.filter(k => ms >= k * this.idleMs).length;
+    if (n)
+      this.eventOnce(`manager-idle:${key}:${at}:${n}`, {
+        ...e,
+        type: 'manager_idle',
+        reason: 'manager_idle',
+        nth: n,
+        last: n === M.REMIND_AT.length
+      });
+  }
+  /** Moves when another process writes the record; costs no reading of it. */
+  changes(): number {
+    return Number(this.db.prepare('PRAGMA data_version').get()!.data_version);
+  }
+  /** The relay has something to stay for: a mandate in force and a stage that is not closed. */
+  stageOpen(): boolean {
+    return !!this.alone() || (this.mandate()?.state === 'suspended' && !this.ownerStopped());
+  }
+  /** Nothing is in flight or waits to be sent, so a step of the relay would only read the clock. */
+  asleep(): boolean {
+    return (
+      !!this.alone() &&
+      !this.busy() &&
+      !this.mandateOwes() &&
+      !this.all('inbox').some(e => ['pending', 'unknown'].includes(e.notification)) &&
+      !this.currentTasks().some(
+        t => ['reported_done', 'running', 'verifying'].includes(t.state) || t.reason === 'taking_back'
+      )
+    );
+  }
+  // --- where the next plan starts
+  private standsNow(): boolean {
+    return ['active', 'suspended'].includes(this.mandate()?.state ?? '');
+  }
+  /** The branch the last plan before this one committed on, and its last commit there. */
+  private lastDelivered(root: string): { branch: string; head: string } | null {
+    const all = this.all('delivery'),
+      at = all.findIndex(r => r.root === root),
+      r = (at < 0 ? all : all.slice(0, at)).findLast(r => r.state === 'active' && r.head && r.head !== r.start);
+    return r ? { branch: r.branch, head: r.head } : null;
+  }
+  /** A plan that ends with nothing committed, because the owner took its tasks out, has no pull request to open. */
+  private worthPublishing(): boolean {
+    const rec = this.deliveryRecord();
+    return !rec || rec.head !== rec.start || !this.currentTasks().some(t => t.dropped);
+  }
+  /**
+   * Before a pull request that stands on another branch is opened: against the approved base when that holds the other's work by now, against
+   * the other branch while the remote has it with that work, and otherwise against the approved base, with that work in it and said.
+   */
+  private restand(cwd: string, dl: any) {
+    const rec = this.deliveryRecord(),
+      on = rec.on as G.Stand;
+    let base = on.base ?? rec.base;
+    G.git(cwd, ['fetch', '--quiet', dl.remote, base], { timeout: 120000 });
+    const merged = G.holds(cwd, `refs/remotes/${dl.remote}/${base}`, on.head);
+    if (!merged) {
+      const tip = G.remoteTip(cwd, dl.remote, on.branch);
+      if (!tip.ok) return; // the reading that follows says the same, and nothing is written
+      if (tip.value && (tip.value === on.head || G.ancestor(cwd, on.head, tip.value))) base = on.branch;
+    }
+    if (base !== rec.base || merged !== !!rec.onMerged)
+      this.tx(() => this.putDelivery({ ...this.deliveryRecord(), base, onMerged: merged }));
+  }
+  private standSaid(rec: any): string[] {
+    const on = rec?.on as G.Stand | undefined;
+    if (!on || rec.onMerged) return [];
+    const pr = this.all('delivery').findLast(r => r.branch === on.branch)?.pr?.url;
+    return rec.base === on.branch
+      ? [
+          `This stands on ${pr ?? `the branch ${on.branch}`}, which is not merged. Merge that one first, and then this one into ${on.base}: if GitHub still shows this one against ${on.branch}, change its base to ${on.base}`
+        ]
+      : [
+          `This also holds the work of ${pr ?? `the branch ${on.branch}`}, which ${on.base} does not hold: that branch is not on the remote as the director left it`
+        ];
+  }
+  // --- work kept beside the branch
+  private stranger(cwd: string, commit: string, t: any): boolean {
+    G.git(cwd, ['add', '-A']);
+    const odd = G.strangers(cwd, 'HEAD', commit);
+    if (odd && !odd.length) return false;
+    G.git(cwd, ['reset', '-q']);
+    this.tx(() =>
+      this.deliveryBlock(
+        'aside_failed',
+        [
+          `the director was stopped while it moved the work of ${t.id}, and files changed since then that are neither the branch's nor ${t.id}'s, so nothing was moved: ${upTo(odd ?? ['(Git could not say which)'], 20)}`,
+          `the work of ${t.id} is kept: git show ${commit}`,
+          `the owner moves those files out of the project, then: ./director deliver`
+        ],
+        t.id
+      )
+    );
+    return true;
+  }
+  /** The work of a task that waits for the owner leaves the project: a commit on a ref of its own first, then the files as the branch has them. False when delivery is now blocked. */
+  private putAside(t: any, cwd: string): boolean {
+    let rec = this.deliveryRecord();
+    if (rec.dirtyBy !== t.id || rec.aside?.[t.id]?.state === 'returning') return true;
+    const put = (v: any, more: any = {}) =>
+      this.tx(() => {
+        const r = this.deliveryRecord();
+        this.putDelivery({ ...r, ...more, aside: { ...r.aside, [t.id]: v } });
+      });
+    const block = (cause: string, lines: string[]) => {
+      this.tx(() => this.deliveryBlock(cause, lines, t.id));
+      return false;
+    };
+    let a = rec.aside?.[t.id];
+    if (a?.state !== 'moving') {
+      if (!G.dirty(cwd).length) {
+        put({ state: 'kept', at: this.stamp() }, { dirtyBy: null }); // it changed nothing
+        return true;
+      }
+      const add = G.git(cwd, ['add', '-A']),
+        secret = (G.stagedPaths(cwd) ?? []).filter(G.secretPath);
+      if (!add.ok || secret.length) {
+        G.git(cwd, ['reset', '-q']);
+        return secret.length
+          ? block('secret', [
+              `${t.id} waits for the owner and its changes include secret-looking files, which the director never commits, not even beside the branch: ${upTo(secret, 20)}. Move them out of the project or add them to .gitignore, then ./director deliver`
+            ])
+          : block('aside_failed', [
+              `git add for the work of ${t.id} failed, so it stays in the project and nothing else is sent`,
+              ...G.tail(add, 10)
+            ]);
+      }
+      const ref = G.asideRef(rec.root, t.id),
+        c = G.keepAside(
+          cwd,
+          ref,
+          `${t.id}: work that waits for the owner, not verified and not accepted\n\nDirector-Plan: ${t.planHash.slice(0, 12)}\nDirector-Held: ${t.id}\n`
+        );
+      if (!('commit' in c)) {
+        G.git(cwd, ['reset', '-q']);
+        return block('aside_failed', [
+          `the work of ${t.id} could not be kept beside the branch, so it stays in the project and nothing else is sent`,
+          ...G.tail(c, 10)
+        ]);
+      }
+      a = { ref, commit: c.commit, base: rec.head, state: 'moving', at: this.stamp() };
+      put(a);
+    } else if (this.stranger(cwd, a.commit, t)) return false;
+    const back = G.backToHead(cwd),
+      left = G.dirty(cwd);
+    if (!back.ok || left.length)
+      return block('aside_failed', [
+        `the work of ${t.id} is kept (git show ${a.commit}), and the project could not be put back as the branch has it: ${upTo(left, 20) || 'git reset failed'}`,
+        ...G.tail(back, 10)
+      ]);
+    put({ ...a, state: 'kept' }, { dirtyBy: null });
+    this.event('work_kept_aside', { taskId: t.id, commit: a.commit, ref: a.ref });
+    return true;
+  }
+  /** The owner took a held task: its change comes back on top of the branch as it is now, and its machine checks run on that. False when delivery is now blocked. */
+  private takeBack(t: any, cwd: string): boolean {
+    const rec = this.deliveryRecord(),
+      a = rec.aside[t.id];
+    if (a.state === 'returning') {
+      if (a.commit && G.dirty(cwd).length) {
+        if (this.stranger(cwd, a.commit, t)) return false;
+        G.backToHead(cwd);
+      }
+    } else if (G.dirty(cwd).length) return true; // another task's work is in the project: after it
+    const put = (v: any, more: any = {}) => {
+      const r = this.deliveryRecord();
+      this.putDelivery({ ...r, ...more, aside: { ...r.aside, [t.id]: v } });
+    };
+    this.tx(() => put({ ...a, state: 'returning' }, { dirtyBy: t.id }));
+    if (a.commit && !G.putBackWork(cwd, a.commit).ok) {
+      G.backToHead(cwd);
+      this.tx(() => {
+        put({ ...a, state: 'kept' }, { dirtyBy: null });
+        const now = this.task(t.id);
+        this.repairsSpent({
+          ...now,
+          taking: { ...now.taking, why: 'its change does not fit on the work done since' }
+        });
+      });
+      return true;
+    }
+    const source = this.remember(this.source(cwd));
+    this.tx(() => {
+      put({ ...a, state: 'returned' });
+      this.saveTask({
+        ...this.task(t.id),
+        state: 'reported_done',
+        reason: null,
+        ...det(null),
+        quiescent: true,
+        sourceHash: source.hash,
+        changedAll: this.changedSince(t, source),
+        checkEvidence: null,
+        checkTimeouts: 0
+      });
+      this.event('work_put_back', { taskId: t.id, commit: a.commit });
+    });
+    return true;
+  }
+  // --- the manager's next move
+  /** What a manager is told first about something of this part, and then the ordinary move; null when the ordinary move is enough. */
+  private onwardMove(t: any, e?: any): string | null {
+    const lead = (said: string, g: keyof typeof GUIDES = 'run') =>
+      `Your move: ${said} Then: ${this.nextStep(undefined).replace(/^Your move: /, '')}${g === 'run' ? '' : guideSaid(g)}`;
+    const q = e?.question && this.get('question', e.question),
+      x = e?.entry && this.get('review-list', e.entry);
+    if (q?.answered)
+      return lead(
+        `the owner answered ${q.id} ("${clip(q.text, 300)}"): «${q.answered.said}». Write it in notes.md and act on it.`
+      );
+    if (x?.decided) {
+      const what: Record<string, string> = {
+        to_fix: `the owner wants ${x.id} put right (${x.taskId}: ${short(x.finding, 300)}): «${x.decided.said}». Write a task that does it, with "answers": ["${x.id}"], in the next plan, or with \`./director amend\` while this plan is in force. It stays open until a task names it.`,
+        kept: `the owner leaves ${x.id} (${x.taskId}) as it is: «${x.decided.said}». Nothing is to be done about it.`,
+        taking: `the owner takes ${x.taskId} as it is: «${x.decided.said}». The director puts its work back and runs its machine checks: \`./director collect\`.`,
+        taken: `the owner took ${x.taskId} as it is: «${x.decided.said}». What waited for it can start.`,
+        left_out: `the owner leaves ${x.taskId} out, with what depended on it: «${x.decided.said}». Its machine checks did not pass, so its work is not on the branch.`
+      };
+      return lead(what[x.result] ?? what.kept);
+    }
+    if (e?.type === 'letter' && e.reason === 'list_waits')
+      return `Your move: nothing goes on without the owner now, and the director has told them once. When they are here, show them \`./director list\`, with your recommendation for each, and record what they say: \`./director list --decide ID --fix|--keep --owner-said "<their words>"\` for an entry, \`./director list --answer ID --owner-said "<their words>"\` for a question. Otherwise end your turn: their answer wakes you.${guideSaid('stops')}`;
+    if (e?.reason === 'stage_closed') {
+      const c = this.mainPlan()?.stages.find(s => s.id === e.stage)?.closed;
+      return lead(
+        `stage ${e.stage} is closed (${c?.via === 'mandate' ? `by the director, under the mandate: ${clip(c.evidence, 300)}` : 'by the owner'}).`
+      );
+    }
+    if (isHeld(t))
+      return lead(
+        `${t.id} used up its repairs and waits for the owner (${t.entry} in their list), with what depends on it. Everything else goes on, so do not ask them now: they are told when nothing else is left. Write what you advise once: \`./director question --task ${t.id} --text "<what is to decide>" --recommend "<fix or keep, and why>"\`.`
+      );
+    if (e?.type === 'accepted' && byMandate(t))
+      return lead(
+        `${t.id} used up its repairs. Its machine checks pass and its finding puts no security or data at risk, so it is set aside under the mandate as ${t.acceptance.entry} in the owner's review list. The owner has not accepted it: never say that they did.`
+      );
+    return null;
+  }
+  /** Between two plans of the main plan's current stage. */
+  private stageMove(s: Stage): string {
+    const fixes = this.openFixes(),
+      asked = this.roundsQuestion(s.id),
+      run = this.exitRunNow(s),
+      open = this.stageWorkOpen(s),
+      head = 'Your move: the plan is complete, and the mandate goes on:',
+      draft =
+        'Draft it now and submit it with `./director plan --file <file>`: it is decided under the mandate, with no question to the owner';
+    if (this.exitJobOpen())
+      return `${head} a check of stage ${this.exitJobOpen().stage} left a process running, and nothing is sent before it has ended. The owner was told, and stops it; then \`./director collect\`.${guideSaid('stops')}`;
+    if (asked)
+      return `${head} stage ${s.id} waits for the owner's answer to ${asked.id} (its exit checks). They have been told, or are told now. Plan nothing for this stage before it; end your turn, and the answer wakes you.${guideSaid('stops')}`;
+    if (run?.his)
+      return `${head} the exit checks of stage ${s.id} passed, and closing it is the owner's (${run.his}). They have been told, or are told now. When they are here, show them the evidence (\`./director main-plan\`), and record their yes with \`./director main-plan --close ${s.id} --evidence "<what you showed>" --owner-said "<their words>"\`. When they want more done, that is the next plan of this stage.${guideSaid('stops')}`;
+    if (fixes.length)
+      return `${head} the owner wants ${fixes.map(x => `${x.id} (${x.taskId})`).join(', ')} put right, and no task does it yet. ${draft}: a task for each, with "answers": ["${fixes[0].id}"] (\`./director list\` has the findings).${guideSaid('run')}`;
+    if (run?.state === 'done' && !run.passed)
+      return `${head} the exit checks of stage ${s.id} do not pass on the delivered branch yet (${run.failed.join(', ')}). \`./director main-plan\` prints what they said. ${run.round ? `This plan or one before it was to end the stage, so this is round ${run.round} of ${EXIT_ROUNDS}, after which it is the owner's question: the next plan repairs the cause, never the check.` : `The next plan of this stage does what it still lacks; the one that is to finish it says so ("stage": {..., "ends": true}).`} ${draft}.${guideSaid('run')}`;
+    if (s.exitChecks && !open)
+      return `${head} the director runs the exit checks of stage ${s.id} on the delivered branch by itself: \`./director collect\` shows what came of it.${guideSaid('run')}`;
+    return `${head} stage ${s.id} is open${s.exitChecks ? ` (${open})` : ' until the owner closes it'}. Read the account in \`./director report\`. The stage ends when: "${clip(s.exit, 300)}". For what it still lacks, the next plan of this stage. ${draft}. ${
+      closesAlone(s)
+        ? 'When the plan of this stage is complete the director runs its exit checks and closes it'
+        : `When the condition is met, closing it is the owner's: ask it with \`./director question --text "Stage ${s.id}: <the evidence>. Close it?" --recommend "close it, because ..."\`, which stops nothing`
+    }.${guideSaid('run')}`;
+  }
+  // --- for a reader
+  /** The newest hash of every plan that was approved, oldest first. */
+  private approvedPlans(): string[] {
+    const replaced = new Set(this.all('plan-history').map(p => p.amends)),
+      seen = new Set<string>();
+    for (const e of this.approvals()) seen.add(e.hash);
+    return [...seen].filter(h => !replaced.has(h) && this.get('plan-history', h));
+  }
+  /** `./director list`: what was done, what waits for the owner with the recommendation, then the review list. Reads only. */
+  listNow(): any {
+    const main = this.mainPlan(),
+      s = main && currentStage(main),
+      entries = this.all('review-list'),
+      asides = Object.assign({}, ...this.all('delivery').map(r => r.aside ?? {})),
+      recommended = (task: string) =>
+        this.all('question').findLast(q => q.taskId === task && !q.answered)?.recommend ?? null;
+    return {
+      mandate: this.mandate()?.state ?? null,
+      stages: (main?.stages ?? []).map(x => ({
+        id: x.id,
+        title: x.title,
+        usable: x.usable,
+        closed: x.closed ?? null,
+        now: x.id === s?.id,
+        alone: closesAlone(x),
+        plans: this.approvedPlans()
+          .filter(h => this.get('plan-history', h).stage?.id === x.id)
+          .map(h => {
+            const tasks = this.all('task').filter(t => t.planHash === h),
+              rec = this.get('delivery', this.chain(h).at(-1)!);
+            return {
+              title: this.get('plan-history', h).title,
+              hash: h,
+              via: this.approvedBy(h),
+              verified: tasks.filter(t => t.state === 'verified_done').length,
+              tasks: tasks.length,
+              accepted: tasks.filter(t => t.state === 'accepted' && !byMandate(t)).length,
+              byMandate: tasks.filter(byMandate).length,
+              dropped: tasks.filter(t => t.state === 'abandoned').length,
+              open: tasks.filter(t => !CLOSED.includes(t.state)).length,
+              branch: rec?.state === 'active' ? rec.branch : null,
+              commits: Object.values(rec?.tasks ?? {}).filter((e: any) => e.commit).length,
+              pr: rec?.pr?.url ?? null
+            };
+          })
+      })),
+      waits: this.waiting().map(w =>
+        w.kind === 'held'
+          ? {
+              ...w,
+              entry: this.get('review-list', w.id),
+              recommend: recommended(this.get('review-list', w.id).taskId),
+              // What --keep would do: take the work, or leave it out because its machine checks do not pass.
+              takes: this.currentTasks().some(t => t.entry === w.id && isHeld(t) && this.acceptOffer(t)),
+              waitsWith: this.waitsWith(w.id),
+              kept: asides[this.get('review-list', w.id).taskId]?.commit ?? null
+            }
+          : w.kind === 'question'
+            ? { ...w, question: this.get('question', w.id) }
+            : w.kind === 'close'
+              ? { ...w, stage: s, run: this.exitRunNow(s!) }
+              : { ...w, why: M.reasons(this.standing(w.id).criteria) }
+      ),
+      review: entries.filter(e => !e.held && !e.decided),
+      fixes: this.openFixes(),
+      settled: entries
+        .filter(e => e.decided && !this.openFixes().some(x => x.id === e.id))
+        .map(e => ({ ...e, by: this.answeredBy(e)?.id ?? null })),
+      answered: this.all('question').filter(q => q.answered)
+    };
+  }
+  /** The tasks that wait because this held one does. */
+  private waitsWith(entry: string): string[] {
+    const t = this.currentTasks().find(t => t.entry === entry && isHeld(t)),
+      out = new Set<string>(t ? [t.id] : []);
+    for (let n = 0; n !== out.size;) {
+      n = out.size;
+      for (const x of this.currentTasks())
+        if (!CLOSED.includes(x.state) && (x.dependsOn ?? []).some((d: string) => out.has(d))) out.add(x.id);
+    }
+    return [...out].filter(id => id !== t?.id);
+  }
   // ------------------------------------------------------------------ v0.10.0: delivery (docs/DESIGN-0.10.0.md)
   // Every Git and gh command is in src/delivery.ts. Here: when each runs, with the intent recorded before and the result after, and
   // never inside a transaction. Nothing here changes a task's verification or withdraws `plan_complete`.
@@ -6842,8 +8015,10 @@ export class Director {
     const p = this.get('plan'),
       dl = p?.spec.delivery;
     if (!dl) return null;
-    const rec = this.deliveryRecord();
+    const rec = this.deliveryRecord(),
+      stands = rec?.stands ?? (this.get('control')?.approved !== p.hash && this.standsNow());
     return G.preflight(this.binding().root, dl, {
+      last: stands ? this.lastDelivered(rec?.root ?? p.hash) : null,
       title: p.spec.title,
       root: rec?.root ?? p.hash,
       rec,
@@ -6992,6 +8167,7 @@ export class Director {
             state: 'active',
             creating: null,
             base: c.base,
+            ...(c.on ? { on: c.on } : {}),
             start: c.startCommit,
             head: c.startCommit,
             createdAt: this.stamp(),
@@ -7018,6 +8194,7 @@ export class Director {
           base: pf.base,
           startRef: pf.startRef,
           startCommit: start,
+          ...(pf.on ? { on: pf.on } : {}),
           local: G.resolve(cwd, `refs/heads/${pf.base}`),
           remote: p.spec.delivery.mode === 'pr' ? start : null,
           at: this.stamp()
@@ -7107,7 +8284,7 @@ export class Director {
       }
       // v0.12.4 (A): deliver with a task still open reads the request (observe): before anything else, so a run in flight does not keep the
       // owner from seeing it; nothing is written to GitHub. A stop raised here holds the next send; a failed reading clears nothing.
-      const all = tasks.length > 0 && tasks.every(t => SETTLED.includes(t.state));
+      const all = tasks.length > 0 && tasks.every(finished) && this.worthPublishing();
       if (dl.mode === 'pr' && o.retry && !all) {
         const r = this.publish(cwd, true, true);
         if (r !== 'done') return;
@@ -7167,6 +8344,11 @@ export class Director {
         }
         if (!this.commitTask(t, cwd)) return;
       }
+      // v0.16.0: the work of a task that waits for the owner leaves the project, so that the others can go on; and comes back when they take it.
+      for (const t of tasks.filter(t => isHeld(t) || t.dropped || t.reason === 'taking_back'))
+        if (!this.putAside(t, cwd)) return;
+      const back = tasks.find(t => t.reason === 'taking_back');
+      if (back && !this.takeBack(back, cwd)) return;
       rec = this.deliveryRecord();
       const d = G.dirty(cwd);
       if (d.length) {
@@ -7306,7 +8488,9 @@ export class Director {
     const v = t.verification ?? {},
       review =
         t.state === 'accepted'
-          ? "accepted by the owner, with the reviewer's finding kept in the director's record"
+          ? byMandate(t)
+            ? `set aside under the owner's mandate with a reviewer's finding standing, in their review list (${t.acceptance.entry}); the owner has not accepted it`
+            : "accepted by the owner, with the reviewer's finding kept in the director's record"
           : String(v.kind ?? 'unknown');
     const c = G.commit(
       cwd,
@@ -7411,6 +8595,11 @@ export class Director {
       owe = observe ? null : this.owed(rec, hash);
     // The cost: a relay step asks gh nothing unless something is owed and due; deliver always reads.
     if (!retry && !(owe?.any && owe.due)) return 'done';
+    // v0.16.0: a request that stands on another branch: what it stands on is read again before one is opened.
+    if (rec.on && !rec.pr?.url && !observe) {
+      this.restand(cwd, dl);
+      rec = this.deliveryRecord();
+    }
     const at = this.stamp(),
       recorded: string | null = rec.pr?.url ?? null;
     // v0.13.1 (C5): gh is always told its host (github.com). A remote that names no github.com repository is not read through gh at all: gh
@@ -7480,6 +8669,12 @@ export class Director {
     // remote names no GitHub repository, so that no write at all (an edit included) follows a reading that was not made in a named one.
     // v0.13.1 (C1): and with a task open, by the same rule.
     const dest = branchHead !== rec.head || !repo ? G.pushDestinations(cwd, dl.remote) : undefined;
+    // v0.16.0: GitHub moves a request to the base of the one it stood on when that one is merged and its branch removed. Both were approved.
+    const now = recorded ? (open.find(p => p.url === recorded) ?? (view?.ok ? view.value : null)) : open[0];
+    if (rec.on && now?.base && now.base !== rec.base && [rec.on.branch, rec.on.base].includes(now.base)) {
+      put(x => ({ ...x, base: now.base }));
+      rec = this.deliveryRecord();
+    }
     const v = G.judge({
       branch: rec.branch,
       base: rec.base,
@@ -7735,6 +8930,7 @@ export class Director {
             ]
           : [];
       })(),
+      ...this.standSaid(rec),
       ''
     ];
     for (const t of this.currentTasks()) {
@@ -7746,7 +8942,7 @@ export class Director {
         `### ${t.id}: ${String(t.goal).split('\n')[0].slice(0, 120)}`,
         `- Commit: ${e.commit ? e.commit.slice(0, 12) : e.empty ? 'no changes' : 'not committed'}`,
         `- Machine checks passed: ${v.machineChecks ?? 0}${ms ? ` (${sec(ms)})` : ''}`,
-        `- Review: ${t.state === 'accepted' ? 'accepted by the owner' : (v.kind ?? t.state)}`
+        `- Review: ${byMandate(t) ? "set aside under the owner's mandate; the owner has not decided on it" : t.state === 'accepted' ? 'accepted by the owner' : (v.kind ?? t.state)}`
       );
       // v0.11.0: the owner's answers to the two planning questions are published with the task. Its `guidance` (how the agents worked) is not.
       for (const [k, label] of [
@@ -7762,7 +8958,11 @@ export class Director {
           `- ${t.advisories.length - 10} more reviewer advisories (non-blocking) are in the director's record`
         );
       // The owner's words at `accept` are not published: they stay in the director's record.
-      if (t.state === 'accepted')
+      if (byMandate(t))
+        lines.push(
+          `- Its repairs were used up with a reviewer's blocking finding standing. Its machine checks pass, and the finding names no risk to security or data. It is ${t.acceptance.entry} in the owner's review list`
+        );
+      else if (t.state === 'accepted')
         lines.push(`- Accepted by the owner with the reviewer's blocking finding kept in the director's record`);
       lines.push('');
     }
@@ -7785,6 +8985,7 @@ export class Director {
       mode: dl.mode,
       branch: rec?.branch ?? null,
       base: rec?.base ?? dl.base ?? null,
+      ...(rec?.on ? { on: rec.on } : {}),
       ...(dl.mode === 'pr' ? { remote: dl.remote } : {}),
       state: rec?.state ?? 'pending',
       start: rec?.start ?? null,
@@ -7909,7 +9110,8 @@ export class Director {
       !rec.blocked &&
       !this.publishHeld() &&
       tasks.length > 0 &&
-      tasks.every(t => SETTLED.includes(t.state)) &&
+      tasks.every(finished) &&
+      this.worthPublishing() &&
       !this.all('attempt').some(a => UNSETTLED.includes(a.state)) &&
       !this.all('check-job').some(j => ['prepared', 'started'].includes(j.state))
     );
@@ -7966,7 +9168,14 @@ export class Director {
       plan: this.get('plan'),
       ...(this.mainPlan() ? { mainPlan: this.mainPlan() } : {}),
       ...(this.get('mandate')
-        ? { mandate: this.mandate(), decisions: this.all('decision'), decisionsWanted: this.all('decision-wanted') }
+        ? {
+            mandate: this.mandate(),
+            decisions: this.all('decision'),
+            decisionsWanted: this.all('decision-wanted'),
+            reviewList: this.all('review-list'),
+            questions: this.all('question'),
+            exitRuns: this.all('exit-run')
+          }
         : {}),
       team: this.team(),
       ...(delivery ? { delivery } : {}),

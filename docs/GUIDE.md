@@ -65,7 +65,7 @@ No default and no choice carries over from an earlier plan; «اختر أنت» 
 ## Your first real run
 
 - **Start in `branch` delivery mode.** In the plan, `"delivery": {"mode": "branch"}`: the engine commits each verified task on one branch and pushes nothing. Move to a pull request once you have seen a plan through.
-- **After the install, look once:** the version line (`./director help` says `Project Director v0.15.0`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
+- **After the install, look once:** the version line (`./director help` says `Project Director v0.16.0`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
 - **`./director report` is the truth; a notification is only a nudge.** A notification outside T3 tells you once that something waits for you; what it is and what you can do is in the report. When the two seem to disagree, the report is right.
 - **When the install stops on a failed test,** nothing was changed: it stops before the package is touched. Run the same line again (one test of the suite can fail by chance; see the limits below). If it fails again, send the log it names.
 - **The limits that stay:**
@@ -120,7 +120,7 @@ EOF
 
 The manager may wait for a run within its turn, or end its turn. In the second case it needs someone to wake it, and that is the relay's job: a small process with no model that collects the evidence and sends the manager a message at each decision (evidence ready, checks failed, the reviewer's verdict, an agent asking the owner, completion).
 
-- **It runs on its own.** Any command the manager runs on an approved, unfinished plan makes sure one relay is running; if it has died, the next command restarts it. It stops when the plan is complete. Under a mandate it also runs while a plan waits for its decision.
+- **It runs on its own.** Any command the manager runs on an approved, unfinished plan makes sure one relay is running; if it has died, the next command restarts it. It stops when the plan is complete. Under a mandate it runs until every stage is closed, also between two plans (0.16.0): idle, it asks T3 nothing.
 - **It does not wake a manager that is already active.** If the manager's session is in a running turn, the event waits: the manager will collect it with `collect`, and a message sent now would queue behind its turn and arrive late. That is why waiting within the turn and the relay work safely together.
 - `./director report` shows its status, and `./director watch --stop` stops it. Its log is in `instance/relay.log`.
 - **On macOS it is run by the system, not by the session (since 0.13.15).** T3 closes a Claude session about two minutes after its turn ended and kills what the session started, a detached process too; before 0.13.15 that ended the relay just when it was needed. The relay is now started through `launchd`: nothing is installed, nothing starts at login, and it still stops when the plan is complete. Its environment is that of the command that started it.
@@ -170,7 +170,7 @@ A project that takes more than one plan has an order: what comes first, what eac
 ./director main-plan --allow S2 --owner-said "..."               # one plan out of the order
 ```
 
-Each plan then carries `"stage":{"id":"S1","closes":"which part of the exit condition it meets"}`, and `plan` and `approve` refuse one that is not for the current stage. The report opens with the stage and what you can use today. The engine checks the stage a plan names; whether its tasks really serve that stage is for you to read in the summary, or for the decider under a mandate. Without a main plan nothing is refused, and each summary says that none is recorded.
+Each plan then carries `"stage":{"id":"S1","closes":"which part of the exit condition it meets"}`, and `plan` and `approve` refuse one that is not for the current stage. A stage may also carry `"exitChecks":[{"id":"...","argv":[...],"timeoutMs":60000}]` and `"ownerSees": true` (0.16.0): what they do is [below](#the-work-goes-on). The report opens with the stage and what you can use today. The engine checks the stage a plan names; whether its tasks really serve that stage is for you to read in the summary, or for the decider under a mandate. Without a main plan nothing is refused, and each summary says that none is recorded.
 
 ## The mandate
 
@@ -197,7 +197,7 @@ By default each plan waits for your approval. Since 0.15.0 you can say once that
 - **What code finds goes back to the manager at once** and costs no run. The first fail of the decider in a stage goes back to the manager with its reasons; the next one is your question. A run that ended with no answer is no decision: it is asked again, three times at most, then it is your question too.
 - **What it is bound to:** the main plan you approved, the team on record, and the delivery of the plan you approved last (mode, remote, base, draft). It is refused without them. The team then stays for the next plan without being said again.
 - **Isolation is a condition.** Both sessions must have an access other than `full-access`, and T3 must say it. It is read at the grant, at each approval and at each send. Lost, the mandate is suspended: nothing is sent, you are told once, and it goes on by itself when it is right again. `auto` is the setting that does not stand still at questions. If the agents run on a machine of their own, say so: `--machine-isolated`.
-- **What it never does:** merge, close a stage, publish beyond that delivery, make a repository, or answer in your place (`resolve`, `accept`, `abandon`, `spend`, `notify`). A task that needs a third repair still stops for you.
+- **What it never does:** merge, close a stage that has no exit checks or that you said you look at first, publish beyond that delivery, make a repository, or answer in your place (`resolve`, `accept`, `abandon`, `spend`, `notify`).
 - **Open findings:** the grant names the ones that would hold the stage. `--knowing` says that you were shown them and give it all the same.
 - **`pause`** stops it at once, for the next plans too, until `resume`. It ends when you revoke it, when the main plan is replaced, and when every stage is closed.
 - **What the lists leave out:** files in folders such as `build` or `dist` that Git tracks are on no list of what changed. For a plan the mandate approved, the reviewer is told of them by name, and what it was not told of is not committed.
@@ -212,6 +212,36 @@ By default each plan waits for your approval. Since 0.15.0 you can say once that
 | Delivery stopped: `not_listed` | Files changed in a folder such as `build` or `dist`, which no list names, and the reviewer was not told of them as they are now. Look at them; put them back, or approve this plan yourself; then `deliver` |
 | Committed here and not pushed | The same, then `deliver`; or leave the work on its branch |
 | The decider's run is not settled | Answer in the reviewer's session, or `resolve --attempt ID --as stopped`, then `decide` |
+
+### The work goes on
+
+Since 0.16.0 an active mandate also carries a stage to its end and begins the next one. You get one message, when a stage ends or when nothing goes on without you, and one command shows it all:
+
+```sh
+./director list                                              # what was done, what waits for you with the recommendation, then the review list
+./director list --decide L1 --fix --owner-said "..."         # done again, by a task of the next plan or an added one
+./director list --decide L1 --keep --owner-said "..."        # it stays as it is; a task that waited is taken as it is
+./director list --answer Q1 --owner-said "..."               # your answer to a question
+```
+
+- **A task that used up its repairs** no longer stops the plan. When its machine checks pass on the very source that was reviewed and its finding puts no security or data at risk, it is set aside: committed, and on your review list. It is recorded as the mandate's and never as accepted by you, in the report, the commit and the pull request.
+- **Otherwise it is held**: it and what depends on it wait for you, and the rest goes on. Its work is kept as a commit outside the branches and leaves the project meanwhile. `--keep` brings it back on what was done since and runs its checks again; `--fix` takes it out of the plan. A task whose checks fail is never taken: `--keep` then leaves it out.
+- **`--fix` is a fact the manager must act on**: the entry stays open until a task names it, a plan that leaves it out is sent back, and the stage does not close.
+- **The manager's questions** come with its recommendation (`./director question`, which is the manager's) and stop nothing.
+- **A stage closes by its checks.** When its plan is complete, the engine runs its `exitChecks` on the delivered branch, once for each delivered commit, as it runs a task's checks. They pass, and nothing of the stage waits for you: it is closed, with the evidence. They fail: the manager plans the repair; three failures after the plan that was to end the stage are your question. A stage without `exitChecks`, or with `"ownerSees": true`, is yours to close. The summary of the main plan says which is which.
+- **The next plan starts from the last branch**, merged or not. When you merged it meanwhile (a merge or a squash), Git proves that and the plan starts from the base. A pull request that stands on another says so: merge that one first.
+- **The manager is woken** after a plan, a stage, a decision and an answer. One that does nothing is reminded after 10 and 40 minutes, and after 100 you are told, once.
+- **Told at once, as before:** a suspended mandate, a stopped delivery, a run T3 does not show or that asks a question in its session, a protected file changed, files changed by someone else, a shortage of runs.
+- **At the end** every stage is closed, the mandate ends, and a last message has the review list.
+
+| What the list or the report says | The way out |
+|---|---|
+| A held task | `list --decide ID --keep` or `--fix`, or `abandon` for the whole plan |
+| A question | `list --answer ID` |
+| Exit checks failed three times, or could not be judged | `list --answer ID`, and the manager goes on for three more rounds; or `main-plan --close`; or a new version of the main plan |
+| A stage passed its checks and is yours to close | `main-plan --close STAGE --evidence ... --owner-said`, or say what is missing |
+| A check of a stage left a process running | Stop that process; the checks run again by themselves |
+| Delivery stopped: `aside_failed` | The work of a held task could not be moved; it is kept (`git show`). Put right what the lines name, then `deliver` |
 
 What code only guesses about a check (a script that may be the work itself, a name inside the check's own code) is no refusal: the decider is told and looks. What code cannot see: a file that judges the work and that no check command names; and whether a task's own test is a good one. The reviewer still reads every task. This too is the guarded level: the words of the grant are the manager's to relay.
 

@@ -39,11 +39,12 @@ Do the looking yourself. You go to the owner at most twice before work starts: o
 
 ## The main plan, before the first plan (v0.13.14)
 
-When what the owner gave you has stages, a roadmap or an order of work, or when the goal will take more than one plan, write the stages to a file and submit it: `./director main-plan --file plans/main-plan.json`, with `{"title","source","departures","stages":[{"id","title","usable","exit"}]}`.
+When what the owner gave you has stages, a roadmap or an order of work, or when the goal will take more than one plan, write the stages to a file and submit it: `./director main-plan --file plans/main-plan.json`, with `{"title","source","departures","stages":[{"id","title","usable","exit","exitChecks"?,"ownerSees"?}]}`.
 
 - Take the stages, their order and their exit conditions from the source as they are. Read all of it for what it defers ("after", "only once", "not before") as well as for what it lists. `departures` says where your stages differ from it, or "none".
 - `usable` is what the owner can do with the product when the stage ends, in their words; "none" is an answer and the summary will say so. `exit` is a condition someone can see is met, on the real product: "a real agent finishes a small task through it", not "the tests pass".
 - Put the first thing the owner can use as early as the source allows. Show the summary, ask each `DECISION for the owner:` line as its own question, and record the yes with `./director main-plan --approve <hash> --owner-said "<their words>"`.
+- A stage whose end a machine can see gets `exitChecks`, and one the owner has to look at gets `"ownerSees": true` (`.claude/skills/director-plan/SKILL.md`, "How a stage ends"). Under a mandate the first kind closes without them: that is a `DECISION` line of the summary, asked as its own question.
 - From then on each plan carries `"stage":{"id","closes"}`, and one that is not for the current stage is refused. When a stage's exit condition is met, show the owner the evidence and ask; `./director main-plan --close <stage> --evidence "<what you showed>" --owner-said "<their words>"`. A project that already has plans and no main plan gets one before its next plan.
 - A goal that one plan finishes needs none.
 
@@ -51,7 +52,7 @@ When what the owner gave you has stages, a roadmap or an order of work, or when 
 
 Tell the owner of it once, when a main plan is approved and one plan of theirs has been carried out on a branch; do not press it. When they want it, ask as its own question, say what it is in these words or yours, and record the answer with their words:
 
-> A plan goes on without you when it serves the current stage, can be undone as a branch, has a machine check for every task, leaves no danger open, and changes nothing we agreed. An independent session judges what code cannot. Nothing is merged, no stage is closed, and nothing is published beyond the delivery you approved. You can take it back at any time.
+> A plan goes on without you when it serves the current stage, can be undone as a branch, has a machine check for every task, leaves no danger open, and changes nothing we agreed. An independent session judges what code cannot. A task that used up its repairs goes on a list for you when its checks pass and its finding is not dangerous; a dangerous one waits, and the rest goes on. A stage with exit checks is closed when they pass; every other stage is yours to close. You get one message, when a stage ends or when nothing goes on without you. Nothing is merged, and nothing is published beyond the delivery you approved. You can take it back at any time.
 
 - To try it first: `./director mandate --shadow --owner-said "<their words>"`. They still approve each plan, and the report says how often the decider said the same. Do not tell them what it said before they answer: that is what is being compared.
 - To give it: `./director mandate --grant --owner-said "<their words>"`. It is refused without an approved main plan, a recorded team, a delivery the owner approved, or isolated sessions: set the coordinator's and the reviewer's session to `auto` in T3. Only if the owner says that the agents run on a machine of their own: `--machine-isolated`, with the same words. If the command warns of open findings, show them; only if the owner gives it knowing of them: `--knowing`.

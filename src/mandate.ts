@@ -528,3 +528,22 @@ export function agreement(decisions: any[]): { agreed: number; answered: number;
     waiting: all.length - done.length
   };
 }
+
+// ------------------------------------------------------------------ v0.16.0: the work goes on (docs/DESIGN-0.16.0.md)
+/** Tries of a stage's exit checks that may end with nothing judged (a program that does not start, a time limit once); then the owner's question. */
+export const EXIT_TRIES = 3;
+/** When a manager with a move in front of it is reminded, in idle times (ten minutes each): after 10, 40 and 100 minutes; with the last the owner is told. */
+export const REMIND_AT = [1, 4, 10];
+/** Said beside `ownerFixes` in the request to the decider. The long form is in skills/director-review. */
+export const FIXES_NOTE =
+  'the owner decided that each of these earlier findings be put right, and the task named beside it does that: such a task is in_stage by their word, whatever stage the finding is from. Judge whether it does that and no more';
+/** What judges a stage's exit checks, as code knows it: the same reading as for a task's checks. */
+export function exitJudges(checks: { argv: string[] }[], project: Project): string[] {
+  const out = new Set<string>();
+  for (const c of checks) {
+    const j = judges(c.argv, project);
+    for (const p of j.known) out.add(p);
+    if (j.finds) for (const f of [...project.files, ...project.writes]) if (TEST_PATH.test(f)) out.add(f);
+  }
+  return [...out];
+}

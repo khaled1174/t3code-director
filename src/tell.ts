@@ -2,7 +2,7 @@
 // through the very function `watch` calls and read what the owner's notify program received ("the receiver is the oracle").
 import { spawnSync } from 'node:child_process';
 import { basename } from 'node:path';
-import { Director } from './director.ts';
+import { byMandate, Director } from './director.ts';
 
 /** The program that tells the owner. Theirs if they gave one; on macOS a system notification; elsewhere none until they give one. */
 export function ownerCommand(cfg: any): string[] | null {
@@ -23,9 +23,32 @@ export function ownerCommand(cfg: any): string[] | null {
 export function ownerText(d: Director, e: any): string {
   const tasks = d.currentTasks();
   if (e.type === 'plan_complete') {
-    const taken = tasks.filter((t: any) => t.state === 'accepted').length;
-    return `اكتملت الخطة: ${tasks.filter((t: any) => t.state === 'verified_done').length} من ${tasks.length} مثبتة${taken ? `، و${taken} قبلتها أنت بملاحظة قائمة` : ''}.${deliveredText(d)}`;
+    const aside = tasks.filter(byMandate).length,
+      taken = tasks.filter((t: any) => t.state === 'accepted').length - aside;
+    return `اكتملت الخطة: ${tasks.filter((t: any) => t.state === 'verified_done').length} من ${tasks.length} مثبتة${taken ? `، و${taken} قبلتها أنت بملاحظة قائمة` : ''}${aside ? `، و${aside} في قائمة مراجعتك بالتفويض` : ''}.${deliveredText(d)}`;
   }
+  // v0.16.0: the one message under a mandate; what it speaks of is in ./director list, as it is when he reads it.
+  if (e.type === 'letter') {
+    const n = d.listNow(),
+      count = (k: string) => n.waits.filter((w: any) => w.kind === k).length,
+      waits = [
+        count('held') ? `مهام محجوزة تنتظر قرارك: ${count('held')}` : '',
+        count('question') ? `أسئلة: ${count('question')}` : '',
+        count('close') ? `مرحلة نجحت فحوصها وإقفالها لك: ${n.waits.find((w: any) => w.kind === 'close').id}` : '',
+        count('plan') ? 'خطة لم يُجِزها التفويض' : ''
+      ].filter(Boolean),
+      review = n.review.length ? `للمراجعة متى شئت: ${n.review.length}` : '',
+      closed = n.stages.find((x: any) => x.id === e.stage),
+      rest = [...waits, review].filter(Boolean).join('؛ '),
+      where = 'التفاصيل والتوصيات: ./director list';
+    if (e.reason === 'work_done')
+      return `اكتمل العمل: أُقفلت كل مراحل الخطة الرئيسية وانتهى التفويض. ${rest ? `${rest}. ` : ''}${where}`;
+    if (e.reason === 'stage_closed')
+      return `أُقفلت المرحلة ${e.stage} (${closed?.title ?? ''}) بفحوصها تحت التفويض، والعمل مستمر. تقدر تستخدم الآن: ${closed?.usable ?? ''}. ${rest ? `${rest}. ` : ''}${where}`;
+    return `لا يمضي شيء دونك الآن. ${rest}. ${where}`;
+  }
+  if (e.reason === 'exit_check_process')
+    return `فحص نهاية مرحلة ترك عملية ما زالت تعمل، فلا يُرسل شيء حتى تنتهي (${String((e.detail ?? [])[0] ?? '').slice(0, 120)}). المخرج في ./director report.`;
   if (e.reason === 'delivery_blocked')
     return `التسليم متوقف${e.taskId ? ` عند ${e.taskId}` : ''}: ${String((e.detail ?? [])[0] ?? '').slice(0, 200)}. بعد إصلاح السبب: ./director deliver`;
   if (e.reason === 'runs_short')
@@ -40,6 +63,8 @@ export function ownerText(d: Director, e: any): string {
     return 'خطة تنتظر قرارك: لم يُصدر المقرِّر حكمًا بعد كل محاولاته. افتح جلسة المدير؛ المخارج في ./director report.';
   if (e.reason === 'decision_unsettled')
     return `المقرِّر واقف في جلسة المراجع: ${why}. افتحها في T3؛ المخارج في ./director report.`;
+  if (e.type === 'manager_idle' && e.toPlan !== undefined)
+    return `العمل واقف بين خطتين: لم يكتب المدير الخطة التالية للمرحلة ${e.stage ?? ''} بعد تذكيره مرتين. افتح جلسته.`;
   if (e.type === 'manager_idle' && e.mandate)
     return 'خطة تنتظر ولا شيء يعمل: أعادها قرار التفويض أو لم يُطلب قرارها بعد. المدير قد يكون ينتظر ردك في جلسته.';
   if (e.type === 'manager_idle')

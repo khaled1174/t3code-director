@@ -337,8 +337,8 @@ test('F1: a holder killed with SIGKILL leaves a row the engine ignores: the next
 // F1: the install script holds the records after the relays are stopped and lets go only after the package is patched and compared,
 // before the managers are refreshed; every way out after the hold began ends the holder.
 test('F1: the install script: relays stopped, hold, backup, patch, compare, release, refresh; the holder ends on every exit', () => {
-  const sh = text('docs/install/install-0.15.0.sh');
-  assert.match(sh, /^TARGET="0\.15\.0"$/m);
+  const sh = text('docs/install/install-0.16.0.sh');
+  assert.match(sh, /^TARGET="0\.16\.0"$/m);
   for (const old of [
     'install-0.13.12.sh',
     'install-0.13.13.sh',
@@ -425,7 +425,7 @@ test('F1: the install script: relays stopped, hold, backup, patch, compare, rele
     /\$\{[A-Za-z_]+\^\^\}/
   ])
     assert.doesNotMatch(sh, bad, String(bad));
-  assert.equal(spawnSync('bash', ['-n', join(ROOT, 'docs', 'install', 'install-0.15.0.sh')]).status, 0, 'bash -n');
+  assert.equal(spawnSync('bash', ['-n', join(ROOT, 'docs', 'install', 'install-0.16.0.sh')]).status, 0, 'bash -n');
   assert.match(sh, /nothing to check, no relay to stop and nothing to hold/);
 });
 

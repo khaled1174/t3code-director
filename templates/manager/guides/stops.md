@@ -49,6 +49,20 @@ If delivery is blocked (`delivery_blocked`), give the owner its cause; after the
 | The work is committed here and nothing is pushed | A pull request goes out only while the mandate stands, to the repository it was given for | The same, then `./director deliver`; or the work stays on its branch |
 | The decider's run is not settled | It asks a question in the reviewer's session, or T3 does not show how it ended | Look at that session. Answered there, it goes on; stopped: `./director resolve --attempt … --as stopped`, then `./director decide` |
 
+What waits for the owner under a mandate (v0.16.0) is in `./director list`, with your recommendation, and they are told of it once. Show them the list; every answer is recorded in their words.
+
+| What the list or the report says | What it is | The way out |
+|---|---|---|
+| A held task (`L1`), its checks pass | It used up its repairs, and its finding is dangerous or does not say what it puts at risk. What depends on it waits; the rest goes on | `./director list --decide L1 --keep --owner-said "…"` takes its work: it goes back into the project and its checks run again. `--fix` takes it out of the plan, and a new task does it |
+| A held task, its checks do not pass | The same, and it cannot be taken | `--fix`, or `--keep` to leave it out with what depends on it |
+| It came back to the list | Taken, and its change did not fit on the work done since, or its checks failed there | The same two |
+| An entry to look at | The mandate set the task aside; its work is on the branch | Nothing has to be done. `--keep` or `--fix` when they have looked |
+| `--fix` decided, no task yet | The next plan has to take it up | Yours: a task with `"answers": ["L1"]`, in the next plan or with `./director amend` |
+| A question (`Q1`) | Yours, or the director's about a stage's exit checks: they failed in three rounds, or could not be judged in three tries | `./director list --answer Q1 --owner-said "…"`; for the second kind also `./director main-plan --close …`, or a new version of the main plan |
+| A stage whose exit checks passed is theirs to close | `ownerSees`, or something that judges it could have changed unseen | `./director main-plan --close S1 --evidence "…" --owner-said "…"`, or the next plan of the stage |
+| A check of a stage left a process running | Nothing is sent while it runs | The owner stops that process; then `./director collect` |
+| Delivery stopped, `aside_failed` | The work of a held task could not be moved out of the project, or back; it is kept (`git show …`) | The owner puts right what the lines name; then `./director deliver` |
+
 A pause of the owner holds all of this: nothing is decided until they say `resume`.
 
 ## A task that ends without being done
