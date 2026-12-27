@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Director, T3_MESSAGE_MAX, renderPrompt, reviewFindings } from '../src/director.ts';
+import { Director, T3_MESSAGE_MAX, matcher, renderPrompt, reviewFindings } from '../src/director.ts';
 import { CliAdapter } from '../src/t3.ts';
 import { DIRECTION, fixture, plan, promptContract } from './helpers.ts';
 import { bin, lab } from './cli-lab.ts';
@@ -677,4 +677,23 @@ test('6: the reviewer is told how to read the list and what each risk means, in 
   const run = read('skills/director-run/SKILL.md');
   assert.match(run, /`changedAll`/);
   assert.match(run, /`risk`/);
+});
+
+test('7: a protected folder is protected however its name is written; before, a slash at its end protected nothing and nothing said so', () => {
+  for (const p of ['tests', 'tests/', './tests', './tests/', 'tests//', ' tests/ '])
+    for (const [file, inside] of [
+      ['tests/a.test.js', true],
+      ['tests/deep/b.js', true],
+      ['tests', true],
+      ['tests2/a.js', false],
+      ['src/tests/a.js', false]
+    ] as const)
+      assert.equal(matcher([p])(file), inside, `${JSON.stringify(p)} and ${file}`);
+  for (const p of ['.', './']) assert.equal(matcher([p])('src/a.js'), true, `${p} is the whole project`);
+  // What was read right before is read the same.
+  assert.equal(matcher(['src/*.js'])('src/a.js'), true);
+  assert.equal(matcher(['src/*.js'])('src/deep/a.js'), false);
+  assert.equal(matcher(['**/*.test.js'])('x/y/a.test.js'), true);
+  assert.equal(matcher(['.claude/hooks'])('.claude/hooks/guard.mjs'), true);
+  assert.equal(matcher([])('src/a.js'), false);
 });

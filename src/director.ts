@@ -993,11 +993,19 @@ export function inside(root: string, path: string): boolean {
 }
 /** Minimal glob: a bare path covers its subtree, `*` stays inside one segment, `**` crosses segments. */
 export function matcher(patterns: string[] = []): (path: string) => boolean {
+  // `tests/`, `./tests` and `tests` name the same folder, and `.` the whole project. Read as written they matched no file at all, so a
+  // protected folder written with a slash at its end was not protected, and nothing said so.
+  const named = (p: string) =>
+    p
+      .trim()
+      .replace(/^(?:\.\/+)+/, '')
+      .replace(/\/+$/, '')
+      .replace(/^\.?$/, '**');
   const rx = patterns.map(
     p =>
       new RegExp(
         '^' +
-          p
+          named(p)
             .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
             .replace(/\*\*\//g, '\u0001')
             .replace(/\*\*/g, '\u0002')

@@ -29,12 +29,13 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 
 ### v0.14.0 — safety: what the reviewer sees and what the record keeps, 27 December 2026
 
-The first of four versions towards work that goes on without the owner (`docs/PLAN-0.14-0.17.md`). Two projects' records (510 runs) showed what must be on record before anything may decide in the owner's place: in 250 reviews the reviewer was never given the list of files that changed, and only the last round of a task was kept. Nothing in this version refuses or stops anything new.
+The first of four versions towards work that goes on without the owner (`docs/PLAN-0.14-0.17.md`). Two projects' records (510 runs) showed what must be on record before anything may decide in the owner's place: in 250 reviews the reviewer was never given the list of files that changed, and only the last round of a task was kept. Items 1 to 4 refuse and stop nothing new.
 
 1. **Access.** Each send keeps what T3 lets the session do without asking (`runtimeMode`), and the report shows it for each active session with the time it was read. `full-access` is said as «بلا عزل», no isolation; what T3 does not say is said as unknown.
 2. **What changed, for the reviewer.** The review request carries the files the plan expected, the protected paths, and every path that changed since the task's first send, across repairs and added tasks: what the plan did not expect and what no report named are marked. The reviewer says in its summary what each of those is, and the engine now keeps that summary.
 3. **Risk.** A finding says whether it puts security, data or something else at risk. A blocking one that does not say is kept as `unsaid`.
 4. **History of rounds.** Each run keeps a bounded copy of its own result, written in the transaction that settles it.
+5. **A protected folder written with a slash at its end is protected.** `protectedPaths: ["tests/"]` matched no file, so a change under it went through and nothing said so. `tests/`, `./tests` and `tests` are now the same folder, in every list of paths. None of the four records read for this had one.
 
 **Limits.** The list is of the project folder, not of who changed it: with no delivery on a branch, a task that waited while another one ran lists the other's files too. Files the project ignores and files that look like secrets are not on it. In a record of 0.13.x an earlier report's files are not on record, so they can be marked as unreported; the request says so. **Established locally** (`tests/v0.14.0.test.ts`). **Not yet seen live:** a reviewer using the list, or naming a risk.
 
