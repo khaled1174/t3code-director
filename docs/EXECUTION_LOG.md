@@ -928,3 +928,14 @@ package versions before building (`.github/workflows/release.yml`, "Align packag
    `src/cli.ts`; `relay.json` says who started the relay (`by`); event `relay_launchd`. `DIRECTOR_LAUNCHCTL` names another launchctl or `off`.
 3. **Install script:** step 7, `watch --check` for each named manager, on macOS only; it does not change the result of the install.
 4. **Tests:** tests/v0.13.15.test.ts A-F here; G and H on macOS with the real launchd.
+
+## 27 December 2026 — v0.14.0: safety
+
+1. **Plan:** docs/PLAN-0.14-0.17.md, "0.14.0: safety"; the design is docs/DESIGN-0.14.0.md.
+2. **Engine:** `access` from `runtimeMode` (`knownAccess` in `src/director.ts`, `inspect` and `describe` in `src/t3.ts`), on the attempt and,
+   with `accessAt`, on the session; `changedSince` and `changedSaid`; `reported` and `changedAll` on the task; `riskOf`, `lastFail.risks`;
+   `attemptResult`, written in `completeAttempt`. `accessLines` in `src/cli.ts`.
+3. **Reviewer:** protocol items 1a and 4b, short form and skill together; the format asks for `risk` on each finding and for a `summary`.
+4. **Older assertions changed, both by the plan:** tests/review-protocol.test.ts (the exact keys of a finding in the format gain `risk`)
+   and tests/phase2.test.ts, item 14 (a task's `files` did not reach the reviewer; now they do). No guarded sentence was reworded.
+5. **Tests:** tests/v0.14.0.test.ts.

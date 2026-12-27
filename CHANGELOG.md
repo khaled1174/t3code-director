@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.15, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.14.0, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,17 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.14.0 — safety: what the reviewer sees and what the record keeps, 27 December 2026
+
+The first of four versions towards work that goes on without the owner (`docs/PLAN-0.14-0.17.md`). Two projects' records (510 runs) showed what must be on record before anything may decide in the owner's place: in 250 reviews the reviewer was never given the list of files that changed, and only the last round of a task was kept. Nothing in this version refuses or stops anything new.
+
+1. **Access.** Each send keeps what T3 lets the session do without asking (`runtimeMode`), and the report shows it for each active session with the time it was read. `full-access` is said as «بلا عزل», no isolation; what T3 does not say is said as unknown.
+2. **What changed, for the reviewer.** The review request carries the files the plan expected, the protected paths, and every path that changed since the task's first send, across repairs and added tasks: what the plan did not expect and what no report named are marked. The reviewer says in its summary what each of those is, and the engine now keeps that summary.
+3. **Risk.** A finding says whether it puts security, data or something else at risk. A blocking one that does not say is kept as `unsaid`.
+4. **History of rounds.** Each run keeps a bounded copy of its own result, written in the transaction that settles it.
+
+**Limits.** The list is of the project folder, not of who changed it: with no delivery on a branch, a task that waited while another one ran lists the other's files too. Files the project ignores and files that look like secrets are not on it. In a record of 0.13.x an earlier report's files are not on record, so they can be marked as unreported; the request says so. **Established locally** (`tests/v0.14.0.test.ts`). **Not yet seen live:** a reviewer using the list, or naming a risk.
 
 ### v0.13.15 — the relay outlives the manager's session, 27 December 2026
 
