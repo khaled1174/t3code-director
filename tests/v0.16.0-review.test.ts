@@ -14,6 +14,7 @@ import {
   renameSync,
   rmSync,
   symlinkSync,
+  utimesSync,
   writeFileSync
 } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -326,6 +327,8 @@ test('B2: every kind of change goes and comes back as it was, and a submodule is
       });
     assert.deepEqual(snap(x.project), { ...base, 'cache/ig': before['cache/ig'] });
     await doTask(x, 'S1');
+    // Touched, and not changed: an editor, a backup, a copy of the folder.
+    for (const p of ['ren.txt', 'run.sh', 'README.md']) utimesSync(file(x, p), new Date(), new Date(1e12));
     await keep(x);
     assert.equal(x.d.task('T1').state, 'accepted');
     assert.deepEqual(snap(x.project), { ...before, 'S1.txt': snap(x.project)['S1.txt'] });
@@ -392,6 +395,23 @@ test('B3: a stage is not closed by itself when what judges it was changed or rem
       { grant: false, main: mainWith([nodeCheck('suite', ...argv)]) }
     );
 });
+
+test('B3: what may judge it or be the work itself does not keep it open, and the evidence names it', () =>
+  within(
+    async x => {
+      put(x, 'app.js', 'process.exit(1)\n');
+      commitAll(x, 'an app');
+      await byOwner(x, [step('S1')]);
+      await x.d.grantMandate({}, 'go', x.adapter);
+      await doTask(x, 'S1', { 'S1.txt': 'x', 'app.js': 'process.exit(0)\n' });
+      assert.equal(stages(x)[0], 'mandate');
+      assert.match(
+        x.d.mainPlan()!.stages[0].closed!.evidence!,
+        /app\.js, which may judge it or be the work itself, was changed by the plan "owner"/
+      );
+    },
+    { grant: false, main: mainWith([nodeCheck('runs', 'app.js')]) }
+  ));
 
 // ------------------------------------------------------------------ B4. the exit of a secret
 test('B4: a secret-looking file has an exit that works, and a rule the owner adds to .gitignore is not undone', async () => {

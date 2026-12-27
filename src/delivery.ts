@@ -557,6 +557,8 @@ export function moveTo(cwd: string, to: string, from?: string): Run {
       out: '',
       err: way ? `in the way: ${way.slice(0, 20).join(', ')}` : 'git ls-files gave nothing'
     };
+  // A file that was only touched is as it was: `read-tree` goes by the times on record. (Not ok when one did change; the move then says so.)
+  git(cwd, ['update-index', '-q', '--refresh']);
   return git(cwd, ['read-tree', '-m', '-u', '--no-recurse-submodules', ...(from ? [from] : []), to]);
 }
 /** The files as HEAD has them. Called only for work that is staged and that a commit already keeps. */

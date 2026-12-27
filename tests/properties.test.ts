@@ -3137,10 +3137,14 @@ test(
           // The owner's policy, and a manager that does its part: to the end of the main plan, by the exits alone.
           rmSync(join(x.project, 'mine.txt'), { force: true });
           for (let i = 0; i < 120 && now(); i++) {
+            await engine(() => x.d.tick(x.adapter, { collect: true, notify: 'decisions', whenIdle: true }));
+            notSilent();
+            if (!now()) break;
             const d = x.d,
               c = d.get('control'),
               m = d.mandate(),
-              waits = d.waiting(),
+              // An owner who knows of a question answers it when nothing goes on without them.
+              waits = d.waiting().filter((w: any) => w.kind !== 'question' || !d.othersMove()),
               open = d.currentTasks().filter(OPEN),
               stopped = open.find(
                 (t: any) =>
@@ -3170,7 +3174,8 @@ test(
               } else {
                 // Nothing of this stage may be left to the engine before the manager plans again.
                 await M.collect(x);
-                if (now() && !d.waiting().length) await plan({ stage: true, ends: true });
+                if (now() && !d.waiting().some((w: any) => w.kind !== 'question'))
+                  await plan({ stage: true, ends: true });
               }
             });
             x.clock.t += x.d.stallMs + 1;

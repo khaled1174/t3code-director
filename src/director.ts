@@ -7628,13 +7628,18 @@ export class Director {
       if (!changed) return no(`what the plan "${clip(spec.title, 100)}" changed cannot be read from Git any more`);
       // With what it changed or removed: a test that is gone judges nothing now, and it did.
       const { known, guess } = this.exitJudged(s, changed),
-        // The decider was told of a guess; when the owner approved the plan themselves nobody was.
-        judge = [...known, ...(this.approvedBy(h) === 'mandate' ? [] : guess.flatMap(g => g.at))],
-        hit = changed.filter(p => judge.some(k => p === k || p.startsWith(k.replace(/\/+$/, '') + '/'))),
+        under = (at: string[]) =>
+          changed.filter(p => at.some(k => p === k || p.startsWith(k.replace(/\/+$/, '') + '/'))),
+        hit = under(known),
+        maybe = under(guess.flatMap(g => g.at)).filter(p => !hit.includes(p)),
         open = hit.filter(p => !covers(p));
       if (open.length)
         return no(
           `${upTo(open, 5)} judges it, and the plan "${clip(spec.title, 100)}" changed it without protecting it`
+        );
+      if (maybe.length)
+        said.push(
+          `${upTo(maybe, 5)}, which may judge it or be the work itself, was changed by the plan "${clip(spec.title, 100)}"`
         );
       if (hit.length)
         said.push(

@@ -107,8 +107,8 @@ An independent review before release found five faults that would have mattered,
 - **Rules of ignoring.** Files that show only because the work took a rule out stay where they are and are not kept with it; taken back, they are named
   before anything is committed. What it built under a rule it added stays too, hidden by `.git/info/exclude`, and the lines go when the work returns.
 - **Whose move it is.** An open question the owner knew of stopped the clocks of the manager's own move. Only what the owner alone can move does.
-- **What judges a stage** is read with what each plan changed or removed, by folder too; and a guess, where the owner had approved the plan, since nobody
-  was told of it. An open danger the mandate was not given over leaves the closing to them. A task that may write such a judge is said to the decider and in the evidence.
+- **What judges a stage** is read with what each plan changed or removed, by folder too. What
+  code can only guess at (`node app.js` may be the work itself) does not keep the stage open; the evidence names it when a plan changed it. An open danger the mandate was not given over leaves the closing to them. A task that may write such a judge is said to the decider and in the evidence.
 - **Whose T1.** A question keeps its plan, and the entry it is about. Only that one is answered by the decision on the entry.
 - **Ends to everything.** A plan that delivers nothing is a round. Eight plans that never say `ends` are the question. A check that ends the engine is a try.
   Reminders come one at a time, so a computer that slept begins with the first.
