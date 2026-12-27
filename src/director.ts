@@ -234,7 +234,7 @@ const REVIEW_PROTOCOL = [
   'Review protocol:',
   "1. Judge the files at sourceHash and what the checks actually do, not the executor's account of them. Read or run; never assume.",
   // v0.14.0: until now the reviewer was sent neither the files the plan expected nor the ones that changed.
-  "1a. Read what changed. `changed` in the task is the director's own comparison of the project with what it was when this task was first sent, over every run since: read those files. `outsidePlan` names the ones `files` did not expect, `unreported` the ones no report of this task named; a list that was cut says how many more. Say in your summary what each file in those two lists is and whether it belongs to this task. Being on a list is not a finding in itself: another task or the owner may have changed it. A file that changes how the work is judged (a test, a check, a configuration, a dependency list) and that the task did not ask for deserves a look at why it changed. Files the project ignores and files that look like secrets are never listed. Where `changed` says it is not on record, find what changed by reading.",
+  "1a. Read what changed. `changed` in the task is the director's own comparison of the project with what it was when this task was first sent, over every run since: read those files. `outsidePlan` names the ones `files` did not expect, `unreported` the ones no report of this task named; a list that was cut says how many more. Say in your summary what each file in those two lists is and whether it belongs to this task. Being on a list is not a finding in itself: another task or the owner may have changed it. A file that changes how the work is judged (a test, a check, a configuration, a dependency list) and that the task did not ask for deserves a look at why it changed. Files the project ignores, files that look like secrets, and anything in a folder named node_modules, dist, build, coverage or a cache are never listed, even when Git tracks them: look there yourself when the task can touch them. Where `changed` says it is not on record, find what changed by reading.",
   '2. Look for, in this order: wrong behavior at the edges (empty, null, many, time zones, concurrency); a change that breaks a caller; a security, authorization or data-loss exposure; a test that would still pass without the change; an API the version of the library the project uses has deprecated or removed (check it with the documentation tool your session has, Context7 for example, and read it against the libraries the summary says were looked up). Review the change and the callers of what it changed, not the whole project.',
   '3. Refute before you fail. For each problem you see, try to knock it down first: read the code path, look for the guard or test that already covers it, run the check. Keep only what survives, and say what you tried in "challenge".',
   '4. Classify by consequence, not appearance. blocking: a defect in the changed code; a security, authorization, data-integrity or data-loss exposure; a violated acceptance criterion or stated contract; a migration or schema hazard; a failing or newly flaky check. non_blocking: naming, structure, docs, test style, micro-performance, preference. If it is still ambiguous after reading the code, hold it as blocking.',
@@ -999,7 +999,8 @@ export function matcher(patterns: string[] = []): (path: string) => boolean {
     p
       .trim()
       .replace(/^(?:\.\/+)+/, '')
-      .replace(/\/+$/, '')
+      // A lone `/` stays as it is and matches nothing: it is a word of a goal ("read / write"), never a path of the project.
+      .replace(/(.)\/+$/, '$1')
       .replace(/^\.?$/, '**');
   const rx = patterns.map(
     p =>
@@ -2852,6 +2853,12 @@ export class Director {
         prompt = write((findings = clipSaid(contract.findings, room)), lists);
       }
     shorten(CHANGED_ROOM.slice(4));
+    // Last, the map's notes: a help to a reviewer, never a reason to refuse the review.
+    if (kind === 'review' && mp.text && prompt.length > T3_MESSAGE_MAX) {
+      mp = { ...mp, text: '', ids: [] };
+      delete (format as any).mapWrong;
+      prompt = write(findings, lists);
+    }
     if (prompt.length > T3_MESSAGE_MAX)
       throw new Error(
         `the message of ${id} is ${prompt.length} characters, and T3 takes at most ${T3_MESSAGE_MAX}. Nothing was sent: shorten the direction, or put the work in a smaller task with amend`
@@ -4225,12 +4232,15 @@ export class Director {
     if (t.protectedBaseline) {
       const allow = matcher(t.allowProtected),
         guard = matcher(plan.protectedPaths),
-        now = signatures(m);
+        now = signatures(m),
+        // A record of an older version can hold a baseline that lacks a protected folder's files (its name was written with a slash at
+        // its end, which matched nothing then). A file that is what it was at the task's first send is not a new one.
+        first = new Map<string, any>(this.get('manifest', this.executions(t)[0]?.sourceHash ?? '') ?? []);
       // Changed or deleted since the baseline, and anything that now matches a protected path but was not there: a new file
       // beside a check (a setup file, a config, a fixture) can change what the check proves as surely as an edit can.
       const touched = [
         ...Object.keys(t.protectedBaseline).filter(p => now.get(p) !== t.protectedBaseline[p]),
-        ...[...now.keys()].filter(p => guard(p) && !(p in t.protectedBaseline))
+        ...[...now.keys()].filter(p => guard(p) && !(p in t.protectedBaseline) && first.get(p) !== now.get(p))
       ]
         .filter(p => !allow(p))
         .sort();

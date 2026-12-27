@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Director, T3_MESSAGE_MAX, matcher, renderPrompt, reviewFindings } from '../src/director.ts';
+import { Director, T3_MESSAGE_MAX, matcher, projectMapPart, renderPrompt, reviewFindings } from '../src/director.ts';
 import { CliAdapter } from '../src/t3.ts';
 import { DIRECTION, fixture, plan, promptContract } from './helpers.ts';
 import { bin, lab } from './cli-lab.ts';
@@ -372,6 +372,44 @@ test("2h: the lists give way before the message passes T3's limit, the marked on
   }
 });
 
+test("2j: last of all the map's notes give way: a review is not refused for a help to the reviewer", async () => {
+  const go = async (size: number, notes: number) => {
+    const f = fixture();
+    try {
+      f.d.approve(f.d.setPlan(spec()));
+      await execute(f, { 'src/a.js': '1' }, { files: ['src/a.js'] });
+      f.d.saveTask({ ...f.d.task('T1'), guidance: 'g'.repeat(size) });
+      const ids = Array.from({ length: notes }, (_, i) => `n${i}`),
+        at = '2026-01-01T00:00:00.000Z';
+      for (const id of ids)
+        f.d.put('map', id, {
+          id,
+          about: 'src/a.js',
+          note: `${id} ${'w'.repeat(250)}`,
+          kind: 'file',
+          sha256: null,
+          learnedAt: at,
+          confirmedAt: at,
+          verified: 'reviewed',
+          count: 1
+        });
+      const run = f.d.get('attempt', f.d.task('T1').executionId);
+      f.d.put('attempt', run.id, { ...run, map: ids });
+      await ask(f);
+      return { prompt: last(f).prompt as string, map: last(f).map };
+    } finally {
+      f.cleanup();
+    }
+  };
+  const plain = await go(90000, 0),
+    withNotes = await go(90000, 8);
+  assert.match(withNotes.prompt, /<project_map>/, 'with room for them they are sent');
+  assert.ok(withNotes.prompt.length - plain.prompt.length > 1500);
+  const near = await go(90000 + (T3_MESSAGE_MAX - plain.prompt.length) - 300, 8);
+  assert.ok(near.prompt.length <= T3_MESSAGE_MAX, String(near.prompt.length));
+  assert.doesNotMatch(near.prompt, /<\/project_map>|"mapWrong"/);
+  assert.deepEqual(near.map ?? [], [], 'and the record does not say that they were shown');
+});
 test('2i: source the owner accepts after a drift is what the next review lists', async () => {
   const f = fixture();
   try {
@@ -658,7 +696,7 @@ test('6: the reviewer is told how to read the list and what each risk means, in 
       /Say in your summary what each file in those two lists is and whether it belongs to this task\./,
       /Being on a list is not a finding in itself/,
       /A file that changes how the work is judged \(a test, a check, a configuration, a dependency list\) and that the task did not ask for deserves a look at why it changed\./,
-      /Files the project ignores and files that look like secrets are never listed\./,
+      /Files the project ignores, files that look like secrets, and anything in a folder named node_modules, dist, build, coverage or a cache are never listed, even when Git tracks them/,
       /security: someone could do, read or change what they must not\. data_loss: data could be lost, corrupted or overwritten\. other: anything else\./,
       /In doubt between two, take the more dangerous\./
     ])
@@ -696,4 +734,97 @@ test('7: a protected folder is protected however its name is written; before, a 
   assert.equal(matcher(['**/*.test.js'])('x/y/a.test.js'), true);
   assert.equal(matcher(['.claude/hooks'])('.claude/hooks/guard.mjs'), true);
   assert.equal(matcher([])('src/a.js'), false);
+});
+
+test('7b: a task begun on 0.13.15 with `tests/` protected is not stopped for files nobody changed; a change there is still caught', async () => {
+  for (const [name, act, stops] of [
+    ['nothing under it', () => {}, null],
+    ['an edit', (f: any) => put(f, 'tests/b.test.js', 'edited'), ['tests/b.test.js']],
+    ['a new file', (f: any) => put(f, 'tests/new.js', 'x'), ['tests/new.js']],
+    ['a deletion', (f: any) => rmSync(join(f.project, 'tests/b.test.js')), null]
+  ] as const) {
+    const f = fixture();
+    try {
+      for (const n of ['a', 'b']) put(f, `tests/${n}.test.js`, n);
+      f.d.approve(f.d.setPlan({ ...spec(), protectedPaths: ['tests/'] }));
+      await f.d.dispatch('T1', null, f.adapter);
+      // 0.13.15 matched no file with this pattern, so the baseline it kept is empty.
+      f.d.saveTask({ ...f.d.task('T1'), protectedBaseline: {} });
+      put(f, 'src/a.js', '1');
+      act(f);
+      const a = last(f);
+      f.adapter.finish(a, { taskId: 'T1', attemptId: a.id, status: 'reported_done', summary: 'did it', files: [] });
+      await collect(f);
+      const t = f.d.task('T1');
+      assert.equal(t.state, stops ? 'awaiting_owner' : 'reported_done', name);
+      if (stops) assert.deepEqual([t.reason, t.detail], ['protected_changed', stops], name);
+    } finally {
+      f.cleanup();
+    }
+  }
+});
+
+test('7c: a lone slash in a goal is a word, not the whole project: the note about the file the task names is still sent first', () => {
+  assert.equal(matcher(['/'])('src/a.js'), false);
+  assert.equal(matcher(['//'])('src/a.js'), false);
+  const entries = Array.from({ length: 60 }, (_, i) => ({
+    id: `M${i}`,
+    about: i ? `lib/f${i}.js` : 'src/a.js',
+    note: 'n'.repeat(250),
+    at: `2026-01-01T00:00:${String(i).padStart(2, '0')}Z`
+  }));
+  for (const paths of [['src/a.js'], ['src/a.js', '/'], ['src/a.js', '//']])
+    assert.ok(projectMapPart({ kind: 'execute', entries, paths }).ids.includes('M0'), paths.join(' '));
+});
+
+test('4d: an execution that a plan of another hash holds, or that never left, is not among the runs of the task', async () => {
+  const f = fixture();
+  try {
+    put(f, 'src/a.js', '0');
+    f.d.approve(f.d.setPlan(spec()));
+    const id = await execute(f, { 'src/a.js': '1' }, { files: ['src/a.js'] }),
+      a = f.d.get('attempt', id),
+      t = f.d.task('T1'),
+      runs = () => (f.d as any).executions(t).map((x: any) => x.id);
+    f.d.put('attempt', 'other-plan', { ...a, id: 'other-plan', planHash: 'another' });
+    f.d.put('attempt', 'never-left', {
+      ...a,
+      id: 'never-left',
+      outcome: 'not_sent',
+      resolution: { verified: true }
+    });
+    f.d.put('attempt', 'owner-said', {
+      ...a,
+      id: 'owner-said',
+      outcome: 'not_sent',
+      resolution: { verified: false }
+    });
+    assert.deepEqual(
+      runs().sort(),
+      [id, 'owner-said'].sort(),
+      'what only the owner said did not arrive may have written: it stays among them'
+    );
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('5d: the list of files a run named is bounded in number and in length, and the review keeps its summary', async () => {
+  const f = fixture();
+  try {
+    f.d.approve(f.d.setPlan(spec()));
+    const id = await execute(
+        f,
+        { 'src/a.js': '1' },
+        { files: Array.from({ length: 700 }, (_, i) => `src/${'x'.repeat(900)}${i}.js`) }
+      ),
+      r = f.d.get('attempt', id).result;
+    assert.ok(r.files.length <= 500 && r.filesMore >= 200, `${r.files.length} and ${r.filesMore} more`);
+    assert.ok(JSON.stringify(r).length < 300000, String(JSON.stringify(r).length));
+    await ask(f);
+    await answer(f, 'pass', [], { summary: 'b.js belongs to it' });
+    assert.equal(f.d.task('T1').lastReview.summary, 'b.js belongs to it');
+  } finally {
+    f.cleanup();
+  }
 });
