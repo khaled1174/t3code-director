@@ -28,6 +28,9 @@ export type Session = {
   role: 'executor' | 'reviewer';
   model?: string;
   active?: boolean;
+  /** v0.14.0: its access when T3 last showed the session to a send or a session command, and when that was. */
+  access?: string | null;
+  accessAt?: string;
 };
 export type Binding = {
   environmentId: string;
@@ -116,7 +119,12 @@ export type SessionSnapshot = {
   /** How many runs the thread has had and which was the last: the anchor that later proves whether a send arrived. */
   runCount?: number;
   latestRunId?: string | null;
+  /** v0.14.0: what T3 lets the session's agent do without asking (`runtimeMode`), one of ACCESS; null when T3 did not say, or said something else. */
+  access?: string | null;
 };
+/** v0.14.0: T3's access modes. `full-access` runs every command and edit without asking: no isolation at all. */
+export const ACCESS = ['approval-required', 'auto-accept-edits', 'auto', 'full-access'];
+export const knownAccess = (x: unknown): string | null => (typeof x === 'string' && ACCESS.includes(x) ? x : null);
 export type Before = { runCount?: number; latestRunId?: string | null };
 /** delivered: the marker is in the thread. absent: T3 proves it is not. unknown: T3 cannot say (history longer than what was read). */
 export type Absence = 'delivered' | 'absent' | 'unknown';
@@ -216,18 +224,24 @@ export const CLOSED = [...SETTLED, 'abandoned'];
  * 'none' is a manager that is awake and waiting in its own turn: events are recorded as seen, and no message is sent to wake it.
  */
 export type Notify = 'all' | 'exceptions' | 'decisions' | 'none';
+/** v0.14.0: what a finding puts at risk. A blocking finding whose reviewer named none of these is kept as `unsaid`, never as `other`. */
+const RISKS = ['security', 'data_loss', 'other'];
+const riskOf = (x: any): string => (RISKS.includes(x?.risk) ? x.risk : x?.severity === 'blocking' ? 'unsaid' : 'other');
 // The reviewer's working method travels with every review request, whatever skills its session has.
 // Adapted to this engine's contract from amElnagdy/review-skills (MIT): refute before failing, classify by consequence.
 // Rule 2 (what to look for, in order) follows the review checklist of the workflow pack the owner supplied on 2026-12-03.
 const REVIEW_PROTOCOL = [
   'Review protocol:',
   "1. Judge the files at sourceHash and what the checks actually do, not the executor's account of them. Read or run; never assume.",
+  // v0.14.0: until now the reviewer was sent neither the files the plan expected nor the ones that changed.
+  "1a. Read what changed. `changed` in the task is the director's own comparison of the project with what it was when this task was first sent, over every run since: read those files. `outsidePlan` names the ones `files` did not expect, `unreported` the ones no report of this task named; a list that was cut says how many more. Say in your summary what each file in those two lists is and whether it belongs to this task. Being on a list is not a finding in itself: another task or the owner may have changed it. A file that changes how the work is judged (a test, a check, a configuration, a dependency list) and that the task did not ask for deserves a look at why it changed. Files the project ignores and files that look like secrets are never listed. Where `changed` says it is not on record, find what changed by reading.",
   '2. Look for, in this order: wrong behavior at the edges (empty, null, many, time zones, concurrency); a change that breaks a caller; a security, authorization or data-loss exposure; a test that would still pass without the change; an API the version of the library the project uses has deprecated or removed (check it with the documentation tool your session has, Context7 for example, and read it against the libraries the summary says were looked up). Review the change and the callers of what it changed, not the whole project.',
   '3. Refute before you fail. For each problem you see, try to knock it down first: read the code path, look for the guard or test that already covers it, run the check. Keep only what survives, and say what you tried in "challenge".',
   '4. Classify by consequence, not appearance. blocking: a defect in the changed code; a security, authorization, data-integrity or data-loss exposure; a violated acceptance criterion or stated contract; a migration or schema hazard; a failing or newly flaky check. non_blocking: naming, structure, docs, test style, micro-performance, preference. If it is still ambiguous after reading the code, hold it as blocking.',
   // v0.13.11: in one plan four tasks ran out of repairs on findings no real use reaches (a signal held at a chosen line, a 4,297-digit
   // cap) and the owner accepted each. Where a promise can hold, and so where it can be broken, is the plan's to say.
   "4a. Blocking needs a reachable failure. A failure is blocking when it can happen under the conditions the task, its criteria, reviewNotes or the project's threat model (docs/SECURITY.md) state for that promise or, where they state none, in ordinary use: input a real caller or source sends, a signal a person or a supervisor sends, the machine's normal load. A failure you could reach only by holding a process at a chosen line, with an input far beyond any stated or ordinary size, or with another program racing on purpose, is non_blocking: say how you reached it and which condition it needs, and the owner decides. A security, authorization or data-loss exposure stays blocking however it is reached.",
+  '4b. Name what each finding puts at risk, in `risk`. security: someone could do, read or change what they must not. data_loss: data could be lost, corrupted or overwritten. other: anything else. In doubt between two, take the more dangerous. `risk` does not change the severity.',
   '5. If executorResponse answers an earlier finding, that finding is now a claim with a counter-argument: say which side the code supports and why.',
   // v0.13.13: a project can say how to exercise what its checks cannot run (a page, an app, a service); the reviewer uses it.
   '5a. If the project has a verification recipe (the verify skill in its .claude/skills, or one its instruction files name), use it to exercise the change end to end, and say in your summary what you ran and what you saw.',
@@ -889,12 +903,64 @@ export function reviewFindings(r: any) {
     .slice(0, 50)
     .map((x: any) => ({
       severity: x.severity === 'blocking' ? 'blocking' : 'non_blocking',
+      risk: riskOf(x),
       criterion: x.criterion == null ? null : clip(x.criterion, 400),
       claim: clipSaid(x.claim, 1000).trim(),
       evidence: clipSaid(x.evidence, 2000).trim(),
       challenge: clipSaid(x.challenge, 1500).trim()
     }))
     .filter((x: any) => x.claim);
+}
+/** The files a report names, as paths inside the project. */
+const reportFiles = (r: any): string[] =>
+  Array.isArray(r?.files)
+    ? [
+        ...new Set<string>(
+          r.files
+            .filter((x: any) => typeof x === 'string' && x.trim())
+            .map((x: string) => x.trim().replace(/^\.\//, ''))
+        )
+      ]
+    : [];
+/** v0.14.0: the most paths a list of what changed, or of what a report named, keeps by name; the rest is a count. */
+const CHANGED_KEPT = 200;
+/**
+ * v0.14.0: how many names of `changed` a review message carries, [of `files`, of each marked list], tried in turn until the message fits T3's
+ * limit. The marked lists stay longest; the counts always stay. The last two are tried only after the findings gave way.
+ */
+const CHANGED_ROOM = [
+  [CHANGED_KEPT, CHANGED_KEPT],
+  [50, CHANGED_KEPT],
+  [0, CHANGED_KEPT],
+  [0, 50],
+  [0, 10],
+  [0, 0]
+];
+/** v0.14.0: a run's own result, bounded, kept on its attempt. The task keeps only the last round. */
+function attemptResult(kind: 'execute' | 'review', t: any, r: any) {
+  if (kind === 'execute') {
+    const f = listUpTo(reportFiles(r), CHANGED_KEPT);
+    return {
+      status: clip(r.status, 40),
+      ...(r.reason ? { reason: clip(r.reason, 1000) } : {}),
+      summary: clipSaid(r.summary, 3000),
+      files: f.names.map(x => clip(x, 1000)),
+      filesMore: f.more
+    };
+  }
+  const c = r.criteria && typeof r.criteria === 'object' ? r.criteria : {};
+  return {
+    status: clip(r.status, 40),
+    summary: clipSaid(r.summary, 3000),
+    criteria: Object.fromEntries(
+      t.criteria
+        .filter((k: string) => Object.hasOwn(c, k))
+        .map((k: string) => [k, typeof c[k] === 'boolean' ? c[k] : clip(c[k], 40)])
+    ),
+    findings: reviewFindings(r),
+    // A verdict written as text has no list; its text is kept beside the empty one.
+    ...(typeof r.findings === 'string' && r.findings.trim() ? { findingsText: clipSaid(r.findings, 2000) } : {})
+  };
 }
 export function digest(value: unknown): string {
   const stable = (x: any): any =>
@@ -1647,6 +1713,10 @@ export class Director {
       });
       return this.team();
     });
+  }
+  /** v0.14.0: a session's access as T3 showed it just now, for its record. */
+  seenAccess(access: unknown) {
+    return { access: knownAccess(access), accessAt: new Date(this.now()).toISOString() };
   }
   retireSession(threadId: string) {
     this.tx(() => {
@@ -2464,6 +2534,7 @@ export class Director {
     if (!this.get('session', id)?.active) throw new Error('session retired');
     return {
       ...s,
+      access: knownAccess(live.access),
       before: {
         ...(typeof live.runCount === 'number' ? { runCount: live.runCount } : {}),
         ...(live.latestRunId !== undefined ? { latestRunId: live.latestRunId } : {})
@@ -2649,7 +2720,7 @@ export class Director {
       sourceHash: source.hash,
       checks: t.checks,
       findings: t.findings ?? null,
-      ...(kind === 'execute' && t.files?.length ? { files: t.files } : {}),
+      ...(kind === 'review' ? { files: t.files ?? [] } : t.files?.length ? { files: t.files } : {}),
       ...(t.reportUnreadable === kind ? { previousReportUnreadable: true } : {}),
       ...(t.rule ? { rule: t.rule } : {}),
       ...(t.eventually ? { eventually: t.eventually } : {}),
@@ -2659,10 +2730,12 @@ export class Director {
       ...(kind === 'review' && executorResponses(t.workerResult)
         ? { executorResponse: executorResponses(t.workerResult) }
         : {}),
-      ...(kind === 'execute' && plan.spec.protectedPaths?.length
-        ? { protectedPaths: plan.spec.protectedPaths, mayChangeProtected: t.allowProtected ?? [] }
+      ...(kind === 'review' || plan.spec.protectedPaths?.length
+        ? { protectedPaths: plan.spec.protectedPaths ?? [], mayChangeProtected: t.allowProtected ?? [] }
         : {})
     };
+    // v0.14.0: computed here from the very source under review (it equals the task's sourceHash), so a record of an older version has it too.
+    const changedAll = kind === 'review' ? this.changedSince(t, source) : null;
     // Criteria placeholders are deliberately not booleans: returning the format unchanged must not read as a pass.
     const repairing = kind === 'execute' && !!t.findings;
     const format =
@@ -2703,10 +2776,12 @@ export class Director {
             attemptId,
             status: 'pass|fail|inconclusive',
             sourceHash: source.hash,
+            summary: 'what you read and ran, and what each file in changed.outsidePlan and changed.unreported is',
             criteria: Object.fromEntries(t.criteria.map((c: string) => [c, 'true|false'])),
             findings: [
               {
                 severity: 'blocking|non_blocking',
+                risk: 'security|data_loss|other',
                 criterion: 'the criterion it breaks, or null',
                 claim: 'what is wrong',
                 evidence: 'file:line or command output',
@@ -2724,7 +2799,7 @@ export class Director {
         { id: 'the id of a note in <project_map> that the files show to be false', why: 'what in the files shows it' }
       ];
     // v0.11.0 (T4): the same rules as 0.10.2, in parts (docs/evidence/v0.11.0/prompt-mapping.md says where each one went).
-    const write = (findings: any) =>
+    const write = (findings: any, [files, marked] = CHANGED_ROOM[0]) =>
       renderPrompt({
         marker,
         kind,
@@ -2732,7 +2807,11 @@ export class Director {
         repairing,
         delivery: !!plan.spec.delivery,
         unreadable: t.reportUnreadable === kind,
-        contract: { ...contract, findings },
+        contract: {
+          ...contract,
+          findings,
+          ...(kind === 'review' ? { changed: this.changedSaid(t, changedAll, files, marked) } : {})
+        },
         format,
         guidance: t.guidance,
         direction,
@@ -2750,12 +2829,21 @@ export class Director {
             : undefined
       });
     // v0.13.14: a message T3 would refuse is not sent. A repair's findings give way first, cut at a sentence end and marked.
-    let prompt = write(contract.findings);
+    // v0.14.0: before them, the names in the list of what changed, down to fifty marked ones; after them, the rest of those names.
+    let findings: any = contract.findings,
+      lists = CHANGED_ROOM[0],
+      prompt = write(findings);
+    const shorten = (rooms: number[][]) => {
+      if (kind === 'review')
+        for (const r of rooms) if (prompt.length > T3_MESSAGE_MAX) prompt = write(findings, (lists = r));
+    };
+    shorten(CHANGED_ROOM.slice(1, 4));
     if (typeof contract.findings === 'string')
       for (let room = contract.findings.length; prompt.length > T3_MESSAGE_MAX && room > 2000;) {
         room = Math.max(2000, room - (prompt.length - T3_MESSAGE_MAX) - 200);
-        prompt = write(clipSaid(contract.findings, room));
+        prompt = write((findings = clipSaid(contract.findings, room)), lists);
       }
+    shorten(CHANGED_ROOM.slice(4));
     if (prompt.length > T3_MESSAGE_MAX)
       throw new Error(
         `the message of ${id} is ${prompt.length} characters, and T3 takes at most ${T3_MESSAGE_MAX}. Nothing was sent: shorten the direction, or put the work in a smaller task with amend`
@@ -2774,6 +2862,7 @@ export class Director {
       runId: null,
       createdAt: new Date(this.now()).toISOString(),
       before: s.before,
+      access: s.access,
       ...(direction ? { direction } : {}),
       ...(team ? { team } : {}),
       ...(kind === 'execute' ? { git: gitState(s.workspace) } : {}),
@@ -2784,7 +2873,7 @@ export class Director {
       ...(baseline ? { protectedBaseline: baseline } : {}),
       ...(kind === 'execute'
         ? { executionId: a.id, checkEvidence: null, ...(t.pendingQuestion ? { pendingQuestion: null } : {}) }
-        : { reviewId: a.id }),
+        : { reviewId: a.id, changedAll }),
       ...(t.reportUnreadable === kind ? { reportUnreadable: null } : {})
     };
     this.tx(() => {
@@ -2795,6 +2884,8 @@ export class Director {
       chosen();
       this.put('attempt', a.id, a);
       this.put('outbox', a.id, { ...a, state: 'prepared' });
+      // v0.14.0: the access this send found, for the report, which never asks T3.
+      this.put('session', threadId, { ...this.get('session', threadId), access: s.access, accessAt: a.createdAt });
       this.saveTask({ ...t, ...claimed, state: 'delivery_unknown' });
       // v0.12.0 (M4): an entry whose path is gone is marked so, and one that is back loses the mark, with the send that saw it.
       for (const m of mp.marks) {
@@ -3612,12 +3703,18 @@ export class Director {
   }
   completeAttempt(a: any, obs: Observation) {
     if (this.get('inbox', a.id)) return;
-    const t = this.task(a.taskId);
+    let t = this.task(a.taskId);
     if ((a.kind === 'execute' ? t.executionId : t.reviewId) !== a.id) return;
     if (a.kind === 'review') this.active();
+    const r = obs.result,
+      own = obs.status === 'completed' && !!r && r.taskId === t.id && r.attemptId === a.id;
+    // v0.14.0: every file any report of this task named, whatever the report's status.
+    if (own && a.kind === 'execute') {
+      const was = this.reported(t);
+      t = { ...t, reported: { ...was, files: [...new Set([...was.files, ...reportFiles(r)])].slice(0, 5000) } };
+    }
     let next: any = { ...t };
-    const r = obs.result;
-    if (obs.status !== 'completed' || !r || r.taskId !== t.id || r.attemptId !== a.id) {
+    if (!own) {
       next = {
         ...t,
         ...(obs.unreadableReport ? { reportUnreadable: a.kind } : {}),
@@ -3647,6 +3744,7 @@ export class Director {
         lastReview: {
           attemptId: a.id,
           status: clip(r.status, 20),
+          ...(r.summary ? { summary: clipSaid(r.summary, 3000) } : {}),
           criteria: r.criteria && typeof r.criteria === 'object' ? r.criteria : null,
           findings: Array.isArray(r.findings) ? reviewFindings(r) : clip(r.findings, 2000)
         }
@@ -3663,6 +3761,7 @@ export class Director {
       ...a,
       state: 'terminal',
       outcome: obs.status,
+      result: own ? attemptResult(a.kind, t, r) : null,
       ...(obs.resultRunId ? { resultRunId: obs.resultRunId } : {}),
       ...(platform ? { uncounted: obs.reason } : {})
     });
@@ -3976,6 +4075,79 @@ export class Director {
       });
     });
   }
+  /** v0.14.0: the files this task's reports named, and how many of its reports are on record without them (made before 0.14). */
+  private reported(t: any): { files: string[]; lost: number } {
+    return (
+      t.reported ?? {
+        files: reportFiles(t.workerResult),
+        lost: this.executions(t).filter(
+          a => a.outcome === 'completed' && a.result === undefined && a.id !== t.workerResult?.attemptId
+        ).length
+      }
+    );
+  }
+  /** This task's execution sends in order, across amendments (applyAmendment gives them the plan's new hash), without those proven never sent. */
+  private executions(t: any): any[] {
+    return this.all('attempt').filter(
+      a =>
+        a.taskId === t.id &&
+        a.planHash === t.planHash &&
+        a.kind === 'execute' &&
+        !(a.outcome === 'not_sent' && a.resolution?.verified !== false)
+    );
+  }
+  /**
+   * v0.14.0: every path that differs between the task's FIRST execution send and `m`, whoever changed it: across repairs, where `changedFiles`
+   * covers the last run only. `outsidePlan`: matches none of the task's `files` (nothing, when the plan named none). `unreported`: named by no
+   * report of this task. Each list is cut from the whole comparison, with its count. Null: the first send's file list is not on record.
+   */
+  private changedSince(t: any, m: any) {
+    const before = this.get('manifest', this.executions(t)[0]?.sourceHash ?? '');
+    if (!before) return null;
+    const all = changedPaths(new Map(before), signatures(m)),
+      expected = (t.files ?? []).map((p: string) => p.replace(/^\.\//, '').replace(/\/+$/, '')),
+      planned = matcher(expected),
+      named = new Set(this.reported(t).files),
+      files = listUpTo(all, CHANGED_KEPT),
+      outside = listUpTo(expected.length ? all.filter(p => !planned(p)) : [], CHANGED_KEPT),
+      unreported = listUpTo(
+        all.filter(p => !named.has(p)),
+        CHANGED_KEPT
+      );
+    return {
+      files: files.names,
+      more: files.more,
+      outsidePlan: outside.names,
+      outsidePlanMore: outside.more,
+      unreported: unreported.names,
+      unreportedMore: unreported.more
+    };
+  }
+  /** What a review is told of it, with at most `n` names of `files` and `marked` of each marked list, and in `note` what the lists cannot show. */
+  private changedSaid(t: any, c: any, n: number, marked: number) {
+    if (!c)
+      return {
+        files: null,
+        note: "not on record: the director has no list of the project's files from this task's first send (a record of an older version, or a project of more than 5,000 files), so it cannot say what changed"
+      };
+    const cut = (names: string[], more: number, n: number) => {
+        const x = listUpTo(names, n);
+        return [x.names, x.more + more];
+      },
+      [files, more] = cut(c.files, c.more, n),
+      [outsidePlan, outsidePlanMore] = cut(c.outsidePlan, c.outsidePlanMore, marked),
+      [unreported, unreportedMore] = cut(c.unreported, c.unreportedMore, marked),
+      lost = this.reported(t).lost,
+      note = [
+        ...(t.files?.length ? [] : ['the plan named no `files` for this task, so outsidePlan marks nothing']),
+        ...(lost
+          ? [
+              `${lost} earlier report(s) of this task are on record without the files they named (made before version 0.14), so a file one of them named can be in unreported`
+            ]
+          : [])
+      ].join('; ');
+    return { files, more, outsidePlan, outsidePlanMore, unreported, unreportedMore, ...(note ? { note } : {}) };
+  }
   /** A finished execution is only ever "reported". The check that will judge it must not have been edited by it. */
   afterExecution(t: any, a: any, workerResult: any) {
     const plan = this.get('plan').spec,
@@ -3983,15 +4155,7 @@ export class Director {
     // What the coordinator says it changed, against what changed. A difference is a note for whoever judges the work, never a stop:
     // a report is a claim, and this is one more way to read it against the files.
     const before = this.get('manifest', a.sourceHash),
-      said = Array.isArray(workerResult?.files)
-        ? ([
-            ...new Set(
-              workerResult.files
-                .filter((x: any) => typeof x === 'string' && x.trim())
-                .map((x: string) => x.trim().replace(/^\.\//, ''))
-            )
-          ].slice(0, 500) as string[])
-        : null;
+      said = Array.isArray(workerResult?.files) ? reportFiles(workerResult).slice(0, 500) : null;
     const changed = before ? changedPaths(new Map(before), signatures(m)) : null;
     const reportCheck =
       said && changed
@@ -4030,7 +4194,8 @@ export class Director {
       ...(() => {
         const c = changed ? listUpTo(changed, 200) : null;
         return { changedFiles: c?.names ?? null, changedFilesMore: c?.more ?? 0 };
-      })()
+      })(),
+      changedAll: this.changedSince(t, m)
     };
     // Git was to stay as it was: no commit, no branch change. A different HEAD or branch than at the send is the owner's to look at
     // before anything is checked, because checks and review would otherwise bless work that is already in history.
@@ -4202,7 +4367,11 @@ export class Director {
         reviewAttemptId: a.id,
         evidenceId: t.checkEvidence,
         sourceHash: t.sourceHash,
-        sound: !!sound
+        sound: !!sound,
+        // v0.14.0: what its blocking findings put at risk, read from the whole reply: one kept without evidence, or past the fifty, counts too.
+        risks: structured
+          ? [...new Set(r.findings.filter((x: any) => x?.severity === 'blocking').map(riskOf))].sort()
+          : ['unsaid']
       }
     };
   }
@@ -4420,6 +4589,7 @@ export class Director {
           runId,
           state: 'terminal',
           outcome: resolution === 'not-delivered' ? 'not_sent' : `owner_${resolution}`,
+          result: null,
           resolution: {
             as: resolution,
             reason,
@@ -4506,6 +4676,7 @@ export class Director {
         ...rebased,
         state: 'reported_done',
         sourceHash: m.hash,
+        changedAll: this.changedSince(t, m),
         checkEvidence: null,
         reason: null,
         ...det(null),
@@ -5282,7 +5453,8 @@ export class Director {
                 ...(m.more ? { changedFilesMore: m.more } : {})
               };
             })(),
-            reportCheck: t.reportCheck ?? null
+            reportCheck: t.reportCheck ?? null,
+            changedAll: t.changedAll ?? null
           }
         : null,
       checks: e
@@ -5360,13 +5532,13 @@ export class Director {
     };
   }
   /** The manager chose another model for a session (in T3). Record what T3 now reports; the plan's allowed list still applies at dispatch. */
-  syncSessionModel(threadId: string, model: string | undefined) {
+  syncSessionModel(threadId: string, model: string | undefined, access?: string | null) {
     this.tx(() => {
       const s = this.get('session', threadId);
       if (!s) throw new Error('unknown session');
       if (this.all('attempt').some(a => UNSETTLED.includes(a.state) && a.threadId === threadId))
         throw new Error('this session has a run in flight; settle it first');
-      this.put('session', threadId, { ...s, model });
+      this.put('session', threadId, { ...s, model, ...(access === undefined ? {} : this.seenAccess(access)) });
       this.event('session_model_changed', { threadId, from: s.model ?? null, to: model ?? null });
     });
   }

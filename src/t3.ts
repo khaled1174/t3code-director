@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { realpathSync } from 'node:fs';
 import type { Director, Adapter, Observation, Before, Absence } from './director.ts';
-import { retryTime, NotSent } from './director.ts';
+import { knownAccess, retryTime, NotSent } from './director.ts';
 
 /** `text`: the command prints text, not JSON (`t3 --version`); its standard output is returned as it is. */
 type Call = (args: string[], input?: string, options?: { text?: boolean }) => Promise<any>;
@@ -423,6 +423,7 @@ export class CliAdapter implements Adapter {
       worktreePath: (t.worktreePath ?? null) as string | null,
       model: (typeof t.model === 'string' ? t.model : undefined) as string | undefined,
       status: t.status as string,
+      access: knownAccess(t.runtimeMode),
       archived: !!t.archived
     };
   }
@@ -438,6 +439,8 @@ export class CliAdapter implements Adapter {
       status: t.status,
       model: t.model,
       archived: t.archived,
+      // v0.14.0: present since 0.1.13; a value this engine does not know is unknown, like an absent one.
+      access: knownAccess(t.runtimeMode),
       hasLiveChildren: bg.live,
       ...(bg.why ? { backgroundUnknown: bg.why } : {}),
       // v0.13.6: T3 0.1.16's \`thread send\` answers an open question with the message instead of starting a run (cli/thread.ts, 1173-1188).

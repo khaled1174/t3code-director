@@ -142,7 +142,7 @@ test('item 5: the readiness assessment is part of the plan the owner approves, a
   }
 });
 
-test("item 14: a task's files are checked, shown to the owner, and travel to the coordinator but not to the reviewer", async () => {
+test("item 14: a task's files are checked, shown to the owner, and travel to the coordinator and, since 0.14.0, to the reviewer", async () => {
   const f = fixture();
   try {
     const p: any = plan(2);
@@ -156,7 +156,8 @@ test("item 14: a task's files are checked, shown to the owner, and travel to the
     assert.deepEqual(last(f).contract.files, ['src/a.js', 'tests/a.test.js']);
     await report(f);
     await f.d.dispatchReview('T1', 'review', f.adapter);
-    assert.equal(last(f).contract.files, undefined);
+    // v0.14.0: the review protocol speaks of `files`, and the reviewer is told what changed outside them.
+    assert.deepEqual(last(f).contract.files, ['src/a.js', 'tests/a.test.js']);
     {
       const a = f.d.all('attempt').at(-1),
         c = last(f).contract;

@@ -427,6 +427,20 @@ function stamp(t: any) {
     )[v.protected] ?? '';
   return ` [${how}${guard}${notes}]`;
 }
+/** v0.14.0: what each active session may do without asking, as T3 last showed it: the report asks T3 nothing. */
+const ACCESS_SAID: Record<string, string> = {
+  'full-access': 'بلا عزل (full-access): ينفّذ أي أمر ويعدّل أي ملف دون أن يسأل',
+  'auto': 'تلقائية (auto)',
+  'auto-accept-edits': 'يعدّل الملفات بلا سؤال، ويطلب الموافقة على غيرها (auto-accept-edits)',
+  'approval-required': 'يطلب الموافقة قبل التنفيذ (approval-required)'
+};
+const accessLines = (sessions: any[]): string[] =>
+  sessions
+    .filter((x: any) => x.active)
+    .map(
+      (x: any) =>
+        `   صلاحية ${x.threadId}: ${ACCESS_SAID[x.access] ?? 'غير معروفة'}؛ ${x.accessAt ? `عند آخر قراءة ${String(x.accessAt).slice(0, 16).replace('T', ' ')} UTC` : 'لم تُسجَّل لها قراءة بعد'}`
+    );
 function teamLines(t: any): string[] {
   const sub = (x: any) => (x ? x.text : 'لا أحد؛ المنسّق ينفّذ بنفسه'),
     own = Object.entries(t.tasks ?? {}) as [string, any][];
@@ -657,6 +671,7 @@ function report(d: Director) {
       .filter((x: any) => x.active)
       .map((x: any) => `${x.threadId} (${x.role}${x.model ? '، ' + x.model : ''})`)
       .join(', ')}`,
+    ...accessLines(s.sessions),
     ...teamLines(d.team()),
     ...deliveryLines(d),
     ...checkTime(d, s.tasks),
@@ -914,7 +929,8 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
           projectId: w.projectId,
           workspace: w.workspace,
           role: w.role,
-          model: w.model
+          model: w.model,
+          ...probe.seenAccess(w.access)
         }))
       };
       probe.bind(binding as any);
@@ -969,7 +985,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
       if (!has('offline')) {
         const transport = new CliAdapter(probe);
         await transport.inspect(b.manager.threadId);
-        for (const s of b.sessions) await transport.inspect(s.threadId);
+        for (const s of b.sessions) Object.assign(s, probe.seenAccess((await transport.inspect(s.threadId)).access));
       }
     } finally {
       probe.close();
@@ -1149,7 +1165,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
         const id = required('thread'),
           live = await a.inspect(id),
           was = d.get('session', id)?.model;
-        d.syncSessionModel(id, live.model);
+        d.syncSessionModel(id, live.model, live.access);
         console.log(`Session ${id}: model ${was ?? 'unrecorded'} -> ${live.model ?? 'unreported'}`);
         break;
       }
@@ -1227,7 +1243,14 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
             throw new Error(
               `session ${id} works in ${workspace}, not in the project folder. Put it on the project folder, or pass --allow-worktree when the reviewer shares that worktree`
             );
-          const s: any = { threadId: id, projectId: info.projectId, workspace, role, model: info.model };
+          const s: any = {
+            threadId: id,
+            projectId: info.projectId,
+            workspace,
+            role,
+            model: info.model,
+            ...d.seenAccess(info.access)
+          };
           await a.readExpected(id, { ...s, environmentId: b.environmentId }, 0);
           d.registerSession(s, { authorizeWorkspace: workspace !== b.root });
           console.log(JSON.stringify({ registered: id, role, model: info.model ?? null, folder: workspace }));
@@ -1240,6 +1263,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
         const live = await a.readExpected(s.threadId, { ...s, environmentId: b.environmentId }, 0);
         if (has('allow-worktree') && !live.thread.worktreePath)
           throw new Error('T3 did not attest an exact worktree path');
+        Object.assign(s, d.seenAccess(live.thread.runtimeMode));
         d.registerSession(s, { authorizeWorkspace: has('allow-worktree') });
         console.log('Session registered');
         break;

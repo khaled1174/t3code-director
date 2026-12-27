@@ -68,6 +68,7 @@ test('every review request carries the protocol and a structured findings format
       'claim',
       'criterion',
       'evidence',
+      'risk', // v0.14.0
       'severity'
     ]);
     assert.equal(r.prompt.split('\n')[0], r.marker, 'marker stays the first line');
