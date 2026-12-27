@@ -28,7 +28,7 @@ import {
   excluded as NEVER_READ
 } from './evidence.ts';
 import * as G from './delivery.ts';
-import { EXIT_ROUNDS, closesAlone, currentStage, normalizeMainPlan, stageProblem } from './mainplan.ts';
+import { EXIT_PLANS, EXIT_ROUNDS, closesAlone, currentStage, normalizeMainPlan, stageProblem } from './mainplan.ts';
 import type { MainPlan, MainPlanRecord, Stage, StageState } from './mainplan.ts';
 import * as M from './mandate.ts';
 import type { Mandate } from './mandate.ts';
@@ -2462,7 +2462,8 @@ export class Director {
   }
   /** `by` records how the owner's approval reached the record: typed by them in a terminal, or relayed by the manager with their words. */
   // v0.15.0: or by the mandate, with the id of the decision; that road is taken by approveDecided alone, and checked again here.
-  approve(hash: string, by: Approval = { via: 'terminal' }) {
+  // v0.16.0: `fromBase`: the owner says that this plan starts from the base it names, whatever the last plan left.
+  approve(hash: string, by: Approval = { via: 'terminal' }, o: { fromBase?: boolean } = {}) {
     // v0.10.0 (D3): a plan that names delivery is approved only on a repository it can be delivered from. Outside the transaction: it may fetch.
     const p = this.get('plan');
     if (
@@ -2472,7 +2473,7 @@ export class Director {
       this.amendment()?.hash !== hash &&
       this.deliveryRecord()?.state !== 'active'
     ) {
-      const pf = this.deliveryPreflight({ fetch: true })!;
+      const pf = this.deliveryPreflight({ fetch: true, fromBase: o.fromBase })!;
       if (pf.problems.length)
         throw new Error(
           `delivery cannot start from this repository; nothing was approved:\n- ${pf.problems.join('\n- ')}`
@@ -2508,8 +2509,8 @@ export class Director {
       }
       // v0.16.0: approved while the mandate is in force, the plan starts from what holds the last plan's work, as its summary said.
       const dr = this.deliveryRecord();
-      if (dr && dr.state !== 'active' && dr.stands === undefined && this.standsNow())
-        this.putDelivery({ ...dr, stands: true });
+      if (dr && dr.state !== 'active' && (o.fromBase || (dr.stands === undefined && this.standsNow())))
+        this.putDelivery({ ...dr, stands: !o.fromBase });
       this.put('control', 'main', { paused: false, approved: hash });
       this.event('plan_approved', { hash, via: by.via, ...approvalSaid(by) });
       tell();
@@ -3023,7 +3024,7 @@ export class Director {
       ...(baseline ? { protectedBaseline: baseline } : {}),
       ...(kind === 'execute'
         ? { executionId: a.id, checkEvidence: null, ...(t.pendingQuestion ? { pendingQuestion: null } : {}) }
-        : { reviewId: a.id, changedAll, ...(hidden ? { hiddenTold: hidden.digest } : {}) }),
+        : { reviewId: a.id, changedAll, ...(hidden ? { hiddenTold: hidden.digest, hiddenSeen: hidden.seen } : {}) }),
       ...(t.reportUnreadable === kind ? { reportUnreadable: null } : {})
     };
     this.tx(() => {
@@ -4365,6 +4366,7 @@ export class Director {
       ...det(null),
       protectedChanged: null,
       lastFail: null,
+      ...(t.hiddenSeen !== undefined ? { hiddenSeen: null } : {}),
       reportCheck,
       ...(() => {
         const c = changed ? listUpTo(changed, 200) : null;
@@ -4830,16 +4832,11 @@ export class Director {
     return this.tx(() => {
       text(reason, 'reason');
       const t = this.task(id);
-      // v0.16.0: a task held under the mandate has its entry in the owner's list; taking it is one decision, whichever command says it.
-      if (isHeld(t)) {
-        const why = this.unacceptable(t, { source: false });
-        if (why)
-          throw new Error(
-            `nothing to accept: ${why}. ./director list --decide ${t.entry} --fix has it done again; --keep leaves it out`
-          );
-        this.decideIn(t.entry, 'keep', reason);
-        return 'findings';
-      }
+      // v0.16.0: a task held under the mandate has its entry in the owner's list; taking it is one decision, made there, with their words.
+      if (isHeld(t))
+        throw new Error(
+          `${t.id} is held for the owner (${t.entry} in their list), and taking it is their decision, in their words: ./director list --decide ${t.entry} --keep --owner-said "<their words>"${this.acceptOffer(t) ? '' : ' leaves it out, because its machine checks do not pass'}; --fix has it done again. Nothing was changed`
+        );
       // v0.13.2 (B.4): at the run limit too: the engine's lead met the limit at once where the manager's offered accept.
       if (
         t.state === 'needs_fix' ||
@@ -5305,7 +5302,7 @@ export class Director {
     const c = this.acceptChoice(runs),
       t = c ? { id: c.id } : null;
     const take = t
-      ? ` (3) if the owner takes ${t.id} as it is, with the reviewer's finding on record: \`./director accept --task ${t.id} --reason "<their words>"\`; what depends on it can then start.${c!.rest > runs.left ? ` Accepting ${t.id} is allowed and does not end the shortage: after accepting ${t.id}, the other tasks still need at least ${c!.rest} runs and ${runs.left} are left.` : ''}`
+      ? ` (3) if the owner takes ${t.id} as it is, with the reviewer's finding on record: \`${isHeld(this.task(t.id)) ? `./director list --decide ${this.task(t.id).entry} --keep --owner-said "<their words>"` : `./director accept --task ${t.id} --reason "<their words>"`}\`; what depends on it can then start.${c!.rest > runs.left ? ` Accepting ${t.id} is allowed and does not end the shortage: after accepting ${t.id}, the other tasks still need at least ${c!.rest} runs and ${runs.left} are left.` : ''}`
       : " `accept` with the reviewer's finding on record does not apply to this state."; // v0.13.3 (B.2): the accept it means, named (a task stopped for drift is accepted another way, which its own line offers)
     return runs.left > 0
       ? `the run limit cannot cover what is left (${runs.left} of ${runs.max} runs left, at least ${runs.needed} needed), and nothing spends a run until the owner chooses. Tell the owner now, with exactly these exits and no other: (1) spend the remaining runs in order: record their choice with \`./director spend --owner-said "<their words>"\`, then go on; at the limit, \`./director abandon --reason "..."\` and a new plan for what is left; (2) \`./director abandon --reason "..."\` now and a new plan.${take}${guideSaid('stops')}`
@@ -6995,9 +6992,9 @@ export class Director {
    * Inside a transaction: this task's repairs are used up. Without a mandate it stops for the owner, as before. Under one it is set aside as
    * accepted, with an entry in the review list, when its machine checks pass on the very source that was reviewed and no blocking finding puts
    * security or data at risk or leaves the risk unsaid. Otherwise it is held: it waits, with what depends on it, and the others go on.
-   * `told`: the caller tells the manager itself.
+   * `told`: the caller tells the manager itself. `swept`: it had stopped before, so nothing is known of what changed since.
    */
-  private repairsSpent(t: any, told = false) {
+  private repairsSpent(t: any, told = false, swept = false) {
     const stage = this.get('plan').spec.stage?.id;
     // One the owner took and that came back keeps its entry, whatever became of the mandate meanwhile.
     if (!t.entry && (!stage || !this.alone())) return this.attention(t, 'repair_limit', true);
@@ -7063,6 +7060,7 @@ export class Director {
         quiescent: true,
         held: true,
         entry: id,
+        hiddenSeen: (f?.by === 'review' && t.hiddenSeen) || (swept ? null : this.hiddenChanges().seen),
         ...det(null)
       });
       this.event('task_held', { taskId: t.id, entry: id, risks, failed: f?.by ?? null });
@@ -7079,7 +7077,7 @@ export class Director {
     for (const t of this.currentTasks())
       if (t.state === 'awaiting_owner' && t.reason === 'repair_limit' && !t.held && this.get('plan').spec.stage)
         this.tx(() => {
-          this.repairsSpent(this.task(t.id));
+          this.repairsSpent(this.task(t.id), false, true);
           for (const e of this.all('inbox').filter(
             e => e.taskId === t.id && e.reason === 'repair_limit' && e.type !== 'held' && this.planOf(e) === t.planHash
           ))
@@ -7140,9 +7138,10 @@ export class Director {
       result
     };
     this.put('review-list', id, next);
-    // What the manager asked or advised about a held task is settled by the decision on it.
+    // What the manager asked about this very entry is settled by the decision on it. Another question of the same task, or of a task of the same
+    // name in another plan, is not: its answer is the owner's to give.
     if (e.held)
-      for (const q of this.all('question').filter(q => !q.answered && q.taskId === e.taskId))
+      for (const q of this.all('question').filter(q => !q.answered && q.entry === id))
         this.put('question', q.id, { ...q, answered: { said: words, at: this.stamp(), entry: id } });
     this.event('list_decided', { entry: id, taskId: e.taskId, as, result, ownerSaid: words.slice(0, 500) });
     this.eventOnce(`list-decided:${id}:${(next.before ?? []).length + 1}`, {
@@ -7250,11 +7249,11 @@ export class Director {
     return this.tx(() => {
       if (!['active', 'suspended'].includes(this.mandate()?.state ?? ''))
         throw new Error('no mandate is in force: ask the owner in this chat. Nothing was recorded');
-      if (o.taskId !== undefined) this.task(o.taskId);
+      const t = o.taskId !== undefined ? this.task(o.taskId) : null;
       const same = this.all('question').find(q => !q.answered && q.text === o.text.trim());
       if (same) throw new Error(`that question is open already (${same.id}, asked ${same.at})`);
       return this.putQuestion({
-        ...(o.taskId !== undefined ? { taskId: o.taskId } : {}),
+        ...(t ? { taskId: t.id, planHash: t.planHash, ...(isHeld(t) ? { entry: t.entry } : {}) } : {}),
         text: o.text.trim(),
         recommend: o.recommend.trim()
       });
@@ -7371,12 +7370,41 @@ export class Director {
       era = this.exitEra(s.id),
       fresh = was?.era === era;
     // Once for each delivered commit; and once more when the owner has answered about it (they may have put right what the checks need).
-    if (was?.state === 'done' && (was.passed || fresh)) return;
+    if (was?.state === 'done' && (was.passed || fresh)) {
+      // Another plan of the stage is complete and delivered nothing: the same checks fail on the same commit, and it is one more round.
+      const h = this.get('plan').hash;
+      if (!was.passed && !was.plans.includes(h))
+        this.tx(() => {
+          const now = { ...was, plans: [...was.plans, h], ends: was.ends || !!this.get('plan').spec.stage.ends };
+          this.put('exit-run', id, now);
+          this.exitFailed(s, now, h);
+        });
+      return;
+    }
+    // Stopped in the middle of them each time, by a crash or because a check ends the engine: it is a try as well, or it would never end.
+    const unsure = (why: string, tries: number) => {
+      this.event('stage_exit_unsure', { stage: s.id, commit: rec.head, try: tries, why });
+      if (tries >= M.EXIT_TRIES)
+        this.putQuestion({
+          by: 'engine',
+          stage: s.id,
+          exit: s.id,
+          text: `The exit checks of stage ${s.id} (${s.title}) could not be judged in ${tries} tries on ${rec.branch}: ${why}.`,
+          recommend: `Put the cause right on this machine and answer that it is done: they are then run again. Or look at the stage and close it yourself: ./director main-plan --close ${s.id}`
+        });
+    };
+    if (fresh && was.state === 'running') {
+      const why = 'the director was stopped while they ran';
+      this.tx(() => {
+        this.put('exit-run', id, { ...was, state: 'again', why, lastAt: this.now(), endedAt: this.stamp() });
+        unsure(why, was.tries);
+      });
+      return;
+    }
     if (fresh && was.lastAt && this.now() - was.lastAt < this.stallMs) return;
     const clean = () => G.branchOf(root) === rec.branch && G.headOf(root) === rec.head && !G.dirty(root).length;
     if (!clean()) return; // delivery's own step says what is wrong
-    // Stopped in the middle, by a crash or an upgrade, it judged nothing and is not a try.
-    const tries = fresh ? was.tries + (was.state === 'running' ? 0 : 1) : 1,
+    const tries = fresh ? was.tries + 1 : 1,
       run = {
         id,
         stage: s.id,
@@ -7384,6 +7412,7 @@ export class Director {
         branch: rec.branch,
         planHash: this.get('plan').hash,
         mainPlan: main.hash,
+        plans: [...new Set([...(fresh ? was.plans : []), this.get('plan').hash])],
         ends: !!this.get('plan').spec.stage.ends,
         at: this.stamp(),
         era,
@@ -7424,21 +7453,13 @@ export class Director {
             : left.length || !clean()
               ? `the checks changed the project: ${upTo(left, 10) || 'its branch or commit'}`
               : null,
-      doubt = why || failed.length ? null : this.exitDoubt(s);
+      { doubt, said } = why || failed.length ? { doubt: null, said: [] } : this.exitDoubt(s);
     this.tx(() => {
       const now = this.get('exit-run', id),
         ended = { ...now, results, lastAt: this.now(), endedAt: this.stamp() };
       if (why) {
         this.put('exit-run', id, { ...ended, state: 'again', why });
-        this.event('stage_exit_unsure', { stage: s.id, commit: rec.head, try: tries, why });
-        if (tries >= M.EXIT_TRIES)
-          this.putQuestion({
-            by: 'engine',
-            stage: s.id,
-            exit: s.id,
-            text: `The exit checks of stage ${s.id} (${s.title}) could not be judged in ${tries} tries on ${rec.branch}: ${why}.`,
-            recommend: `Put the cause right on this machine and answer that it is done: they are then run again. Or look at the stage and close it yourself: ./director main-plan --close ${s.id}`
-          });
+        unsure(why, tries);
         return;
       }
       const passed = !failed.length;
@@ -7459,39 +7480,43 @@ export class Director {
         if (s.ownerSees || doubt) return;
         this.closeStageIn(
           s.id,
-          `its exit checks passed on ${rec.branch} at ${rec.head.slice(0, 12)}: ${results.map(r => `${r.id} (exit 0, ${(r.ms / 1000).toFixed(1)} s)`).join('; ')}`,
+          `its exit checks passed on ${rec.branch} at ${rec.head.slice(0, 12)}: ${results.map(r => `${r.id} (exit 0, ${(r.ms / 1000).toFixed(1)} s)`).join('; ')}${said.length ? `. ${said.join('; ')}` : ''}`,
           { via: 'mandate', run: id, commit: rec.head }
         );
         return;
       }
+      this.exitFailed(s, this.get('exit-run', id), run.planHash);
+    });
+  }
+  /**
+   * Inside a transaction: this plan is complete and the exit checks of its stage fail. The manager plans again; or it is the owner's question,
+   * after EXIT_ROUNDS plans from the first that was to end the stage, or after EXIT_PLANS that never said so.
+   */
+  private exitFailed(s: Stage, run: any, plan: string) {
+    const failed = run.results.filter((r: any) => run.failed.includes(r.id)),
+      runs = this.exitRuns(s.id).filter(r => r.state === 'done' && !r.passed),
+      count = (x: any[]) => x.reduce((n, r) => n + r.plans.length, 0),
+      from = runs.findIndex(r => r.ends),
+      all = count(runs),
       // A stage can take several plans, and its checks fail until the last: the rounds are counted from the first plan that is to end it.
-      const runs = this.exitRuns(s.id),
-        round = runs
-          .slice(
-            Math.max(
-              0,
-              runs.findIndex(r => r.ends)
-            )
-          )
-          .filter(r => r.state === 'done' && !r.passed && runs.some(x => x.ends)).length;
-      this.put('exit-run', id, { ...this.get('exit-run', id), round });
-      if (round >= EXIT_ROUNDS)
-        this.putQuestion({
-          by: 'engine',
-          stage: s.id,
-          exit: s.id,
-          text: `The exit checks of stage ${s.id} (${s.title}) failed on ${round} delivered commits, after a repair each time. The last to fail: ${failed.map(r => r.id).join(', ')}.\n${failedChecksReport(failed, 1200)}`,
-          recommend: `Say what to do in your own words: try another way (the manager then plans again, for ${EXIT_ROUNDS} more rounds), change the condition (a new version of the main plan), or close the stage as it is: ./director main-plan --close ${s.id}`
-        });
-      this.eventOnce(`exit-failed:${id}:${era}`, {
-        taskId: null,
-        type: 'decision',
-        reason: 'stage_exit_failed',
-        mandate: true,
-        toPlan: run.planHash,
+      round = from < 0 ? 0 : count(runs.slice(from));
+    this.put('exit-run', run.id, { ...run, round });
+    if (round >= EXIT_ROUNDS || all >= EXIT_PLANS)
+      this.putQuestion({
+        by: 'engine',
         stage: s.id,
-        detail: [clip(failedChecksReport(failed, 1500), 1500)]
+        exit: s.id,
+        text: `The exit checks of stage ${s.id} (${s.title}) failed after ${round >= EXIT_ROUNDS ? `${round} plans that were to end it` : `${all} complete plans, and none of them said that it was to end the stage`}. The last to fail: ${run.failed.join(', ')}.\n${failedChecksReport(failed, 1200)}`,
+        recommend: `Say what to do in your own words: try another way (the manager then plans again, for ${EXIT_ROUNDS} more rounds), change the condition (a new version of the main plan), or close the stage as it is: ./director main-plan --close ${s.id}`
       });
+    this.eventOnce(`exit-failed:${run.id}:${run.era}${run.plans.length > 1 ? `:${run.plans.length}` : ''}`, {
+      taskId: null,
+      type: 'decision',
+      reason: 'stage_exit_failed',
+      mandate: true,
+      toPlan: plan,
+      stage: s.id,
+      detail: [clip(failedChecksReport(failed, 1500), 1500)]
     });
   }
   /** At the start of a step: a check of a stage that the engine stopped in the middle of. */
@@ -7533,9 +7558,19 @@ export class Director {
     const writes = spec.tasks.flatMap((t: any) => [...(t.allowProtected ?? []), ...(t.files ?? [])]),
       covers = matcher(spec.protectedPaths ?? []),
       { known, guess, notes, blind } = this.exitJudged(s, writes),
-      open = known.filter(p => !covers(p) && !blind.includes(p));
+      open = known.filter(p => !covers(p) && !blind.includes(p)),
+      may = spec.tasks
+        .map((t: any) => {
+          const lets = matcher(t.allowProtected ?? []);
+          return { id: t.id, at: known.filter(p => covers(p) && lets(p)) };
+        })
+        .filter((x: any) => x.at.length);
     return {
       unsure: [
+        ...may.map(
+          (x: any) =>
+            `the end of stage ${s.id} is judged by ${upTo(x.at, 5)}, and ${x.id} may write ${x.at.length > 1 ? 'them' : 'it'}: the director closes the stage on what ${x.id} makes of ${x.at.length > 1 ? 'them' : 'it'}. Is that this task's work, and does its goal keep the check as strict as the stage's exit condition?`
+        ),
         ...notes.map(l => `the end of stage ${s.id}, its check ${l}`),
         ...guess
           .filter(u => !u.at.length || u.at.some(p => !covers(p)))
@@ -7558,27 +7593,60 @@ export class Director {
           ]
     };
   }
-  /** Why exit checks that passed do not close the stage by themselves: something that judges them could have been changed with nobody told. */
-  private exitDoubt(s: Stage): string | null {
-    const { known, blind } = this.exitJudged(s),
+  /**
+   * Why exit checks that passed do not close the stage by themselves: something that judges them could have been changed, or removed, with
+   * nobody told; or a danger stands that the mandate was not given over. `said`: what goes with the evidence, when they do close it.
+   */
+  private exitDoubt(s: Stage): { doubt: string | null; said: string[] } {
+    const { blind } = this.exitJudged(s),
+      no = (doubt: string) => ({ doubt, said: [] }),
+      said: string[] = [],
       root = this.binding().root,
-      never = (s.exitChecks ?? []).filter(c => M.neverFails(c.argv, root));
+      never = (s.exitChecks ?? []).filter(c => M.neverFails(c.argv, root)),
+      danger = this.dangers(s.id).filter(d => !this.mandate()!.known?.includes(d.review));
     if (never.length)
-      return `[${never.map(c => clip(c.id, 80)).join(', ')}] ends well whatever the project is, so it proves nothing`;
+      return no(
+        `[${never.map(c => clip(c.id, 80)).join(', ')}] ends well whatever the project is, so it proves nothing`
+      );
     if (blind.length)
-      return `${upTo(blind, 5)} judges it, and the director does not see a change to it (Git ignores it, or its name or folder is left out)`;
+      return no(
+        `${upTo(blind, 5)} judges it, and the director does not see a change to it (Git ignores it, or its name or folder is left out)`
+      );
+    if (danger.length)
+      return no(
+        `a danger of this stage is open, and the mandate was not given over it: ${upTo(
+          danger.map(d => d.said),
+          3
+        )}`
+      );
     for (const h of this.approvedPlans()) {
       const spec = this.get('plan-history', h),
         rec = spec?.stage?.id === s.id ? this.get('delivery', this.chain(h).at(-1)!) : null;
       if (rec?.state !== 'active') continue;
       const covers = (spec.protectedMode ?? 'enforce') === 'enforce' ? matcher(spec.protectedPaths ?? []) : () => false,
         changed = G.treeDiff(root, `${rec.start}^{tree}`, `${rec.head}^{tree}`);
-      if (!changed) return `what the plan "${clip(spec.title, 100)}" changed cannot be read from Git any more`;
-      const open = changed.filter(p => known.includes(p) && !covers(p));
+      if (!changed) return no(`what the plan "${clip(spec.title, 100)}" changed cannot be read from Git any more`);
+      // With what it changed or removed: a test that is gone judges nothing now, and it did.
+      const { known, guess } = this.exitJudged(s, changed),
+        under = (at: string[]) =>
+          changed.filter(p => at.some(k => p === k || p.startsWith(k.replace(/\/+$/, '') + '/'))),
+        hit = under(known),
+        maybe = under(guess.flatMap(g => g.at)).filter(p => !hit.includes(p)),
+        open = hit.filter(p => !covers(p));
       if (open.length)
-        return `${upTo(open, 5)} judges it, and the plan "${clip(spec.title, 100)}" changed it without protecting it`;
+        return no(
+          `${upTo(open, 5)} judges it, and the plan "${clip(spec.title, 100)}" changed it without protecting it`
+        );
+      if (maybe.length)
+        said.push(
+          `${upTo(maybe, 5)}, which may judge it or be the work itself, was changed by the plan "${clip(spec.title, 100)}"`
+        );
+      if (hit.length)
+        said.push(
+          `${upTo(hit, 5)}, which judges it, was changed by the plan "${clip(spec.title, 100)}", with leave to`
+        );
     }
-    return null;
+    return { doubt: null, said };
   }
   /** Inside the transaction that closes a stage: the owner's message about it, and the manager's next move. */
   private stageEnded(id: string, via: string, next: StageState | null) {
@@ -7722,22 +7790,22 @@ export class Director {
       this.decisionTarget() ||
       tasks.some(t => !CLOSED.includes(t.state)) ||
       this.deliveryRecord()?.blocked || // the owner was told at once
-      (waits.length && (!others || !untold().length)) // the owner knows, and their answer wakes the manager
+      (waits.length && !others) // the owner knows, and their answer wakes the manager
     )
       return this.clockOff('next');
     const key = `next:${p?.hash ?? 'none'}:${s.id}:${this.all('question').filter(q => q.answered).length}:${this.all('review-list').filter(e => e.decided).length}`;
-    if (waits.length) {
+    if (untold().length) {
       // A question, and no next plan: after a while the manager is taken to be waiting for the answer.
       if (this.waitedSince(key).ms >= this.idleMs) write();
       return;
     }
     this.remind(key, { taskId: null, mandate: true, toPlan: p?.hash ?? null, stage: s.id });
   }
-  /** How long this very state has stood. One clock for each kind of move (`key` begins with it): two can stand at once. */
   /** Nothing of this kind is to be done now (stopped by the owner, suspended, an allowance out): its clock starts when it can be done again. */
   private clockOff(kind: string) {
     if (this.get('stall', `manager-${kind}`)?.key) this.put('stall', `manager-${kind}`, { key: null });
   }
+  /** How long this very state has stood. One clock for each kind of move (`key` begins with it): two can stand at once. */
   private waitedSince(key: string): { at: number; ms: number } {
     const kind = `manager-${key.split(':')[0]}`,
       old = this.get('stall', kind),
@@ -7745,18 +7813,28 @@ export class Director {
     if (old?.key !== key) this.put('stall', kind, { key, since: at });
     return { at, ms: this.now() - at };
   }
-  /** A manager with a move in front of it and nothing in flight: reminded at each of REMIND_AT, and with the last the owner is told, once. */
+  /**
+   * A manager with a move in front of it and nothing in flight: reminded after each of REMIND_AT, and with the last the owner is told, once.
+   * One at a time: after a computer that slept through all of them the first is due, and the clock goes on from there.
+   */
   private remind(key: string, e: any) {
-    const { at, ms } = this.waitedSince(key),
-      n = M.REMIND_AT.filter(k => ms >= k * this.idleMs).length;
-    if (n)
-      this.eventOnce(`manager-idle:${key}:${at}:${n}`, {
+    const { ms } = this.waitedSince(key),
+      kind = `manager-${key.split(':')[0]}`,
+      old = this.get('stall', kind),
+      n = (old.told ?? 0) + 1,
+      due = M.REMIND_AT[n - 1] * this.idleMs;
+    if (n > M.REMIND_AT.length || ms < due) return;
+    const first = old.first ?? old.since;
+    this.tx(() => {
+      this.put('stall', kind, { key, since: this.now() - due, first, told: n });
+      this.eventOnce(`manager-idle:${key}:${first}:${n}`, {
         ...e,
         type: 'manager_idle',
         reason: 'manager_idle',
         nth: n,
         last: n === M.REMIND_AT.length
       });
+    });
   }
   /** Moves when another process writes the record; costs no reading of it. */
   changes(): number {
@@ -7782,12 +7860,48 @@ export class Director {
   private standsNow(): boolean {
     return ['active', 'suspended'].includes(this.mandate()?.state ?? '');
   }
-  /** The branch the last plan before this one committed on, and its last commit there. */
-  private lastDelivered(root: string): { branch: string; head: string } | null {
+  /**
+   * The branch the last plan before this one committed on, and its last commit there; and, passed over, those the owner turned down: they
+   * abandoned the plan, or closed its pull request without merging. `read`: the requests are read again from GitHub first.
+   */
+  private lastDelivered(
+    root: string,
+    read = false
+  ): { last: { branch: string; head: string } | null; refused: G.Refused[] } {
     const all = this.all('delivery'),
       at = all.findIndex(r => r.root === root),
-      r = (at < 0 ? all : all.slice(0, at)).findLast(r => r.state === 'active' && r.head && r.head !== r.start);
-    return r ? { branch: r.branch, head: r.head } : null;
+      gone = new Set(
+        this.all('event')
+          .filter(e => e.type === 'plan_abandoned')
+          .map(e => this.chain(e.hash).at(-1))
+      ),
+      refused: G.Refused[] = [];
+    let last: { branch: string; head: string } | null = null;
+    for (const r of (at < 0 ? all : all.slice(0, at)).reverse()) {
+      if (r.state !== 'active' || !r.head || r.head === r.start) continue;
+      const why = gone.has(r.root)
+        ? 'its plan was abandoned'
+        : r.pr?.url && this.closedUnmerged(r, read && !last)
+          ? `its pull request was closed without merging (${r.pr.url})`
+          : null;
+      if (why) refused.push({ branch: r.branch, head: r.head, under: r.base ?? null, why, newer: !last });
+      else last ??= { branch: r.branch, head: r.head };
+    }
+    return { last, refused };
+  }
+  /** As last read; and read again, and kept, when it is about to matter. One that cannot be read now stays what it was. */
+  private closedUnmerged(r: any, read: boolean): boolean {
+    if (!read || r.pr.state === 'MERGED') return r.pr.state === 'CLOSED';
+    const cwd = this.binding().root,
+      spec = this.get('plan-history', r.root) ?? this.get('plan')?.spec,
+      v = G.viewPr(cwd, r.pr.url, G.githubRepo(G.remoteUrl(cwd, spec?.delivery?.remote ?? 'origin')));
+    if (!v.ok) return r.pr.state === 'CLOSED';
+    if (v.value.state !== r.pr.state)
+      this.tx(() => {
+        const now = this.get('delivery', r.root);
+        this.put('delivery', r.root, { ...now, pr: { ...now.pr, state: v.value.state, readAt: this.stamp() } });
+      });
+    return v.value.state === 'CLOSED';
   }
   /** A plan that ends with nothing committed, because the owner took its tasks out, has no pull request to open. */
   private worthPublishing(): boolean {
@@ -7825,113 +7939,191 @@ export class Director {
         ];
   }
   // --- work kept beside the branch
-  private stranger(cwd: string, commit: string, t: any): boolean {
-    G.git(cwd, ['add', '-A']);
-    const odd = G.strangers(cwd, 'HEAD', commit);
+  // The project is one folder for the agents and the owner. Whatever moves files here first shows that they are the task's, and Git itself
+  // refuses to write over a file that is not as it was staged, or that it does not know.
+  /**
+   * What changed in the project since the engine last looked at this task's work, and is not as the branch has it: not the task's. The files
+   * the lists of the engine leave out are compared as a whole; `hiddenSeen` is null when nobody looked at them (a mandate given later).
+   */
+  private changedMeanwhile(t: any, cwd: string, hidden = false): () => string[] {
+    // A file that is gone is on Git's list until its removal is staged: gone is gone.
+    const there = (m: Map<string, string>) => new Map([...m].filter(([, v]) => !v.startsWith('null:')));
+    let same: Map<string, string> | null = null; // what the first look found to be the task's; the next one compares with that
+    return () => {
+      const now = this.source(cwd),
+        is = there(signatures(now)),
+        was = same ?? (now.hash === t.sourceHash ? is : this.get('manifest', t.sourceHash ?? '')),
+        since = was ? new Set(changedPaths(there(new Map(was)), is)) : null,
+        odd = G.dirty(cwd).filter(p => (since ? since.has(p) : !unlisted(p)));
+      if (hidden) {
+        const h = this.hiddenChanges(),
+          files = h.files.filter(f => !f.endsWith(' (a cache)'));
+        if (files.length && (h.seen === null || h.seen !== t.hiddenSeen)) odd.push(...files);
+      }
+      if (!odd.length) same = is;
+      return odd;
+    };
+  }
+  /** After a stop in the middle of a move: files that are neither as the branch nor as `to` has them. What is staged then is only the task's. */
+  private stranger(cwd: string, to: string, commit: string, t: any): boolean {
+    const st = G.stageWork(cwd, ['HEAD', to]),
+      odd = st?.ok ? G.strangers(cwd, 'HEAD', to) : null;
     if (odd && !odd.length) return false;
     G.git(cwd, ['reset', '-q']);
-    this.tx(() =>
-      this.deliveryBlock(
-        'aside_failed',
-        [
-          `the director was stopped while it moved the work of ${t.id}, and files changed since then that are neither the branch's nor ${t.id}'s, so nothing was moved: ${upTo(odd ?? ['(Git could not say which)'], 20)}`,
-          `the work of ${t.id} is kept: git show ${commit}`,
-          `the owner moves those files out of the project, then: ./director deliver`
-        ],
-        t.id
-      )
-    );
+    this.asideBlock(t, [
+      `the director was stopped while it moved the work of ${t.id}, and files changed since then that are neither the branch's nor ${t.id}'s, so nothing was moved: ${upTo(odd ?? ['(Git could not say which)'], 20)}`,
+      `the work of ${t.id} is kept: git show ${commit}`,
+      `the owner moves those files out of the project, then: ./director deliver`
+    ]);
     return true;
+  }
+  private asideBlock(t: any, lines: string[], cause = 'aside_failed') {
+    this.tx(() => this.deliveryBlock(cause, lines, t.id));
+    return false;
   }
   /** The work of a task that waits for the owner leaves the project: a commit on a ref of its own first, then the files as the branch has them. False when delivery is now blocked. */
   private putAside(t: any, cwd: string): boolean {
     let rec = this.deliveryRecord();
     if (rec.dirtyBy !== t.id || rec.aside?.[t.id]?.state === 'returning') return true;
     const put = (v: any, more: any = {}) =>
-      this.tx(() => {
-        const r = this.deliveryRecord();
-        this.putDelivery({ ...r, ...more, aside: { ...r.aside, [t.id]: v } });
-      });
-    const block = (cause: string, lines: string[]) => {
-      this.tx(() => this.deliveryBlock(cause, lines, t.id));
-      return false;
-    };
+        this.tx(() => {
+          const r = this.deliveryRecord();
+          this.putDelivery({ ...r, ...more, aside: { ...r.aside, [t.id]: v } });
+        }),
+      block = (lines: string[], cause?: string) => {
+        G.git(cwd, ['reset', '-q']); // the staging area alone: no file changes
+        return this.asideBlock(t, lines, cause);
+      },
+      look = this.changedMeanwhile(t, cwd, true),
+      others = () => {
+        const odd = look();
+        return odd.length
+          ? [
+              `${t.id} waits for the owner, and files changed in the project since the director last looked at its work, so it cannot tell whose they are and nothing was moved: ${upTo(odd, 20)}`,
+              `the owner keeps what is theirs outside the project and puts those files back as Git has them (a new file: moved out, or named in .git/info/exclude; a rule added to .gitignore: moved there); then: ./director deliver`
+            ]
+          : null;
+      };
     let a = rec.aside?.[t.id];
     if (a?.state !== 'moving') {
       if (!G.dirty(cwd).length) {
         put({ state: 'kept', at: this.stamp() }, { dirtyBy: null }); // it changed nothing
         return true;
       }
-      const add = G.git(cwd, ['add', '-A']),
-        secret = (G.stagedPaths(cwd) ?? []).filter(G.secretPath);
-      if (!add.ok || secret.length) {
-        G.git(cwd, ['reset', '-q']);
-        return secret.length
-          ? block('secret', [
-              `${t.id} waits for the owner and its changes include secret-looking files, which the director never commits, not even beside the branch: ${upTo(secret, 20)}. Move them out of the project or add them to .gitignore, then ./director deliver`
-            ])
-          : block('aside_failed', [
-              `git add for the work of ${t.id} failed, so it stays in the project and nothing else is sent`,
-              ...G.tail(add, 10)
-            ]);
-      }
-      const ref = G.asideRef(rec.root, t.id),
-        c = G.keepAside(
-          cwd,
-          ref,
-          `${t.id}: work that waits for the owner, not verified and not accepted\n\nDirector-Plan: ${t.planHash.slice(0, 12)}\nDirector-Held: ${t.id}\n`
+      let odd = others();
+      if (odd) return this.asideBlock(t, odd);
+      const add = G.stageWork(cwd, ['HEAD']);
+      if (!add?.ok)
+        return block([
+          `git add for the work of ${t.id} failed, so it stays in the project and nothing else is sent`,
+          ...(add ? G.tail(add, 10) : [])
+        ]);
+      const secret = (G.stagedPaths(cwd) ?? []).filter(G.secretPath);
+      if (secret.length)
+        return block(
+          [
+            `${t.id} waits for the owner and its changes include secret-looking files, which the director never commits, not even beside the branch: ${upTo(secret, 20)}. Move them out of the project, or name them in .git/info/exclude (not in .gitignore, which is a file of the project), then ./director deliver`
+          ],
+          'secret'
         );
-      if (!('commit' in c)) {
-        G.git(cwd, ['reset', '-q']);
-        return block('aside_failed', [
+      odd = others(); // again: what is staged is what was looked at
+      if (odd) return block(odd);
+      const c = G.keepAside(
+        cwd,
+        G.asideRef(rec.root, t.id),
+        `${t.id}: work that waits for the owner, not verified and not accepted\n\nDirector-Plan: ${t.planHash.slice(0, 12)}\nDirector-Held: ${t.id}\n`
+      );
+      if (!('commit' in c))
+        return block([
           `the work of ${t.id} could not be kept beside the branch, so it stays in the project and nothing else is sent`,
           ...G.tail(c, 10)
         ]);
-      }
-      a = { ref, commit: c.commit, base: rec.head, state: 'moving', at: this.stamp() };
+      a = { ref: c.ref, commit: c.commit, base: rec.head, state: 'moving', at: this.stamp() };
       put(a);
-    } else if (this.stranger(cwd, a.commit, t)) return false;
-    const back = G.backToHead(cwd),
-      left = G.dirty(cwd);
-    if (!back.ok || left.length)
-      return block('aside_failed', [
-        `the work of ${t.id} is kept (git show ${a.commit}), and the project could not be put back as the branch has it: ${upTo(left, 20) || 'git reset failed'}`,
-        ...G.tail(back, 10)
+    } else if (this.stranger(cwd, a.commit, a.commit, t)) return false;
+    const back = G.backToHead(cwd);
+    if (!back.ok)
+      return block([
+        `the work of ${t.id} is kept (git show ${a.commit}), and the project was not put back as the branch has it, because a file is in the way or changed just now. Nothing was moved`,
+        ...G.tail(back, 10),
+        `the owner moves those files out of the project, then: ./director deliver`
+      ]);
+    // What the work built under an ignore rule of its own shows now that the rule is gone with it.
+    const built = G.dirty(cwd).length ? (G.hideBuilt(cwd, a.commit) ?? []) : [],
+      left = built.length || G.dirty(cwd).length ? G.dirty(cwd) : [];
+    if (built.length) put((a = { ...a, built: [...(a.built ?? []), ...built] }));
+    if (left.length)
+      return this.asideBlock(t, [
+        `the work of ${t.id} is kept (git show ${a.commit}), and files stay in the project that are not on the branch: ${upTo(left, 20)}`,
+        `the owner moves them out of the project, or names them in .git/info/exclude, then: ./director deliver`
       ]);
     put({ ...a, state: 'kept' }, { dirtyBy: null });
-    this.event('work_kept_aside', { taskId: t.id, commit: a.commit, ref: a.ref });
+    this.event('work_kept_aside', {
+      taskId: t.id,
+      commit: a.commit,
+      ref: a.ref,
+      ...(a.built ? { built: a.built } : {})
+    });
     return true;
   }
-  /** The owner took a held task: its change comes back on top of the branch as it is now, and its machine checks run on that. False when delivery is now blocked. */
+  /**
+   * The owner took a held task: its change comes back on top of the branch as it is now, and its machine checks run on that. The merge is made
+   * first, in Git alone (`tree`), so a stop in the middle leaves files that are the branch's or that tree's. False when delivery is now blocked.
+   */
   private takeBack(t: any, cwd: string): boolean {
-    const rec = this.deliveryRecord(),
-      a = rec.aside[t.id];
+    let a = this.deliveryRecord().aside[t.id];
     if (a.state === 'returning') {
       if (a.commit && G.dirty(cwd).length) {
-        if (this.stranger(cwd, a.commit, t)) return false;
-        G.backToHead(cwd);
+        if (this.stranger(cwd, a.tree ?? a.commit, a.commit, t)) return false;
+        const r = G.backToHead(cwd);
+        if (!r.ok) {
+          G.git(cwd, ['reset', '-q']);
+          return this.asideBlock(t, [
+            `the work of ${t.id} is kept (git show ${a.commit}), and a file is in the way of putting it back, or changed just now. Nothing was moved`,
+            ...G.tail(r, 10),
+            `the owner moves it out of the project, then: ./director deliver`
+          ]);
+        }
       }
     } else if (G.dirty(cwd).length) return true; // another task's work is in the project: after it
     const put = (v: any, more: any = {}) => {
-      const r = this.deliveryRecord();
-      this.putDelivery({ ...r, ...more, aside: { ...r.aside, [t.id]: v } });
-    };
-    this.tx(() => put({ ...a, state: 'returning' }, { dirtyBy: t.id }));
-    if (a.commit && !G.putBackWork(cwd, a.commit).ok) {
-      G.backToHead(cwd);
-      this.tx(() => {
-        put({ ...a, state: 'kept' }, { dirtyBy: null });
-        const now = this.task(t.id);
-        this.repairsSpent({
-          ...now,
-          taking: { ...now.taking, why: 'its change does not fit on the work done since' }
+        const r = this.deliveryRecord();
+        this.putDelivery({ ...r, ...more, aside: { ...r.aside, [t.id]: v } });
+      },
+      again = (why: string) => {
+        this.tx(() => {
+          const { tree: _, ...kept } = a;
+          put({ ...kept, state: 'kept' }, { dirtyBy: null });
+          const now = this.task(t.id);
+          this.repairsSpent({ ...now, taking: { ...now.taking, why } });
         });
-      });
-      return true;
+        return true;
+      },
+      tree = a.commit ? G.onTop(cwd, a.commit) : null;
+    if (a.commit && !tree) return again('its change does not fit on the work done since');
+    a = { ...a, state: 'returning', ...(tree ? { tree } : {}) };
+    this.tx(() => put(a, { dirtyBy: t.id }));
+    if (tree) {
+      const r = G.putBackWork(cwd, tree);
+      if (!r.ok)
+        return again(
+          `its change could not be put back: something in the project is in the way (${G.tail(r, 3).join(' / ')})`
+        );
+      if (a.built?.length) G.showBuilt(cwd, a.built);
+      // Its commit takes everything Git sees. A rule it took out of .gitignore would bring files that were never its own.
+      const its = G.treeDiff(cwd, 'HEAD^{tree}', tree),
+        built = a.commit ? (G.ignoredBy(cwd, 'HEAD', G.dirty(cwd)) ?? []) : [],
+        odd = G.dirty(cwd).filter(p => !its?.includes(p));
+      if (odd.length)
+        return this.asideBlock(t, [
+          `${t.id} is back in the project as the owner decided, and with it Git sees files that are not its own, which would be committed: ${upTo(odd, 20)}${built.length ? ' (it changes .gitignore, which kept them out)' : ''}`,
+          `the owner moves them out of the project, or names them in .git/info/exclude, then: ./director deliver`
+        ]);
     }
     const source = this.remember(this.source(cwd));
     this.tx(() => {
-      put({ ...a, state: 'returned' });
+      const { built: _, ...rest } = a;
+      put({ ...rest, state: 'returned' });
       this.saveTask({
         ...this.task(t.id),
         state: 'reported_done',
@@ -8029,9 +8221,9 @@ export class Director {
     const main = this.mainPlan(),
       s = main && currentStage(main),
       entries = this.all('review-list'),
-      asides = Object.assign({}, ...this.all('delivery').map(r => r.aside ?? {})),
-      recommended = (task: string) =>
-        this.all('question').findLast(q => q.taskId === task && !q.answered)?.recommend ?? null;
+      kept = (e: any) => this.get('delivery', this.chain(e.planHash).at(-1)!)?.aside?.[e.taskId] ?? null,
+      recommended = (entry: string) =>
+        this.all('question').findLast(q => q.entry === entry && !q.answered)?.recommend ?? null;
     return {
       mandate: this.mandate()?.state ?? null,
       stages: (main?.stages ?? []).map(x => ({
@@ -8067,11 +8259,12 @@ export class Director {
           ? {
               ...w,
               entry: this.get('review-list', w.id),
-              recommend: recommended(this.get('review-list', w.id).taskId),
+              recommend: recommended(w.id),
               // What --keep would do: take the work, or leave it out because its machine checks do not pass.
               takes: this.currentTasks().some(t => t.entry === w.id && isHeld(t) && this.acceptOffer(t)),
               waitsWith: this.waitsWith(w.id),
-              kept: asides[this.get('review-list', w.id).taskId]?.commit ?? null
+              kept: kept(this.get('review-list', w.id))?.commit ?? null,
+              built: kept(this.get('review-list', w.id))?.built ?? null
             }
           : w.kind === 'question'
             ? { ...w, question: this.get('question', w.id) }
@@ -8120,14 +8313,14 @@ export class Director {
     return new Date(this.now()).toISOString();
   }
   /** D3: what stands between the project's repository and this plan's delivery. `fetch` (mode pr only) may reach the remote. */
-  deliveryPreflight(o: { fetch?: boolean } = {}): G.Preflight | null {
+  deliveryPreflight(o: { fetch?: boolean; fromBase?: boolean } = {}): G.Preflight | null {
     const p = this.get('plan'),
       dl = p?.spec.delivery;
     if (!dl) return null;
     const rec = this.deliveryRecord(),
-      stands = rec?.stands ?? (this.get('control')?.approved !== p.hash && this.standsNow());
+      stands = !o.fromBase && (rec?.stands ?? (this.get('control')?.approved !== p.hash && this.standsNow()));
     return G.preflight(this.binding().root, dl, {
-      last: stands ? this.lastDelivered(rec?.root ?? p.hash) : null,
+      ...(stands ? this.lastDelivered(rec?.root ?? p.hash, !!o.fetch && !rec?.start) : {}),
       title: p.spec.title,
       root: rec?.root ?? p.hash,
       rec,
@@ -8309,6 +8502,12 @@ export class Director {
           at: this.stamp()
         };
         this.tx(() => this.putDelivery({ ...this.deliveryRecord(), creating: intent }));
+        // v0.16.0: Git switches over a file it ignores. Under the mandate nobody is there to miss it.
+        const way = this.standsNow() ? G.inTheWay(cwd, start!) : [];
+        if (way?.length)
+          this.deliveryHold(t, 'branch_failed', [
+            `${rec.branch} would start with files whose place is taken by others that Git ignores: ${upTo(way, 20)}. Nothing was changed: the owner moves them out of the project, then: ./director deliver`
+          ]);
         const r = G.createBranch(cwd, rec.branch, start!);
         if (!r.ok)
           this.deliveryHold(t, 'branch_failed', [
@@ -8506,7 +8705,7 @@ export class Director {
    * are now. What a system or a test run leaves behind (`.DS_Store`, a cache folder that Git does not track) is no work: the first is not
    * looked at, the second is named and its content does not count.
    */
-  private hiddenChanges(): { files: string[]; more: number; digest: string | null } {
+  private hiddenChanges(): { files: string[]; more: number; digest: string | null; seen: string | null } {
     const root = this.binding().root,
       includes: string[] = this.get('plan')?.spec.sourceIncludes ?? [],
       all = G.changes(root).filter(
@@ -8531,7 +8730,7 @@ export class Director {
     }
     const { names, more } = listUpTo([...tracked, ...named].sort(), 100),
       files = [...names, ...[...many].map(([f, n]) => `${f}/ (${n} new files)`), ...caches.map(f => `${f} (a cache)`)];
-    if (more) return { files, more, digest: null };
+    if (more) return { files, more, digest: null, seen: null };
     const now = [...tracked, ...fresh].sort().map(p => {
       try {
         const st = lstatSync(join(root, p));
@@ -8551,7 +8750,7 @@ export class Director {
         return [p, 'gone'];
       }
     });
-    return { files, more, digest: digest([now, caches]) };
+    return { files, more, digest: digest([now, caches]), seen: digest(now) };
   }
   private commitTask(t: any, cwd: string): boolean {
     const p = this.get('plan'),
@@ -8571,7 +8770,7 @@ export class Director {
             [
               `${t.id} went on under the mandate and changed files that no list of the director names and that its reviewer was not told of as they are now, so nobody has looked at them and nothing was committed. They are in a folder such as build, dist or node_modules, or their names look like secrets`,
               `the files: ${h.files.slice(0, 20).join(', ')}${h.more + Math.max(0, h.files.length - 20) ? ` and ${h.more + Math.max(0, h.files.length - 20)} more` : ''}`,
-              `the owner looks at them, then puts them back as Git has them (or names a new one in .gitignore); or takes this plan on themselves with them: ./director approve --hash ${p.hash} --owner-said "<their words>"; then ./director deliver`
+              `the owner looks at them, then puts them back as Git has them (or names a new one in .git/info/exclude); or takes this plan on themselves with them: ./director approve --hash ${p.hash} --owner-said "<their words>"; then ./director deliver`
             ],
             t.id
           )
@@ -8579,8 +8778,28 @@ export class Director {
         return false;
       }
     }
+    // v0.16.0: what somebody else changed since this work was judged is not committed under its name.
+    const look = this.changedMeanwhile(t, cwd);
+    const mine = () => {
+      const odd = this.mandated(t) ? look() : [];
+      if (!odd.length) return true;
+      G.git(cwd, ['reset', '-q']);
+      this.tx(() =>
+        this.deliveryBlock(
+          'unattributed',
+          [
+            `files changed in the project since ${t.id} was judged, and nobody was told of it, so nothing was committed: ${upTo(odd, 20)}`,
+            `the owner keeps what is theirs outside the project and puts those files back as they were, or as Git has them; or takes this plan on themselves with them: ./director approve --hash ${p.hash} --owner-said "<their words>"; then ./director deliver`
+          ],
+          t.id
+        )
+      );
+      return false;
+    };
+    if (!mine()) return false;
     put(r => entry(r, { intent: true }));
     const add = G.git(cwd, ['add', '-A']);
+    if (add.ok && !mine()) return false;
     if (!add.ok) {
       this.tx(() =>
         this.deliveryBlock(
@@ -8603,7 +8822,7 @@ export class Director {
         this.deliveryBlock(
           'secret',
           [
-            `${t.id}'s changes include secret-looking files, which the director never commits: ${upTo(secret, 20)}. Move them out of the project or add them to .gitignore, then ./director deliver`
+            `${t.id}'s changes include secret-looking files, which the director never commits: ${upTo(secret, 20)}. Move them out of the project or add them to ${this.mandated(t) ? '.git/info/exclude' : '.gitignore'}, then ./director deliver`
           ],
           t.id
         )

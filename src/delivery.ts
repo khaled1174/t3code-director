@@ -2,9 +2,18 @@
 // folder as cwd, no prompts, bounded time and output. Nothing here keeps state; the record (src/director.ts) decides when each runs.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 
 export type Delivery = { mode: 'branch' | 'pr'; base?: string; branch?: string; remote: string; draft: boolean };
 export type Run = { ok: boolean; code: number | null; out: string; err: string; missing?: boolean; timedOut?: boolean };
@@ -241,6 +250,8 @@ export type Preflight = {
 };
 /** v0.16.0: the branch another one stands on, its last commit of the director's, and the base the owner approved. */
 export type Stand = { branch: string; head: string; base: string | null };
+/** v0.16.0: a delivered branch whose work the owner turned down: they abandoned its plan, or closed its pull request without merging. `newer`: than the branch the next plan stands on. */
+export type Refused = { branch: string; head: string; under: string | null; why: string; newer: boolean };
 /**
  * v0.16.0: does this commit hold that work? Only what Git proves: it is an ancestor, or merging it would change nothing (a squash or a rebase
  * of it is there). Anything Git cannot say is no.
@@ -262,7 +273,7 @@ export function standing(
 ): { startRef?: string; problem?: string } {
   if (!resolve(cwd, last.head))
     return {
-      problem: `the last plan's work (${last.branch} at ${last.head.slice(0, 12)}) is not in this repository any more, so nothing shows where the next plan starts: the owner brings the branch back (git fetch, or git branch), or approves this plan themselves`
+      problem: `the last plan's work (${last.branch} at ${last.head.slice(0, 12)}) is not in this repository any more, so nothing shows where the next plan starts: the owner brings the branch back (git fetch, or git branch), or approves this plan themselves from the base it names: ./director approve --hash HASH --from-base --owner-said "<their words>"`
     };
   if (ref && resolve(cwd, ref) && holds(cwd, ref, last.head)) return {};
   const tip = resolve(cwd, `refs/heads/${last.branch}`);
@@ -270,7 +281,7 @@ export function standing(
   return ancestor(cwd, last.head, tip)
     ? { startRef: `refs/heads/${last.branch}` }
     : {
-        problem: `${last.branch} was moved and does not hold the last plan's work (${last.head.slice(0, 12)}) any more, and neither does ${ref ? ref.replace(/^refs\/(heads|remotes)\//, '') : 'any base'}: the owner puts the branch back, or approves this plan themselves`
+        problem: `${last.branch} was moved and does not hold the last plan's work (${last.head.slice(0, 12)}) any more, and neither does ${ref ? ref.replace(/^refs\/(heads|remotes)\//, '') : 'any base'}: the owner puts the branch back, or approves this plan themselves from the base it names: ./director approve --hash HASH --from-base --owner-said "<their words>"`
       };
 }
 /**
@@ -288,6 +299,8 @@ export function preflight(
     workspaces?: string[];
     /** v0.16.0: the last delivered branch, when this plan is to stand on it. */
     last?: { branch: string; head: string } | null;
+    /** v0.16.0: delivered work the owner turned down, newest first, and the branch under it. */
+    refused?: Refused[];
   }
 ): Preflight {
   const problems: string[] = [],
@@ -322,6 +335,7 @@ export function preflight(
   if (dl.mode === 'branch') {
     if (!base) {
       base = branchOf(cwd) ?? o.last?.branch ?? null;
+      for (const x of o.refused ?? []) if (base === x.branch) base = o.last?.branch ?? x.under;
       if (!base)
         problems.push('HEAD is detached, so there is no current branch to start from: name the base in delivery.base');
     }
@@ -373,6 +387,15 @@ export function preflight(
       warnings.push(NOREPLY_WARNING);
   }
   let on: Stand | undefined;
+  const below = o.last && (o.refused ?? []).find(x => resolve(cwd, x.head) && ancestor(cwd, x.head, o.last!.head));
+  if (!mine && !problems.length)
+    for (const x of o.refused ?? [])
+      if (startRef && x.newer && resolve(cwd, x.head) && x !== below && !holds(cwd, startRef, x.head))
+        warnings.push(`it does not start from ${x.branch}: ${x.why}. What was committed there stays on that branch`);
+  if (below && !mine && !problems.length && !(startRef && holds(cwd, startRef, below.head)))
+    problems.push(
+      `${o.last!.branch}, the last plan's branch, stands on ${below.branch}, and ${below.why}: only the owner can say where the next plan starts. They name the branch in delivery.base and approve the plan themselves: ./director approve --hash HASH --from-base --owner-said "<their words>"`
+    );
   if (o.last && !mine && !problems.length) {
     const s = standing(cwd, o.last, startRef);
     if (s.problem) problems.push(s.problem);
@@ -404,37 +427,196 @@ export function preflight(
 // ------------------------------------------------------------------------------------------------ v0.16.0: work kept beside the branch
 /**
  * Where the work of a task that waits for the owner is kept while the others go on: a commit of its own on a ref of the director's, outside
- * the branches. It is never pushed, and never removed.
+ * the branches. It is never pushed, and never removed: work that is kept a second time gets another ref.
  */
 export const asideRef = (root: string, task: string) =>
   `refs/director/held/${root.slice(0, 12)}/${task.replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 40)}-${createHash('sha256').update(task).digest('hex').slice(0, 8)}`;
-/** Everything Git sees changed, as a commit on `ref` that follows HEAD. HEAD, the branch and the files stay as they are. `.DS_Store` is Finder's, not the task's. */
-export function keepAside(cwd: string, ref: string, message: string): { commit: string } | Run {
-  git(cwd, ['reset', '--quiet', '--', ':(glob)**/.DS_Store']);
+/** What is staged now, as a commit on `ref` (or the next free one) that follows HEAD. HEAD, the branch and the files stay as they are. */
+export function keepAside(cwd: string, ref: string, message: string): { commit: string; ref: string } | Run {
   const tree = indexTree(cwd),
     head = headOf(cwd);
   if (!tree || !head) return { ok: false, code: null, out: '', err: 'git write-tree gave nothing' };
+  let to = ref;
+  for (let n = 2; ; n++) {
+    const old = resolve(cwd, to);
+    if (!old) break;
+    // Stopped between this and the record of it: the same work is there already.
+    if (treeOf(cwd, to) === tree && resolve(cwd, `${to}^`) === head) return { commit: old, ref: to };
+    to = `${ref}-${n}`;
+  }
   const c = git(cwd, ['commit-tree', tree, '-p', head, '-F', '-'], { input: message });
   if (!c.ok) return c;
-  const u = git(cwd, ['update-ref', ref, c.out.trim()]);
-  return u.ok ? { commit: c.out.trim() } : u;
+  const u = git(cwd, ['update-ref', to, c.out.trim(), '']); // '': only while there is no such ref
+  return u.ok ? { commit: c.out.trim(), ref: to } : u;
+}
+const RULES = /(^|\/)\.gitignore$/;
+/** Which of these paths the ignore rules of that commit leave out, whatever the `.gitignore` files in the project say now. Null: Git cannot say. */
+export function ignoredBy(cwd: string, commit: string, paths: string[]): string[] | null {
+  if (!paths.length) return [];
+  const all = git(cwd, ['ls-tree', '-r', '-z', '--name-only', commit]),
+    dir = git(cwd, ['rev-parse', '--absolute-git-dir']);
+  if (!all.ok || !dir.ok) return null;
+  const at = mkdtempSync(join(tmpdir(), 'director-rules-'));
+  try {
+    for (const p of all.out.split('\0').filter(p => RULES.test(p))) {
+      const f = git(cwd, ['cat-file', 'blob', `${commit}:${p}`]);
+      if (!f.ok) return null;
+      mkdirSync(dirname(join(at, p)), { recursive: true });
+      writeFileSync(join(at, p), f.out);
+    }
+    const c = git(
+      at,
+      [`--git-dir=${dir.out.trim()}`, `--work-tree=${at}`, 'check-ignore', '--no-index', '-z', '--stdin'],
+      { input: paths.join('\0') + '\0' }
+    );
+    return c.ok || c.code === 1 ? c.out.split('\0').filter(Boolean) : null;
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
+}
+/**
+ * Everything Git sees changed, staged, but not what is nobody's work: a new `.DS_Store`, and new files that the rules of one of `commits` ignore
+ * and that show only because a `.gitignore` is not as it is there. Those stay where they are. Files are only read. Null: Git cannot say.
+ */
+export function stageWork(cwd: string, commits: string[]): Run | null {
+  const add = git(cwd, ['add', '-A']);
+  if (!add.ok) return add;
+  const fresh = git(cwd, ['diff', '--cached', '--name-only', '--no-renames', '--diff-filter=A', '-z']);
+  if (!fresh.ok) return null;
+  const names = fresh.out.split('\0').filter(Boolean),
+    out = new Set(names.filter(p => /(^|\/)\.DS_Store$/.test(p)));
+  if (
+    names.length &&
+    (treeDiff(cwd, 'HEAD', commits.at(-1)!)?.some(p => RULES.test(p)) || stagedPaths(cwd)?.some(p => RULES.test(p)))
+  )
+    for (const c of commits) {
+      const ign = ignoredBy(cwd, c, names);
+      if (!ign) return null;
+      for (const p of ign) out.add(p);
+    }
+  return out.size
+    ? git(cwd, ['reset', '--quiet', '--pathspec-from-file=-', '--pathspec-file-nul'], {
+        input: [...out].map(p => `:(literal)${p}\0`).join('')
+      })
+    : add;
 }
 /** The paths, of what is staged now, that are neither as in `a` nor as in `b`: somebody else's. Null when Git cannot say. */
 export function strangers(cwd: string, a: string, b: string): string[] | null {
   const now = indexTree(cwd),
     x = now && treeDiff(cwd, now, `${a}^{tree}`),
     y = now && treeDiff(cwd, now, `${b}^{tree}`);
-  return x && y ? x.filter(p => y.includes(p) && !/(^|\/)\.DS_Store$/.test(p)) : null;
+  return x && y ? x.filter(p => y.includes(p)) : null;
 }
-/** The files as HEAD has them. Called only for work that a commit already keeps; what Git ignores is not touched, and HEAD does not move. */
-export function backToHead(cwd: string): Run {
-  const r = git(cwd, ['add', '-A']); // a new file leaves with the rest only when it is staged
-  return r.ok ? git(cwd, ['reset', '--quiet', '--hard', 'HEAD']) : r;
+/**
+ * What stands where that tree has a file and is not staged: Git's own look passes over what is ignored, and would write over it. Null: Git
+ * cannot say.
+ */
+export function inTheWay(cwd: string, to: string): string[] | null {
+  const now = git(cwd, ['ls-files', '-z', '--cached']),
+    next = git(cwd, ['ls-tree', '-r', '-z', '--name-only', to]);
+  if (!now.ok || !next.ok) return null;
+  // On a disk that takes README and Readme for one name, a file renamed so is not in its own way.
+  const fold = value(git(cwd, ['config', '--get', 'core.ignorecase'])) === 'true',
+    key = (p: string) => (fold ? p.toLowerCase() : p),
+    names = new Set(now.out.split('\0').filter(Boolean).map(key)),
+    has = { has: (p: string) => names.has(key(p)) },
+    out = new Set<string>(),
+    kind = (p: string) => {
+      try {
+        return lstatSync(join(cwd, p)).isDirectory() ? 'folder' : 'file';
+      } catch {
+        return null;
+      }
+    },
+    inside = (p: string) => {
+      for (const e of readdirSync(join(cwd, p), { withFileTypes: true }))
+        if (e.isDirectory()) inside(`${p}/${e.name}`);
+        else if (!has.has(`${p}/${e.name}`)) out.add(`${p}/${e.name}`);
+    };
+  for (const p of next.out.split('\0').filter(p => p && !has.has(p))) {
+    const parts = p.split('/'),
+      above = parts.slice(1).map((_, i) => parts.slice(0, i + 1).join('/')),
+      file = above.find(d => kind(d) === 'file');
+    if (file) {
+      if (!has.has(file)) out.add(file);
+    } else if (kind(p) === 'folder') inside(p);
+    else if (kind(p)) out.add(p);
+  }
+  return [...out];
 }
-/** That commit's change on top of HEAD, in the files and not committed. Not ok: it does not go on, and `backToHead` takes away what it did. */
-export function putBackWork(cwd: string, commit: string): Run {
-  const r = git(cwd, ['cherry-pick', '--no-commit', '--allow-empty', commit]);
+/**
+ * From what is staged to the files as `to` has them. Nothing at all moves when a file is not as it is staged, or when one that is not staged,
+ * ignored or not, is in the way: what somebody wrote meanwhile is never written over. HEAD does not move.
+ */
+export function moveTo(cwd: string, to: string, from?: string): Run {
+  const way = inTheWay(cwd, to);
+  if (!way || way.length)
+    return {
+      ok: false,
+      code: null,
+      out: '',
+      err: way ? `in the way: ${way.slice(0, 20).join(', ')}` : 'git ls-files gave nothing'
+    };
+  // A file that was only touched is as it was: `read-tree` goes by the times on record. (Not ok when one did change; the move then says so.)
+  git(cwd, ['update-index', '-q', '--refresh']);
+  return git(cwd, ['read-tree', '-m', '-u', '--no-recurse-submodules', ...(from ? [from] : []), to]);
+}
+/** The files as HEAD has them. Called only for work that is staged and that a commit already keeps. */
+export const backToHead = (cwd: string): Run => moveTo(cwd, 'HEAD');
+/** The tree of HEAD with that commit's change on top: a merge that touches no file. Null when it does not fit. */
+export function onTop(cwd: string, commit: string): string | null {
+  const m = git(cwd, ['merge-tree', '--write-tree', '--no-messages', 'HEAD', commit]);
+  return m.ok ? m.out.split('\n')[0].trim() || null : null;
+}
+/** That tree in the files, on a project that is as HEAD has it, and nothing staged. Not ok: nothing was moved. */
+export function putBackWork(cwd: string, tree: string): Run {
+  const r = moveTo(cwd, tree, 'HEAD');
   return r.ok ? git(cwd, ['reset', '--quiet']) : r;
+}
+const excludeFile = (cwd: string) => {
+  const p = value(git(cwd, ['rev-parse', '--git-path', 'info/exclude']));
+  return p ? (isAbsolute(p) ? p : join(cwd, p)) : null;
+};
+/**
+ * What the work built under an ignore rule of its own, in the project still while that rule is not: hidden from Git by this repository's own
+ * list, which is no file of the project, and left as it is. Whole folders where a folder holds nothing else. The lines written.
+ */
+export function hideBuilt(cwd: string, commit: string): string[] | null {
+  const seen = git(cwd, ['--no-optional-locks', 'status', '--porcelain', '-z', '--untracked-files=normal']),
+    left = changes(cwd)
+      .filter(c => !c.tracked)
+      .map(c => c.path),
+    ign = left.length ? ignoredBy(cwd, commit, left) : [],
+    file = excludeFile(cwd);
+  if (!seen.ok || !ign || !file) return null;
+  if (!ign.length) return [];
+  const mine = new Set(ign),
+    lines = seen.out
+      .split('\0')
+      .filter(x => x.startsWith('?? '))
+      .map(x => x.slice(3))
+      .flatMap(p => {
+        const inside = p.endsWith('/') ? left.filter(f => f.startsWith(p)) : [p];
+        return inside.length && inside.every(f => mine.has(f)) ? [p] : inside.filter(f => mine.has(f));
+      })
+      .filter(p => !p.includes('\n'))
+      .map(p => '/' + p.replace(/[\\*?[\] ]/g, '\\$&'));
+  if (!lines.length) return [];
+  const was = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${was}${was && !was.endsWith('\n') ? '\n' : ''}${lines.join('\n')}\n`);
+  return lines;
+}
+/** Those lines taken out again, once, when the work and its own rule are back. */
+export function showBuilt(cwd: string, lines: string[]) {
+  const file = excludeFile(cwd);
+  if (!lines.length || !file || !existsSync(file)) return;
+  const all = readFileSync(file, 'utf8').split('\n');
+  for (const l of lines) {
+    const at = all.lastIndexOf(l);
+    if (at >= 0) all.splice(at, 1);
+  }
+  writeFileSync(file, all.join('\n'));
 }
 
 // ------------------------------------------------------------------------------------------------ writes

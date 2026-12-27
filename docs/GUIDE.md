@@ -227,23 +227,23 @@ Since 0.16.0 an active mandate also carries a stage to its end and begins the ne
 ```
 
 - **A task that used up its repairs** no longer stops the plan. When its machine checks pass on the very source that was reviewed and its finding puts no security or data at risk, it is set aside: committed, and on your review list. It is recorded as the mandate's and never as accepted by you, in the report, the commit and the pull request.
-- **Otherwise it is held**: it and what depends on it wait for you, and the rest goes on. Its work is kept as a commit outside the branches and leaves the project meanwhile. `--keep` brings it back on what was done since and runs its checks again; `--fix` takes it out of the plan. A task whose checks fail is never taken: `--keep` then leaves it out.
+- **Otherwise it is held**: it and what depends on it wait for you, and the rest goes on. Its work is kept as a commit outside the branches and leaves the project meanwhile. Only its own files move: a file that changed since the engine last looked at the work is named to you, and nothing moves until it is out of the way. What it built under an ignore rule of its own stays in the project, hidden in `.git/info/exclude`. `--keep` brings it back on what was done since and runs its checks again; `--fix` takes it out of the plan. A task whose checks fail is never taken: `--keep` then leaves it out.
 - **`--fix` is a fact the manager must act on**: the entry stays open until a task names it, a plan that leaves it out is sent back, and the stage does not close.
 - **The manager's questions** come with its recommendation (`./director question`, which is the manager's) and stop nothing.
-- **A stage closes by its checks.** When its plan is complete, the engine runs its `exitChecks` on the delivered branch, once for each delivered commit, as it runs a task's checks. They pass, and nothing of the stage waits for you: it is closed, with the evidence. They fail: the manager plans the repair; three failures after the plan that was to end the stage are your question. A stage without `exitChecks`, or with `"ownerSees": true`, is yours to close. The summary of the main plan says which is which.
-- **The next plan starts from the last branch**, merged or not. When you merged it meanwhile (a merge or a squash), Git proves that and the plan starts from the base. A pull request that stands on another says so: merge that one first.
-- **The manager is woken** after a plan, a stage, a decision and an answer. One that does nothing is reminded after 10 and 40 minutes, and after 100 you are told, once.
+- **A stage closes by its checks.** When its plan is complete, the engine runs its `exitChecks` on the delivered branch, once for each delivered commit, as it runs a task's checks. They pass, and nothing of the stage waits for you: it is closed, with the evidence. They fail: the manager plans the repair; three plans that were to end the stage and did not, or eight plans of the stage in all, are your question. A test that judges the stage and was changed or removed unprotected, or an open danger you did not give the mandate over, leaves the closing to you. A stage without `exitChecks`, or with `"ownerSees": true`, is yours to close. The summary of the main plan says which is which.
+- **The next plan starts from the last branch**, merged or not. When you merged it meanwhile (a merge or a squash), Git proves that and the plan starts from the base. A pull request that stands on another says so: merge that one first. Work you turned down is passed over: a plan you abandoned, or a pull request you closed without merging. To choose the start yourself, name the branch in `delivery.base` and approve that plan with `--from-base`.
+- **The manager is woken** after a plan, a stage, a decision and an answer. One that does nothing is reminded after 10 and 40 minutes, and after 100 you are told, once. A computer that slept through them starts with the first.
 - **Told at once, as before:** a suspended mandate, a stopped delivery, a run T3 does not show or that asks a question in its session, a protected file changed, files changed by someone else, a shortage of runs.
 - **At the end** every stage is closed, the mandate ends, and a last message has the review list.
 
 | What the list or the report says | The way out |
 |---|---|
-| A held task | `list --decide ID --keep` or `--fix`, or `abandon` for the whole plan |
+| A held task | `list --decide ID --keep` or `--fix` (`accept` sends you there), or `abandon` for the whole plan |
 | A question | `list --answer ID` |
-| Exit checks failed three times, or could not be judged | `list --answer ID`, and the manager goes on for three more rounds; or `main-plan --close`; or a new version of the main plan |
+| Exit checks kept failing, or could not be judged | `list --answer ID`, and the manager goes on for three more rounds; or `main-plan --close`; or a new version of the main plan |
 | A stage passed its checks and is yours to close | `main-plan --close STAGE --evidence ... --owner-said`, or say what is missing |
 | A check of a stage left a process running | Stop that process; the checks run again by themselves |
-| Delivery stopped: `aside_failed` | The work of a held task could not be moved; it is kept (`git show`). Put right what the lines name, then `deliver` |
+| Delivery stopped: `aside_failed` | The work of a held task could not be moved; it is kept (`git show`). Keep what is yours outside the project, put right what the lines name, then `deliver` |
 
 What code only guesses about a check (a script that may be the work itself, a name inside the check's own code) is no refusal: the decider is told and looks. What code cannot see: a file that judges the work and that no check command names; and whether a task's own test is a good one. The reviewer still reads every task. This too is the guarded level: the words of the grant are the manager's to relay.
 

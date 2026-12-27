@@ -22,6 +22,8 @@ export type Stage = {
  * try and two repairs, the number a task has.
  */
 export const EXIT_ROUNDS = 3;
+/** And how many complete plans of a stage may leave its exit checks failing when none of them says that it is to end the stage. */
+export const EXIT_PLANS = 8;
 /** Under a mandate the engine closes this stage by itself. Every other stage is the owner's to close. */
 export const closesAlone = (s: Stage): boolean => !!s.exitChecks?.length && !s.ownerSees;
 export type MainPlan = { title: string; source: string; departures: string; stages: Stage[] };
@@ -138,7 +140,7 @@ export function describeMainPlan(m: MainPlan, hash: string): string {
     his = m.stages.filter(s => !closesAlone(s)).map(s => s.id);
   if (alone.length)
     warn.push(
-      `DECISION for the owner: under a mandate of yours stage${alone.length > 1 ? 's' : ''} ${alone.join(', ')} close${alone.length > 1 ? '' : 's'} WITHOUT you, when the plan is complete, nothing of it waits for you, and the exit checks above pass on the delivered branch. You close: ${his.join(', ') || 'none'}. Exit checks that fail ${EXIT_ROUNDS} times become your question. Without a mandate you close every stage. Ask this as its own question`
+      `DECISION for the owner: under a mandate of yours stage${alone.length > 1 ? 's' : ''} ${alone.join(', ')} close${alone.length > 1 ? '' : 's'} WITHOUT you, when the plan is complete, nothing of it waits for you, and the exit checks above pass on the delivered branch. You close: ${his.join(', ') || 'none'}. Exit checks that still fail after ${EXIT_ROUNDS} plans that were to end the stage, or after ${EXIT_PLANS} plans in all, become your question. Without a mandate you close every stage. Ask this as its own question`
     );
   return [
     `Main plan: ${m.title}`,

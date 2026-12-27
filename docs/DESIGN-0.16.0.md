@@ -28,7 +28,7 @@ had stopped before the mandate was given is taken up too.
 
 **Held work leaves the project.** Delivery is a condition of the mandate, and its gate sends nothing while another task's work is in the
 project. So the engine keeps that work as a commit on a ref of its own (`refs/director/held/...`, no branch, never pushed, never removed) and then
-puts the files back as the branch has them. HEAD does not move. Files that look like secrets are not kept there either: delivery stops, as at a commit.
+puts the files back as the branch has them. HEAD does not move. Files that look like secrets are not kept there either: delivery stops, as at a commit. Its exit is `.git/info/exclude`: an edit of `.gitignore` is a change of the project.
 
 | The owner says | A task that is held | An entry to look at |
 |---|---|---|
@@ -59,10 +59,10 @@ when the stage's plan is complete, nothing of it waits, and its work is committe
 - **Once for each delivered commit.** Once more after the owner answered about it, because they may have put right what a check needs.
 - **They pass:** the engine closes the stage, with the checks, their times and the commit as the evidence. With `ownerSees` it asks the owner instead.
 - **They fail:** the manager gets the output. A stage can take several plans and fails until the last, so rounds are counted from the first plan
-  that says `"ends": true`. After 3 (`EXIT_ROUNDS`, as many as a task has) it is the owner's question and no plan of the stage passes the law
+  that says `"ends": true`. After 3 such plans (`EXIT_ROUNDS`, as many as a task has), or 8 in all (`EXIT_PLANS`), it is the owner's question and no plan of the stage passes the law
   until they answer; the answer starts the count again.
 - **They judge nothing** (a program that does not start, a time limit for the first time, a check that writes in the project): tried again after a
-  minute, 3 times in all, then the same question. A run cut by a crash is not a try.
+  minute, 3 times in all, then the same question. A run cut by a crash is a try too: a check can be what ends the engine.
 - **Same reading, same protection.** They are read as a task's checks are (`judges`). What code knows to judge them must be under `protectedPaths` of
   every plan of the stage; what it can only guess is given to the decider with each plan. A command that can never fail (`npm test || true`) is refused
   with the main plan. Before the engine closes, it looks once more: a judge that Git does not show, one that a plan the owner approved changed
@@ -86,7 +86,7 @@ database between steps, and takes a step (local, no T3) once a minute.
 
 ## Bounds, and where the owner sees them
 
-3 rounds and 3 tries of exit checks, the three reminders: in the summary of the main plan and in what `mandate --grant` prints. None stops work without a question or a message.
+3 rounds (or 8 plans) and 3 tries of exit checks, the three reminders: in the summary of the main plan and in what `mandate --grant` prints. None stops work without a question or a message.
 
 ## Left out
 
@@ -94,3 +94,23 @@ database between steps, and takes a step (local, no T3) once a minute.
 - Closing a stage whose plan names no delivery: there is no delivered branch. The manager asks.
 - Taking back a question. It is answered, or it stands in the list.
 - A picture or a look: `ownerSees`.
+
+## What the review found
+
+An independent review before release found five faults that would have mattered, and more that were small. What each changed:
+
+- **The project is the owner's folder too.** Work moved out of it took along what they had changed after it was judged. Now every move and every commit
+  under the mandate first compares the project with the last look at that task's work (`changedMeanwhile`; files on no list by `hiddenSeen`),
+  before and after staging, and stops with the names. The move itself is `git read-tree -m -u`, which moves nothing when a file is not as it was
+  staged; what is in the way, ignored files too (Git would write over those), is looked for first (`inTheWay`). It does not follow submodules. The merge back is made in Git alone
+  (`merge-tree`), its tree is kept, and a stop in the middle knows the files of that tree. Work kept twice has two refs.
+- **Rules of ignoring.** Files that show only because the work took a rule out stay where they are and are not kept with it; taken back, they are named
+  before anything is committed. What it built under a rule it added stays too, hidden by `.git/info/exclude`, and the lines go when the work returns.
+- **Whose move it is.** An open question the owner knew of stopped the clocks of the manager's own move. Only what the owner alone can move does.
+- **What judges a stage** is read with what each plan changed or removed, by folder too. What
+  code can only guess at (`node app.js` may be the work itself) does not keep the stage open; the evidence names it when a plan changed it. An open danger the mandate was not given over leaves the closing to them. A task that may write such a judge is said to the decider and in the evidence.
+- **Whose T1.** A question keeps its plan, and the entry it is about. Only that one is answered by the decision on the entry.
+- **Ends to everything.** A plan that delivers nothing is a round. Eight plans that never say `ends` are the question. A check that ends the engine is a try.
+  Reminders come one at a time, so a computer that slept begins with the first.
+- **Work the owner turned down** (an abandoned plan, a request closed unmerged, read again before the start) is passed over. When later work stands on
+  it only they can say where to start: `approve --from-base`.

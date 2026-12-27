@@ -50,6 +50,8 @@ The third of four versions towards work that goes on without the owner. In the r
 5. **The next plan starts from the last branch,** merged or not; that the base already holds the work is proven from Git, for a merge and for a squash. A pull request that stands on another says so.
 6. **The relay stays** while a stage is open, and reads one number when idle. The manager is woken after a plan, a stage, a decision and an answer, and reminded after 10, 40 and 100 minutes; with the last the owner is told, once. At the end the mandate ends and a last message has the review list.
 
+An independent review found five faults that would have mattered, repaired before release: a question the owner already knew of silenced the manager's reminders; work moved out of the project took the owner's own changes along; a stage closed although a test that judged it was gone; the exit named for a secret-looking file did not work; and a decision about one T1 answered a question about another. Two more commands or bounds came of it: `approve --from-base`, and eight plans of one stage at most before the owner is asked.
+
 **Limits.** What is held for another reason than its repairs (a protected file, a commit by an agent) still stops at once. A weak exit check closes a stage that is not done: it is the owner's to read in the summary. A stage that spans plans without delivery is the owner's to close. **Established locally** (`tests/v0.16.0.test.ts`, with one main plan of three stages carried to its end with no owner act; and a property over random failures, answers and decisions). **Not yet seen live.**
 
 ### v0.15.0 — the mandate (unreleased)

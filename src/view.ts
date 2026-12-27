@@ -1796,7 +1796,7 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[], on: Onward | null): { waits
         const q = w.question,
           id = String(q.id).slice(0, 60),
           about = str(q.taskId, 60),
-          withTask = (on.list.waits as any[]).some(x => x.kind === 'held' && x.entry.taskId === q.taskId),
+          withTask = (on.list.waits as any[]).some(x => x.kind === 'held' && x.entry.id === q.entry),
           engine = q.by === 'engine';
         out.push({
           kind: 'question',

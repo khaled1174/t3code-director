@@ -3070,7 +3070,18 @@ test(
               .some(
                 (t: any) => ['awaiting_owner', 'blocked_external'].includes(t.state) && !t.held && t.state !== 'ready'
               ),
-            clock = ['next', 'task', 'decision'].some(k => d.get('stall', `manager-${k}`)?.key);
+            clock = ['next', 'task', 'decision'].some(k => d.get('stall', `manager-${k}`)?.key),
+            engines =
+              d
+                .currentTasks()
+                .some((t: any) => t.reason === 'taking_back' || (t.state === 'reported_done' && !t.checkEvidence)) ||
+              d.exitRunNow(now())?.state === 'again';
+          // Somebody else's move: the clock that will remind them runs, or the engine itself is about to act.
+          if (d.othersMove() && !stop && !d.deliveryRecord()?.blocked)
+            assert.ok(
+              clock || d.mandateOwes() || engines,
+              `nobody is reminded: ${say()} ${JSON.stringify([waits, d.nextStep(undefined)])}`
+            );
           assert.ok(
             d.othersMove() ||
               waits.some((w: any) => keys.has(w.key) || w.kind === 'plan') ||
@@ -3120,14 +3131,20 @@ test(
             });
           await engine(() => M.collect(x));
           await engine(() => M.collect(x));
+          // As the relay looks: it also times what waits for the manager in the middle of a plan.
+          await engine(() => x.d.tick(x.adapter, { collect: true, notify: 'decisions', whenIdle: true }));
           notSilent();
           // The owner's policy, and a manager that does its part: to the end of the main plan, by the exits alone.
           rmSync(join(x.project, 'mine.txt'), { force: true });
           for (let i = 0; i < 120 && now(); i++) {
+            await engine(() => x.d.tick(x.adapter, { collect: true, notify: 'decisions', whenIdle: true }));
+            notSilent();
+            if (!now()) break;
             const d = x.d,
               c = d.get('control'),
               m = d.mandate(),
-              waits = d.waiting(),
+              // An owner who knows of a question answers it when nothing goes on without them.
+              waits = d.waiting().filter((w: any) => w.kind !== 'question' || !d.othersMove()),
               open = d.currentTasks().filter(OPEN),
               stopped = open.find(
                 (t: any) =>
@@ -3157,7 +3174,8 @@ test(
               } else {
                 // Nothing of this stage may be left to the engine before the manager plans again.
                 await M.collect(x);
-                if (now() && !d.waiting().length) await plan({ stage: true, ends: true });
+                if (now() && !d.waiting().some((w: any) => w.kind !== 'question'))
+                  await plan({ stage: true, ends: true });
               }
             });
             x.clock.t += x.d.stallMs + 1;
