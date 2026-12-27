@@ -3,11 +3,12 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Director, NotSent, T3_MESSAGE_MAX, matcher, renderPrompt } from '../src/director.ts';
-import { DECIDE_PROTOCOL, judges, readVerdicts, uncheckedWork } from '../src/mandate.ts';
+import { DECIDE_PROTOCOL, judges, deliveryProblems, readVerdicts, uncheckedWork } from '../src/mandate.ts';
+import { ownerText } from '../src/tell.ts';
 import { prs, remoteSha, scratch, sendReview, sendWork, sh } from './delivery-lab.ts';
 import { promptContract } from './helpers.ts';
 import { bin, lab } from './cli-lab.ts';
@@ -742,8 +743,35 @@ test("5b: the decider's first fail goes back with its reasons; the second for th
       (await submit(x, good('bad'), verdicts({ as_agreed: FAIL('names another agent') }))).d.outcome,
       'owner'
     );
-    x.d.abandon('no');
+    assert.throws(() => x.d.abandon('no'), /the owner's question .*give their words with --owner-said/);
+    x.d.abandon('no', 'I do not want it');
     assert.equal((await submit(x, good('fine again'))).d.outcome, 'go', 'refused is an answer too');
+  }));
+
+test('5h: a question about added tasks does not go away with a new plan, nor with an `abandon` that has no words of the owner', () =>
+  within(async x => {
+    await submit(x, good('second'));
+    await carry(x);
+    const add = async (id: string, criteria: any) => {
+      x.d.prepareAmendment({ tasks: [step(id)] });
+      await x.d.decide(x.adapter);
+      reply(x, criteria);
+      await collect(x);
+      return x.d.all('decision').at(-1);
+    };
+    await add('T2', verdicts({ in_stage: FAIL('T2 is for the gate') }));
+    const asked = await add('T3', verdicts({ in_stage: FAIL('T3 too') }));
+    assert.equal(asked.outcome, 'owner');
+    const runs = deciders(x).length,
+      same = await submit(x, good('the same work as a plan', { tasks: [step('T3')] }));
+    assert.deepEqual([same.r.state, same.d.outcome, same.d.held], ['owner', 'owner', true]);
+    assert.equal(deciders(x).length, runs);
+    assert.throws(() => x.d.abandon('tidy'), /the owner's question/);
+    assert.equal(x.d.get('control').approved, null);
+    x.d.abandon('they do not want it', 'no, leave it');
+    assert.equal(x.d.all('event').findLast((e: any) => e.type === 'plan_abandoned').ownerSaid, 'no, leave it');
+    // Answered: the next plan is judged like any other.
+    assert.equal((await submit(x, good('third'))).d.outcome, 'go');
   }));
 
 test('5c: a reply about another plan or another run decides nothing', () =>
@@ -758,6 +786,14 @@ test('5c: a reply about another plan or another run decides nothing', () =>
     assert.equal(x.d.all('decision').length, 0);
     assert.equal(approvals(x, h).length, 0);
     assert.equal(x.d.get('decision-wanted', h).tries, 2);
+    // Five passes in an answer that does not say it is a decision.
+    await x.d.decide(x.adapter);
+    reply(x, verdicts(), { status: 'needs_input' });
+    await collect(x);
+    const [d] = x.d.all('decision');
+    assert.deepEqual([d.outcome, d.noJudgement], ['owner', true]);
+    assert.match(d.criteria.in_stage.evidence, /its answer says "needs_input" and not "decided"/);
+    assert.equal(approvals(x, h).length, 0);
   }));
 
 test('5d: no road but its own decision lets the mandate approve', () =>
@@ -774,7 +810,8 @@ test('5d: no road but its own decision lets the mandate approve', () =>
       { outcome: 'back' },
       { mainPlan: 'other' },
       { criteria: d.criteria },
-      { criteria: { in_stage: PASS } }
+      { criteria: { in_stage: PASS } },
+      { agreed: 'something else' }
     ]) {
       x.d.put('decision', 'x', { ...go, ...wrong });
       assert.throws(() => may('x'), /does not approve this plan/, JSON.stringify(wrong));
@@ -959,6 +996,40 @@ test("7a: a failed run is not a judgement: it is asked again a bounded number of
     assert.equal(x.d.get('control').approved, h);
   }));
 
+test("7e: while the decider's allowance is out nobody is late; once it is back the manager is reminded, once, and the owner reads why", () =>
+  within(async x => {
+    x.d.setOwnerNotify({ on: true, argv: ['true'] }, 'tell me');
+    const h = x.d.setPlan(good('second')),
+      relay = () => x.d.tick(x.adapter, { collect: true, notify: 'decisions', whenIdle: true });
+    await x.d.decide(x.adapter);
+    const a = x.d.decidingRun(),
+      back = x.clock.t + 5 * 3600000;
+    x.adapter.finish(a, {
+      taskId: 'DECISION',
+      attemptId: a.id,
+      status: 'blocked_external',
+      reason: 'quota',
+      retryAt: new Date(back).toISOString()
+    });
+    await relay();
+    assert.match(x.d.nextStep(undefined), /returns at .*refused until then: nothing is late/);
+    for (; x.clock.t < back; x.clock.t += 20 * 60000) await relay();
+    assert.equal(notices(x, 'manager_idle').length, 0, 'the command was refused all this time');
+    for (let i = 0; i < 4; i++) {
+      x.clock.t += x.d.idleMs + 1;
+      await relay();
+    }
+    const [e, ...more] = notices(x, 'manager_idle');
+    assert.deepEqual([more.length, e.notification, e.stands], [0, 'delivered', 'allowance']);
+    assert.match(ownerText(x.d, e), /توقف المقرِّر لنفاد حصته، وعادت/);
+    assert.match(x.d.nextStep(undefined), /was to return at .*: ask now/);
+    assert.equal(x.d.decisionPending(), true);
+    await x.d.decide(x.adapter);
+    reply(x);
+    await relay();
+    assert.equal(x.d.get('control').approved, h);
+  }));
+
 test('7b: a time given for the allowance is waited for; a send that never left is not a silent stop', () =>
   within(async x => {
     const h = x.d.setPlan(good('second'));
@@ -1102,6 +1173,32 @@ test('8: a blocking finding of security, data loss or unsaid risk that was never
     );
 });
 
+test('8c: a review that failed in free text says no risk, so it counts as one until another review has passed', () =>
+  within(async x => {
+    await submit(x, good('second'));
+    await sendWork(x, 'T1', { 'a.txt': '1' });
+    await collect(x);
+    const a = await x.d.dispatchReview('T1', null, x.adapter),
+      c = promptContract(x.d.get('attempt', a.id).prompt);
+    x.adapter.finish(x.d.get('attempt', a.id), {
+      taskId: 'T1',
+      attemptId: a.id,
+      status: 'fail',
+      sourceHash: c.sourceHash,
+      criteria: { AC1: false },
+      findings: 'the token is leaked to the log'
+    });
+    await collect(x);
+    const open = () => (x.d as any).dangers('S1').map((d: any) => d.said);
+    assert.match(open()[0], /T1 of "second" \(needs_fix\): unsaid/);
+    await sendWork(x, 'T1', { 'a.txt': '2' });
+    await collect(x);
+    assert.match(open()[0], /\(reported_done\): unsaid/, 'repaired is not yet put right');
+    await sendReview(x, 'T1', true);
+    await collect(x);
+    assert.deepEqual(open(), []);
+  }));
+
 test('8b: an addition while a task of the plan has an open blocking finding is not decided around it', () =>
   within(async x => {
     await submit(x, good('second'));
@@ -1222,6 +1319,70 @@ test("10b: the owner's pause outlasts the plan, holds a decision that was taken,
     await assert.rejects(x.d.decide(x.adapter), /nothing waits for a decision/);
     await collect(x);
     assert.equal(x.d.get('control').approved, null);
+  }));
+
+test('6e: a decision that lets a plan through and cannot be applied says why, keeps an exit, and is applied when it can be', () =>
+  within(async x => {
+    x.d.setOwnerNotify({ on: true, argv: ['true'] }, 'tell me');
+    const h = x.d.setPlan(good('second')),
+      inspect = x.adapter.inspect;
+    await x.d.decide(x.adapter);
+    reply(x);
+    x.adapter.inspect = async (id: string) => {
+      if (id === 'worker') throw new Error('T3: no such thread');
+      return inspect(id);
+    };
+    await collect(x);
+    assert.equal(x.d.all('decision')[0].outcome, 'go');
+    assert.equal(x.d.get('control').approved, null);
+    assert.match(
+      x.d.nextStep(undefined),
+      /its approval cannot be made: the access of session worker could not be read \(T3: no such thread\)/
+    );
+    assert.match(
+      cli(x, 'report'),
+      /أُجيزت ولم يُعتمد بعد: the access of session worker[\s\S]*approve --hash [0-9a-f]{64}/
+    );
+    x.clock.t += x.d.idleMs + 1;
+    await collect(x);
+    const [e] = notices(x, 'manager_idle');
+    assert.match(ownerText(x.d, e), /أجازها التفويض ولم يمكن تنفيذ اعتمادها: the access of session worker/);
+    x.adapter.inspect = inspect;
+    await collect(x);
+    assert.equal(x.d.get('control').approved, h);
+    assert.equal(x.d.get('decision-wanted', h).applying, null);
+  }));
+
+test('6f: the mandate is looked at again where the send is recorded, and nothing is approved while a run is open', () =>
+  within(async x => {
+    await submit(x, good('second'));
+    const source = (x.d as any).source.bind(x.d),
+      sends = x.adapter.sends.length;
+    // Taken back by another process between the look at the sessions and the record of the send.
+    (x.d as any).source = (...a: any[]) => {
+      if (x.d.mandate()!.state === 'active') x.d.revokeMandate('stop now');
+      return source(...a);
+    };
+    await assert.rejects(x.d.dispatch('T1', null, x.adapter), /which the owner revoked: .*Nothing was sent/);
+    (x.d as any).source = source;
+    assert.equal(x.adapter.sends.length, sends);
+    assert.equal(x.d.task('T1').state, 'ready');
+    x.d.abandon('no');
+    await x.d.grantMandate({}, 'again', x.adapter);
+    const h = x.d.setPlan(good('third'));
+    await x.d.decide(x.adapter);
+    reply(x);
+    x.access.worker = 'full-access';
+    await collect(x);
+    x.access.worker = 'auto';
+    const run = { ...deciders(x)[0], id: 'open', state: 'running' };
+    x.d.put('attempt', 'open', run);
+    await (x.d as any).isolation(x.adapter);
+    await (x.d as any).approveDecided(x.adapter);
+    assert.equal(x.d.get('control').approved, null);
+    x.d.put('attempt', 'open', { ...run, state: 'terminal' });
+    await (x.d as any).approveDecided(x.adapter);
+    assert.equal(x.d.get('control').approved, h);
   }));
 
 test('6d: the owner hears of a suspension even when its plan is abandoned before they were told', () =>
@@ -1392,6 +1553,76 @@ test('10f: a tracked file in a folder no list names is shown to the reviewer, an
     assert.equal(x.d.deliveryRecord().blocked, null);
     assert.deepEqual(inCommit(), ['d.txt']);
   }));
+
+test('10g: what a system leaves behind stops nothing, many new files are named by their folder, and too many tracked ones stop', () =>
+  within(async x => {
+    const put = (f: string, c: string) => {
+        mkdirSync(dirname(join(x.project, f)), { recursive: true });
+        writeFileSync(join(x.project, f), c);
+      },
+      hidden = () => (x.d as any).hiddenChanges(),
+      round = async (title: string, files: Record<string, string>, after: () => void) => {
+        await submit(x, good(title));
+        await sendWork(x, 'T1', files);
+        await collect(x);
+        await sendReview(x, 'T1', true);
+        after();
+        await collect(x);
+        return promptContract(x.d.get('attempt', x.d.task('T1').reviewId).prompt).notListed?.files;
+      },
+      many = (n: number, v: string) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`dist/f${i}.js`, v]));
+    // Finder writes its own file at any moment; a test run changes its cache.
+    let told = await round('second', { 'a.txt': '1', 'pkg/__pycache__/a.pyc': '1' }, () => {
+      put('.DS_Store', 'finder');
+      put('pkg/__pycache__/b.pyc', '2');
+    });
+    assert.deepEqual(told, ['pkg/__pycache__/ (a cache)']);
+    assert.equal(x.d.deliveryRecord().blocked, null);
+    assert.ok(x.d.deliveryRecord().tasks.T1.commit);
+    told = await round('third', { 'b.txt': '1', ...many(130, '1') }, () => {});
+    assert.deepEqual(told, ['dist/ (130 new files)']);
+    assert.equal(x.d.deliveryRecord().blocked, null);
+    // Now Git tracks them, and nobody can be told of each.
+    told = await round('fourth', { 'c.txt': '1', ...many(130, '2') }, () => {});
+    assert.equal(hidden().digest, null);
+    assert.equal(x.d.deliveryRecord().blocked.cause, 'not_listed');
+    // A name that looks like a secret is told apart by its size and time: with both the same, the engine does not know, for it never opened it.
+    const env = join(x.project, '.env.sample'),
+      at = new Date('2026-01-01T00:00:00Z');
+    sh(x.project, 'checkout', '-q', '--', 'dist');
+    put('.env.sample', 'KEY=one');
+    utimesSync(env, at, at);
+    const was = hidden();
+    assert.deepEqual(was.files, ['.env.sample']);
+    put('.env.sample', 'KEY=two');
+    utimesSync(env, at, at);
+    assert.equal(hidden().digest, was.digest);
+  }));
+
+test('10h: the parts of the law that a plan seldom meets', () => {
+  const bound = { mode: 'pr', remote: 'origin', base: 'main', draft: true } as any,
+    say = (d: any) =>
+      deliveryProblems({ mode: 'pr', remote: 'origin', base: 'main', ...d }, bound, { amendment: false });
+  assert.deepEqual(say({ draft: true }), []);
+  assert.match(say({ draft: false })[0], /this one would not be a draft/);
+  // A judge that is to be written in a folder the engine never lists could change with nobody told, protected or not.
+  const t = {
+    id: 'T1',
+    checks: [{ id: 'AC1', argv: ['node', '--test', 'build/a.test.js'] }],
+    allowProtected: ['build/a.test.js']
+  };
+  assert.match(
+    uncheckedWork(
+      { tasks: [t], protectedPaths: ['build'], maxRepairs: 2, maxRuns: 6 },
+      [t],
+      scratch,
+      matcher,
+      false,
+      []
+    ).broken.join(),
+    /judged by build\/a\.test\.js, which the director's file lists leave out/
+  );
+});
 
 test('10d: what changed between the decision and the approval undoes it', () =>
   within(async x => {
@@ -1798,7 +2029,24 @@ test('14a: the command line: granted only with words and isolation, two plans in
     const report = l.run_('report').stdout;
     assert.match(report, /مضت تحته: خطط 2/);
     assert.match(report, /القرار للمالك: اعرض عليه ملخص الخطة[\s\S]*approve --hash [0-9a-f]{64}/);
+    // The question is not made to go away without the owner, and a revocation that was mistyped does not look as if it was done.
+    r = l.director('abandon', '--reason', 'tidy');
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /the owner's question .*--owner-said/);
+    for (const wrong of [
+      ['--revok', ...l.said],
+      ['revoke', ...l.said],
+      [...l.said],
+      ['--revoke', '--now', ...l.said]
+    ]) {
+      r = l.director('mandate', ...wrong);
+      assert.equal(r.status, 1, wrong.join(' '));
+      assert.match(r.stderr, /nothing was done: mandate/);
+    }
+    l.run_('abandon', '--reason', 'they said no', '--owner-said', 'لا أريدها');
     assert.match(l.run_('mandate', '--revoke', ...l.said).stdout, /Revoked/);
+    // What went on under the grant before is not counted under the new one.
+    assert.match(l.run_('mandate', '--grant', ...l.said).stdout, /مضت تحته: خطط 0/);
     assert.equal(l.git('log', '-1', '--format=%s', 'main'), 'the project');
   } finally {
     l.cleanup();

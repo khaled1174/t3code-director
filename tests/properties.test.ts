@@ -2668,7 +2668,7 @@ test(
           if (act === 'pause') x.d.pause();
           if (act === 'resume') x.d.resume();
           if (act === 'approve') x.d.approve(target, M.chat);
-          if (act === 'abandon') x.d.abandon(said);
+          if (act === 'abandon') x.d.abandon(said, said);
           if (act === 'team') x.d.setTeam({ coordinator: `agent ${++n}` }, said);
         };
         const submit = (b: string | null) =>
@@ -3044,7 +3044,7 @@ test(
           if (o === 'resume') x.d.resume();
           if (o === 'revoke') x.d.revokeMandate(said);
           if (o === 'grant') await x.d.grantMandate({ knowing: true }, said, x.adapter);
-          if (o === 'abandon') x.d.abandon(said);
+          if (o === 'abandon') x.d.abandon(said, said);
           if (o === 'close' && now()) x.d.closeStage(now(), 'I looked', M.chat);
           if (o === 'dirty') writeFileSync(join(x.project, 'mine.txt'), 'x');
           if (o === 'tidy') rmSync(join(x.project, 'mine.txt'), { force: true });

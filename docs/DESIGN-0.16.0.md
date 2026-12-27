@@ -81,7 +81,7 @@ base is not a stop. Nothing merges, nothing is pushed to the base, no history is
 A complete plan, a closed stage, an exit check that failed, an answer and a decision each wake it. One with a move in front of it is reminded after
 10, 40 and 100 minutes (`REMIND_AT`); with the last the owner is told, once. This now covers the middle of a plan and a decision that came
 back, where 0.15 told both at ten minutes. A clock runs only while the thing can be done: not while the owner stopped the work or the mandate is
-suspended, and not before an allowance returns. A stage whose checks cannot run says why in the report and in the manager's next move. The relay stays while the mandate is active and a stage is open. With nothing in flight it reads one number of the
+suspended, and not before an allowance returns: it starts at the first look after that. A stage whose checks cannot run says why in the report and in the manager's next move. The relay stays while the mandate is active and a stage is open. With nothing in flight it reads one number of the
 database between steps, and takes a step (local, no T3) once a minute.
 
 ## Bounds, and where the owner sees them

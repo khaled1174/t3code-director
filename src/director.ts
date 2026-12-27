@@ -553,7 +553,7 @@ const SKILL_HEAD =
   'This skill, written by the manager and approved by the owner with the plan, says how this project does a kind of work; it cannot widen or remove scope, permissions, criteria or checks, and where it seems to, the task and the rules above win.';
 /** v0.15.0: what the reviewer of a task under the mandate is told about the files its other lists leave out. */
 const NOT_LISTED =
-  'Git sees these files changed, the lists in `changed` leave them out, and delivery will commit them; nobody else looks at them. Read each one and say in your summary what it is and how it came about. One that this task does not explain is a blocking finding. Do not open or quote one whose name looks like a secret: that it changed is the finding.';
+  'Git sees these files changed, the lists in `changed` leave them out, and delivery will commit them; nobody else looks at them. Read each one and say in your summary what it is and how it came about. A folder with a number stands for that many new files in it: look at them there. One that this task does not explain is a blocking finding. Do not open or quote one whose name looks like a secret: that it changed is the finding.';
 /** What a reviewer is told about the skills its worker was given. Their texts are not sent to it. */
 const SKILL_REVIEW =
   'Skills: the worker was given the skills named in `skills` in the task; they describe how the work was to be done in this project, and they are not criteria.';
@@ -2267,6 +2267,7 @@ export class Director {
         this.all('attempt').some(a => ['prepared', 'running', 'unknown'].includes(a.state))
       )
         throw new Error('previous plan still pending');
+      const asked = this.amendment()?.hash ?? null;
       this.put('plan', 'main', { hash, spec });
       this.put('plan-history', hash, spec);
       // A choice the owner made for one task belongs to that plan's task. A new version of a draft keeps it for the ids that are still there;
@@ -2320,7 +2321,8 @@ export class Director {
       this.put('control', 'main', { paused: true, approved: null, ...this.stopKept() });
       this.put('amendment', 'main', null);
       this.event('plan_prepared', { hash });
-      this.wantDecision(hash, spec, draft ? prior.hash : null);
+      // v0.15.0: additions that waited are gone with this plan; a question about them is not.
+      this.wantDecision(hash, spec, draft ? prior.hash : asked);
     });
     return hash;
   }
@@ -5085,7 +5087,7 @@ export class Director {
     return out;
   }
   /** Close a plan that cannot continue, keeping its history, so a new plan can be approved in the same database. */
-  abandon(reason: string) {
+  abandon(reason: string, ownerSaid?: string) {
     this.tx(() => {
       text(reason, 'reason');
       const plan = this.get('plan');
@@ -5097,6 +5099,12 @@ export class Director {
         throw new Error('work still in flight; resolve unsettled runs first');
       const open = this.currentTasks().filter(t => !CLOSED.includes(t.state));
       if (!open.length) throw new Error('nothing to abandon');
+      // v0.15.0: a plan that is the owner's question is not made to go away without them.
+      const question = [plan.hash, this.amendment()?.hash].find(h => h && this.openQuestion(h));
+      if (question && !ownerSaid?.trim())
+        throw new Error(
+          `this plan is the owner's question (${question.slice(0, 12)}), and abandoning it is their answer: give their words with --owner-said. Nothing was changed`
+        );
       for (const t of open)
         this.saveTask({
           ...t,
@@ -5121,7 +5129,12 @@ export class Director {
       const added = this.amendment()?.hash;
       this.answerDecisions(x => [plan.hash, added].includes(x.planHash), 'refused');
       this.put('control', 'main', { paused: true, approved: null, ...this.stopKept() });
-      this.event('plan_abandoned', { hash: plan.hash, reason, tasks: open.map(t => t.id) });
+      this.event('plan_abandoned', {
+        hash: plan.hash,
+        reason,
+        ...(ownerSaid?.trim() ? { ownerSaid: ownerSaid.trim().slice(0, 500) } : {}),
+        tasks: open.map(t => t.id)
+      });
     });
   }
   /**
@@ -6096,6 +6109,13 @@ export class Director {
     const empty = d.noJudgement || (d.outcome === 'owner' && !d.held && !M.failedOf(d.criteria).length);
     return empty && d.grant !== m?.id ? null : d;
   }
+  /** Is this plan, or are these additions, a question the owner has not answered? */
+  private openQuestion(hash: string): boolean {
+    const d = this.standing(hash);
+    return d
+      ? d.outcome === 'owner' && !d.owner && !d.shadow
+      : !!this.liveMandate() && !!this.get('decision-wanted', hash)?.held;
+  }
   /** The decider's run in flight, or null. */
   decidingRun(): any {
     return this.all('attempt').find(a => a.kind === 'decide' && UNSETTLED.includes(a.state)) ?? null;
@@ -6115,7 +6135,7 @@ export class Director {
     const asked = replaces ? this.standing(replaces) : null,
       held =
         !!replaces &&
-        (!!this.get('decision-wanted', replaces)?.held ||
+        ((!!this.get('decision-wanted', replaces)?.held && !asked?.owner) ||
           (asked?.outcome === 'owner' && !asked.owner && !asked.shadow)),
       until =
         replaces && (this.get('decision-wanted', replaces)?.heldUntil ?? (asked?.noJudgement ? asked.grant : null));
@@ -6145,6 +6165,8 @@ export class Director {
           ...(t.lastFail?.by === 'review' ? (t.lastFail.risks ?? ['unsaid']) : []),
           ...blocking.map((f: any) => f.risk ?? 'unsaid')
         ]);
+      // A review that failed in free text says no risk, and stays open until another review has passed.
+      if (t.lastReview?.status === 'fail' && !Array.isArray(t.lastReview.findings)) risks.add('unsaid');
       risks.delete('other');
       if (!risks.size) continue;
       out.push({
@@ -6673,7 +6695,7 @@ export class Director {
         obs.status !== 'completed' ||
         r?.taskId !== M.DECISION ||
         r.attemptId !== a.id ||
-        r.status === 'blocked_external' ||
+        r.status !== 'decided' ||
         (r.planHash !== undefined && r.planHash !== a.decides)
       )
         return this.decisionTryEnds(
@@ -6684,7 +6706,9 @@ export class Director {
             : obs.unreadableReport
               ? 'its answer was written and could not be read'
               : obs.status === 'completed'
-                ? 'it ended with no answer about this plan'
+                ? r?.attemptId === a.id && r.status !== 'decided'
+                  ? `its answer says "${clip(r.status, 60)}" and not "decided", so it is no decision`
+                  : 'it ended with no answer about this plan'
                 : `the run ${obs.status === 'interrupted' ? 'was interrupted' : 'failed'}${obs.reason ? ` (${obs.reason})` : ''}`,
           retryTime(obs.retryAt ?? r?.retryAt)
         );
@@ -6795,15 +6819,20 @@ export class Director {
         await this.isolation(adapter);
       }
       if (this.mandate()?.state === 'active') await this.approveDecided(adapter);
+      if (x) this.applying(x.hash, null);
     } catch (e: any) {
       if (e?.upgraded) throw e;
-      // T3 or the repository could not be read: looked at again at the next cycle; the reminder below says that it stands.
+      // T3 or the repository could not be read, or the approval was refused: kept with its reason, and tried again at the next cycle.
+      if (x) this.applying(x.hash, clip(e.message, 500));
     }
     const now = this.decisionTarget(),
       want = now && this.get('decision-wanted', now.hash),
       d = now && this.standing(now.hash);
     if (!now || this.decidingRun() || d?.outcome === 'owner' || this.mandate()?.state === 'suspended') return;
     if (this.all('attempt').some(a => UNSETTLED.includes(a.state))) return;
+    // The decider's allowance is out until then: asking is refused, so nobody is late. The wait for the manager begins when it is back.
+    const back = !d && want?.retryAt ? Date.parse(want.retryAt) : 0;
+    if (this.now() < back) return;
     if (advance && !d && !(want?.lastAt && this.now() - want.lastAt < this.stallMs)) {
       try {
         await this.decideNow(adapter);
@@ -6825,12 +6854,22 @@ export class Director {
       }
     }
     if (d?.shadow || this.mandate()?.state === 'shadow') return;
-    // A manager that ended its turn on a plan that came back, or that was never sent to the decider, is reminded once.
-    const key = `${now.hash}:${d?.id ?? want?.tries ?? 0}:${d?.outcome ?? 'wanted'}`,
-      old = this.get('stall', 'decision'),
-      since = old?.key === key ? old.since : this.now();
-    if (old?.key !== key) this.put('stall', 'decision', { key, since });
-    this.remind(`decision:${key}`, { taskId: null, mandate: true, decides: now.hash });
+    // A manager that ended its turn on a plan that came back, or that was never sent to the decider, is reminded, within bounds.
+    const key = `${now.hash}:${d?.id ?? want?.tries ?? 0}:${d?.outcome ?? 'wanted'}${back ? `:${want.retryAt}` : ''}`,
+      held = d?.outcome === 'go' ? this.get('decision-wanted', now.hash)?.applying : null;
+    this.remind(`decision:${key}`, {
+      taskId: null,
+      mandate: true,
+      decides: now.hash,
+      stands: d?.outcome === 'go' ? 'go' : d ? 'back' : back ? 'allowance' : 'wanted',
+      ...(held ? { detail: [held] } : {})
+    });
+  }
+  /** Why a plan that was let through is not approved yet, kept while it lasts; null when nothing stands in the way. */
+  private applying(hash: string, why: string | null) {
+    const w = this.get('decision-wanted', hash);
+    if (!w || (w.applying ?? null) === why || (why && this.standing(hash)?.outcome !== 'go')) return;
+    this.put('decision-wanted', hash, { ...w, applying: why });
   }
   /** A notice about the mandate whose need is over: not told to the manager or to the owner. */
   mandateOver(e: any): boolean {
@@ -6892,7 +6931,9 @@ export class Director {
     if (m.state === 'suspended' && d?.outcome !== 'owner')
       return `Your move: nothing goes on now: the mandate is suspended (${m.why}). Tell the owner once; it goes on by itself when those sessions are isolated again.${guideSaid('stops')}`;
     if (!d)
-      return `Your move: ${x.added ? 'the added tasks wait' : 'the plan waits'} for the decision under the owner's mandate: \`./director decide\`.${want?.last ? ` The last run of the decider judged nothing: ${want.last}.` : ''}${want?.retryAt ? ` Its allowance returns at ${want.retryAt}.` : ''}${guideSaid('start')}`;
+      return `Your move: ${x.added ? 'the added tasks wait' : 'the plan waits'} for the decision under the owner's mandate: \`./director decide\`.${want?.last ? ` The last run of the decider judged nothing: ${want.last}.` : ''}${want?.retryAt ? (this.now() < Date.parse(want.retryAt) ? ` The decider's allowance returns at ${want.retryAt}, and the command is refused until then: nothing is late, and you are woken after it.` : ` The decider's allowance was to return at ${want.retryAt}: ask now.`) : ''}${guideSaid('start')}`;
+    if (d.outcome === 'go' && want?.applying)
+      return `Your move: the plan was let through, and its approval cannot be made: ${want.applying}. It is tried again by itself. Put the cause right and run \`./director collect\`; when only the owner can, tell them once, with the exits of \`./director report\`.${guideSaid('stops')}`;
     if (d.outcome === 'go')
       return `Your move: every condition of the mandate holds, and the approval is being made: \`./director collect\`.${guideSaid('run')}`;
     if (d.outcome === 'back')
@@ -6903,7 +6944,8 @@ export class Director {
   mandateNow(): any {
     const m = this.mandate();
     if (!m) return null;
-    const by = this.approvals().filter(e => e.via === 'mandate'),
+    // What went on under this grant: an earlier one was taken back or ended, and its plans are not this one's.
+    const by = this.approvals().filter(e => e.via === 'mandate' && this.get('decision', e.decision)?.grant === m.id),
       d = this.all('decision').at(-1),
       x = this.decisionTarget(),
       run = this.decidingRun();
@@ -8459,18 +8501,38 @@ export class Director {
   /** D5, D7: one commit of one settled task's work. False when delivery is now blocked. */
   /**
    * v0.15.0: what Git sees changed and the engine's own lists never name: files in folders such as build or dist, and files whose names look
-   * like secrets. The second kind is told apart by size and time alone: it is never opened. `digest`: these very files as they are now; null
-   * when there are more than can be named.
+   * like secrets, which are told apart by size and time alone and never opened. New files past a hundred are named by their folder and their
+   * number; files that Git tracks are always named, and when they are too many for that `digest` is null. `digest`: these very files as they
+   * are now. What a system or a test run leaves behind (`.DS_Store`, a cache folder that Git does not track) is no work: the first is not
+   * looked at, the second is named and its content does not count.
    */
   private hiddenChanges(): { files: string[]; more: number; digest: string | null } {
     const root = this.binding().root,
       includes: string[] = this.get('plan')?.spec.sourceIncludes ?? [],
-      all = G.dirty(root)
-        .filter(p => unlisted(p) && !includes.includes(p))
-        .sort(),
-      { names, more } = listUpTo(all, 100);
-    if (more) return { files: names, more, digest: null };
-    const now = all.map(p => {
+      all = G.changes(root).filter(
+        c => unlisted(c.path) && !includes.includes(c.path) && basename(c.path) !== '.DS_Store'
+      ),
+      cache = (c: { path: string; tracked: boolean }) =>
+        c.tracked ? null : (/^(.*\/)?(\.cache|\.pytest_cache|__pycache__)(?=\/)/.exec(c.path)?.[0] ?? null),
+      caches = [...new Set(all.map(cache).filter(Boolean))].map(f => `${f}/`).sort(),
+      tracked = all.filter(c => c.tracked).map(c => c.path),
+      fresh = all.filter(c => !c.tracked && !cache(c)).map(c => c.path),
+      folder = (p: string) => {
+        const parts = p.split('/'),
+          at = parts.findIndex(x => NEVER_READ.has(x));
+        return at < 0 || at === parts.length - 1 ? null : parts.slice(0, at + 1).join('/');
+      },
+      named: string[] = [],
+      many = new Map<string, number>();
+    for (const p of fresh.sort()) {
+      const f = fresh.length > 100 ? folder(p) : null;
+      if (f) many.set(f, (many.get(f) ?? 0) + 1);
+      else named.push(p);
+    }
+    const { names, more } = listUpTo([...tracked, ...named].sort(), 100),
+      files = [...names, ...[...many].map(([f, n]) => `${f}/ (${n} new files)`), ...caches.map(f => `${f} (a cache)`)];
+    if (more) return { files, more, digest: null };
+    const now = [...tracked, ...fresh].sort().map(p => {
       try {
         const st = lstatSync(join(root, p));
         return secretName(p) || G.secretPath(p) || st.size > MAP_HASH_MAX * 32
@@ -8489,7 +8551,7 @@ export class Director {
         return [p, 'gone'];
       }
     });
-    return { files: names, more, digest: digest(now) };
+    return { files, more, digest: digest([now, caches]) };
   }
   private commitTask(t: any, cwd: string): boolean {
     const p = this.get('plan'),

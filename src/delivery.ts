@@ -169,15 +169,17 @@ export function treeDiff(cwd: string, a: string, b: string): string[] | null {
   return r.ok ? r.out.split('\0').filter(Boolean) : null;
 }
 /** Paths `git status` shows (tracked changes and untracked files, not ignored ones). */
-export function dirty(cwd: string): string[] {
+export const dirty = (cwd: string): string[] => changes(cwd).map(c => c.path);
+/** The same, with whether Git already tracks each path. */
+export function changes(cwd: string): { path: string; tracked: boolean }[] {
   const r = git(cwd, ['--no-optional-locks', 'status', '--porcelain', '-z', '--untracked-files=all']);
-  if (!r.ok) return [`(git status failed: ${tail(r, 1)[0] ?? 'no output'})`];
+  if (!r.ok) return [{ path: `(git status failed: ${tail(r, 1)[0] ?? 'no output'})`, tracked: true }];
   const items = r.out.split('\0'),
-    out: string[] = [];
+    out: { path: string; tracked: boolean }[] = [];
   for (let i = 0; i < items.length; i++) {
     const x = items[i];
     if (!x) continue;
-    out.push(x.slice(3));
+    out.push({ path: x.slice(3), tracked: !x.startsWith('??') });
     if (/^[RC]/.test(x)) i++;
   }
   return out;

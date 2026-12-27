@@ -71,9 +71,11 @@ the owner can judge must say so in its words, and the decider fails `as_agreed` 
 Delivery commits everything Git sees, and the lists of what changed do not name all of it. Without a mandate that is said in the guide. Under one
 nobody looks, so for a task the mandate approved:
 
-- The review request has `notListed`: the files Git shows as changed and the lists leave out, at most 100 names. The reviewer says what each is.
-- At the commit they are compared with what the reviewer was told: other files, other content, or more than could be named, and nothing is
-  committed. It is a delivery stop (`not_listed`) with its exits: put them back, or the owner takes the plan on themselves; then `deliver`.
+- The review request has `notListed`: the files Git shows as changed and the lists leave out. The reviewer says what each is. More than 100 new
+  files are named by their folder and their number, which the reviewer reads; a file that Git tracks is always named.
+- At the commit they are compared with what the reviewer was told: other files, other content, or more
+  tracked files than could be named (100), and nothing is committed. It is a delivery stop (`not_listed`) with its exits: put them back, or the owner takes the plan on themselves; then `deliver`.
+- `.DS_Store` stops nothing. A cache folder that Git does not track is named, and its content does not count: a test run changes it.
 - A file whose name looks like a secret is told by name and compared by size and time. It is never opened, and never printed. One that delivery
   itself takes for a secret stops the commit, as before.
 
@@ -89,6 +91,9 @@ content that is committed is the one the reviewer could read, but not always the
 - A finding the owner accepted still holds its stage. They open it with `--knowing`, which names the findings they were shown.
 - In shadow the isolation is not required, since nothing goes on by it, and the grant says what is missing. What was decided is not shown before
   the owner answers. A version that replaces another, and `abandon`, count as the owner's no.
+- `abandon` of a plan that is the owner's question needs their words, and a new plan that takes the place of additions they were asked about
+  is their question too.
+- A `go` that cannot be applied keeps its reason (`applying` on the request) and is tried again at every cycle.
 - `pause` (and `revoke`, of a plan) outlasts the plan it was said in while a mandate is on record: the next plan would otherwise go on without the owner.
 - A pull request of a plan the mandate approved is pushed only while the mandate stands. The commits on the branch here go on.
 - Every "<" in the request to the decider is written as `\u003c`, so that no text of a plan can close its part and speak as the engine.

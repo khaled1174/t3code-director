@@ -389,7 +389,7 @@ const EXIT: Record<string, string> = {
   provider_error: 'retry --task ID',
   // v0.15.0: the stops of a mandate. HASH is the plan (or the added tasks) that waits; ID is the decider's run.
   mandate_decision:
-    'القرار للمالك: اعرض عليه ملخص الخطة (plan-show) والأسباب أعلاه؛ إن وافق: approve --hash HASH --owner-said "…"؛ وإن أراد تغييرًا: نسخة معدّلة بـ plan --file (أو amend) تُعرض عليه أيضًا؛ وإن لم يُردها: abandon --reason "…"',
+    'القرار للمالك: اعرض عليه ملخص الخطة (plan-show) والأسباب أعلاه؛ إن وافق: approve --hash HASH --owner-said "…"؛ وإن أراد تغييرًا: نسخة معدّلة بـ plan --file (أو amend) تُعرض عليه أيضًا؛ وإن لم يُردها: abandon --reason "…" --owner-said "…"',
   mandate_no_judgement:
     'لم يُصدر المقرِّر حكمًا بعد كل المحاولات، فالقرار للمالك: approve --hash HASH --owner-said "…" إن وافق على الخطة بنفسه؛ أو، بعد زوال السبب، mandate --grant --owner-said "…" بكلماته ثم decide',
   mandate_suspended:
@@ -398,6 +398,8 @@ const EXIT: Record<string, string> = {
     'مضت هذه الخطة بالتفويض، والتفويض ليس ساريًا الآن، فلا يُرسل شيء. القرار للمالك: approve --hash HASH --owner-said "…"، أو mandate --grant --owner-said "…"، أو abandon --reason "…"',
   mandate_back:
     'على المدير أن يصلح ما ذُكر ويقدّم نسخة معدّلة: plan --file (أو amend --file)؛ وإن كان السبب خارج الخطة وزال: decide. وإن رأى المالك أن الخطة صحيحة كما هي: approve --hash HASH --owner-said "…"',
+  mandate_applying:
+    'أجاز القرار الخطة ولا يمكن تنفيذ اعتمادها للسبب المذكور، ويُعاد وحده في كل دورة. أصلح السبب (جلسة لا يقرؤها T3: افتحها، أو session-retire ثم session-add) ثم collect؛ أو approve --hash HASH --owner-said "…" إن وافق المالك على الخطة بنفسه',
   mandate_waits:
     'تنتظر القرار: decide (يطلبه المدير)؛ أو approve --hash HASH --owner-said "…" إن وافق المالك على الخطة بنفسه',
   mandate_publish:
@@ -751,6 +753,8 @@ function mandateLines(d: Director): string[] {
     else if (mine?.outcome === 'owner')
       out.push(mandateExit(mine.noJudgement ? 'mandate_no_judgement' : 'mandate_decision', x.hash));
     else if (mine?.outcome === 'back') out.push(mandateExit('mandate_back', x.hash));
+    else if (mine?.outcome === 'go' && m.state === 'active' && want?.applying)
+      out.push(`   أُجيزت ولم يُعتمد بعد: ${want.applying}`, mandateExit('mandate_applying', x.hash));
     else if (!mine && m.state === 'active')
       out.push(
         ...(want?.last
@@ -1056,7 +1060,8 @@ Owner
   resolve --task ID|--attempt ID --as not-delivered|stopped|finished --reason WHY [--unverified]
   accept --task ID --reason WHY          source drift or a protected-path change (verified again), or a reviewer's blocking finding on work
                                          whose machine checks pass (the task becomes "accepted", with the finding on record)
-  abandon --reason WHY | rehome --reason WHY [--manager-dir FOLDER]
+  abandon --reason WHY [--owner-said "WORDS"]    the words are needed when the plan is the owner's question under a mandate
+  rehome --reason WHY [--manager-dir FOLDER]
   spend --owner-said "WORDS"             the owner chose to spend the runs left when they cannot cover the plan; until then nothing spends a run
 Delivery (only when the approved plan names "delivery"; the manager may run it: it retries what the owner approved with the plan)
   deliver [--status]                     commit verified work, and at completion push and open the pull request, now; prints where delivery
@@ -1803,6 +1808,16 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
         // v0.15.0: the owner's, like an approval, and always with their words: what goes on under it goes on while they are away.
         const acts = ['grant', 'shadow', 'revoke'].filter(has);
         if (acts.length > 1) throw new Error('pass one of --grant, --shadow and --revoke');
+        // A word that is not known here is never passed over: a revocation that was mistyped must not look as if it was done.
+        const extra: string[] = [];
+        for (let i = 1; i < args.length; i++)
+          if (/^--(state|owner-said)$/.test(args[i])) i++;
+          else if (!/^--(grant|shadow|revoke|machine-isolated|knowing)$/.test(args[i])) extra.push(args[i]);
+        if (acts.length && extra.length) throw new Error(`nothing was done: mandate does not know ${extra.join(' ')}`);
+        if (!acts.length && (has('owner-said') || has('machine-isolated') || has('knowing') || extra.length))
+          throw new Error(
+            `nothing was done: mandate takes one of --grant, --shadow and --revoke${extra.length ? `, and not ${extra.join(' ')}` : ''}. With none of them it only shows the mandate`
+          );
         if (!acts.length) {
           console.log(mandateLines(d).join('\n') || 'No mandate is recorded: the owner approves each plan');
           break;
@@ -1974,7 +1989,10 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
         break;
       }
       case 'abandon':
-        d.abandon(required('reason'));
+        d.abandon(
+          required('reason'),
+          flag('owner-said')?.trim() || (process.stdin.isTTY ? `in a terminal: ${required('reason')}` : undefined)
+        );
         console.log('Plan abandoned and paused; history kept. Submit and approve a new plan to continue');
         break;
       case 'pause':
