@@ -1,0 +1,1600 @@
+diff -ruN a/CHANGELOG.md b/CHANGELOG.md
+--- a/CHANGELOG.md	2026-12-27 08:50:37.725114558 +0300
++++ b/CHANGELOG.md	2026-12-27 08:50:36.000000000 +0300
+@@ -1,6 +1,6 @@
+ # What has been proven, version by version
+ 
+-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.14, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
++Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.15, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+ 
+ ## The first live trials
+ 
+@@ -27,6 +27,16 @@
+ 
+ **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+ 
++### v0.13.15 — the relay outlives the manager's session, 27 December 2026
++
++The relay wakes a manager that ended its turn, and it kept dying with nothing in its log: 30 times on record in two projects. T3's code explains it (read at v0.1.18, `ClaudeAdapter.ts` and `ProviderSessionManager.ts`): an idle Claude session is closed after about two minutes, and T3 then kills what the session started. It finds a detached process by its parent or by the mark `T3CODE_CLAUDE_CLI` in its environment. The relay was started by the manager's own commands, so it died just when it was needed.
++
++1. **macOS runs it.** The relay is started through `launchd`, so it is no child of the session and does not carry the mark. Nothing is installed and nothing starts at login; it still ends with the plan and with `watch --stop`. It gets the environment of the command that started it, because a plan's checks may run in it.
++2. **When macOS does not start it,** the session does, as before. That is said once, kept as an event, shown by the report, and not tried again for half an hour.
++3. **`./director watch --check`** runs a short job the same way and says what it cannot reach. The install script runs it for each manager at the end, with the owner at the screen.
++
++**Established locally** (`tests/v0.13.15.test.ts`): a session closed as T3 closes it kills the old relay, and the new one lives and wakes the manager. `launchctl` is a script in those tests; two more use the real one and run on macOS only. **Not yet seen:** a manager woken in T3 itself after its session was closed. **On Linux and Windows** nothing changes.
++
+ ### v0.13.14 — the main plan, 26 December 2026
+ 
+ The field-trial project drifted from its own specification while every plan in it was kept to the letter. The specification put a first real agent in stage 1 and deferred the merge gate to stage 4; the manager proposed the gate first, in a line of a summary, and the first real agent ran a week later, in the seventeenth plan. Project Director held each plan to its text and had no notion of the larger one.
+@@ -37,7 +47,7 @@
+ 4. **A task too long for T3 is refused with the plan.** T3 takes at most 120,000 characters in one message; the trial met that at the send, twice. A repair's findings are cut at the end of a sentence when they would carry the message over it.
+ 5. **The field-trial page corrected.** It did not say that the engine built by then had not yet run a real agent.
+ 
+-**Limits.** The engine checks the stage a plan names, not whether its tasks serve that stage: that stays with the manager and the owner. A project with no main plan is not refused anything; its plan summaries carry a NOTE. **Established locally only** (`tests/v0.13.14.test.ts`), not yet with a live manager.
++**Limits.** The engine checks the stage a plan names, not whether its tasks serve that stage: that stays with the manager and the owner. A project with no main plan is not refused anything; its plan summaries carry a NOTE. **Established locally** (`tests/v0.13.14.test.ts`). Live, on 27 December 2026: installed over 0.13.12 on the owner's Mac (1,006 tests, 966 passed, none failed), and two managers recorded their projects' stages, which the owner approved. A refusal out of order has not been seen live yet.
+ 
+ ### v0.13.13 — a project threat model and a verification recipe, 25 December 2026
+ 
+diff -ruN a/README.md b/README.md
+--- a/README.md	2026-12-27 08:50:37.725506578 +0300
++++ b/README.md	2026-12-27 08:50:36.000000000 +0300
+@@ -61,7 +61,11 @@
+ 
+ ## Project evidence
+ 
+-The v0.13.3 release records **923 passing tests, 40 skipped and zero failures** in its 963-test run. The project also records end-to-end trials on T3 Code 0.1.13. In December 2026 it ran a real build on T3 Code 0.1.16: four plans and 32 tasks verified by checks and an independent review, with no repairs, and delivery on branches. See the [field trial](docs/FIELD-TRIAL-2026-12.md) for its numbers, what went wrong and what it does not show. Live operation on Linux and Windows and on newer Node major versions remains unverified. See the [release verification](docs/DESIGN-0.13.3.md) and [live trial history](CHANGELOG.md#the-first-live-trials).
++The v0.13.15 release records **973 passing tests, 42 skipped and zero failures** in its 1,015-test run on Linux; two of the skipped ones run on macOS only. v0.13.14 passed its own suite on the owner's Mac during the install.
++
++It has been used on real projects with T3 Code 0.1.13 and 0.1.16 to 0.1.18. The longest is a coding-swarm engine built from a 28-section specification. Its first 32 tasks were verified by checks and an independent review with no repairs, and the project still drifted: a merge gate the specification deferred was built before the first real agent ran. The main plan above is the answer to that. See the [field trial](docs/FIELD-TRIAL-2026-12.md) for the numbers, what went wrong and what it does not show.
++
++On 27 December 2026 the managers of two live projects recorded their stages and their owner approved them. A plan refused for being out of order has been seen in tests only. So has the relay that macOS runs since 0.13.15, which wakes a manager after T3 closed its session. Live operation on Linux and Windows and on newer Node major versions remains unverified. See the [changelog](CHANGELOG.md) for what each version established.
+ 
+ ## Documentation
+ 
+diff -ruN a/docs/EXECUTION_LOG.md b/docs/EXECUTION_LOG.md
+--- a/docs/EXECUTION_LOG.md	2026-12-27 08:50:37.730678802 +0300
++++ b/docs/EXECUTION_LOG.md	2026-12-27 08:50:36.000000000 +0300
+@@ -918,3 +918,13 @@
+    `OrchestratorMcpPrompt`). Estimated at `plan` and `amend` with 14,000 characters of room; checked exactly at the send.
+ 4. **Manager:** AGENTS.md boundary and reporting line; a section in guides/start.md; director-plan, director-run; tool-docs.
+ 5. **Tests:** tests/v0.13.14.test.ts A–J.
++
++## 27 December 2026 — v0.13.15: the relay is run by launchd
++
++1. **Cause:** T3 Code v0.1.18, read only: `DEFAULT_IDLE_TIMEOUT_MS` (two minutes) in `ProviderSessionManager.ts`; `trackDescendants`,
++   `killClaudeDescendant` and `CLAUDE_CLI_MARKER_ENV` in `ClaudeAdapter.ts`. The same rule is in 0.1.16 and 0.1.17. A strong inference
++   from that code and from 30 `relay_died` events; reproduced here by closing a scripted session the same way (test A).
++2. **Engine:** `src/launchd.ts` (the job's description, start, removal); `ensureRelay`, `startByLaunchd`, `checkLaunchd` and `probe` in
++   `src/cli.ts`; `relay.json` says who started the relay (`by`); event `relay_launchd`. `DIRECTOR_LAUNCHCTL` names another launchctl or `off`.
++3. **Install script:** step 7, `watch --check` for each named manager, on macOS only; it does not change the result of the install.
++4. **Tests:** tests/v0.13.15.test.ts A-F here; G and H on macOS with the real launchd.
+diff -ruN a/docs/FIELD-TRIAL-2026-12.md b/docs/FIELD-TRIAL-2026-12.md
+--- a/docs/FIELD-TRIAL-2026-12.md	2026-12-27 08:50:37.730960664 +0300
++++ b/docs/FIELD-TRIAL-2026-12.md	2026-12-27 08:50:36.000000000 +0300
+@@ -42,7 +42,7 @@
+ | One task stopped with `subagents_unknown` | The coordinator listed its sub-agents as descriptions instead of session ids | The owner had to record the task as finished | The manager added one line to every later direction, and the stop did not recur in the 19 tasks verified since. The engine-side fix is still open (below) |
+ | The owner asked for Git, but no agent may run Git | The rules forbid it, and there was no owner-recorded way to start a repository | Plans 1 and 2 ran without delivery | `./director git-init --owner-said` added in 0.13.7 |
+ | The 0.13.7 upgrade stopped in its own tests on macOS | A path compared as text: `/var` is a link to `/private/var` | The upgrade was refused before anything was written | Fixed in 0.13.8 |
+-| The manager was never woken in plan 5 | The relay was killed both times the manager ended its turn with a run in flight; the cause is not known yet (it runs detached, in its own session) | A report waited 9 minutes and a review verdict waited until the owner wrote; the owner's notifications were not sent either. In plans 1 to 4 the manager always waited inside its turn, so the wake-up had never been used | 0.13.9 says a killed relay in the report and the next command. Until the cause is fixed, the manager waits inside its turn |
++| The manager was never woken in plan 5 | The relay was killed both times the manager ended its turn with a run in flight; T3's own code explains it (read on 27 December at v0.1.18): it closes a Claude session about two minutes after its turn and kills what the session started, a detached process too | A report waited 9 minutes and a review verdict waited until the owner wrote; the owner's notifications were not sent either. In plans 1 to 4 the manager always waited inside its turn, so the wake-up had never been used | 0.13.9 says a killed relay in the report and the next command. 0.13.15 has macOS run the relay, outside the session |
+ | A user-level Claude Code plugin with hooks in every session was installed mid-plan | Its hooks would inject shared memory into the reviewer too | None: the manager noticed it and asked the owner, who kept recording off until the plan ends | Not checked by the engine (below) |
+ 
+ ## What the trial shows, and what it does not
+diff -ruN a/docs/GUIDE.md b/docs/GUIDE.md
+--- a/docs/GUIDE.md	2026-12-27 08:50:37.731098687 +0300
++++ b/docs/GUIDE.md	2026-12-27 08:50:36.000000000 +0300
+@@ -65,7 +65,7 @@
+ ## Your first real run
+ 
+ - **Start in `branch` delivery mode.** In the plan, `"delivery": {"mode": "branch"}`: the engine commits each verified task on one branch and pushes nothing. Move to a pull request once you have seen a plan through.
+-- **After the install, look once:** the version line (`./director help` says `Project Director v0.13.14`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
++- **After the install, look once:** the version line (`./director help` says `Project Director v0.13.15`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
+ - **`./director report` is the truth; a notification is only a nudge.** A notification outside T3 tells you once that something waits for you; what it is and what you can do is in the report. When the two seem to disagree, the report is right.
+ - **When the install stops on a failed test,** nothing was changed: it stops before the package is touched. Run the same line again (one test of the suite can fail by chance; see the limits below). If it fails again, send the log it names.
+ - **The limits that stay:**
+@@ -123,7 +123,9 @@
+ - **It runs on its own.** Any command the manager runs on an approved, unfinished plan makes sure one relay is running; if it has died, the next command restarts it. It stops when the plan is complete.
+ - **It does not wake a manager that is already active.** If the manager's session is in a running turn, the event waits: the manager will collect it with `collect`, and a message sent now would queue behind its turn and arrive late. That is why waiting within the turn and the relay work safely together.
+ - `./director report` shows its status, and `./director watch --stop` stops it. Its log is in `instance/relay.log`.
+-- **Not verified in a live trial:** that a process started by a command from inside a T3 session stays alive after that command ends. If it does not stay alive, a manager that is waiting within its turn is unaffected, and a manager that has ended its turn needs a message from you to continue.
++- **On macOS it is run by the system, not by the session (since 0.13.15).** T3 closes a Claude session about two minutes after its turn ended and kills what the session started, a detached process too; before 0.13.15 that ended the relay just when it was needed. The relay is now started through `launchd`: nothing is installed, nothing starts at login, and it still stops when the plan is complete. Its environment is that of the command that started it.
++- **`./director watch --check` says whether macOS can do it**, by running a short job the same way. Run it in a terminal, at the screen: macOS may ask whether `node` may read a folder or a network volume. The install script runs it for each manager. When macOS cannot, the session starts the relay as before, the report says so, and the manager waits inside its turn.
++- **On other systems** the relay is started by the session, and T3 may end it with the session.
+ 
+ `./director watch` run from a terminal still works for anyone who wants it, and `watch --lead engine` restores the old automatic sequence.
+ 
+diff -ruN a/docs/ar/README.md b/docs/ar/README.md
+--- a/docs/ar/README.md	2026-12-27 08:50:37.734099115 +0300
++++ b/docs/ar/README.md	2026-12-27 08:50:36.000000000 +0300
+@@ -62,6 +62,17 @@
+ - `./director` داخل مجلد المدير مثبّت على سجل ذلك المجلد ويرفض `--state`. مجلد منسوخ يُرفض حتى تقول إن النقل مقصود (`rehome --reason`).
+ - بعد تحديث الحزمة: `./director refresh` في مجلد المدير يحدّث تعليماته ومهاراته، ولا يمس السجل ولا الخطط.
+ 
++## الخطة الرئيسية
++
++المشروع الذي يأخذ أكثر من خطة له ترتيب: ما الذي يأتي أولًا، وماذا تستخدم بعد كل مرحلة، وما الذي ينهيها. المدير يسجّل المراحل مرة واحدة وأنت تعتمدها (منذ 0.13.14)، وبعدها:
++
++- كل خطة تذكر مرحلتها، والمحرك يرفض خطة ليست للمرحلة الحالية.
++- الخروج عن الترتيب قرارك أنت، بنص كلامك، ولخطة واحدة.
++- إقفال المرحلة قرارك أيضًا، بعد أن يعرض المدير الدليل على تحقق شرطها.
++- `./director report` يبدأ بالمرحلة وبما تستطيع استخدامه اليوم.
++
++المحرك يتحقق من المرحلة المكتوبة في الخطة، لا من أن مهامها تخدمها: هذه تقرؤها أنت في الملخص. بلا خطة رئيسية لا يُرفض شيء، ويذكر كل ملخص أنها غير مسجلة. الشكل والأوامر في [الدليل](../GUIDE.md#the-main-plan).
++
+ ## حلقة المدير
+ 
+ ```sh
+@@ -87,7 +98,8 @@
+ - **تشتغل وحدها.** أي أمر يشغّله المدير على خطة معتمدة غير مكتملة يتأكد أن متابعة واحدة تعمل؛ إن ماتت أعادها الأمر التالي. تتوقف عند اكتمال الخطة.
+ - **لا توقظ مديرًا صاحيًا.** إذا كانت جلسة المدير في دور جارٍ فالحدث ينتظر: المدير سيجمعه بـ`collect`، ورسالة الآن تصطفّ خلف دوره وتصل متأخرة. لذلك الانتظار داخل الدور والمتابعة يعملان معًا بأمان.
+ - `./director report` يذكر حالتها، و`./director watch --stop` يوقفها. سجلها في `instance/relay.log`.
+-- **لم يُتحقق حيًا** من أن عملية يبدؤها أمر من داخل جلسة T3 تبقى حية بعد انتهاء ذلك الأمر. إن لم تبقَ، فالمدير الذي ينتظر داخل دوره لا يتأثر، والمدير الذي أنهى دوره يحتاج رسالة منك ليكمل.
++- **على macOS يشغّلها النظام لا الجلسة (منذ 0.13.15).** يقفل T3 جلسة Claude بعد نحو دقيقتين من انتهاء دورها ويُنهي كل عملية بدأت منها، ولو كانت منفصلة؛ وكان هذا يوقف المتابعة وقت الحاجة إليها. تبدأ الآن عبر `launchd`: لا يُثبَّت شيء، ولا تبدأ مع تسجيل الدخول، وتتوقف عند اكتمال الخطة.
++- **`./director watch --check`** يقول هل يستطيع macOS تشغيلها، ويشغّله سكربت التثبيت لكل مدير. شغّله من طرفية وأنت أمام الشاشة، فقد يسأل macOS هل يُسمح لـ`node` بقراءة مجلد أو قرص شبكة. إن لم يستطع، تبدأ من الجلسة كما كانت، ويقول التقرير ذلك، وينتظر المدير داخل دوره.
+ 
+ `./director watch` من طرفية ما زال يعمل لمن يريده، و`watch --lead engine` يرجّع التتابع الآلي القديم.
+ 
+diff -ruN a/docs/expertise/engine.json b/docs/expertise/engine.json
+--- a/docs/expertise/engine.json	2026-12-27 08:50:37.767476906 +0300
++++ b/docs/expertise/engine.json	2026-12-27 08:50:36.000000000 +0300
+@@ -111,7 +111,7 @@
+         {"files": ["src/t3.ts", "src/director.ts", "docs/T3-0.1.16-COMPAT.md"], "names": ["export const T3_VERIFIED", "async t3Version()", "async background(t: any)", "backgroundUnknown"], "note": "v0.13.6: an absent pendingBackgroundTasks means none only on a T3 version whose source shows it (T3_VERIFIED). The version (t3 --version, as text) is read only then, once per process; otherwise unknown, and the refusal names the version. Add a version only from its source, with a COMPAT row."},
+         {"files": ["src/cli.ts", "tests/v0.11.0.test.ts"], "names": ["Project Director v", "release:"], "note": "The version is in package.json, package-lock.json (twice), the help line, the install script's name and TARGET, and the tests that read them."},
+         {"files": ["tests/v0.11.0.test.ts", "tests/news-radar.test.ts", "tests/phase3.test.ts", "tests/v0.10.0.test.ts", "tests/review-0.7.0.test.ts", "tests/publish-clean.test.ts", "tests/v0.11.3.test.ts"], "names": ["release:", "install-0."], "note": "A new version changes these seven test files: three hold the help line as a regular expression with escaped dots (v0\\.N\\.N, which a plain search misses), four hold the install script's name and TARGET. tests/v0.12.2.test.ts finds the script by its pattern."},
+-        {"files": ["src/director.ts", "src/cli.ts", "docs/install/install-0.13.14.sh"], "names": ["function upgradingMark(", "mark_upgrading", "unmark_upgrading", "exitCode=3"], "note": "v0.12.2: while .upgrading at the package root names a live pid, every command but help exits 3 before any record is opened. v0.12.3: the engine reads it too (upgradingMark); every refusal for an upgrade exits 3 (main's catch)."},
++        {"files": ["src/director.ts", "src/cli.ts", "docs/install/install-0.13.15.sh"], "names": ["function upgradingMark(", "mark_upgrading", "unmark_upgrading", "exitCode=3"], "note": "v0.12.2: while .upgrading at the package root names a live pid, every command but help exits 3 before any record is opened. v0.12.3: the engine reads it too (upgradingMark); every refusal for an upgrade exits 3 (main's catch)."},
+         {"files": ["src/director.ts"], "names": ["UPGRADING_MAX_MS"], "note": "A .upgrading older than thirty minutes is ignored whatever its pid: the script holds it for seconds, and after a kill or a power cut its pid can belong to another process."},
+         {"files": ["src/furnish.ts"], "names": ["FURNISHED", "before-refresh'+(n>1"], "note": "v0.12.2: furnish records each written file's hash in .director-furnished.json; a file with that hash is replaced with no copy, another that differs is kept as the next free X.before-refresh[.N]. No record: every differing file is kept."},
+         {"files": ["src/furnish.ts", "templates/manager/guides/start.md"], "names": ["join('guides',name)", "ops.push({kind:'dir',rel:'guides'})"], "note": "v0.13.0: furnish places every templates/manager/guides/*.md as guides/NAME.md by the rule of prompts/*.md (a changed one kept as .before-refresh, each hash on record). v0.13.1: the folder is an op of its own, checked like the files."},
+@@ -128,8 +128,8 @@
+     {
+       "area": "the install script",
+       "entries": [
+-        {"files": ["docs/install/install-0.13.14.sh"], "names": ["TARGET=", "release_hold", "--hold", "trap 'unmark_upgrading; release_hold' EXIT"], "note": "The script holds every manager's record through preinstall-check.mjs --hold while it patches, and (v0.12.2) marks the package with .upgrading for that time, removed in its exit trap too; it must run on bash 3.2 and BSD userland."},
+-        {"files": ["docs/install/install-0.13.14.sh", "tests/v0.13.3.test.ts"], "names": ["stop_watch() {", "running() {", "NOT_PORTABLE"], "note": "v0.13.3 (C.2, C.4): a watch is stopped by the installed package's cli by path and said stopped only once gone (a zombie counts as gone); a test reads the script for GNU-only or bash>3.2 constructs."},
++        {"files": ["docs/install/install-0.13.15.sh"], "names": ["TARGET=", "release_hold", "--hold", "trap 'unmark_upgrading; release_hold' EXIT"], "note": "The script holds every manager's record through preinstall-check.mjs --hold while it patches, and (v0.12.2) marks the package with .upgrading for that time, removed in its exit trap too; it must run on bash 3.2 and BSD userland."},
++        {"files": ["docs/install/install-0.13.15.sh", "tests/v0.13.3.test.ts"], "names": ["stop_watch() {", "running() {", "NOT_PORTABLE"], "note": "v0.13.3 (C.2, C.4): a watch is stopped by the installed package's cli by path and said stopped only once gone (a zombie counts as gone); a test reads the script for GNU-only or bash>3.2 constructs."},
+         {"files": ["docs/install/preinstall-check.mjs"], "names": ["HELD ", "process.on(s, finish)"], "note": "The holder installs its signal and end-of-stdin handlers before it writes the HELD line, because whoever reads that line may answer it at once; a test reads this order in the file."}
+       ]
+     }
+diff -ruN a/docs/install/install-0.13.14.sh b/docs/install/install-0.13.14.sh
+--- a/docs/install/install-0.13.14.sh	2026-12-27 08:50:37.767675573 +0300
++++ b/docs/install/install-0.13.14.sh	1970-01-01 03:00:00.000000000 +0300
+@@ -1,251 +0,0 @@
+-#!/bin/bash
+-# Installs Project Director 0.13.14 on this machine. Run it in Terminal from the folder that holds it and the patch:
+-#   bash install-0.13.14.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]
+-# PACKAGE_FOLDER is the installed package; each MANAGER_FOLDER is a manager that uses it (any number, including none).
+-# Order: check the managers (read only) -> copy the package aside, patch the copy and run npm test THERE -> only if the tests pass:
+-# check the managers again, stop idle relays, mark the package as being upgraded (.upgrading), hold the managers' records, back up, patch
+-# the real package, confirm it equals what was tested, remove the mark, let go of the records -> refresh the managers. While the records are held, every ./director command that starts or settles
+-# work says `instance busy`: no work can start while the package is replaced. The hold ends on every way out of this script after it
+-# began (a stop, an error, Ctrl-C); if this script is killed outright, the holder sees its input close and lets go too.
+-# v0.12.2: while the mark is there and this script runs, every ./director command of 0.12.2 or later refuses to start (exit 3), in every
+-# manager, with a record or not; the mark is removed on every way out, and one left by a script that no longer runs is ignored.
+-# v0.12.3: a command of 0.12.3 or later that started before the mark (waiting for T3, a fetch or a busy record) is refused too, before
+-# its first write or when it would take the record (exit 3); one that already holds a record finishes, and then the hold refuses to start.
+-# v0.12.4: from 0.12.4 on, every write of such a command is checked once it holds the record's write lock, and the relay checks before each notice.
+-# v0.12.5: a new record (adopt, init) is created exclusively: an adopt refused during the install removes only the file it created itself.
+-# v0.13.0: the refresh of each named manager places its new AGENTS.md (and CLAUDE.md), the guides in guides/ and the merged run skill.
+-# v0.13.1: once the copy's tests pass, and before the installed package is touched, the new version's `refresh --check` runs from the copy
+-# for every manager named: a path in the way in any of them stops the install there. After the package is updated every named manager is
+-# refreshed, even when one fails, then checked with `refresh --check`; DONE is said only when all are whole. The relays and watches the
+-# install stops are named per manager, with what brings each back; the install starts nothing itself.
+-# v0.13.2: every decision is read from an exit code and from `refresh --check --json` on standard output; standard error (a warning of Node,
+-# for one) is shown to the owner and never parsed. Each manager is refreshed by the package's own `src/cli.ts`, run by path, not through
+-# the manager's ./director (which refresh restores, its mode included). What the install stopped is named with what was tried: the
+-# manager's next ./director collect starts its relay again (report and brief do not), and a watch is started again as it ran; when it stops
+-# one, it says at once how to start it again if this install does not finish.
+-# v0.13.3: a relay or a watch is stopped through the installed package's own `src/cli.ts watch --stop`, run by path (as the refresh is),
+-# never through the manager folder's ./director (which may have lost its execute bit); then the process is read, and "stopped" is said only
+-# once it is gone. One still running after ten seconds is named with its pid and what was tried, and the install stops before the package
+-# is touched.
+-# The managers share one package folder, so that folder is not touched until the new code has passed its tests on this machine.
+-# It stops at the first step that fails and says so. PD_HERE overrides the folder that holds the patch (default: this script's folder).
+-set -euo pipefail
+-TARGET="0.13.14"
+-usage() { printf '%s\n' "usage: bash install-0.13.14.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]" "  PACKAGE_FOLDER  the installed Project Director package" "  MANAGER_FOLDER  a manager folder that uses it (none, one or more)"; }
+-if [ "$#" -lt 1 ] || [ -z "$1" ]; then usage; exit 2; fi
+-PKG="$1"; shift
+-# From here "$@" holds the manager folders; it is only expanded when there is at least one (bash 3.2 with set -u).
+-HERE="${PD_HERE:-$(cd "$(dirname "$0")" && pwd)}"
+-STAMP="$(date +%Y%m%d-%H%M%S)"
+-LOG="$HERE/npm-test-$STAMP.log"
+-STAGE="$HERE/stage-$STAMP"
+-
+-say() { printf '%s\n' "$*"; }
+-stop() { say ""; say "STOPPED: $*"; say "Nothing after this point was done."; said_stopped; exit 1; }
+-# v0.13.1 (F): what this script stopped, one line per manager: "FOLDER|relay|PID|" or "FOLDER|watch|PID|OPTIONS". It starts none of them again.
+-# v0.13.2 (C.5): only what was tried is said. The relay: the manager's next ./director collect starts it (tests/v0.13.2.test.ts runs it and
+-# sees it start); report and brief do not start it. A watch: started again by whoever ran it, with the options it ran with.
+-STOPPED_LINES=""
+-watch_again() { printf '%s' "(cd '$1' && ./director watch$2)"; }
+-said_stopped() {
+-  [ -n "$STOPPED_LINES" ] || return 0
+-  say ""; say "What this install stopped, and what brings it back (the install starts nothing itself):"
+-  printf '%s' "$STOPPED_LINES" | while IFS='|' read -r SM SK SP SO; do
+-    [ -n "$SM" ] || continue
+-    if [ "$SK" = "watch" ]; then say "  $SM: a watch (pid $SP), stopped: whoever ran it starts it again, as it ran: $(watch_again "$SM" "$SO")"
+-    else say "  $SM: its relay (pid $SP), stopped: the manager's next ./director collect starts the relay again; report and brief do not start it."; fi
+-  done
+-}
+-version() { node -p "require(process.argv[1]).version" "$1/package.json"; }
+-# v0.13.3 (C.2): stop_watch MANAGER PID: asks the installed package's own cli, by path, to stop the manager's relay or watch, then reads
+-# whether the process is gone (up to ten seconds). Exit 0 only when it is gone.
+-# running PID: the process is there and has not ended (a process that ended and that its parent has not yet collected shows Z in ps: gone).
+-running() { kill -0 "$1" 2>/dev/null || return 1; case "$(ps -o stat= -p "$1" 2>/dev/null)" in Z*) return 1;; esac; return 0; }
+-stop_watch() {
+-  local N=0
+-  node --experimental-strip-types --no-warnings "$PKG/src/cli.ts" watch --stop --state "$1/instance/state.sqlite" || true
+-  while running "$2"; do N=$((N + 1)); [ "$N" -le 20 ] || return 1; sleep 0.5; done
+-  return 0
+-}
+-# The holder of the managers' records (preinstall-check.mjs --hold), once started: its pid, its output, and the pipe that is its input.
+-HOLDPID=""; HOLDOUT=""; HOLDFIFO=""; HOLDRC=0
+-# Ends the holder: it removes its own rows and exits. Safe to call more than once, and called on every exit (the trap below).
+-release_hold() {
+-  [ -n "$HOLDPID" ] || return 0
+-  kill -TERM "$HOLDPID" 2>/dev/null || true
+-  exec 3>&- || true
+-  HOLDRC=0; wait "$HOLDPID" 2>/dev/null || HOLDRC=$?
+-  HOLDPID=""; rm -f "$HOLDFIFO"
+-  say "the managers' records are no longer held (holder exit $HOLDRC)"
+-}
+-# v0.12.2: the mark that the package is being replaced, at its root: this script's pid, the time and the target. Written right before the
+-# hold; removed after the compare, before the records are let go and the managers refreshed, and on every exit (the trap below).
+-UPMARK=""
+-mark_upgrading() {
+-  UPMARK="$PKG/.upgrading"
+-  printf '{ "pid": %s, "at": "%s", "target": "%s" }\n' "$$" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$TARGET" > "$UPMARK"
+-}
+-unmark_upgrading() {
+-  [ -n "$UPMARK" ] || return 0
+-  rm -f "$UPMARK"; UPMARK=""
+-}
+-trap 'unmark_upgrading; release_hold' EXIT
+-trap 'say ""; say "STOPPED: interrupted."; exit 130' INT TERM HUP
+-
+-say "== 1. What is installed"
+-[ -f "$PKG/package.json" ] || stop "there is no package at $PKG"
+-PKG="$(cd "$PKG" && pwd)"
+-command -v node >/dev/null || stop "node is not on the PATH of this Terminal"
+-case "$(node -v)" in v22.*) ;; *) stop "this package needs Node 22; this Terminal has $(node -v)";; esac
+-[ "$(node -p "require(process.argv[1]).name" "$PKG/package.json")" = "project-director" ] || stop "$PKG holds a package, but not Project Director"
+-CUR="$(version "$PKG")"
+-say "installed: $CUR   target: $TARGET   node: $(node -v)   managers: $#"
+-if [ "$CUR" = "$TARGET" ]; then stop "the package is already $TARGET. To refresh the managers only, run ./director refresh in each manager folder"; fi
+-PATCH="$HERE/project-director-v$CUR-to-v$TARGET.patch"
+-[ -f "$PATCH" ] || stop "the patch this install needs is missing: $(basename "$PATCH") is not in $HERE. The patches are delivered beside the archive, not in it: put that file in $HERE (beside this script), then run this again"
+-[ -d "$PKG/node_modules" ] || stop "$PKG has no node_modules (the tests need it). In that folder run: npm ci"
+-
+-say ""; say "== 2. The managers, read only (they share this package)"
+-if [ "$#" -gt 0 ]; then
+-  set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP.txt" 2>&1; RC=$?; set -e
+-  cat "$HERE/preinstall-$STAMP.txt"
+-  [ "$RC" = "0" ] || stop "a manager has a run or a check in flight, a command holds its record, or its record (or a row in it) could not be read (see above). Let it finish (or settle it with the manager), then run this again."
+-else
+-  say "no manager folder was named: nothing to check"
+-fi
+-
+-say ""; say "== 3. Patch a copy and test it. The installed package is not touched in this step."
+-mkdir "$STAGE"
+-tar -cf - --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")" | tar -xf - -C "$STAGE"
+-S="$STAGE/$(basename "$PKG")"
+-ln -s "$PKG/node_modules" "$S/node_modules"
+-(cd "$S" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch does not apply cleanly to what is installed. The package was not changed. (The copy is in $STAGE.)"
+-(cd "$S" && patch -p1 -E < "$PATCH" > /dev/null)
+-[ "$(version "$S")" = "$TARGET" ] || stop "after patching, the copy says $(version "$S"), not $TARGET. The package was not changed."
+-say "npm test on the copy (a few minutes). Full output: $LOG"
+-set +e; (cd "$S" && npm test > "$LOG" 2>&1); RC=$?; set -e
+-grep -E '^# (tests|pass|fail)' "$LOG" || true
+-if [ "$RC" != "0" ]; then
+-  grep -E '^not ok' "$LOG" | head -20 || true
+-  stop "npm test FAILED on the copy. The installed package is still $CUR and was not touched. No manager was refreshed. Send the log: $LOG"
+-fi
+-# v0.13.1 (A4): the new version's refresh, checked from the tested copy for every manager named, before the installed package is touched.
+-# It writes nothing; a path in the way of what refresh places (a file where it needs a folder, a folder where it writes a file) stops here.
+-# v0.13.2 (C.2, C.4): a read-only file it must change too. Decided from the exit code and the JSON on standard output (`check` below);
+-# standard error is shown, never parsed.
+-# check CLI MANAGER: refresh --check --json by CLI (a package's src/cli.ts) for MANAGER. Sets CHECKED to `whole` (exit 0 and nothing in the
+-# way or left to write), `changes` (exit 0, something left to write), `conflicts` (exit 1, something in the way), or `unread` (any other
+-# exit, or an answer that is not the JSON expected). What it names is shown, one line each.
+-CHECKED=""
+-check() {
+-  local JF EF RC OUT
+-  JF="$HERE/check-$STAMP-$$.json"; EF="$HERE/check-$STAMP-$$.err"
+-  set +e; node --experimental-strip-types --no-warnings "$1" refresh --check --json --state "$2/instance/state.sqlite" > "$JF" 2> "$EF"; RC=$?; set -e
+-  if [ -s "$EF" ]; then say "  (printed on standard error, shown and not read:)"; sed 's/^/    /' "$EF"; fi
+-  OUT="$(node -e 'let j;try{j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))}catch(e){j=null}if(!j||!Array.isArray(j.conflicts)||!Array.isArray(j.changes)){console.log("unread");process.exit(0)}for(const c of j.conflicts)console.log("  in the way: "+c);for(const c of j.changes)console.log("  to write: "+c);console.log(j.conflicts.length?"conflicts":j.changes.length?"changes":"whole")' "$JF")"
+-  rm -f "$JF" "$EF"
+-  printf '%s\n' "$OUT" | sed '$d'
+-  CHECKED="$(printf '%s\n' "$OUT" | tail -n 1)"
+-  case "$RC:$CHECKED" in 0:whole|0:changes|1:conflicts) ;; *) say "  the check could not be read (exit $RC)"; CHECKED="unread";; esac
+-}
+-if [ "$#" -gt 0 ]; then
+-  say ""; say "the managers as this version would refresh them (read only):"
+-  BAD=""
+-  for M in "$@"; do
+-    say "$M:"; check "$S/src/cli.ts" "$M"
+-    # Before the package is touched, what is left to write is what the install is for; only what is in the way (or no answer) stops it.
+-    case "$CHECKED" in whole|changes) ;; *) BAD="$BAD $M";; esac
+-  done
+-  [ -z "$BAD" ] || stop "a refresh by $TARGET could not be whole in:$BAD (the paths in the way are named above, each with what to do: a read-only file is made writable or moved, anything else moved to another name). The installed package is still $CUR and was not touched. Then run this again."
+-fi
+-
+-say ""; say "== 4. The managers again (minutes have passed), stop relays that are idle, then hold the managers' records"
+-if [ "$#" -gt 0 ]; then
+-  set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP-b.txt" 2>&1; RC=$?; set -e
+-  cat "$HERE/preinstall-$STAMP-b.txt"
+-  [ "$RC" = "0" ] || stop "work started in a manager while the tests ran. The installed package is still $CUR. Let it finish, then run this again."
+-  for M in "$@"; do
+-    if grep -qxF "RELAY $M" "$HERE/preinstall-$STAMP-b.txt"; then
+-      # v0.13.1 (F): which it is, by its command line: the relay (watch --relay, started by the manager's commands) or a watch someone ran.
+-      PID="$(node -e 'try{process.stdout.write(String(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).pid))}catch(e){}' "$M/instance/relay.json")"
+-      ARGS="$(ps -o args= -p "$PID" 2>/dev/null || true)"; OPTS=""
+-      KIND="relay"; case "$ARGS" in *" watch --relay"*) KIND="relay";; *" watch"*) KIND="watch"; OPTS="${ARGS#* watch}"; OPTS="${OPTS%% --state *}";; esac
+-      # v0.13.3 (C.2): through the package's own cli by path, and "stopped" only once the process is gone (0.13.2 ran the folder's ./director,
+-      # which the system refused when it had lost its execute bit, and said "stopped" all the same).
+-      if ! stop_watch "$M" "$PID"; then
+-        say "$M: tried to stop its $KIND (pid $PID) with the installed package's own command (node $PKG/src/cli.ts watch --stop), and after ten seconds pid $PID is still running."
+-        stop "the $KIND of $M (pid $PID) is still running. The installed package is still $CUR and was not touched. Stop it yourself (kill $PID), then run this again."
+-      fi
+-      # v0.13.2 (C.5): said at the moment it is stopped, so that it can be started again if this install does not finish.
+-      if [ "$KIND" = "watch" ]; then say "$M: a watch (pid $PID) is stopped now. If this install does not finish, start it again yourself, as it ran: $(watch_again "$M" "$OPTS")"
+-      else say "$M: its relay (pid $PID) is stopped now. If this install does not finish, the manager's next ./director collect starts it again (report and brief do not)."; fi
+-      STOPPED_LINES="$STOPPED_LINES$M|$KIND|$PID|$OPTS
+-"
+-    fi
+-  done
+-  sleep 2
+-  mark_upgrading
+-  # The holder's input is a pipe this script keeps open on descriptor 3: when the script ends in any way, the pipe closes and the holder
+-  # lets go. It prints one line starting with HELD once every record is held, or explains and exits when one cannot be.
+-  HOLDFIFO="$HERE/hold-$STAMP.fifo"; HOLDOUT="$HERE/hold-$STAMP.txt"
+-  mkfifo "$HOLDFIFO"
+-  node --no-warnings "$HERE/preinstall-check.mjs" --hold "$@" < "$HOLDFIFO" > "$HOLDOUT" 2>&1 &
+-  HOLDPID=$!
+-  exec 3> "$HOLDFIFO"
+-  # Here and in step 5 the commands run with descriptor 3 closed (bash keeps its own copy out of their reach): only this script holds the
+-  # holder's pipe, so the hold ends with the script even if one of them is still running.
+-  N=0
+-  until grep -q '^HELD ' "$HOLDOUT" 2>/dev/null; do
+-    if grep -q '^NOT HELD' "$HOLDOUT" 2>/dev/null || ! kill -0 "$HOLDPID" 2>/dev/null; then cat "$HOLDOUT"; release_hold; stop "a manager's record could not be held: a relay is still running, work started in the meantime, or the record could not be read (see above). The installed package is still $CUR."; fi
+-    N=$((N + 1)); [ "$N" -le 240 ] || { cat "$HOLDOUT"; release_hold; stop "the managers' records were not held within 120 seconds. The installed package is still $CUR."; }
+-    sleep 0.5
+-  done 3>&-
+-  cat "$HOLDOUT"
+-else
+-  say "no manager folder was named: nothing to check, no relay to stop and nothing to hold"
+-  mark_upgrading
+-fi
+-
+-say ""; say "== 5. Back up, then patch the installed package"
+-{
+-BACKUP="$HERE/package-$CUR-before-$TARGET-$STAMP.tgz"
+-tar -czf "$BACKUP" --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")"
+-say "backup: $BACKUP"
+-(cd "$PKG" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch applied to the copy but not to the installed package (it changed in the meantime?). The package was not changed."
+-# The hold must still be there when the package changes (a Ctrl-C that a command survived ends the holder, not always this script).
+-if [ -n "$HOLDPID" ] && ! kill -0 "$HOLDPID" 2>/dev/null; then stop "the hold on the managers' records ended before the package was patched (see $HOLDOUT). The package was not changed."; fi
+-(cd "$PKG" && patch -p1 -E < "$PATCH" > /dev/null)
+-if [ "$(version "$PKG")" != "$TARGET" ] || ! diff -r "$PKG/src" "$S/src" > /dev/null || ! diff -r "$PKG/templates" "$S/templates" > /dev/null || ! diff -r "$PKG/bin" "$S/bin" > /dev/null || ! diff -r "$PKG/skills" "$S/skills" > /dev/null; then
+-  (cd "$PKG" && patch -p1 -R -E < "$PATCH" > /dev/null) || stop "the installed package does not match what was tested, and the patch could not be taken back out. Restore from $BACKUP. No manager was refreshed."
+-  stop "the installed package did not match what was tested, so the patch was taken back out: it is $(version "$PKG") again. No manager was refreshed."
+-fi
+-say "installed package is $TARGET and its src, templates, bin and skills are identical to the copy that passed the tests"
+-unmark_upgrading
+-} 3>&-
+-
+-say ""; say "== 6. Refresh the managers, once their records are let go (instructions, skills, command; notes.md and the record are not touched)"
+-release_hold
+-if [ "$#" -gt 0 ]; then
+-  # v0.13.1 (A4): every named manager is refreshed, even when one fails; then each is checked: nothing left to write, every guide present.
+-  # v0.13.2 (C.4): by the installed package's own src/cli.ts, run by path (a ./director that lost its execute bit is restored by it), and
+-  # decided from exit codes and the JSON answer (`check`), never from text that standard error may come before.
+-  for M in "$@"; do node --experimental-strip-types --no-warnings "$PKG/src/cli.ts" refresh --state "$M/instance/state.sqlite" || say "refresh failed in $M (above)"; done
+-  NOTWHOLE=""
+-  for M in "$@"; do
+-    say "$M:"; check "$PKG/src/cli.ts" "$M"
+-    if [ "$CHECKED" = "whole" ]; then say "$M: whole"; else say "$M: not whole (above)"; NOTWHOLE="$NOTWHOLE $M"; fi
+-  done
+-else
+-  say "no manager folder was named: nothing to refresh"
+-fi
+-rm -rf "$STAGE"
+-if [ -n "${NOTWHOLE:-}" ]; then
+-  say ""; say "NOT DONE: Project Director $TARGET is installed and its tests passed on this machine, but these managers are not whole:$NOTWHOLE"
+-  say "Each one's lines above name what is in the way. Move it to another name, then run ./director refresh in that folder."
+-  said_stopped
+-  exit 1
+-fi
+-
+-say ""; say "DONE: Project Director $TARGET is installed, its tests passed on this machine before it was installed, and the $# named manager folder(s) are refreshed."
+-say "Next: tell each manager session to re-read CONSTRAINTS.md and AGENTS.md (the text is in the chat). A CONSTRAINTS.md the owner already edited is kept; refresh put this version's text beside it as CONSTRAINTS.md.new."
+-said_stopped
+diff -ruN a/docs/install/install-0.13.15.sh b/docs/install/install-0.13.15.sh
+--- a/docs/install/install-0.13.15.sh	1970-01-01 03:00:00.000000000 +0300
++++ b/docs/install/install-0.13.15.sh	2026-12-27 08:50:36.000000000 +0300
+@@ -0,0 +1,263 @@
++#!/bin/bash
++# Installs Project Director 0.13.15 on this machine. Run it in Terminal from the folder that holds it and the patch:
++#   bash install-0.13.15.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]
++# PACKAGE_FOLDER is the installed package; each MANAGER_FOLDER is a manager that uses it (any number, including none).
++# Order: check the managers (read only) -> copy the package aside, patch the copy and run npm test THERE -> only if the tests pass:
++# check the managers again, stop idle relays, mark the package as being upgraded (.upgrading), hold the managers' records, back up, patch
++# the real package, confirm it equals what was tested, remove the mark, let go of the records -> refresh the managers. While the records are held, every ./director command that starts or settles
++# work says `instance busy`: no work can start while the package is replaced. The hold ends on every way out of this script after it
++# began (a stop, an error, Ctrl-C); if this script is killed outright, the holder sees its input close and lets go too.
++# v0.12.2: while the mark is there and this script runs, every ./director command of 0.12.2 or later refuses to start (exit 3), in every
++# manager, with a record or not; the mark is removed on every way out, and one left by a script that no longer runs is ignored.
++# v0.12.3: a command of 0.12.3 or later that started before the mark (waiting for T3, a fetch or a busy record) is refused too, before
++# its first write or when it would take the record (exit 3); one that already holds a record finishes, and then the hold refuses to start.
++# v0.12.4: from 0.12.4 on, every write of such a command is checked once it holds the record's write lock, and the relay checks before each notice.
++# v0.12.5: a new record (adopt, init) is created exclusively: an adopt refused during the install removes only the file it created itself.
++# v0.13.0: the refresh of each named manager places its new AGENTS.md (and CLAUDE.md), the guides in guides/ and the merged run skill.
++# v0.13.1: once the copy's tests pass, and before the installed package is touched, the new version's `refresh --check` runs from the copy
++# for every manager named: a path in the way in any of them stops the install there. After the package is updated every named manager is
++# refreshed, even when one fails, then checked with `refresh --check`; DONE is said only when all are whole. The relays and watches the
++# install stops are named per manager, with what brings each back; the install starts nothing itself.
++# v0.13.2: every decision is read from an exit code and from `refresh --check --json` on standard output; standard error (a warning of Node,
++# for one) is shown to the owner and never parsed. Each manager is refreshed by the package's own `src/cli.ts`, run by path, not through
++# the manager's ./director (which refresh restores, its mode included). What the install stopped is named with what was tried: the
++# manager's next ./director collect starts its relay again (report and brief do not), and a watch is started again as it ran; when it stops
++# one, it says at once how to start it again if this install does not finish.
++# v0.13.3: a relay or a watch is stopped through the installed package's own `src/cli.ts watch --stop`, run by path (as the refresh is),
++# never through the manager folder's ./director (which may have lost its execute bit); then the process is read, and "stopped" is said only
++# once it is gone. One still running after ten seconds is named with its pid and what was tried, and the install stops before the package
++# is touched.
++# v0.13.15: at the end, on macOS, each named manager's `watch --check` asks launchd to run a short job, as it will run the relay, while the owner
++# is at the screen to answer macOS. What it finds is said; it does not change what was installed.
++# The managers share one package folder, so that folder is not touched until the new code has passed its tests on this machine.
++# It stops at the first step that fails and says so. PD_HERE overrides the folder that holds the patch (default: this script's folder).
++set -euo pipefail
++TARGET="0.13.15"
++usage() { printf '%s\n' "usage: bash install-0.13.15.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]" "  PACKAGE_FOLDER  the installed Project Director package" "  MANAGER_FOLDER  a manager folder that uses it (none, one or more)"; }
++if [ "$#" -lt 1 ] || [ -z "$1" ]; then usage; exit 2; fi
++PKG="$1"; shift
++# From here "$@" holds the manager folders; it is only expanded when there is at least one (bash 3.2 with set -u).
++HERE="${PD_HERE:-$(cd "$(dirname "$0")" && pwd)}"
++STAMP="$(date +%Y%m%d-%H%M%S)"
++LOG="$HERE/npm-test-$STAMP.log"
++STAGE="$HERE/stage-$STAMP"
++
++say() { printf '%s\n' "$*"; }
++stop() { say ""; say "STOPPED: $*"; say "Nothing after this point was done."; said_stopped; exit 1; }
++# v0.13.1 (F): what this script stopped, one line per manager: "FOLDER|relay|PID|" or "FOLDER|watch|PID|OPTIONS". It starts none of them again.
++# v0.13.2 (C.5): only what was tried is said. The relay: the manager's next ./director collect starts it (tests/v0.13.2.test.ts runs it and
++# sees it start); report and brief do not start it. A watch: started again by whoever ran it, with the options it ran with.
++STOPPED_LINES=""
++watch_again() { printf '%s' "(cd '$1' && ./director watch$2)"; }
++said_stopped() {
++  [ -n "$STOPPED_LINES" ] || return 0
++  say ""; say "What this install stopped, and what brings it back (the install starts nothing itself):"
++  printf '%s' "$STOPPED_LINES" | while IFS='|' read -r SM SK SP SO; do
++    [ -n "$SM" ] || continue
++    if [ "$SK" = "watch" ]; then say "  $SM: a watch (pid $SP), stopped: whoever ran it starts it again, as it ran: $(watch_again "$SM" "$SO")"
++    else say "  $SM: its relay (pid $SP), stopped: the manager's next ./director collect starts the relay again; report and brief do not start it."; fi
++  done
++}
++version() { node -p "require(process.argv[1]).version" "$1/package.json"; }
++# v0.13.3 (C.2): stop_watch MANAGER PID: asks the installed package's own cli, by path, to stop the manager's relay or watch, then reads
++# whether the process is gone (up to ten seconds). Exit 0 only when it is gone.
++# running PID: the process is there and has not ended (a process that ended and that its parent has not yet collected shows Z in ps: gone).
++running() { kill -0 "$1" 2>/dev/null || return 1; case "$(ps -o stat= -p "$1" 2>/dev/null)" in Z*) return 1;; esac; return 0; }
++stop_watch() {
++  local N=0
++  node --experimental-strip-types --no-warnings "$PKG/src/cli.ts" watch --stop --state "$1/instance/state.sqlite" || true
++  while running "$2"; do N=$((N + 1)); [ "$N" -le 20 ] || return 1; sleep 0.5; done
++  return 0
++}
++# The holder of the managers' records (preinstall-check.mjs --hold), once started: its pid, its output, and the pipe that is its input.
++HOLDPID=""; HOLDOUT=""; HOLDFIFO=""; HOLDRC=0
++# Ends the holder: it removes its own rows and exits. Safe to call more than once, and called on every exit (the trap below).
++release_hold() {
++  [ -n "$HOLDPID" ] || return 0
++  kill -TERM "$HOLDPID" 2>/dev/null || true
++  exec 3>&- || true
++  HOLDRC=0; wait "$HOLDPID" 2>/dev/null || HOLDRC=$?
++  HOLDPID=""; rm -f "$HOLDFIFO"
++  say "the managers' records are no longer held (holder exit $HOLDRC)"
++}
++# v0.12.2: the mark that the package is being replaced, at its root: this script's pid, the time and the target. Written right before the
++# hold; removed after the compare, before the records are let go and the managers refreshed, and on every exit (the trap below).
++UPMARK=""
++mark_upgrading() {
++  UPMARK="$PKG/.upgrading"
++  printf '{ "pid": %s, "at": "%s", "target": "%s" }\n' "$$" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$TARGET" > "$UPMARK"
++}
++unmark_upgrading() {
++  [ -n "$UPMARK" ] || return 0
++  rm -f "$UPMARK"; UPMARK=""
++}
++trap 'unmark_upgrading; release_hold' EXIT
++trap 'say ""; say "STOPPED: interrupted."; exit 130' INT TERM HUP
++
++say "== 1. What is installed"
++[ -f "$PKG/package.json" ] || stop "there is no package at $PKG"
++PKG="$(cd "$PKG" && pwd)"
++command -v node >/dev/null || stop "node is not on the PATH of this Terminal"
++case "$(node -v)" in v22.*) ;; *) stop "this package needs Node 22; this Terminal has $(node -v)";; esac
++[ "$(node -p "require(process.argv[1]).name" "$PKG/package.json")" = "project-director" ] || stop "$PKG holds a package, but not Project Director"
++CUR="$(version "$PKG")"
++say "installed: $CUR   target: $TARGET   node: $(node -v)   managers: $#"
++if [ "$CUR" = "$TARGET" ]; then stop "the package is already $TARGET. To refresh the managers only, run ./director refresh in each manager folder"; fi
++PATCH="$HERE/project-director-v$CUR-to-v$TARGET.patch"
++[ -f "$PATCH" ] || stop "the patch this install needs is missing: $(basename "$PATCH") is not in $HERE. The patches are delivered beside the archive, not in it: put that file in $HERE (beside this script), then run this again"
++[ -d "$PKG/node_modules" ] || stop "$PKG has no node_modules (the tests need it). In that folder run: npm ci"
++
++say ""; say "== 2. The managers, read only (they share this package)"
++if [ "$#" -gt 0 ]; then
++  set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP.txt" 2>&1; RC=$?; set -e
++  cat "$HERE/preinstall-$STAMP.txt"
++  [ "$RC" = "0" ] || stop "a manager has a run or a check in flight, a command holds its record, or its record (or a row in it) could not be read (see above). Let it finish (or settle it with the manager), then run this again."
++else
++  say "no manager folder was named: nothing to check"
++fi
++
++say ""; say "== 3. Patch a copy and test it. The installed package is not touched in this step."
++mkdir "$STAGE"
++tar -cf - --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")" | tar -xf - -C "$STAGE"
++S="$STAGE/$(basename "$PKG")"
++ln -s "$PKG/node_modules" "$S/node_modules"
++(cd "$S" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch does not apply cleanly to what is installed. The package was not changed. (The copy is in $STAGE.)"
++(cd "$S" && patch -p1 -E < "$PATCH" > /dev/null)
++[ "$(version "$S")" = "$TARGET" ] || stop "after patching, the copy says $(version "$S"), not $TARGET. The package was not changed."
++say "npm test on the copy (a few minutes). Full output: $LOG"
++set +e; (cd "$S" && npm test > "$LOG" 2>&1); RC=$?; set -e
++grep -E '^# (tests|pass|fail)' "$LOG" || true
++if [ "$RC" != "0" ]; then
++  grep -E '^not ok' "$LOG" | head -20 || true
++  stop "npm test FAILED on the copy. The installed package is still $CUR and was not touched. No manager was refreshed. Send the log: $LOG"
++fi
++# v0.13.1 (A4): the new version's refresh, checked from the tested copy for every manager named, before the installed package is touched.
++# It writes nothing; a path in the way of what refresh places (a file where it needs a folder, a folder where it writes a file) stops here.
++# v0.13.2 (C.2, C.4): a read-only file it must change too. Decided from the exit code and the JSON on standard output (`check` below);
++# standard error is shown, never parsed.
++# check CLI MANAGER: refresh --check --json by CLI (a package's src/cli.ts) for MANAGER. Sets CHECKED to `whole` (exit 0 and nothing in the
++# way or left to write), `changes` (exit 0, something left to write), `conflicts` (exit 1, something in the way), or `unread` (any other
++# exit, or an answer that is not the JSON expected). What it names is shown, one line each.
++CHECKED=""
++check() {
++  local JF EF RC OUT
++  JF="$HERE/check-$STAMP-$$.json"; EF="$HERE/check-$STAMP-$$.err"
++  set +e; node --experimental-strip-types --no-warnings "$1" refresh --check --json --state "$2/instance/state.sqlite" > "$JF" 2> "$EF"; RC=$?; set -e
++  if [ -s "$EF" ]; then say "  (printed on standard error, shown and not read:)"; sed 's/^/    /' "$EF"; fi
++  OUT="$(node -e 'let j;try{j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))}catch(e){j=null}if(!j||!Array.isArray(j.conflicts)||!Array.isArray(j.changes)){console.log("unread");process.exit(0)}for(const c of j.conflicts)console.log("  in the way: "+c);for(const c of j.changes)console.log("  to write: "+c);console.log(j.conflicts.length?"conflicts":j.changes.length?"changes":"whole")' "$JF")"
++  rm -f "$JF" "$EF"
++  printf '%s\n' "$OUT" | sed '$d'
++  CHECKED="$(printf '%s\n' "$OUT" | tail -n 1)"
++  case "$RC:$CHECKED" in 0:whole|0:changes|1:conflicts) ;; *) say "  the check could not be read (exit $RC)"; CHECKED="unread";; esac
++}
++if [ "$#" -gt 0 ]; then
++  say ""; say "the managers as this version would refresh them (read only):"
++  BAD=""
++  for M in "$@"; do
++    say "$M:"; check "$S/src/cli.ts" "$M"
++    # Before the package is touched, what is left to write is what the install is for; only what is in the way (or no answer) stops it.
++    case "$CHECKED" in whole|changes) ;; *) BAD="$BAD $M";; esac
++  done
++  [ -z "$BAD" ] || stop "a refresh by $TARGET could not be whole in:$BAD (the paths in the way are named above, each with what to do: a read-only file is made writable or moved, anything else moved to another name). The installed package is still $CUR and was not touched. Then run this again."
++fi
++
++say ""; say "== 4. The managers again (minutes have passed), stop relays that are idle, then hold the managers' records"
++if [ "$#" -gt 0 ]; then
++  set +e; node --no-warnings "$HERE/preinstall-check.mjs" "$@" > "$HERE/preinstall-$STAMP-b.txt" 2>&1; RC=$?; set -e
++  cat "$HERE/preinstall-$STAMP-b.txt"
++  [ "$RC" = "0" ] || stop "work started in a manager while the tests ran. The installed package is still $CUR. Let it finish, then run this again."
++  for M in "$@"; do
++    if grep -qxF "RELAY $M" "$HERE/preinstall-$STAMP-b.txt"; then
++      # v0.13.1 (F): which it is, by its command line: the relay (watch --relay, started by the manager's commands) or a watch someone ran.
++      PID="$(node -e 'try{process.stdout.write(String(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).pid))}catch(e){}' "$M/instance/relay.json")"
++      ARGS="$(ps -o args= -p "$PID" 2>/dev/null || true)"; OPTS=""
++      KIND="relay"; case "$ARGS" in *" watch --relay"*) KIND="relay";; *" watch"*) KIND="watch"; OPTS="${ARGS#* watch}"; OPTS="${OPTS%% --state *}";; esac
++      # v0.13.3 (C.2): through the package's own cli by path, and "stopped" only once the process is gone (0.13.2 ran the folder's ./director,
++      # which the system refused when it had lost its execute bit, and said "stopped" all the same).
++      if ! stop_watch "$M" "$PID"; then
++        say "$M: tried to stop its $KIND (pid $PID) with the installed package's own command (node $PKG/src/cli.ts watch --stop), and after ten seconds pid $PID is still running."
++        stop "the $KIND of $M (pid $PID) is still running. The installed package is still $CUR and was not touched. Stop it yourself (kill $PID), then run this again."
++      fi
++      # v0.13.2 (C.5): said at the moment it is stopped, so that it can be started again if this install does not finish.
++      if [ "$KIND" = "watch" ]; then say "$M: a watch (pid $PID) is stopped now. If this install does not finish, start it again yourself, as it ran: $(watch_again "$M" "$OPTS")"
++      else say "$M: its relay (pid $PID) is stopped now. If this install does not finish, the manager's next ./director collect starts it again (report and brief do not)."; fi
++      STOPPED_LINES="$STOPPED_LINES$M|$KIND|$PID|$OPTS
++"
++    fi
++  done
++  sleep 2
++  mark_upgrading
++  # The holder's input is a pipe this script keeps open on descriptor 3: when the script ends in any way, the pipe closes and the holder
++  # lets go. It prints one line starting with HELD once every record is held, or explains and exits when one cannot be.
++  HOLDFIFO="$HERE/hold-$STAMP.fifo"; HOLDOUT="$HERE/hold-$STAMP.txt"
++  mkfifo "$HOLDFIFO"
++  node --no-warnings "$HERE/preinstall-check.mjs" --hold "$@" < "$HOLDFIFO" > "$HOLDOUT" 2>&1 &
++  HOLDPID=$!
++  exec 3> "$HOLDFIFO"
++  # Here and in step 5 the commands run with descriptor 3 closed (bash keeps its own copy out of their reach): only this script holds the
++  # holder's pipe, so the hold ends with the script even if one of them is still running.
++  N=0
++  until grep -q '^HELD ' "$HOLDOUT" 2>/dev/null; do
++    if grep -q '^NOT HELD' "$HOLDOUT" 2>/dev/null || ! kill -0 "$HOLDPID" 2>/dev/null; then cat "$HOLDOUT"; release_hold; stop "a manager's record could not be held: a relay is still running, work started in the meantime, or the record could not be read (see above). The installed package is still $CUR."; fi
++    N=$((N + 1)); [ "$N" -le 240 ] || { cat "$HOLDOUT"; release_hold; stop "the managers' records were not held within 120 seconds. The installed package is still $CUR."; }
++    sleep 0.5
++  done 3>&-
++  cat "$HOLDOUT"
++else
++  say "no manager folder was named: nothing to check, no relay to stop and nothing to hold"
++  mark_upgrading
++fi
++
++say ""; say "== 5. Back up, then patch the installed package"
++{
++BACKUP="$HERE/package-$CUR-before-$TARGET-$STAMP.tgz"
++tar -czf "$BACKUP" --exclude node_modules --exclude .upgrading -C "$(dirname "$PKG")" "$(basename "$PKG")"
++say "backup: $BACKUP"
++(cd "$PKG" && patch -p1 --dry-run < "$PATCH" > /dev/null) || stop "the patch applied to the copy but not to the installed package (it changed in the meantime?). The package was not changed."
++# The hold must still be there when the package changes (a Ctrl-C that a command survived ends the holder, not always this script).
++if [ -n "$HOLDPID" ] && ! kill -0 "$HOLDPID" 2>/dev/null; then stop "the hold on the managers' records ended before the package was patched (see $HOLDOUT). The package was not changed."; fi
++(cd "$PKG" && patch -p1 -E < "$PATCH" > /dev/null)
++if [ "$(version "$PKG")" != "$TARGET" ] || ! diff -r "$PKG/src" "$S/src" > /dev/null || ! diff -r "$PKG/templates" "$S/templates" > /dev/null || ! diff -r "$PKG/bin" "$S/bin" > /dev/null || ! diff -r "$PKG/skills" "$S/skills" > /dev/null; then
++  (cd "$PKG" && patch -p1 -R -E < "$PATCH" > /dev/null) || stop "the installed package does not match what was tested, and the patch could not be taken back out. Restore from $BACKUP. No manager was refreshed."
++  stop "the installed package did not match what was tested, so the patch was taken back out: it is $(version "$PKG") again. No manager was refreshed."
++fi
++say "installed package is $TARGET and its src, templates, bin and skills are identical to the copy that passed the tests"
++unmark_upgrading
++} 3>&-
++
++say ""; say "== 6. Refresh the managers, once their records are let go (instructions, skills, command; notes.md and the record are not touched)"
++release_hold
++if [ "$#" -gt 0 ]; then
++  # v0.13.1 (A4): every named manager is refreshed, even when one fails; then each is checked: nothing left to write, every guide present.
++  # v0.13.2 (C.4): by the installed package's own src/cli.ts, run by path (a ./director that lost its execute bit is restored by it), and
++  # decided from exit codes and the JSON answer (`check`), never from text that standard error may come before.
++  for M in "$@"; do node --experimental-strip-types --no-warnings "$PKG/src/cli.ts" refresh --state "$M/instance/state.sqlite" || say "refresh failed in $M (above)"; done
++  NOTWHOLE=""
++  for M in "$@"; do
++    say "$M:"; check "$PKG/src/cli.ts" "$M"
++    if [ "$CHECKED" = "whole" ]; then say "$M: whole"; else say "$M: not whole (above)"; NOTWHOLE="$NOTWHOLE $M"; fi
++  done
++else
++  say "no manager folder was named: nothing to refresh"
++fi
++rm -rf "$STAGE"
++if [ -n "${NOTWHOLE:-}" ]; then
++  say ""; say "NOT DONE: Project Director $TARGET is installed and its tests passed on this machine, but these managers are not whole:$NOTWHOLE"
++  say "Each one's lines above name what is in the way. Move it to another name, then run ./director refresh in that folder."
++  said_stopped
++  exit 1
++fi
++
++NOLAUNCH=""
++if [ "$#" -gt 0 ] && [ "$(uname)" = "Darwin" ]; then
++  say ""; say "== 7. Can macOS run each manager's relay, outside the T3 session? (the installed version is already in place)"
++  for M in "$@"; do
++    [ -f "$M/instance/state.sqlite" ] || { say "$M: no record yet, nothing to check"; continue; }
++    say "$M:"; node --experimental-strip-types --no-warnings "$PKG/src/cli.ts" watch --check --state "$M/instance/state.sqlite" || NOLAUNCH="$NOLAUNCH $M"
++  done
++fi
++
++say ""; say "DONE: Project Director $TARGET is installed, its tests passed on this machine before it was installed, and the $# named manager folder(s) are refreshed."
++say "Next: tell each manager session to re-read CONSTRAINTS.md and AGENTS.md (the text is in the chat). A CONSTRAINTS.md the owner already edited is kept; refresh put this version's text beside it as CONSTRAINTS.md.new."
++[ -z "$NOLAUNCH" ] || say "macOS cannot run the relay yet for:$NOLAUNCH (what is missing is said above). Those managers work as before and wait inside their turn."
++said_stopped
+diff -ruN a/package-lock.json b/package-lock.json
+--- a/package-lock.json	2026-12-27 08:50:37.725715796 +0300
++++ b/package-lock.json	2026-12-27 08:50:36.000000000 +0300
+@@ -1,12 +1,12 @@
+ {
+   "name": "project-director",
+-  "version": "0.13.14",
++  "version": "0.13.15",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "project-director",
+-      "version": "0.13.14",
++      "version": "0.13.15",
+       "license": "MIT",
+       "bin": {
+         "director": "bin/director"
+diff -ruN a/package.json b/package.json
+--- a/package.json	2026-12-27 08:50:37.725816919 +0300
++++ b/package.json	2026-12-27 08:50:36.000000000 +0300
+@@ -1,6 +1,6 @@
+ {
+   "name": "project-director",
+-  "version": "0.13.14",
++  "version": "0.13.15",
+   "private": true,
+   "license": "MIT",
+   "type": "module",
+@@ -13,7 +13,7 @@
+   },
+   "scripts": {
+     "typecheck": "tsc --noEmit",
+-    "test": "node --experimental-strip-types --test tests/*.test.ts",
++    "test": "DIRECTOR_LAUNCHCTL=off node --experimental-strip-types --test tests/*.test.ts",
+     "director": "node --experimental-strip-types src/cli.ts",
+     "demo": "node --experimental-strip-types examples/demo.ts",
+     "test:property": "PROP_RUNS=300 node --experimental-strip-types --test tests/properties.test.ts",
+diff -ruN a/skills/director-run/SKILL.md b/skills/director-run/SKILL.md
+--- a/skills/director-run/SKILL.md	2026-12-27 08:50:37.769028401 +0300
++++ b/skills/director-run/SKILL.md	2026-12-27 08:50:36.000000000 +0300
+@@ -31,6 +31,8 @@
+ 
+ You may wait in your turn or end it; both are safe. A relay keeps running beside you: your own `./director` commands start it, it uses no model, and it stops when the plan is done. While you are in a turn it stays silent, because you will collect for yourself. When you have ended your turn and something needs you (evidence is ready, a verdict arrived, a session is asking the owner), it wakes you with a `[DIRECTOR-EVENT ...]` message that ends with "Your move:" and the exact command. That line is guidance from the record, not new authority. `./director report` says whether the relay is running; if it says stopped, any `./director collect` brings it back. Use the event IDs to read status and avoid acting twice.
+ 
++Ending your turn is safe only when macOS runs the relay (v0.13.15); `./director report` says which it is. When your session runs it, T3 ends it together with an idle Claude session, about two minutes after your turn, and nothing wakes you: wait inside your turn, and tell the owner once that `./director watch --check`, run in a terminal, says what is missing.
++
+ ## Sessions, pauses and quota
+ 
+ The project is fixed; its sessions change. Validate a new session's live project/environment/workspace through session-add, and retire obsolete destinations. Retirement is not remote cancellation. Never replace a worker while its run or descendants are unproven stopped. A refusal that names an unverified or unreadable T3 version is a stop for the owner (update Project Director or use a verified T3), never a reason to send outside the record or to wrap `t3`. Late results belong to their original task and attempt.
+diff -ruN a/src/cli.ts b/src/cli.ts
+--- a/src/cli.ts	2026-12-27 08:50:37.769398906 +0300
++++ b/src/cli.ts	2026-12-27 08:50:36.000000000 +0300
+@@ -17,6 +17,7 @@
+ import { spawn, spawnSync } from 'node:child_process';
+ import { resolve, dirname, basename, join, relative, isAbsolute } from 'node:path';
+ import { fileURLToPath } from 'node:url';
++import { homedir } from 'node:os';
+ import {
+   Director,
+   describePlan,
+@@ -37,6 +38,7 @@
+   GUIDES,
+   guideSaid
+ } from './director.ts';
++import { hasLaunchd, labelOf, launch, remove, sleepSync, T3_MARK } from './launchd.ts';
+ import { currentStage, describeMainPlan, describeStage } from './mainplan.ts';
+ import { sourcePolicy } from './evidence.ts';
+ import type { Resolution, Notify } from './director.ts';
+@@ -94,7 +96,7 @@
+ }
+ // v0.13.1 (A): what new and refresh place, and the order, are decided whole in src/furnish.ts before anything is written.
+ const furnish = (dir: string) => placeAll(dir, PACKAGE);
+-const VERSION = '0.13.14';
++const VERSION = '0.13.15';
+ const relayFile = (state: string) => join(dirname(state), 'relay.json');
+ /** D3 at submission: what stands in the way of delivery is shown with the summary, as warnings; approval refuses it. No network here. */
+ function deliveryWarnings(d: Director, out: (s: string) => void = console.error) {
+@@ -107,16 +109,23 @@
+ const TEAM_LOST = (added: string[]) =>
+   `NOTE: who worked on this plan is no longer on record: a choice made for the next plan was written over it by an earlier version. ${added.join(', ')} will be sent with no sub-agents unless the owner says who works on ${added.length > 1 ? 'them' : 'it'}. Ask the owner, and after the approval record the answer per task: ./director team --task <id> --subagents "..." --owner-said "..."${guideSaid('team')}`;
+ // Written whole or not at all: a reader that caught the file half-written saw "no relay" while one was starting.
+-const writeRelay = (state: string, pid: number) => {
++// v0.13.15: `by` says who started it: launchd, or the session that ran the command (which T3 may end with the session).
++const writeRelay = (
++  state: string,
++  pid: number,
++  by = process.env.DIRECTOR_RELAY_BY === 'launchd' ? 'launchd' : 'session'
++) => {
+   const tmp = `${relayFile(state)}.${process.pid}.tmp`;
+-  writeFileSync(tmp, JSON.stringify({ pid, startedAt: new Date().toISOString() }));
++  writeFileSync(tmp, JSON.stringify({ pid, startedAt: new Date().toISOString(), by }));
+   renameSync(tmp, relayFile(state));
+ };
+ /**
+  * v0.13.9: the relay on file and whether its process is alive. A clean stop removes the file, so a file whose process is gone means the
+  * relay was killed from outside (a signal it cannot catch) and woke nobody from then on.
+  */
+-function relayOnFile(state: string): { pid: number; startedAt: string | null; alive: boolean } | null {
++function relayOnFile(
++  state: string
++): { pid: number; startedAt: string | null; alive: boolean; by: 'launchd' | 'session' } | null {
+   let r: any;
+   try {
+     r = JSON.parse(readFileSync(relayFile(state), 'utf8'));
+@@ -130,15 +139,20 @@
+   } catch {
+     alive = false;
+   }
+-  return { pid: r.pid, startedAt: typeof r.startedAt === 'string' ? r.startedAt : null, alive };
++  return {
++    pid: r.pid,
++    startedAt: typeof r.startedAt === 'string' ? r.startedAt : null,
++    alive,
++    by: r.by === 'launchd' ? 'launchd' : 'session'
++  };
+ }
+ // v0.13.9: said once per dead relay, by the command that finds it, and kept as an event. The file is left for the new relay to replace.
+ function noteRelayDeath(state: string, d: Director) {
+   const was = relayOnFile(state);
+   if (!was || was.alive || d.all('event').some((e: any) => e.type === 'relay_died' && e.pid === was.pid)) return;
+-  d.event('relay_died', { pid: was.pid, startedAt: was.startedAt, foundAt: new Date().toISOString() });
++  d.event('relay_died', { pid: was.pid, startedAt: was.startedAt, by: was.by, foundAt: new Date().toISOString() });
+   console.error(
+-    `NOTE: the relay (pid ${was.pid}${was.startedAt ? `, started ${was.startedAt}` : ''}) was killed without a clean stop: from then on nothing woke you and the owner's notifications were not sent. A new one starts now. Until the cause is known, wait inside your turn for a run in flight, then collect.`
++    `NOTE: the relay (pid ${was.pid}${was.startedAt ? `, started ${was.startedAt}` : ''}) was killed without a clean stop: from then on nothing woke you and the owner's notifications were not sent.${was.by === 'session' ? ' It was started by your session, and T3 ends what a Claude session started when it closes that session, about two minutes after a turn.' : ''} A new one starts now.${hasLaunchd() ? ' Unless ./director report says that macOS runs it,' : ' From now on,'} wait inside your turn for a run in flight, then collect.`
+   );
+ }
+ function relayPid(state: string): number | null {
+@@ -181,27 +195,149 @@
+ function ensureRelay(state: string, d: Director) {
+   noteRelayDeath(state, d);
+   if (process.env.DIRECTOR_NO_RELAY || !(unfinished(d) || owes(d)) || relayPid(state)) return;
++  const argv = cliArgv('watch', '--relay', '--state', state),
++    failed = launchdFailure(d);
++  // v0.13.15: launchd first, so that the relay outlives the session. A start that failed is not tried again by every command.
++  if (hasLaunchd() && !(failed && Date.now() - Date.parse(failed.at) < LAUNCHD_RETRY_MS)) {
++    const why = startByLaunchd(state, labelOf(state), argv, () => !!relayPid(state), LAUNCHD_START_MS);
++    if (why === null) return;
++    d.event('relay_launchd', { ok: false, why, at: new Date().toISOString() });
++    console.error(
++      `NOTE: macOS did not start the relay (${why}), so your session starts it, and T3 may end it with the session. Wait inside your turn for a run in flight. The owner can see what is missing with ./director watch --check in a terminal.`
++    );
++    if (relayPid(state)) return;
++  }
+   const log = openSync(join(dirname(state), 'relay.log'), 'a');
+   try {
+-    const child = spawn(
+-      process.execPath,
+-      [
+-        '--experimental-strip-types',
+-        '--no-warnings',
+-        fileURLToPath(import.meta.url),
+-        'watch',
+-        '--relay',
+-        '--state',
+-        state
+-      ],
+-      { detached: true, stdio: ['ignore', log, log], cwd: dirname(state) }
+-    );
++    const child = spawn(argv[0], argv.slice(1), { detached: true, stdio: ['ignore', log, log], cwd: dirname(state) });
+     child.unref();
+-    if (child.pid) writeRelay(state, child.pid);
++    if (child.pid) writeRelay(state, child.pid, 'session');
+   } finally {
+     closeSync(log);
+   }
+ }
++const LAUNCHD_START_MS = 10000,
++  LAUNCHD_RETRY_MS = 30 * 60000;
++const cliArgv = (...args: string[]) => [
++  process.execPath,
++  '--experimental-strip-types',
++  '--no-warnings',
++  fileURLToPath(import.meta.url),
++  ...args
++];
++/** The running relay, for the report: who runs it, and what that means for a manager that ends its turn. */
++const relayBy = (state: string, d: Director) => {
++  if (relayOnFile(state)?.by === 'launchd') return 'تعمل، ويشغّلها macOS: تبقى إذا أنهى المدير دوره وأقفل T3 جلسته';
++  const failed = hasLaunchd() ? launchdFailure(d) : null;
++  return `تعمل من جلسة المدير، وT3 ينهيها إذا أقفل جلسة Claude بعد دورها بدقيقتين تقريبًا؛ فلينتظر المدير داخل دوره${failed ? ` (لم يشغّلها macOS: ${failed.why}) ← المالك: ./director watch --check` : ''}`;
++};
++/** The last word on launchd for this manager, when it was a failure. */
++const launchdFailure = (d: Director) => {
++  const last = d
++    .all('event')
++    .filter((e: any) => e.type === 'relay_launchd')
++    .sort((x: any, y: any) => String(x.at).localeCompare(String(y.at)))
++    .pop();
++  return last && !last.ok ? (last as any as { at: string; why: string }) : null;
++};
++/** Starts a job of this command by launchd and waits until `up` says it runs. null, or why it does not; what does not come up is taken out. */
++function startByLaunchd(state: string, label: string, argv: string[], up: () => boolean, ms: number): string | null {
++  const why = launch({
++    label,
++    argv,
++    env: { ...process.env, DIRECTOR_RELAY_BY: 'launchd' },
++    cwd: dirname(state),
++    log: join(dirname(state), 'relay.log')
++  });
++  if (why !== null) return why;
++  for (const end = Date.now() + ms; Date.now() < end; sleepSync(100)) if (up()) return null;
++  if (up()) return null;
++  remove(label);
++  return `it was accepted and nothing ran within ${ms / 1000} seconds; macOS may be asking at the screen whether node may read these folders`;
++}
++/**
++ * v0.13.15: `watch --check`, for the owner: a short job started by launchd as the relay is, that says what it can reach. A folder on a network
++ * volume or in Documents needs a permission that the terminal and T3 may have and node started by macOS may not.
++ */
++function checkLaunchd(state: string, d: Director) {
++  if (!hasLaunchd()) {
++    console.log(
++      'This is not macOS: the relay is started by the command that needs it, and T3 may end it with the session'
++    );
++    return;
++  }
++  const file = join(dirname(state), 'relay-check.json'),
++    label = `${labelOf(state)}.check`,
++    ms = flag('wait') ? Number(flag('wait')) * 1000 : 60000;
++  rmSync(file, { force: true });
++  console.log(
++    `Asking macOS to run a short check. If it asks whether "node" may read a folder or a network volume, allow it (waiting up to ${ms / 1000} seconds)...`
++  );
++  let said: any = null;
++  const why = startByLaunchd(
++    state,
++    label,
++    cliArgv('watch', '--probe', '--state', state),
++    () => {
++      try {
++        said = JSON.parse(readFileSync(file, 'utf8'));
++      } catch {}
++      return !!said;
++    },
++    ms
++  );
++  remove(label);
++  rmSync(file, { force: true });
++  const bad = why
++    ? [why]
++    : [
++        ...(said.parent !== 1 ? [`its parent is process ${said.parent}, not launchd`] : []),
++        ...(said.mark ? ["it carries T3's mark"] : []),
++        ...(said.project ? [`the project folder: ${said.project}`] : []),
++        ...(said.t3 ? [`the T3 command: ${said.t3}`] : [])
++      ];
++  d.event('relay_launchd', {
++    ok: !bad.length,
++    ...(bad.length ? { why: bad.join('; ') } : {}),
++    at: new Date().toISOString()
++  });
++  if (bad.length)
++    throw new Error(
++      `macOS cannot run the relay for this manager: ${bad.join('; ')}. Allow node (${process.execPath}) in System Settings, Privacy & Security, Files and Folders (or Full Disk Access), then run ./director watch --check again. Until then the manager's session starts the relay, and it waits inside its turn`
++    );
++  console.log(
++    'OK: macOS runs it, outside any T3 session; it reads the program, this record and the project, and T3 answers. The relay starts this way from the next command that needs one'
++  );
++}
++/** The other side of --check, run by launchd. */
++function probe(state: string, d: Director) {
++  const root = d.get('binding')?.root,
++    reach = (f: () => void) => {
++      try {
++        f();
++        return null;
++      } catch (e: any) {
++        return String(e.message).split('\n')[0].slice(0, 200);
++      }
++    },
++    file = join(dirname(state), 'relay-check.json');
++  const said = {
++    pid: process.pid,
++    parent: process.ppid,
++    mark: !!process.env[T3_MARK],
++    project: root ? reach(() => void readdirSync(root)) : null,
++    t3: reach(() => {
++      const r = spawnSync(process.env.T3_BIN ?? join(homedir(), '.t3', 'bin', 't3'), ['--version'], {
++        encoding: 'utf8',
++        timeout: 20000
++      });
++      if (r.error) throw r.error;
++      if (r.status !== 0) throw new Error((r.stderr || `exit ${r.status}`).trim());
++    })
++  };
++  writeFileSync(`${file}.tmp`, JSON.stringify(said));
++  renameSync(`${file}.tmp`, file);
++}
+ // What the owner can do next for each reason. A state with no listed exit is a bug.
+ const EXIT: Record<string, string> = {
+   delivery_unknown:
+@@ -581,6 +717,7 @@
+                                          each with whether its path is gone or its file changed as of now
+   map --forget ID --reason WHY           remove a wrong note (recorded). Nothing is ever added by hand
+ Relay: wakes a manager that ended its turn. Started automatically by the manager's commands; exits when the plan is done
++  watch --check                          macOS: can the relay run outside the T3 session? The owner runs it once, in a terminal
+   watch --stop | watch [--lead manager|engine] [--interval SECONDS] [--ticks N] [--notify decisions|exceptions|all]
+   tick [--collect | --advance] [--notify ...]
+ Owner
+@@ -894,7 +1031,7 @@
+       t3Note() +
+       (!unfinished(d) || process.env.DIRECTOR_NO_RELAY
+         ? ''
+-        : `\nالمتابعة التلقائية: ${relayPid(state) ? 'تعمل' : relayOnFile(state) ? `قُتلت دون توقف نظيف (العملية ${relayOnFile(state)!.pid}${relayOnFile(state)!.startedAt ? ` التي بدأت ${relayOnFile(state)!.startedAt}` : ''})، فلم يوقظ أحد المدير ولم تُرسل إشعارات المالك منذ ذلك الحين؛ تبدأ متابعة جديدة مع أمر المدير التالي` : 'متوقفة (تبدأ من جديد مع أمر المدير التالي: collect أو dispatch أو verify أو retry أو resume أو accept أو resolve أو checks أو spend أو approve؛ report وbrief لا تبدآنها)'}`);
++        : `\nالمتابعة التلقائية: ${relayPid(state) ? relayBy(state, d) : relayOnFile(state) ? `قُتلت دون توقف نظيف (العملية ${relayOnFile(state)!.pid}${relayOnFile(state)!.startedAt ? ` التي بدأت ${relayOnFile(state)!.startedAt}` : ''})، فلم يوقظ أحد المدير ولم تُرسل إشعارات المالك منذ ذلك الحين؛ تبدأ متابعة جديدة مع أمر المدير التالي` : 'متوقفة (تبدأ من جديد مع أمر المدير التالي: collect أو dispatch أو verify أو retry أو resume أو accept أو resolve أو checks أو spend أو approve؛ report وbrief لا تبدآنها)'}`);
+     const sent = (x: any) =>
+       console.log(
+         JSON.stringify(
+@@ -1403,6 +1540,14 @@
+           } else console.log('No relay is running');
+           break;
+         }
++        if (has('check')) {
++          checkLaunchd(state, d);
++          break;
++        }
++        if (has('probe')) {
++          probe(state, d);
++          break;
++        }
+         const relay = has('relay'),
+           other = relayPid(state);
+         if (other && other !== process.pid) {
+diff -ruN a/src/launchd.ts b/src/launchd.ts
+--- a/src/launchd.ts	1970-01-01 03:00:00.000000000 +0300
++++ b/src/launchd.ts	2026-12-27 08:50:36.000000000 +0300
+@@ -0,0 +1,82 @@
++/**
++ * v0.13.15: on macOS the relay is started by launchd, not by the manager's session. T3 (read at v0.1.18, ClaudeAdapter.ts) closes a Claude
++ * session about two minutes after its turn ended and then kills what the session started, a detached process too: it finds one by its parent
++ * or by the mark `T3CODE_CLAUDE_CLI` in its environment. That is when the relay is needed. A process started by launchd has neither.
++ * Nothing is installed: the job is described in a private temporary file that is removed at once, and it is gone after a restart.
++ */
++import { spawnSync } from 'node:child_process';
++import { createHash } from 'node:crypto';
++import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++
++export const T3_MARK = 'T3CODE_CLAUDE_CLI';
++// DIRECTOR_LAUNCHCTL names another launchctl, or `off` for none: the tests set it, so that they start no job of macOS by accident.
++export const hasLaunchd = () =>
++  process.env.DIRECTOR_LAUNCHCTL ? process.env.DIRECTOR_LAUNCHCTL !== 'off' : process.platform === 'darwin';
++export const sleepSync = (ms: number) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
++export const labelOf = (state: string) =>
++  `com.t3code-director.relay.${createHash('sha256').update(state).digest('hex').slice(0, 12)}`;
++
++const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
++// What XML 1.0 cannot hold, escaped or not.
++const UNWRITABLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/;
++export type Job = { label: string; argv: string[]; env: NodeJS.ProcessEnv; cwd: string; log: string };
++
++/** The job's description. The whole environment goes with it (a plan's checks run in the relay), without T3's mark. */
++export function plistOf(j: Job): string {
++  const str = (s: string) => `<string>${xml(s)}</string>`,
++    env = Object.entries(j.env).filter(([k, v]) => k !== T3_MARK && typeof v === 'string' && !UNWRITABLE.test(k + v));
++  return `<?xml version="1.0" encoding="UTF-8"?>
++<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
++<plist version="1.0"><dict>
++<key>Label</key>${str(j.label)}
++<key>ProgramArguments</key><array>${j.argv.map(str).join('')}</array>
++<key>EnvironmentVariables</key><dict>${env.map(([k, v]) => `<key>${xml(k)}</key>${str(v!)}`).join('')}</dict>
++<key>WorkingDirectory</key>${str(j.cwd)}
++<key>StandardOutPath</key>${str(j.log)}
++<key>StandardErrorPath</key>${str(j.log)}
++<key>RunAtLoad</key><true/>
++<key>KeepAlive</key><false/>
++<key>ProcessType</key>${str('Interactive')}
++</dict></plist>
++`;
++}
++const ctl = (...args: string[]) => {
++  const r = spawnSync(process.env.DIRECTOR_LAUNCHCTL || '/bin/launchctl', args, { encoding: 'utf8', timeout: 10000 });
++  return {
++    ok: r.status === 0,
++    out: r.stdout ?? '',
++    why: (r.stderr || r.error?.message || `exit ${r.status}`).trim().split('\n')[0].slice(0, 200)
++  };
++};
++// The desktop login first; the user's own domain when nobody is signed in at the screen.
++const domains = () => [`gui/${process.getuid!()}`, `user/${process.getuid!()}`];
++
++/** Hands the job to launchd. null when it was taken (whether the process then runs is for the caller to see), or why not. */
++export function launch(j: Job): string | null {
++  const dir = mkdtempSync(join(tmpdir(), 'director-relay-')),
++    file = join(dir, `${j.label}.plist`),
++    whys: string[] = [];
++  try {
++    writeFileSync(file, plistOf(j), { mode: 0o600 });
++    for (const domain of domains()) {
++      const was = ctl('print', `${domain}/${j.label}`);
++      if (was.ok && /^\s*state = running\s*$/m.test(was.out)) return null;
++      // A job that ended stays registered until it is taken out; its name cannot be used again before that.
++      if (was.ok) ctl('bootout', `${domain}/${j.label}`);
++      let r = ctl('bootstrap', domain, file);
++      for (let i = 0; !r.ok && was.ok && i < 5; i++) {
++        sleepSync(300);
++        r = ctl('bootstrap', domain, file);
++      }
++      if (r.ok) return null;
++      whys.push(`${domain}: ${r.why}`);
++    }
++    return whys.join('; ');
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++}
++/** Takes the job out, ending its process if it runs. */
++export const remove = (label: string) => domains().forEach(x => ctl('bootout', `${x}/${label}`));
+diff -ruN a/templates/manager/README.md b/templates/manager/README.md
+--- a/templates/manager/README.md	2026-12-27 08:50:37.771908708 +0300
++++ b/templates/manager/README.md	2026-12-27 08:50:36.000000000 +0300
+@@ -51,6 +51,7 @@
+ ./director report                 # where we have reached, and the output for each stop
+ ./director brief --task T1        # everything recorded about a task
+ ./director team                   # who works now
++./director watch --check          # macOS: can the relay run outside the T3 session? run it once, in a terminal
+ ./director watch --stop           # stop the automatic relay
+ ```
+ 
+diff -ruN a/tests/cli-lab.ts b/tests/cli-lab.ts
+--- a/tests/cli-lab.ts	2026-12-27 08:50:37.773977163 +0300
++++ b/tests/cli-lab.ts	2026-12-27 08:50:36.000000000 +0300
+@@ -83,7 +83,13 @@
+     })
+   );
+   // The self-starting relay is off for the scripted tests and switched on by the tests that are about it.
+-  const env: Record<string, any> = { ...process.env, T3_BIN: t3, FAKE_T3_WORLD: world, DIRECTOR_NO_RELAY: '1' };
++  const env: Record<string, any> = {
++    ...process.env,
++    T3_BIN: t3,
++    FAKE_T3_WORLD: world,
++    DIRECTOR_NO_RELAY: '1',
++    DIRECTOR_LAUNCHCTL: 'off'
++  };
+   const run = (cmd: string, ...args: string[]) => spawnSync(cmd, args, { encoding: 'utf8', env });
+   const write = (change: (w: any) => void) => {
+     const w = JSON.parse(readFileSync(world, 'utf8'));
+diff -ruN a/tests/news-radar.test.ts b/tests/news-radar.test.ts
+--- a/tests/news-radar.test.ts	2026-12-27 08:50:37.775569347 +0300
++++ b/tests/news-radar.test.ts	2026-12-27 08:50:36.000000000 +0300
+@@ -209,7 +209,7 @@
+     assert.equal(r.status, 0, r.stderr);
+     assert.equal(JSON.parse(r.stdout).team.subagents, undefined);
+     assert.match(l.director('help').stdout, /--no-subagents/);
+-    assert.match(l.director('help').stdout, /v0\.13\.14/);
++    assert.match(l.director('help').stdout, /v0\.13\.15/);
+   } finally {
+     l.cleanup();
+   }
+diff -ruN a/tests/phase3.test.ts b/tests/phase3.test.ts
+--- a/tests/phase3.test.ts	2026-12-27 08:50:37.776119671 +0300
++++ b/tests/phase3.test.ts	2026-12-27 08:50:36.000000000 +0300
+@@ -301,7 +301,7 @@
+     assert.equal(r.status, 1);
+     assert.match(r.stderr, /cannot set maxRepairs/);
+     assert.match(l.director('help').stdout, /amend --file tasks\.json/);
+-    assert.match(l.director('help').stdout, /v0\.13\.14/);
++    assert.match(l.director('help').stdout, /v0\.13\.15/);
+   } finally {
+     l.cleanup();
+   }
+diff -ruN a/tests/publish-clean.test.ts b/tests/publish-clean.test.ts
+--- a/tests/publish-clean.test.ts	2026-12-27 08:50:37.776452840 +0300
++++ b/tests/publish-clean.test.ts	2026-12-27 08:50:36.000000000 +0300
+@@ -122,15 +122,15 @@
+ 
+ // The install script takes the package and the managers as arguments: with none it prints its usage, and a folder without a package is refused.
+ test('publish-clean: the install script has no default folders and refuses without a package', () => {
+-  const install = join(ROOT, 'docs', 'install', 'install-0.13.14.sh');
+-  assert.ok(existsSync(install), 'docs/install/install-0.13.14.sh');
++  const install = join(ROOT, 'docs', 'install', 'install-0.13.15.sh');
++  assert.ok(existsSync(install), 'docs/install/install-0.13.15.sh');
+   const sh = readFileSync(install, 'utf8');
+   assert.doesNotMatch(sh, /PD_PKG|PD_M1|PD_M2/);
+   assert.doesNotMatch(sh, /\/(Users|Volumes)\//);
+   assert.match(sh, /^HERE="\$\{PD_HERE:-\$\(cd "\$\(dirname "\$0"\)" && pwd\)\}"$/m);
+   let r = spawnSync('bash', [install], { encoding: 'utf8' });
+   assert.equal(r.status, 2, r.stderr);
+-  assert.match(r.stdout, /^usage: bash install-0\.13\.14\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]/);
++  assert.match(r.stdout, /^usage: bash install-0\.13\.15\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]/);
+   const dir = mkdtempSync(join(tmpdir(), 'pd-install-refusal-'));
+   try {
+     r = spawnSync('bash', [install, dir], { encoding: 'utf8' });
+diff -ruN a/tests/review-0.7.0.test.ts b/tests/review-0.7.0.test.ts
+--- a/tests/review-0.7.0.test.ts	2026-12-27 08:50:37.777693102 +0300
++++ b/tests/review-0.7.0.test.ts	2026-12-27 08:50:36.000000000 +0300
+@@ -1141,10 +1141,10 @@
+ });
+ 
+ test("D2: the install script refuses while a manager's lease is held or a row cannot be read, and compares skills after install", () => {
+-  const install = join(root, 'docs', 'install', 'install-0.13.14.sh');
+-  assert.ok(existsSync(install), 'docs/install/install-0.13.14.sh');
++  const install = join(root, 'docs', 'install', 'install-0.13.15.sh');
++  assert.ok(existsSync(install), 'docs/install/install-0.13.15.sh');
+   const sh = readFileSync(install, 'utf8');
+-  assert.match(sh, /^TARGET="0\.13\.14"$/m);
++  assert.match(sh, /^TARGET="0\.13\.15"$/m);
+   assert.match(sh, /^HERE="\$\{PD_HERE:-/m);
+   assert.match(sh, /diff -r "\$PKG\/skills" "\$S\/skills"/);
+   const order = [
+diff -ruN a/tests/v0.10.0.test.ts b/tests/v0.10.0.test.ts
+--- a/tests/v0.10.0.test.ts	2026-12-27 08:50:37.778272908 +0300
++++ b/tests/v0.10.0.test.ts	2026-12-27 08:50:36.000000000 +0300
+@@ -1593,7 +1593,7 @@
+     r = l.director('deliver', '--status');
+     assert.equal(r.status, 1);
+     assert.match(l.director('help').stdout, /deliver \[--status\]/);
+-    assert.match(l.director('help').stdout, /v0\.13\.14/);
++    assert.match(l.director('help').stdout, /v0\.13\.15/);
+   } finally {
+     l.cleanup();
+   }
+diff -ruN a/tests/v0.11.0.test.ts b/tests/v0.11.0.test.ts
+--- a/tests/v0.11.0.test.ts	2026-12-27 08:50:37.778649770 +0300
++++ b/tests/v0.11.0.test.ts	2026-12-27 08:50:36.000000000 +0300
+@@ -1083,18 +1083,18 @@
+ });
+ 
+ test('release: 0.12.4 is printed and installed', () => {
+-  assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version, '0.13.14');
++  assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version, '0.13.15');
+   const help = spawnSync(
+     process.execPath,
+     ['--experimental-strip-types', '--no-warnings', join(ROOT, 'src', 'cli.ts'), 'help'],
+     { encoding: 'utf8' }
+   );
+-  assert.match(help.stdout, /^Project Director v0\.13\.14 /);
+-  const sh = readFileSync(join(ROOT, 'docs', 'install', 'install-0.13.14.sh'), 'utf8');
+-  assert.match(sh, /^TARGET="0\.13\.14"$/m);
++  assert.match(help.stdout, /^Project Director v0\.13\.15 /);
++  const sh = readFileSync(join(ROOT, 'docs', 'install', 'install-0.13.15.sh'), 'utf8');
++  assert.match(sh, /^TARGET="0\.13\.15"$/m);
+   assert.match(
+     sh,
+-    /^usage\(\) \{ printf '%s\\n' "usage: bash install-0\.13\.14\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]"/m
++    /^usage\(\) \{ printf '%s\\n' "usage: bash install-0\.13\.15\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]"/m
+   );
+   for (const old of [
+     'install-0.13.2.sh',
+diff -ruN a/tests/v0.11.3.test.ts b/tests/v0.11.3.test.ts
+--- a/tests/v0.11.3.test.ts	2026-12-27 08:50:37.778784267 +0300
++++ b/tests/v0.11.3.test.ts	2026-12-27 08:50:36.000000000 +0300
+@@ -337,11 +337,12 @@
+ // F1: the install script holds the records after the relays are stopped and lets go only after the package is patched and compared,
+ // before the managers are refreshed; every way out after the hold began ends the holder.
+ test('F1: the install script: relays stopped, hold, backup, patch, compare, release, refresh; the holder ends on every exit', () => {
+-  const sh = text('docs/install/install-0.13.14.sh');
+-  assert.match(sh, /^TARGET="0\.13\.14"$/m);
++  const sh = text('docs/install/install-0.13.15.sh');
++  assert.match(sh, /^TARGET="0\.13\.15"$/m);
+   for (const old of [
+     'install-0.13.12.sh',
+     'install-0.13.13.sh',
++    'install-0.13.14.sh',
+     'install-0.13.11.sh',
+     'install-0.13.10.sh',
+     'install-0.13.9.sh',
+@@ -423,7 +424,7 @@
+     /\$\{[A-Za-z_]+\^\^\}/
+   ])
+     assert.doesNotMatch(sh, bad, String(bad));
+-  assert.equal(spawnSync('bash', ['-n', join(ROOT, 'docs', 'install', 'install-0.13.14.sh')]).status, 0, 'bash -n');
++  assert.equal(spawnSync('bash', ['-n', join(ROOT, 'docs', 'install', 'install-0.13.15.sh')]).status, 0, 'bash -n');
+   assert.match(sh, /nothing to check, no relay to stop and nothing to hold/);
+ });
+ 
+diff -ruN a/tests/v0.13.15.test.ts b/tests/v0.13.15.test.ts
+--- a/tests/v0.13.15.test.ts	1970-01-01 03:00:00.000000000 +0300
++++ b/tests/v0.13.15.test.ts	2026-12-27 08:50:36.000000000 +0300
+@@ -0,0 +1,346 @@
++// v0.13.15: the relay outlives the manager's session. T3 (v0.1.18, ClaudeAdapter.ts) closes a Claude session about two minutes after its turn
++// and kills what the session started: its process tree, and any process with the session's mark in its environment. `closeSession` below
++// does the same. No T3 runs here, and launchctl is a script, except in the last test, which runs on macOS only and uses the real one.
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { spawn, spawnSync } from 'node:child_process';
++import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
++import { join } from 'node:path';
++import { labelOf, plistOf } from '../src/launchd.ts';
++import { bin, lab } from './cli-lab.ts';
++
++const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
++const until = async (what: () => boolean, ms = 15000) => {
++  for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) if (what()) return true;
++  return what();
++};
++const alive = (pid: number) => {
++  try {
++    process.kill(pid, 0);
++    return true;
++  } catch {
++    return false;
++  }
++};
++const read = (p: string) => (existsSync(p) ? readFileSync(p, 'utf8') : '');
++const relay = (l: any) => {
++  try {
++    return JSON.parse(read(join(l.mgr, 'instance', 'relay.json'))) as { pid: number; by: string };
++  } catch {
++    return null;
++  }
++};
++const events = (l: any, type: string) =>
++  JSON.parse(l.director('status', '--json').stdout).events.filter((e: any) => e.type === type);
++
++/**
++ * A launchctl that keeps its jobs in a folder. As with the real one, the job is not its child: it hands the request to a process outside the
++ * session (LAUNCHD below), which starts the job with the environment of its description only.
++ */
++const LAUNCHCTL = `#!/usr/bin/env node
++const fs=require('fs'),path=require('path'),D=__dirname+'/jobs',[verb,...a]=process.argv.slice(2);
++fs.mkdirSync(D,{recursive:true});if(process.env.IN_LAUNCHD)fs.appendFileSync(__dirname+'/calls',[verb,...a].join(' ')+'\\n');
++if(!process.env.IN_LAUNCHD){const q=__dirname+'/'+process.pid;fs.writeFileSync(q+'.t',JSON.stringify([verb,...a]));fs.renameSync(q+'.t',q+'.ask');
++ while(!fs.existsSync(q+'.answer'))Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,20);
++ const r=JSON.parse(fs.readFileSync(q+'.answer','utf8'));fs.unlinkSync(q+'.answer');process.stdout.write(r.out);process.stderr.write(r.err);process.exit(r.status)}
++const mode=fs.existsSync(__dirname+'/mode')?fs.readFileSync(__dirname+'/mode','utf8'):'';
++const fail=(c,m)=>{console.error(m);process.exit(c)},job=t=>D+'/'+t.split('/').pop();
++const alive=p=>{try{process.kill(p,0);return true}catch{return false}};
++if(a[0].startsWith('user/'))fail(125,'Domain does not support specified action');
++if(verb==='print'){if(!fs.existsSync(job(a[0])))fail(113,'Could not find service');const p=+fs.readFileSync(job(a[0]),'utf8');console.log('\\tstate = '+(p&&alive(p)?'running':'not running'));process.exit(0)}
++if(verb==='bootout'){if(!fs.existsSync(job(a[0])))fail(3,'No such process');const p=+fs.readFileSync(job(a[0]),'utf8');fs.unlinkSync(job(a[0]));if(p&&alive(p))process.kill(p,'SIGTERM');process.exit(0)}
++if(mode==='refuse')fail(5,'Bootstrap failed: 5: Input/output error');
++const x=fs.readFileSync(a[1],'utf8'),un=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
++fs.writeFileSync(__dirname+'/seen',JSON.stringify({file:a[1],mode:fs.statSync(a[1]).mode&0o777}));
++const part=(k,t)=>new RegExp('<key>'+k+'</key><'+t+'>([\\\\s\\\\S]*?)</'+t+'>').exec(x)[1],all=(s,r)=>[...s.matchAll(r)];
++const label=un(part('Label','string'));if(fs.existsSync(D+'/'+label))fail(5,'Bootstrap failed: 5: already there');
++if(mode==='accept'){fs.writeFileSync(D+'/'+label,'0');process.exit(0)}
++const argv=all(part('ProgramArguments','array'),/<string>([\\s\\S]*?)<\\/string>/g).map(m=>un(m[1]));
++const env=Object.fromEntries(all(part('EnvironmentVariables','dict'),/<key>([\\s\\S]*?)<\\/key><string>([\\s\\S]*?)<\\/string>/g).map(m=>[un(m[1]),un(m[2])]));
++const log=fs.openSync(un(part('StandardOutPath','string')),'a');
++const c=require('child_process').spawn(argv[0],argv.slice(1),{env,cwd:un(part('WorkingDirectory','string')),detached:true,stdio:['ignore',log,log]});
++fs.writeFileSync(D+'/'+label,String(c.pid));c.unref();
++`;
++const LAUNCHD = `const fs=require('fs');process.on('SIGTERM',()=>process.exit(0));
++setInterval(()=>{for(const f of fs.readdirSync(__dirname).filter(x=>x.endsWith('.ask'))){const p=__dirname+'/'+f,a=JSON.parse(fs.readFileSync(p,'utf8'));fs.unlinkSync(p);
++ const r=require('child_process').spawnSync(__dirname+'/launchctl',a,{encoding:'utf8',env:{PATH:process.env.PATH,IN_LAUNCHD:'1'}}),q=p.replace(/ask$/,'answer');
++ fs.writeFileSync(q+'.t',JSON.stringify({status:r.status,out:r.stdout,err:r.stderr}));fs.renameSync(q+'.t',q)}},20);
++`;
++const rows = () =>
++  spawnSync('ps', ['-A', '-o', 'pid=,ppid=,pgid='], { encoding: 'utf8' })
++    .stdout.trim()
++    .split('\n')
++    .map(x => x.trim().split(/\s+/).map(Number));
++const marked = (pid: number, mark: string) =>
++  process.platform === 'linux'
++    ? read(`/proc/${pid}/environ`).split('\0').includes(mark)
++    : spawnSync('ps', ['-E', '-ww', '-o', 'command=', '-p', String(pid)], { encoding: 'utf8' }).stdout.includes(mark);
++/** Runs commands inside a session as T3 starts one (its own process group, its mark in the environment) and closes it as T3 does. */
++async function inSession(l: any, env: Record<string, any>, ...commands: string[][]) {
++  const mark = `T3CODE_CLAUDE_CLI=${Math.random().toString(36).slice(2)}`,
++    out = join(l.root, 'session.out'),
++    before = new Set(rows().map(r => r[0])),
++    line = commands
++      .map(c => ['./director', ...c].map(x => `'${x.replaceAll("'", `'\\''`)}'`).join(' ') + ` >>'${out}' 2>&1`)
++      .join(' && '),
++    cli = spawn('/bin/sh', ['-c', `${line}; echo finished >>'${out}'; sleep 600`], {
++      cwd: l.mgr,
++      detached: true,
++      stdio: 'ignore',
++      env: { ...env, [mark.split('=')[0]]: mark.split('=')[1] }
++    }),
++    tree = new Set<number>();
++  const look = () => {
++    const now = rows();
++    for (let more = true; more;) {
++      more = false;
++      for (const [pid, ppid] of now)
++        if ((ppid === cli.pid || tree.has(ppid)) && !tree.has(pid)) {
++          tree.add(pid);
++          more = true;
++        }
++    }
++    return now;
++  };
++  assert.ok(await until(() => (look(), read(out).includes('finished')), 40000), read(out));
++  return {
++    out: read(out),
++    close() {
++      const now = look();
++      process.kill(-cli.pid!, 'SIGKILL');
++      for (const [pid, , pgid] of now)
++        if (tree.has(pid) || (!before.has(pid) && pid !== cli.pid && marked(pid, mark)))
++          try {
++            process.kill(pgid === pid ? -pid : pid, 'SIGKILL');
++          } catch {}
++    }
++  };
++}
++const DIRECTION =
++  'Since the last task: this is the first.\nFocus: the step.\nWatch: nothing else.\nDone when: c holds.';
++function ready(launchctl: 'script' | 'real' | 'off') {
++  const l = lab(),
++    ctl = join(l.root, 'ctl');
++  mkdirSync(ctl);
++  writeFileSync(join(ctl, 'launchctl'), LAUNCHCTL);
++  chmodSync(join(ctl, 'launchctl'), 0o755);
++  writeFileSync(join(ctl, 'launchd.js'), LAUNCHD);
++  const launchd =
++    launchctl === 'script' ? spawn(process.execPath, [join(ctl, 'launchd.js')], { stdio: 'ignore' }) : null;
++  // The scripted t3 with a version, for the check.
++  const t3 = join(l.root, 't3-with-version');
++  writeFileSync(
++    t3,
++    `#!/bin/sh\n[ "$1" = "--version" ] && { echo 0.1.18; exit 0; }\nexec '${join(l.root, 't3')}' "$@"\n`
++  );
++  chmodSync(t3, 0o755);
++  const env: Record<string, any> = {
++    ...process.env,
++    T3_BIN: t3,
++    FAKE_T3_WORLD: l.world,
++    DIRECTOR_RELAY_INTERVAL: '1',
++    DIRECTOR_LAUNCHCTL: { script: join(ctl, 'launchctl'), real: '/bin/launchctl', off: 'off' }[launchctl]
++  };
++  assert.equal(l.run(bin, 'new', '--dir', l.mgr).status, 0);
++  const a = l.director('adopt', '--project', l.project, '--manager', 'M', '--executor', 'W', '--reviewer', 'R');
++  assert.equal(a.status, 0, a.stderr);
++  writeFileSync(
++    join(l.mgr, 'plans', 'p.json'),
++    JSON.stringify({
++      title: 'one step',
++      readiness: { summary: 'nothing needed', items: [] },
++      tasks: [{ id: 'T1', goal: 'g', criteria: ['c'], checks: [{ id: 'c', argv: [process.execPath, '-e', '0'] }] }]
++    })
++  );
++  const hash = l.director('plan', '--file', join(l.mgr, 'plans', 'p.json')).stdout.trim();
++  return {
++    ...l,
++    env,
++    ctl,
++    approve: ['approve', '--hash', hash, '--owner-said', 'نعم'],
++    cmd: (...args: string[]) => spawnSync(join(l.mgr, 'director'), args, { encoding: 'utf8', env }),
++    /** The manager's send, from outside the closed session and starting no relay. */
++    dispatch() {
++      const r = l.director('dispatch', '--task', 'T1', '--direction', DIRECTION);
++      assert.equal(r.status, 0, r.stderr);
++      return r.stderr as string;
++    },
++    calls: (verb: string) =>
++      read(join(ctl, 'calls'))
++        .split('\n')
++        .filter(x => x.startsWith(verb)).length,
++    woken: () => (l.read().messages.M ?? []).some((m: any) => /^\[DIRECTOR-EVENT/.test(m.text)),
++    end() {
++      const r = relay(l);
++      if (r && alive(r.pid)) process.kill(r.pid, 'SIGKILL');
++      if (launchctl === 'real')
++        spawnSync('/bin/launchctl', [
++          'bootout',
++          `gui/${process.getuid!()}/${labelOf(join(l.mgr, 'instance', 'state.sqlite'))}`
++        ]);
++      launchd?.kill('SIGKILL');
++      l.cleanup();
++    }
++  };
++}
++
++test('A: a relay started by the session is killed when T3 closes it, with a start and no end in its log: what the field trial saw', async () => {
++  const l = ready('off');
++  try {
++    const s = await inSession(l, l.env, l.approve);
++    assert.ok(
++      await until(
++        () => relay(l)?.by === 'session' && /^relay \d+ started/m.test(read(join(l.mgr, 'instance/relay.log')))
++      )
++    );
++    const { pid } = relay(l)!;
++    assert.match(l.cmd('report').stdout, /تعمل من جلسة المدير، وT3 ينهيها/);
++    s.close();
++    assert.ok(await until(() => !alive(pid)), 'T3 killed it');
++    assert.doesNotMatch(read(join(l.mgr, 'instance/relay.log')), /^relay \d+ stopped/m);
++    // The first command after the death says it.
++    assert.match(
++      l.dispatch(),
++      /was killed without a clean stop.*It was started by your session, and T3 ends what a Claude session started/s
++    );
++    await sleep(3000);
++    assert.equal(l.woken(), false, 'nothing wakes the manager');
++    assert.equal(events(l, 'relay_died')[0].by, 'session');
++  } finally {
++    l.end();
++  }
++});
++
++/** The same session and the same close, with the relay started by launchd: it lives, and it wakes the manager afterwards. */
++async function outlives(launchctl: 'script' | 'real') {
++  const l = ready(launchctl);
++  try {
++    const s = await inSession(l, l.env, l.approve);
++    assert.doesNotMatch(s.out, /NOTE: macOS did not start/);
++    assert.equal(relay(l)?.by, 'launchd', s.out);
++    const { pid } = relay(l)!;
++    assert.equal(marked(pid, 'T3CODE_CLAUDE_CLI'), false);
++    assert.match(l.cmd('report').stdout, /تعمل، ويشغّلها macOS/);
++    s.close();
++    await sleep(1500);
++    assert.ok(alive(pid), 'T3 does not find it');
++    l.dispatch();
++    assert.ok(await until(() => l.woken(), 20000), 'the manager is woken after its session was closed');
++    assert.equal(relay(l)?.pid, pid, 'by the same relay');
++    assert.equal(events(l, 'relay_died').length, 0);
++    assert.match(l.cmd('watch', '--stop').stdout, /stopped/);
++    assert.ok(await until(() => !alive(pid)));
++    assert.match(
++      read(join(l.mgr, 'instance/relay.log')),
++      new RegExp(`^relay ${pid} stopped \\S+: a stop was asked`, 'm')
++    );
++    // The job that ended is still registered under its name: the next command starts a new one all the same.
++    assert.equal(l.cmd('collect').status, 0);
++    const again = relay(l)!;
++    assert.ok(again.by === 'launchd' && again.pid !== pid && alive(again.pid));
++  } finally {
++    l.end();
++  }
++}
++test('B: a relay started by launchd outlives the session and wakes the manager after T3 closed it', () =>
++  outlives('script'));
++
++test("C: the job's description: the whole environment without T3's mark, escaped, in a private file that is removed", async () => {
++  const p = plistOf({
++    label: 'l',
++    argv: ['/n', 'a & <b>'],
++    env: { PATH: '/x', K: 'a<&>"b', T3CODE_CLAUDE_CLI: 'mark', BAD: 'a\u0001b', T3CODE_THREAD_ID: 't' },
++    cwd: '/c d',
++    log: '/l'
++  });
++  assert.match(p, /<string>a &amp; &lt;b&gt;<\/string>/);
++  assert.match(p, /<key>K<\/key><string>a&lt;&amp;&gt;"b<\/string>/);
++  assert.match(p, /T3CODE_THREAD_ID/);
++  assert.doesNotMatch(p, /T3CODE_CLAUDE_CLI|BAD/);
++  assert.match(p, /<key>KeepAlive<\/key><false\/>/);
++  const l = ready('script');
++  try {
++    assert.equal(l.cmd(...l.approve).status, 0);
++    const seen = JSON.parse(read(join(l.ctl, 'seen')));
++    assert.equal(seen.mode, 0o600);
++    assert.equal(existsSync(seen.file), false);
++  } finally {
++    l.end();
++  }
++});
++
++for (const [mode, why] of [
++  ['refuse', /Bootstrap failed: 5/],
++  ['accept', /nothing ran within 10 seconds/]
++] as const)
++  test(`D: when macOS does not start it (${mode}), the session does, it is said with the way out, and the next command does not wait again`, async () => {
++    const l = ready('script');
++    try {
++      writeFileSync(join(l.ctl, 'mode'), mode);
++      const a = l.cmd(...l.approve);
++      assert.equal(a.status, 0);
++      assert.match(a.stderr, /NOTE: macOS did not start the relay .*watch --check/);
++      assert.match(a.stderr, why);
++      const { pid, by } = relay(l)!;
++      assert.equal(by, 'session');
++      assert.ok(alive(pid));
++      assert.match(l.cmd('report').stdout, /لم يشغّلها macOS: .*watch --check/);
++      const n = l.calls('bootstrap');
++      process.kill(pid, 'SIGKILL');
++      assert.ok(await until(() => !alive(pid)));
++      l.cmd('collect');
++      assert.equal(l.calls('bootstrap'), n, 'not asked again within half an hour');
++      assert.ok(alive(relay(l)!.pid));
++      // The owner puts it right and says so with the check: launchd is used again at once.
++      writeFileSync(join(l.ctl, 'mode'), '');
++      assert.equal(l.cmd('watch', '--check').status, 0);
++      const last = relay(l)!.pid;
++      process.kill(last, 'SIGKILL');
++      assert.ok(await until(() => !alive(last)));
++      l.cmd('collect');
++      assert.equal(relay(l)!.by, 'launchd');
++    } finally {
++      l.end();
++    }
++  });
++
++async function check(launchctl: 'script' | 'real') {
++  const l = ready(launchctl);
++  try {
++    const ok = l.cmd('watch', '--check');
++    assert.equal(ok.status, 0, ok.stderr);
++    assert.match(ok.stdout, /OK: macOS runs it, outside any T3 session/);
++    assert.equal(existsSync(join(l.mgr, 'instance', 'relay-check.json')), false);
++    assert.equal(relay(l), null, 'the check starts no relay');
++    l.env.T3_BIN = join(l.root, 'no-t3');
++    const bad = l.cmd('watch', '--check');
++    assert.equal(bad.status, 1);
++    assert.match(bad.stderr, /cannot run the relay for this manager: the T3 command: .*Privacy & Security/);
++    assert.deepEqual(
++      events(l, 'relay_launchd').map((e: any) => e.ok),
++      [true, false]
++    );
++  } finally {
++    l.end();
++  }
++}
++test('E: watch --check says whether macOS can run the relay and what it cannot reach', () => check('script'));
++
++test('F: without launchd the check says so and the relay starts as before', () => {
++  const l = ready('off');
++  try {
++    assert.match(l.cmd('watch', '--check').stdout, /This is not macOS/);
++    assert.doesNotMatch(l.cmd(...l.approve).stderr, /macOS/);
++    assert.equal(relay(l)!.by, 'session');
++  } finally {
++    l.end();
++  }
++});
++
++const mac = process.platform === 'darwin' ? false : 'macOS only';
++test(
++  'G: on macOS, with the real launchd: the relay outlives the closed session and wakes the manager',
++  { skip: mac },
++  () => outlives('real')
++);
++test('H: on macOS, with the real launchd: the check', { skip: mac }, () => check('real'));
