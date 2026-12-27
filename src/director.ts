@@ -554,6 +554,12 @@ const SKILL_HEAD =
 /** v0.15.0: what the reviewer of a task under the mandate is told about the files its other lists leave out. */
 const NOT_LISTED =
   'Git sees these files changed, the lists in `changed` leave them out, and delivery will commit them; nobody else looks at them. Read each one and say in your summary what it is and how it came about. A folder with a number stands for that many new files in it: look at them there. One that this task does not explain is a blocking finding. Do not open or quote one whose name looks like a secret: that it changed is the finding.';
+/** v0.17.0: the way out where files in the project are in the way of a move. */
+const THEIRS =
+  'the owner keeps what is theirs: a new file is moved out of the project (or named in .git/info/exclude); a file that Git tracks is copied out, and then `git checkout -- FILE` puts it back as the branch has it. Then: ./director deliver';
+/** v0.17.0: and about the files its report names that Git ignores: the checks saw them, and the branch will not have them. */
+const NOT_COMMITTED =
+  'The worker reports these files and Git ignores them, so they stay on this machine: neither the branch nor the pull request will have them, though the checks saw them. When a criterion or the goal needs one of them delivered, it is not met, and that is a blocking finding. An output, a cache or a local setting that anyone can make again is none.';
 /** What a reviewer is told about the skills its worker was given. Their texts are not sent to it. */
 const SKILL_REVIEW =
   'Skills: the worker was given the skills named in `skills` in the task; they describe how the work was to be done in this project, and they are not criteria.';
@@ -2878,7 +2884,8 @@ export class Director {
     // v0.14.0: computed here from the very source under review (it equals the task's sourceHash), so a record of an older version has it too.
     const changedAll = kind === 'review' ? this.changedSince(t, source) : null;
     // v0.15.0: nobody looks at a plan the mandate approved, so its reviewer is told what those lists leave out and delivery would commit.
-    const hidden = kind === 'review' && this.mandated(t) ? this.hiddenChanges() : null;
+    const hidden = kind === 'review' && this.mandated(t) ? this.hiddenChanges() : null,
+      stays = kind === 'review' && this.mandated(t) ? this.staysHere(t) : [];
     // Criteria placeholders are deliberately not booleans: returning the format unchanged must not read as a pass.
     const repairing = kind === 'execute' && !!t.findings;
     const format =
@@ -2954,7 +2961,8 @@ export class Director {
           ...contract,
           findings,
           ...(kind === 'review' ? { changed: this.changedSaid(t, changedAll, files, marked) } : {}),
-          ...(hidden?.files.length ? { notListed: { files: hidden.files, more: hidden.more, note: NOT_LISTED } } : {})
+          ...(hidden?.files.length ? { notListed: { files: hidden.files, more: hidden.more, note: NOT_LISTED } } : {}),
+          ...(stays.length ? { notCommitted: { files: stays.slice(0, 50), note: NOT_COMMITTED } } : {})
         },
         format,
         guidance: t.guidance,
@@ -3023,8 +3031,18 @@ export class Director {
     const claimed = {
       ...(baseline ? { protectedBaseline: baseline } : {}),
       ...(kind === 'execute'
-        ? { executionId: a.id, checkEvidence: null, ...(t.pendingQuestion ? { pendingQuestion: null } : {}) }
-        : { reviewId: a.id, changedAll, ...(hidden ? { hiddenTold: hidden.digest, hiddenSeen: hidden.seen } : {}) }),
+        ? {
+            executionId: a.id,
+            checkEvidence: null,
+            ...(this.get('mandate') ? { wroteFrom: t.wroteFrom ?? Date.now() } : {}),
+            ...(t.pendingQuestion ? { pendingQuestion: null } : {})
+          }
+        : {
+            reviewId: a.id,
+            changedAll,
+            ...(stays.length || t.staysHere ? { staysHere: stays.map(x => x.path) } : {}),
+            ...(hidden ? { hiddenTold: hidden.digest, hiddenSeen: hidden.seen } : {})
+          }),
       ...(t.reportUnreadable === kind ? { reportUnreadable: null } : {})
     };
     this.tx(() => {
@@ -3192,6 +3210,17 @@ export class Director {
       results.push({ id: c.id, ...r, ms: r.elapsedMs });
       if (!r.quiescent) break;
     }
+    // v0.17.0: a file the plan expects of this task and Git ignores would pass every check from the disk and never be on the branch.
+    const lost = this.mandated(t) ? G.ignoredHere(a.workspace, this.expected(t)) : [];
+    if (lost.length && results.every(r => r.exitCode === 0 && !r.timedOut && !r.spawnError && r.quiescent))
+      results.push({
+        id: 'on-the-branch',
+        exitCode: 1,
+        timedOut: false,
+        quiescent: true,
+        stdout: `The plan expects ${lost.length > 1 ? 'these files' : 'this file'} of ${t.id}, and Git ignores ${lost.length > 1 ? 'them' : 'it'}, so the commit would not have ${lost.length > 1 ? 'them' : 'it'}:\n${lost.map(x => `${x.path}, by ${x.rule}`).join('\n')}\nPut the work where Git sees it, or change the rule when the goal allows that.`,
+        stderr: ''
+      } as any);
     const after = this.source(a.workspace),
       drifted = source.hash !== after.hash,
       passed = !drifted && results.every(r => r.exitCode === 0 && !r.timedOut && !r.spawnError && r.quiescent);
@@ -3238,7 +3267,9 @@ export class Director {
                 quiescent: quiet,
                 reason: null,
                 findings: report,
-                lastFail: { by: 'checks' }
+                lastFail: { by: 'checks' },
+                // A check that fails can leave its report behind: that is the work as it was last looked at, not somebody's change since.
+                ...(drifted ? { sourceHash: this.remember(after).hash } : {})
               }
             : {})
       };
@@ -5084,9 +5115,14 @@ export class Director {
     return out;
   }
   /** Close a plan that cannot continue, keeping its history, so a new plan can be approved in the same database. */
-  abandon(reason: string, ownerSaid?: string) {
+  // v0.17.0: what the plan committed stays the start of the next one. `dropWork`: the owner said that it is not wanted either.
+  abandon(reason: string, ownerSaid?: string, o: { dropWork?: boolean } = {}) {
     this.tx(() => {
       text(reason, 'reason');
+      if (o.dropWork && !ownerSaid?.trim())
+        throw new Error(
+          "leaving out work that is done is the owner's to say: give their words with --owner-said, or abandon without --drop-work and the next plan starts from it. Nothing was changed"
+        );
       const plan = this.get('plan');
       if (!plan) throw new Error('no plan');
       if (
@@ -5105,6 +5141,7 @@ export class Director {
       for (const t of open)
         this.saveTask({
           ...t,
+          ...(t.wroteFrom && !t.wroteTo ? { wroteTo: Date.now() } : {}),
           abandonedFrom: { state: t.state, reason: t.reason ?? null },
           state: 'abandoned',
           reason: 'abandoned',
@@ -5130,6 +5167,7 @@ export class Director {
         hash: plan.hash,
         reason,
         ...(ownerSaid?.trim() ? { ownerSaid: ownerSaid.trim().slice(0, 500) } : {}),
+        ...(o.dropWork ? { dropWork: true } : {}),
         tasks: open.map(t => t.id)
       });
     });
@@ -5657,8 +5695,13 @@ export class Director {
       this.clockOff('task');
       return;
     }
-    const key = `${hash}:${this.all('attempt').length}:${tasks.map(t => t.state).join(',')}`;
-    if (this.alone()) return this.remind(`task:${key}`, { taskId: waiting.id });
+    const key = `${hash}:${this.all('attempt').length}:${tasks.map(t => t.state).join(',')}`,
+      // An allowance that came back is a move that was not there: it is told, whatever the manager was reminded of before.
+      due = tasks.filter(
+        t => t.state === 'blocked_external' && t.quiescent && t.retryAt && this.now() >= Date.parse(t.retryAt)
+      ),
+      back = due.map(t => `:${t.id}@${t.retryAt}`).join('');
+    if (this.alone()) return this.remind(`task:${key}${back}`, { taskId: (due[0] ?? waiting).id });
     const old = this.get('stall', 'idle'),
       since = old?.key === key ? old.since : this.now();
     this.put('stall', 'idle', { key, since });
@@ -6240,6 +6283,7 @@ export class Director {
       !fail('checked', [
         ...work.broken,
         ...end.broken,
+        ...this.neverDelivered(x),
         ...(size > T3_MESSAGE_MAX - 4000 // what the settled criteria add
           ? [
               `the plan is too long for the decider to read whole (about ${size} characters, and T3 takes ${T3_MESSAGE_MAX}): split it`
@@ -6314,6 +6358,7 @@ export class Director {
       { tasks, skillTexts, amends, ...rest } = x.spec,
       open = stage ? this.openFindings(stage.id) : { list: [], more: 0 },
       fixes = this.fixesNamed(x),
+      passed = x.added ? [] : this.passedOver(x.hash),
       mine = (t: any) => !x.added || x.added.includes(t.id);
     return M.renderDecision({
       marker: `[DIRECTOR:${x.hash}:${M.DECISION}:${attemptId}]`,
@@ -6344,6 +6389,14 @@ export class Director {
           ? { addsTo: tasks.filter((t: any) => !mine(t)).map((t: any) => ({ id: t.id, goal: clip(t.goal, 600) })) }
           : {}),
         agreed: { team: m.team, models: m.models, delivery: M.boundSaid(m.delivery) },
+        ...(passed.length
+          ? {
+              passedOver: {
+                note: 'Work that is done and that this plan does not start from. Where the plan counts on it, as_agreed fails',
+                list: passed
+              }
+            }
+          : {}),
         ...(fixes.length ? { ownerFixes: { note: M.FIXES_NOTE, list: fixes } } : {}),
         openFindings: open.list,
         ...(open.more ? { openFindingsMore: open.more } : {}),
@@ -7060,6 +7113,7 @@ export class Director {
         quiescent: true,
         held: true,
         entry: id,
+        ...(t.wroteFrom ? { wroteTo: t.wroteTo ?? Date.now() } : {}),
         hiddenSeen: (f?.by === 'review' && t.hiddenSeen) || (swept ? null : this.hiddenChanges().seen),
         ...det(null)
       });
@@ -7552,6 +7606,24 @@ export class Director {
       blind: known.filter(p => existsSync(join(root, p)) && !files.some(f => f === p || f.startsWith(p + '/')))
     };
   }
+  /** The law, `checked`: a file a task is to make and Git ignores would be checked here and never be on the branch. Not where the plan lets the task write the rules. */
+  private neverDelivered(x: { spec: any; added: string[] | null }): string[] {
+    const rules = matcher(x.spec.tasks.flatMap((t: any) => t.files ?? []));
+    if (rules('.gitignore')) return [];
+    return x.spec.tasks
+      .filter((t: any) => !x.added || x.added.includes(t.id))
+      .flatMap((t: any) => {
+        const lost = G.ignoredHere(this.binding().root, this.expected(t), true);
+        return lost.length
+          ? [
+              `${t.id} is to change ${upTo(
+                lost.map(l => `${l.path} (ignored by ${l.rule})`),
+                5
+              )}, and Git ignores it, so it would pass its checks here and never be on the branch: leave it out of \`files\` when it is not to be delivered, or give it a place Git sees`
+            ]
+          : [];
+      });
+  }
   /** The law, `checked`: what judges the stage's end is protected like what judges a task; what code can only guess goes to the decider. */
   private exitUnprotected(s: Stage, spec: any): { broken: string[]; unsure: string[] } {
     if (!closesAlone(s)) return { broken: [], unsure: [] };
@@ -7619,6 +7691,19 @@ export class Director {
           3
         )}`
       );
+    // The checks run in the project folder, with the dependencies that are there, and not on a fresh copy of the commit.
+    const beside = this.ignoredBeside(s.id);
+    if (beside.left.length)
+      return no(
+        `Git ignores ${upTo(
+          beside.left.map(
+            x => `${x.path} (last written while ${x.task} was at work, which is not in the plan any more)`
+          ),
+          5
+        )}: the checks ran with it there and may pass on it alone, and the branch does not have it`
+      );
+    if (beside.all.length)
+      said.push(`also in the folder when they ran, ignored by Git and not on the branch: ${upTo(beside.all, 10)}`);
     for (const h of this.approvedPlans()) {
       const spec = this.get('plan-history', h),
         rec = spec?.stage?.id === s.id ? this.get('delivery', this.chain(h).at(-1)!) : null;
@@ -7696,6 +7781,10 @@ export class Director {
   private putLetter(why: 'waits' | 'stage' | 'end', o: { stage?: string } = {}) {
     const m = this.mandate()!,
       waits = this.waiting().map(w => w.key),
+      told = new Set(this.letters().flatMap(l => l.passed ?? [])),
+      passed = this.passedOver()
+        .map(x => x.branch)
+        .filter(b => !told.has(b)),
       n = this.letters().length + 1;
     this.eventOnce(`letter:${n}`, {
       taskId: null,
@@ -7704,6 +7793,7 @@ export class Director {
       mandate: true,
       grant: m.id,
       waits,
+      ...(passed.length ? { passed } : {}),
       ...(o.stage ? { stage: o.stage } : {})
     });
     this.event('owner_letter', { letter: n, why, stage: o.stage ?? null, waits });
@@ -7862,7 +7952,8 @@ export class Director {
   }
   /**
    * The branch the last plan before this one committed on, and its last commit there; and, passed over, those the owner turned down: they
-   * abandoned the plan, or closed its pull request without merging. `read`: the requests are read again from GitHub first.
+   * said so when they abandoned the plan, or closed its pull request without merging. `read`: the requests of every branch that would be the start,
+   * or is under it, are read again from GitHub first.
    */
   private lastDelivered(
     root: string,
@@ -7872,7 +7963,7 @@ export class Director {
       at = all.findIndex(r => r.root === root),
       gone = new Set(
         this.all('event')
-          .filter(e => e.type === 'plan_abandoned')
+          .filter(e => e.type === 'plan_abandoned' && e.dropWork)
           .map(e => this.chain(e.hash).at(-1))
       ),
       refused: G.Refused[] = [];
@@ -7880,14 +7971,26 @@ export class Director {
     for (const r of (at < 0 ? all : all.slice(0, at)).reverse()) {
       if (r.state !== 'active' || !r.head || r.head === r.start) continue;
       const why = gone.has(r.root)
-        ? 'its plan was abandoned'
-        : r.pr?.url && this.closedUnmerged(r, read && !last)
+        ? 'the owner abandoned its plan and did not want its work'
+        : r.pr?.url && this.closedUnmerged(r, read && (!last || G.ancestor(this.binding().root, r.head, last.head)))
           ? `its pull request was closed without merging (${r.pr.url})`
           : null;
       if (why) refused.push({ branch: r.branch, head: r.head, under: r.base ?? null, why, newer: !last });
       else last ??= { branch: r.branch, head: r.head };
     }
     return { last, refused };
+  }
+  /** Delivered work that the next plan does not start from, as the record has it, with the reason. */
+  private passedOver(root?: string): { branch: string; why: string }[] {
+    // For one plan: what would have been its start. For the owner: all of it under the main plan, also what a later branch has passed by now.
+    const staged = new Set(
+      this.all('delivery')
+        .filter(r => this.get('plan-history', r.root)?.stage)
+        .map(r => r.branch)
+    );
+    return this.lastDelivered(root ?? '')
+      .refused.filter(x => (root === undefined ? staged.has(x.branch) : x.newer))
+      .map(({ branch, why }) => ({ branch, why }));
   }
   /** As last read; and read again, and kept, when it is about to matter. One that cannot be read now stays what it was. */
   private closedUnmerged(r: any, read: boolean): boolean {
@@ -7941,11 +8044,66 @@ export class Director {
   // --- work kept beside the branch
   // The project is one folder for the agents and the owner. Whatever moves files here first shows that they are the task's, and Git itself
   // refuses to write over a file that is not as it was staged, or that it does not know.
+  /** The names in the plan's `files` of this task that stand for one place: a glob gives the folder before its first sign. */
+  private expected(t: any): string[] {
+    return (t.files ?? [])
+      .map((f: string) => {
+        const parts = f.replace(/^\.\//, '').split('/').filter(Boolean),
+          at = parts.findIndex(x => /[*?[{]/.test(x)),
+          at0 = (at < 0 ? parts : parts.slice(0, at)).join('/');
+        return at0 && (at >= 0 || f.endsWith('/')) ? `${at0}/` : at0;
+      })
+      .filter(Boolean);
+  }
+  /** Files this task's reports name that are there and that Git ignores, but for what is fetched or made again anywhere (dependencies, caches). */
+  private staysHere(t: any): { path: string; rule: string }[] {
+    return G.ignoredHere(this.binding().root, [...this.reported(t).files, ...this.expected(t)]).filter(
+      x => !G.again(x.path)
+    );
+  }
+  /**
+   * What Git ignores and that lies in the project while the exit checks run there: the commit does not have it, and a check can pass on it. `left`:
+   * the part last written while a task was at work that is not in the plan any more, so nobody will deliver it.
+   */
+  private ignoredBeside(stage: string): { all: string[]; left: { path: string; task: string }[] } {
+    const root = this.binding().root,
+      all = G.ignoredNow(root),
+      gone = this.all('task').filter(
+        t =>
+          t.wroteFrom &&
+          t.wroteTo &&
+          (t.state === 'abandoned' || isHeld(t)) &&
+          this.get('plan-history', t.planHash)?.stage?.id === stage
+      );
+    return {
+      all,
+      left: all.flatMap(path => {
+        const t = gone.find(t => G.writtenIn(root, path, [{ from: t.wroteFrom, to: t.wroteTo }]));
+        return t ? [{ path, task: t.id }] : [];
+      })
+    };
+  }
+  /** Once: a build of 0.16.0 before its release hid what a held task had built. It is moved out like any other. */
+  private unhideOld(cwd: string) {
+    for (const r of this.all('delivery'))
+      for (const [id, a] of Object.entries<any>(r.aside ?? {}))
+        if (Array.isArray(a.built)) {
+          const paths = G.unhide(cwd, a.built),
+            dir = a.commit && a.ref ? G.builtDir(cwd, a.ref, a.commit) : null,
+            { built: _, ...rest } = a;
+          const next = a.state === 'kept' && dir ? { ...rest, built: { dir, paths } } : rest;
+          this.tx(() => {
+            const now = this.get('delivery', r.root);
+            this.put('delivery', r.root, { ...now, aside: { ...now.aside, [id]: next } });
+          });
+          if (next.built) G.moveBuilt(cwd, dir!, paths);
+        }
+  }
   /**
    * What changed in the project since the engine last looked at this task's work, and is not as the branch has it: not the task's. The files
    * the lists of the engine leave out are compared as a whole; `hiddenSeen` is null when nobody looked at them (a mandate given later).
    */
-  private changedMeanwhile(t: any, cwd: string, hidden = false): () => string[] {
+  private changedMeanwhile(t: any, cwd: string, hidden = false, whole = false): () => string[] {
     // A file that is gone is on Git's list until its removal is staged: gone is gone.
     const there = (m: Map<string, string>) => new Map([...m].filter(([, v]) => !v.startsWith('null:')));
     let same: Map<string, string> | null = null; // what the first look found to be the task's; the next one compares with that
@@ -7954,7 +8112,11 @@ export class Director {
         is = there(signatures(now)),
         was = same ?? (now.hash === t.sourceHash ? is : this.get('manifest', t.sourceHash ?? '')),
         since = was ? new Set(changedPaths(there(new Map(was)), is)) : null,
-        odd = G.dirty(cwd).filter(p => (since ? since.has(p) : !unlisted(p)));
+        // For a commit a file put back as the branch has it is changed too: what was verified would not be in it.
+        odd =
+          whole && since
+            ? [...since].filter(p => basename(p) !== '.DS_Store')
+            : G.dirty(cwd).filter(p => (since ? since.has(p) : !unlisted(p)));
       if (hidden) {
         const h = this.hiddenChanges(),
           files = h.files.filter(f => !f.endsWith(' (a cache)'));
@@ -7973,7 +8135,7 @@ export class Director {
     this.asideBlock(t, [
       `the director was stopped while it moved the work of ${t.id}, and files changed since then that are neither the branch's nor ${t.id}'s, so nothing was moved: ${upTo(odd ?? ['(Git could not say which)'], 20)}`,
       `the work of ${t.id} is kept: git show ${commit}`,
-      `the owner moves those files out of the project, then: ./director deliver`
+      THEIRS
     ]);
     return true;
   }
@@ -8000,7 +8162,7 @@ export class Director {
         return odd.length
           ? [
               `${t.id} waits for the owner, and files changed in the project since the director last looked at its work, so it cannot tell whose they are and nothing was moved: ${upTo(odd, 20)}`,
-              `the owner keeps what is theirs outside the project and puts those files back as Git has them (a new file: moved out, or named in .git/info/exclude; a rule added to .gitignore: moved there); then: ./director deliver`
+              `${THEIRS}. (A rule added to .gitignore goes to .git/info/exclude instead)`
             ]
           : null;
       };
@@ -8046,23 +8208,35 @@ export class Director {
       return block([
         `the work of ${t.id} is kept (git show ${a.commit}), and the project was not put back as the branch has it, because a file is in the way or changed just now. Nothing was moved`,
         ...G.tail(back, 10),
-        `the owner moves those files out of the project, then: ./director deliver`
+        THEIRS
       ]);
-    // What the work built under an ignore rule of its own shows now that the rule is gone with it.
-    const built = G.dirty(cwd).length ? (G.hideBuilt(cwd, a.commit) ?? []) : [],
-      left = built.length || G.dirty(cwd).length ? G.dirty(cwd) : [];
-    if (built.length) put((a = { ...a, built: [...(a.built ?? []), ...built] }));
+    // What the work built under an ignore rule of its own shows now that the rule is gone with it: it goes too, whole, and is on record first.
+    const more = G.dirty(cwd).length ? (G.builtBy(cwd, a.commit) ?? []) : [];
+    if (more.length || a.built) {
+      const dir = a.built?.dir ?? G.builtDir(cwd, a.ref, a.commit);
+      if (dir) {
+        a = { ...a, built: { dir, paths: [...new Set([...(a.built?.paths ?? []), ...more])] } };
+        put(a);
+        const stuck = G.moveBuilt(cwd, dir, a.built.paths);
+        if (stuck.length)
+          return this.asideBlock(t, [
+            `the work of ${t.id} is kept (git show ${a.commit}), and what it built under an ignore rule of its own could not be moved to ${dir}: ${upTo(stuck, 20)}`,
+            THEIRS
+          ]);
+      }
+    }
+    const left = G.dirty(cwd);
     if (left.length)
       return this.asideBlock(t, [
         `the work of ${t.id} is kept (git show ${a.commit}), and files stay in the project that are not on the branch: ${upTo(left, 20)}`,
-        `the owner moves them out of the project, or names them in .git/info/exclude, then: ./director deliver`
+        THEIRS
       ]);
     put({ ...a, state: 'kept' }, { dirtyBy: null });
     this.event('work_kept_aside', {
       taskId: t.id,
       commit: a.commit,
       ref: a.ref,
-      ...(a.built ? { built: a.built } : {})
+      ...(a.built ? { built: a.built.paths, builtIn: a.built.dir } : {})
     });
     return true;
   }
@@ -8081,7 +8255,7 @@ export class Director {
           return this.asideBlock(t, [
             `the work of ${t.id} is kept (git show ${a.commit}), and a file is in the way of putting it back, or changed just now. Nothing was moved`,
             ...G.tail(r, 10),
-            `the owner moves it out of the project, then: ./director deliver`
+            THEIRS
           ]);
         }
       }
@@ -8093,6 +8267,7 @@ export class Director {
       again = (why: string) => {
         this.tx(() => {
           const { tree: _, ...kept } = a;
+          if (a.built) G.moveBuilt(cwd, a.built.dir, a.built.paths); // only where a stop had left some of it in the project
           put({ ...kept, state: 'kept' }, { dirtyBy: null });
           const now = this.task(t.id);
           this.repairsSpent({ ...now, taking: { ...now.taking, why } });
@@ -8101,6 +8276,16 @@ export class Director {
       },
       tree = a.commit ? G.onTop(cwd, a.commit) : null;
     if (a.commit && !tree) return again('its change does not fit on the work done since');
+    if (a.built) {
+      const clash = [
+        ...G.taken(a.built.dir, cwd, a.built.paths),
+        ...a.built.paths.filter((p: string) => tree && G.holdsPath(cwd, tree, p))
+      ];
+      if (clash.length)
+        return again(
+          `what it built cannot go back where it was, because the work done since put something there: ${upTo([...new Set(clash)], 10)}. It is in ${a.built.dir}`
+        );
+    }
     a = { ...a, state: 'returning', ...(tree ? { tree } : {}) };
     this.tx(() => put(a, { dirtyBy: t.id }));
     if (tree) {
@@ -8109,7 +8294,12 @@ export class Director {
         return again(
           `its change could not be put back: something in the project is in the way (${G.tail(r, 3).join(' / ')})`
         );
-      if (a.built?.length) G.showBuilt(cwd, a.built);
+      const stuck = a.built ? G.moveBuilt(a.built.dir, cwd, a.built.paths) : [];
+      if (stuck.length)
+        return this.asideBlock(t, [
+          `${t.id} is back in the project as the owner decided, and what it had built could not go back from ${a.built.dir}: ${upTo(stuck, 20)}`,
+          THEIRS
+        ]);
       // Its commit takes everything Git sees. A rule it took out of .gitignore would bring files that were never its own.
       const its = G.treeDiff(cwd, 'HEAD^{tree}', tree),
         built = a.commit ? (G.ignoredBy(cwd, 'HEAD', G.dirty(cwd)) ?? []) : [],
@@ -8117,7 +8307,7 @@ export class Director {
       if (odd.length)
         return this.asideBlock(t, [
           `${t.id} is back in the project as the owner decided, and with it Git sees files that are not its own, which would be committed: ${upTo(odd, 20)}${built.length ? ' (it changes .gitignore, which kept them out)' : ''}`,
-          `the owner moves them out of the project, or names them in .git/info/exclude, then: ./director deliver`
+          `the owner moves them out of the project, or names them in .git/info/exclude; then: ./director deliver`
         ]);
     }
     const source = this.remember(this.source(cwd));
@@ -8264,7 +8454,8 @@ export class Director {
               takes: this.currentTasks().some(t => t.entry === w.id && isHeld(t) && this.acceptOffer(t)),
               waitsWith: this.waitsWith(w.id),
               kept: kept(this.get('review-list', w.id))?.commit ?? null,
-              built: kept(this.get('review-list', w.id))?.built ?? null
+              built: kept(this.get('review-list', w.id))?.built?.paths ?? null,
+              builtIn: kept(this.get('review-list', w.id))?.built?.dir ?? null
             }
           : w.kind === 'question'
             ? { ...w, question: this.get('question', w.id) }
@@ -8273,7 +8464,12 @@ export class Director {
               : { ...w, why: M.reasons(this.standing(w.id).criteria) }
       ),
       review: entries.filter(e => !e.held && !e.decided),
-      fixes: this.openFixes(),
+      fixes: this.openFixes().map(e => ({
+        ...e,
+        kept: kept(e)?.commit ?? null,
+        built: kept(e)?.built?.paths ?? null,
+        builtIn: kept(e)?.built?.dir ?? null
+      })),
       settled: entries
         .filter(e => e.decided && !this.openFixes().some(x => x.id === e.id))
         .map(e => ({ ...e, by: this.answeredBy(e)?.id ?? null })),
@@ -8652,6 +8848,7 @@ export class Director {
         }
         if (!this.commitTask(t, cwd)) return;
       }
+      if (!this.deliveryRecord().dirtyBy) this.unhideOld(cwd);
       // v0.16.0: the work of a task that waits for the owner leaves the project, so that the others can go on; and comes back when they take it.
       for (const t of tasks.filter(t => isHeld(t) || t.dropped || t.reason === 'taking_back'))
         if (!this.putAside(t, cwd)) return;
@@ -8779,7 +8976,7 @@ export class Director {
       }
     }
     // v0.16.0: what somebody else changed since this work was judged is not committed under its name.
-    const look = this.changedMeanwhile(t, cwd);
+    const look = this.changedMeanwhile(t, cwd, false, true);
     const mine = () => {
       const odd = this.mandated(t) ? look() : [];
       if (!odd.length) return true;
@@ -8789,7 +8986,7 @@ export class Director {
           'unattributed',
           [
             `files changed in the project since ${t.id} was judged, and nobody was told of it, so nothing was committed: ${upTo(odd, 20)}`,
-            `the owner keeps what is theirs outside the project and puts those files back as they were, or as Git has them; or takes this plan on themselves with them: ./director approve --hash ${p.hash} --owner-said "<their words>"; then ./director deliver`
+            `the owner keeps what is theirs outside the project and puts those files back as they were when the task was judged (not as Git has them: the task's own change would be lost); or takes this plan on themselves with them: ./director approve --hash ${p.hash} --owner-said "<their words>"; then ./director deliver`
           ],
           t.id
         )

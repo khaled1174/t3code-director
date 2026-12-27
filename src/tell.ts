@@ -39,7 +39,8 @@ export function ownerText(d: Director, e: any): string {
       ].filter(Boolean),
       review = n.review.length ? `للمراجعة متى شئت: ${n.review.length}` : '',
       closed = n.stages.find((x: any) => x.id === e.stage),
-      rest = [...waits, review].filter(Boolean).join('؛ '),
+      passed = e.passed?.length ? `عمل منجز لا تبدأ منه الخطة التالية (رفضتَه): ${e.passed.join('، ')}` : '',
+      rest = [...waits, review, passed].filter(Boolean).join('؛ '),
       where = 'التفاصيل والتوصيات: ./director list';
     if (e.reason === 'work_done')
       return `اكتمل العمل: أُقفلت كل مراحل الخطة الرئيسية وانتهى التفويض. ${rest ? `${rest}. ` : ''}${where}`;

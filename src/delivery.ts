@@ -9,6 +9,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync
 } from 'node:fs';
@@ -250,7 +251,7 @@ export type Preflight = {
 };
 /** v0.16.0: the branch another one stands on, its last commit of the director's, and the base the owner approved. */
 export type Stand = { branch: string; head: string; base: string | null };
-/** v0.16.0: a delivered branch whose work the owner turned down: they abandoned its plan, or closed its pull request without merging. `newer`: than the branch the next plan stands on. */
+/** v0.16.0: a delivered branch whose work the owner turned down: they said so when they abandoned its plan, or closed its pull request without merging. `newer`: than the branch the next plan stands on. */
 export type Refused = { branch: string; head: string; under: string | null; why: string; newer: boolean };
 /**
  * v0.16.0: does this commit hold that work? Only what Git proves: it is an ancestor, or merging it would change nothing (a squash or a rebase
@@ -573,50 +574,121 @@ export function putBackWork(cwd: string, tree: string): Run {
   const r = moveTo(cwd, tree, 'HEAD');
   return r.ok ? git(cwd, ['reset', '--quiet']) : r;
 }
-const excludeFile = (cwd: string) => {
-  const p = value(git(cwd, ['rev-parse', '--git-path', 'info/exclude']));
-  return p ? (isAbsolute(p) ? p : join(cwd, p)) : null;
+const there = (p: string) => {
+  try {
+    lstatSync(p);
+    return true;
+  } catch {
+    return false;
+  }
 };
-/**
- * What the work built under an ignore rule of its own, in the project still while that rule is not: hidden from Git by this repository's own
- * list, which is no file of the project, and left as it is. Whole folders where a folder holds nothing else. The lines written.
- */
-export function hideBuilt(cwd: string, commit: string): string[] | null {
+/** Untracked things Git shows that the rules of that commit ignore: what the work built under an ignore rule of its own. Whole folders where they hold nothing else. Null: Git cannot say. */
+export function builtBy(cwd: string, commit: string): string[] | null {
   const seen = git(cwd, ['--no-optional-locks', 'status', '--porcelain', '-z', '--untracked-files=normal']),
     left = changes(cwd)
       .filter(c => !c.tracked)
       .map(c => c.path),
-    ign = left.length ? ignoredBy(cwd, commit, left) : [],
-    file = excludeFile(cwd);
-  if (!seen.ok || !ign || !file) return null;
-  if (!ign.length) return [];
-  const mine = new Set(ign),
-    lines = seen.out
-      .split('\0')
-      .filter(x => x.startsWith('?? '))
-      .map(x => x.slice(3))
-      .flatMap(p => {
-        const inside = p.endsWith('/') ? left.filter(f => f.startsWith(p)) : [p];
-        return inside.length && inside.every(f => mine.has(f)) ? [p] : inside.filter(f => mine.has(f));
-      })
-      .filter(p => !p.includes('\n'))
-      .map(p => '/' + p.replace(/[\\*?[\] ]/g, '\\$&'));
-  if (!lines.length) return [];
-  const was = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, `${was}${was && !was.endsWith('\n') ? '\n' : ''}${lines.join('\n')}\n`);
-  return lines;
+    ign = left.length ? ignoredBy(cwd, commit, left) : [];
+  if (!seen.ok || !ign) return null;
+  const mine = new Set(ign);
+  return seen.out
+    .split('\0')
+    .filter(x => x.startsWith('?? '))
+    .map(x => x.slice(3))
+    .flatMap(p => {
+      const inside = p.endsWith('/') ? left.filter(f => f.startsWith(p)) : [p];
+      return inside.length && inside.every(f => mine.has(f)) ? [p.replace(/\/$/, '')] : inside.filter(f => mine.has(f));
+    });
 }
-/** Those lines taken out again, once, when the work and its own rule are back. */
-export function showBuilt(cwd: string, lines: string[]) {
-  const file = excludeFile(cwd);
-  if (!lines.length || !file || !existsSync(file)) return;
-  const all = readFileSync(file, 'utf8').split('\n');
-  for (const l of lines) {
-    const at = all.lastIndexOf(l);
-    if (at >= 0) all.splice(at, 1);
+/** Where that is kept while its task waits: in the Git directory, which is no part of the project. One folder for each kept commit. */
+export function builtDir(cwd: string, ref: string, commit: string): string | null {
+  const p = value(
+    git(cwd, ['rev-parse', '--git-path', `director-held/${ref.split('/').at(-1)}/${commit.slice(0, 12)}`])
+  );
+  return p ? (isAbsolute(p) ? p : join(cwd, p)) : null;
+}
+/** Which of these cannot go from one folder to the other because something is there already. */
+export const taken = (from: string, to: string, paths: string[]) =>
+  paths.filter(p => there(join(from, p)) && there(join(to, p)));
+/** Does that tree have this path, as a file or a folder? */
+export const holdsPath = (cwd: string, tree: string, p: string) => git(cwd, ['cat-file', '-e', `${tree}:${p}`]).ok;
+/**
+ * Each of them renamed from one folder to the other: whole, never copied, never over something, never removed. One that is not in the first any
+ * more went before a stop. What could not go, with why.
+ */
+export function moveBuilt(from: string, to: string, paths: string[]): string[] {
+  const left: string[] = [];
+  for (const p of paths) {
+    if (!there(join(from, p))) continue;
+    if (there(join(to, p))) {
+      left.push(`${p} (something is there already)`);
+      continue;
+    }
+    try {
+      mkdirSync(dirname(join(to, p)), { recursive: true });
+      renameSync(join(from, p), join(to, p));
+    } catch (e: any) {
+      left.push(`${p} (${e.code ?? 'failed'})`);
+    }
   }
-  writeFileSync(file, all.join('\n'));
+  return left;
+}
+/** Of these paths, the ones that are there and that Git ignores, each with the rule that says so. A tracked file is not ignored. */
+export function ignoredHere(cwd: string, paths: string[], gone = false): { path: string; rule: string }[] {
+  const ask = (list: string[]): { path: string; rule: string }[] => {
+    if (!list.length) return [];
+    const c = git(cwd, ['check-ignore', '-v', '-z', '--stdin'], { input: list.join('\0') + '\0' });
+    if (!c.ok && c.code !== 1) return list.length > 1 ? list.flatMap(p => ask([p])) : []; // one it cannot answer about hides no other
+    const f = c.out.split('\0'),
+      out: { path: string; rule: string }[] = [];
+    for (let i = 0; i + 3 < f.length; i += 4)
+      if (!f[i + 2].startsWith('!')) out.push({ path: f[i + 3], rule: `${f[i]}:${f[i + 1]} ${f[i + 2]}` });
+    return out;
+  };
+  return ask([
+    ...new Set(paths.filter(p => p && !isAbsolute(p) && !p.split('/').includes('..') && (gone || there(join(cwd, p)))))
+  ]);
+}
+/** Folders and files that hold what can be fetched or made again and that no check is about: dependencies, caches, logs. */
+const AGAIN =
+  /(^|\/)(node_modules|bower_components|\.?venv|\.cache|\.pytest_cache|\.mypy_cache|\.ruff_cache|__pycache__|\.tox|\.gradle|\.next|\.nuxt|\.turbo|\.parcel-cache|\.svelte-kit|\.vite|\.idea|\.vscode|coverage|\.eslintcache|\.DS_Store|[^/]*\.(log|tsbuildinfo|swp|pyc))(\/|$)/;
+export const again = (p: string) => AGAIN.test(p);
+/** What Git ignores in the project now, whole folders as one, without those. */
+export function ignoredNow(cwd: string): string[] {
+  const r = git(cwd, ['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory']);
+  return r.out
+    .split('\0')
+    .filter(p => p && !again(p))
+    .map(p => p.replace(/\/$/, ''));
+}
+/** Is there a file under it that was last written in one of these spans of time? Looks at no more than 5,000 files. */
+export function writtenIn(cwd: string, path: string, spans: { from: number; to: number }[]): boolean {
+  let room = 5000;
+  const look = (p: string): boolean => {
+    let st;
+    try {
+      st = lstatSync(p);
+    } catch {
+      return false;
+    }
+    if (!st.isDirectory()) return room-- > 0 && spans.some(s => st.mtimeMs >= s.from && st.mtimeMs <= s.to);
+    return readdirSync(p).some(n => room > 0 && !again(n) && look(join(p, n)));
+  };
+  return look(join(cwd, path));
+}
+/** Lines that a build of 0.16.0 before its release wrote in this repository's own ignore list, taken out again; the paths they hid. */
+export function unhide(cwd: string, lines: string[]): string[] {
+  const f = value(git(cwd, ['rev-parse', '--git-path', 'info/exclude'])),
+    file = f ? (isAbsolute(f) ? f : join(cwd, f)) : null;
+  if (file && existsSync(file)) {
+    const all = readFileSync(file, 'utf8').split('\n');
+    for (const l of lines) {
+      const at = all.lastIndexOf(l);
+      if (at >= 0) all.splice(at, 1);
+    }
+    writeFileSync(file, all.join('\n'));
+  }
+  return lines.map(l => l.replace(/^\//, '').replace(/\/$/, '').replace(/\\(.)/g, '$1'));
 }
 
 // ------------------------------------------------------------------------------------------------ writes

@@ -105,12 +105,43 @@ An independent review before release found five faults that would have mattered,
   staged; what is in the way, ignored files too (Git would write over those), is looked for first (`inTheWay`). It does not follow submodules. The merge back is made in Git alone
   (`merge-tree`), its tree is kept, and a stop in the middle knows the files of that tree. Work kept twice has two refs.
 - **Rules of ignoring.** Files that show only because the work took a rule out stay where they are and are not kept with it; taken back, they are named
-  before anything is committed. What it built under a rule it added stays too, hidden by `.git/info/exclude`, and the lines go when the work returns.
+  before anything is committed. What it built under a rule it added goes with it (see the second look).
 - **Whose move it is.** An open question the owner knew of stopped the clocks of the manager's own move. Only what the owner alone can move does.
 - **What judges a stage** is read with what each plan changed or removed, by folder too. What
   code can only guess at (`node app.js` may be the work itself) does not keep the stage open; the evidence names it when a plan changed it. An open danger the mandate was not given over leaves the closing to them. A task that may write such a judge is said to the decider and in the evidence.
 - **Whose T1.** A question keeps its plan, and the entry it is about. Only that one is answered by the decision on the entry.
 - **Ends to everything.** A plan that delivers nothing is a round. Eight plans that never say `ends` are the question. A check that ends the engine is a try.
   Reminders come one at a time, so a computer that slept begins with the first.
-- **Work the owner turned down** (an abandoned plan, a request closed unmerged, read again before the start) is passed over. When later work stands on
+- **Work the owner turned down** (`abandon --drop-work` with their words, or a request closed unmerged, read again before the start) is passed over. When later work stands on
   it only they can say where to start: `approve --from-base`.
+
+## The second look
+
+The same reviewer tried to break those repairs in the joined 0.17.0. Three of them had brought faults: two let undelivered work pass or lost work, one stopped
+ordinary work. For each guard the tests now hold both sides (`tests/v0.17.0-review.test.ts`).
+
+**Nothing is hidden from Git.** What held work built under an ignore rule of its own was hidden by a line in `.git/info/exclude`. The line outlived the
+task, so a later task that wrote there passed its checks from the disk and was never committed. Now it is renamed, whole, into `.git/director-held/<task>/<commit>/`
+(found with `git rev-parse --git-path`), on record before the move, and back when the work returns. It is never copied, never put over something and never removed. When
+the work done since put something in its place, the task returns to the list. Lines an earlier build wrote are taken out.
+
+**A file Git ignores is not on the branch, whoever made it.** Three places, because the same fact weighs differently:
+
+| Where | What happens | Why so |
+|---|---|---|
+| A name in the plan's `files` | The plan goes back by code (`checked`); when a rule came later, the task's checks fail (`on-the-branch`) and the worker puts it right | The plan says it is to be made. No opinion is needed, and nobody is asked |
+| A name only in the worker's report | A fact for the reviewer (`notCommitted`), who fails the task when a criterion needs it | Reports name outputs and local settings all the time: a stop here would be false most of the time |
+| Beside the exit checks | In the evidence. A doubt, so the owner closes, when it was last written while a task was at work that is not in the plan any more | They run in the project folder. A build a finished task made is ordinary; one nobody will deliver is what the check may be passing on |
+
+Dependencies, caches and logs (`node_modules`, `.venv`, `.next`, `*.log` and the like) are left out of the last two.
+
+*Exit checks are not run on a clean checkout of the commit.* It would be the stronger proof, and most projects would fail it: a fresh folder has no `node_modules`, no
+`.env`, no local database. Linking those in makes it neither clean nor simple. So the evidence says what else was there. **What this does not see:** a check that passes
+on an ignored file which a finished task, or the owner, left there; it is named in the evidence, and the stage closes.
+
+**A failing check that writes** (a report, a lock file) was taken for the owner's change, and stopped everything. The work is now what the project is after its checks.
+
+**Work that is done is the start of the next plan** also when its plan was abandoned: that is how the rest is planned again. It is left out only by the owner's words
+(`abandon --drop-work --owner-said`) or a request they closed. The decider is told of what a plan does not start from (`passedOver`), and the owner's next message names it, once.
+
+**For a commit, a file put back as the branch has it is a change too:** what was verified would not be in it.

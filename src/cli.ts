@@ -760,9 +760,7 @@ function listLines(d: Director): string[] {
         `      توصية المدير: ${w.recommend ? para(w.recommend) : 'لم يكتبها بعد'}`,
         ...(w.kept ? [`      عملها محفوظ خارج الفرع: git show ${w.kept}`] : []),
         ...(w.built
-          ? [
-              `      بقي في المشروع ما بنته تحت قاعدة تجاهل أضافتها، مخفيًّا عن Git في .git/info/exclude: ${w.built.join('، ')}`
-            ]
+          ? [`      وما بنته تحت قاعدة تجاهل أضافتها محفوظ كاملًا في ${w.builtIn}، ويعود معها: ${w.built.join('، ')}`]
           : []),
         say(listExit(w.takes ? 'held' : 'held_failing', { entry: e.id }))
       );
@@ -798,7 +796,12 @@ function listLines(d: Director): string[] {
     );
   if (n.fixes.length) {
     out.push('', 'قررت إصلاحها ولم تأخذها مهمة بعد:');
-    for (const e of n.fixes) out.push(`- ${e.id} (${e.taskId}): «${e.decided.said}»`);
+    for (const e of n.fixes)
+      out.push(
+        `- ${e.id} (${e.taskId}): «${e.decided.said}»`,
+        ...(e.kept ? [`      عملها السابق محفوظ: git show ${e.kept}`] : []),
+        ...(e.built ? [`      وما بنته محفوظ في ${e.builtIn}: ${e.built.join('، ')}`] : [])
+      );
   }
   if (n.settled.length || n.answered.length)
     out.push(
@@ -973,6 +976,8 @@ Owner
   accept --task ID --reason WHY          source drift or a protected-path change (verified again), or a reviewer's blocking finding on work
                                          whose machine checks pass (the task becomes "accepted", with the finding on record)
   abandon --reason WHY [--owner-said "WORDS"]    the words are needed when the plan is the owner's question under a mandate
+          [--drop-work]                 the owner does not want what the plan committed either: under a mandate the next plan starts below it
+                                         (needs the words). Without it the next plan goes on from that work
   rehome --reason WHY [--manager-dir FOLDER]
   spend --owner-said "WORDS"             the owner chose to spend the runs left when they cannot cover the plan; until then nothing spends a run
 Delivery (only when the approved plan names "delivery"; the manager may run it: it retries what the owner approved with the plan)
@@ -1931,9 +1936,18 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
       case 'abandon':
         d.abandon(
           required('reason'),
-          flag('owner-said')?.trim() || (process.stdin.isTTY ? `in a terminal: ${required('reason')}` : undefined)
+          flag('owner-said')?.trim() || (process.stdin.isTTY ? `in a terminal: ${required('reason')}` : undefined),
+          { dropWork: has('drop-work') }
         );
-        console.log('Plan abandoned and paused; history kept. Submit and approve a new plan to continue');
+        console.log(
+          `Plan abandoned and paused; history kept. Submit and approve a new plan to continue.${
+            has('drop-work')
+              ? ' It does not start from what this plan committed; that stays on its branch'
+              : d.mandate()
+                ? ' Under the mandate it starts from what this plan committed'
+                : ''
+          }`
+        );
         break;
       case 'pause':
         d.pause();
