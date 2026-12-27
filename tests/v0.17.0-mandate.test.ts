@@ -144,6 +144,23 @@ test('a mandate through three stages: nothing waits, and the page says what was 
   }
 });
 
+test('a question about T1 asked before it was held is its own on the page: the decision on T1 does not answer it', async () => {
+  const x = await scene('held');
+  // As the record keeps a question of the same task that is not about the entry.
+  const q = x.d.get('question', 'Q1'),
+    { entry: _, ...other } = q;
+  x.d.put('question', 'Q1', other);
+  const p = page(x);
+  try {
+    const w = p.home.waits.find((w: any) => w.key === 'question:Q1');
+    assert.match(w.exit.en, /list --answer Q1 --owner-said/);
+    assert.doesNotMatch(w.hint.en, /by your decision/);
+  } finally {
+    p.close();
+    x.d.put('question', 'Q1', q);
+  }
+});
+
 test('a held task, a review list and questions: the one message, in the engine’s order, each with the exit the list prints', async () => {
   const x = await scene('held'),
     p = page(x);
