@@ -26,7 +26,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Director } from '../src/director.ts';
 import { EXIT } from '../src/tell.ts';
-import { EXIT_EN, exitPair } from '../src/view.ts';
+import { EXIT_EN, exitPair, FONTS } from '../src/view.ts';
 import { plan } from './helpers.ts';
 import {
   projectsOf,
@@ -495,7 +495,7 @@ test('what waits for the owner: a delivery stop, runs that cannot cover the plan
     assert.match(p.waits[0].does[0].en, /The merge is yours.*director\/x/);
     assert.deepEqual(
       p.waits[0].say.map((x: any) => [x.ar, x.en]),
-      [['أقفل المرحلة S1', 'Close stage S1']]
+      [['أقفل المرحلة 1 (S1)', 'Close stage 1 (S1)']]
     );
     assert.deepEqual(p.waits[0].body, [
       { label: { ar: 'شرط المرحلة', en: 'The stage ends when' }, text: 'the report is printed' }
@@ -892,13 +892,15 @@ test('a hostile text in every field that can hold one stays text: in the data, i
       /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|srcdoc|DOMParser/
     );
     assert.doesNotMatch(js, /setAttribute\(\s*['"]on|\.on[a-z]+\s*=\s*['"`]/, 'no handler is ever made from a text');
+    const css = readFileSync(join(ROOT, 'src/view/view.css'), 'utf8');
     assert.doesNotMatch(
-      js +
-        readFileSync(join(ROOT, 'src/view/view.css'), 'utf8') +
-        readFileSync(join(ROOT, 'src/view/index.html'), 'utf8'),
-      /https?:\/\/|@import|url\(/,
+      // The one address in the page is the name of the SVG namespace, which nothing fetches.
+      js.replace("'http://www.w3.org/2000/svg'", '') + css + readFileSync(join(ROOT, 'src/view/index.html'), 'utf8'),
+      /https?:\/\/|@import/,
       'nothing is fetched from anywhere'
     );
+    // The only files the stylesheet names are the page's own fonts, by the names the server serves.
+    assert.deepEqual([...new Set([...css.matchAll(/url\(([^)]*)\)/g)].map(m => m[1]))].sort(), [...FONTS].sort());
   } finally {
     m.cleanup();
   }
@@ -1009,7 +1011,7 @@ test('the server: this address only, GET only, a strict content policy, no CORS,
     assert.equal((s.server.address() as any).address, '127.0.0.1');
     const page = await get(s.url);
     assert.equal(page.status, 200);
-    assert.match(page.text, /<html lang="ar" dir="rtl">/);
+    assert.match(page.text, /<html lang="ar" dir="rtl" data-theme="dark">/);
     const csp = page.headers.get('content-security-policy')!;
     assert.match(csp, /default-src 'none'/);
     assert.match(csp, /frame-ancestors 'none'/);
@@ -1699,4 +1701,159 @@ test('the page still reads the changed data: two-language texts, what he does ap
   assert.match(js, /180000/);
   assert.match(js, /lastWork/);
   assert.doesNotMatch(js, /lastChange/);
+});
+
+test('two languages on the page: every word of ours is in both tables, key for key, and no key is used that neither has', () => {
+  const js = readFileSync(join(ROOT, 'src/view/view.js'), 'utf8'),
+    block = js.slice(js.indexOf('/*I18N*/') + 8, js.indexOf('/*END*/')),
+    W = new Function(`${block}; return WORDS;`)() as { ar: Record<string, string>; en: Record<string, string> },
+    ar = Object.keys(W.ar),
+    en = Object.keys(W.en);
+  assert.ok(ar.length > 250, `the table was read (${ar.length} keys)`);
+  assert.deepEqual(
+    ar.filter(k => !(k in W.en)),
+    [],
+    'Arabic words with no English'
+  );
+  assert.deepEqual(
+    en.filter(k => !(k in W.ar)),
+    [],
+    'English words with no Arabic'
+  );
+  for (const k of ar) {
+    assert.ok(W.ar[k].length > 0 && W.en[k].length > 0, k);
+    assert.deepEqual(
+      (W.ar[k].match(/\{\d\}/g) ?? []).sort(),
+      (W.en[k].match(/\{\d\}/g) ?? []).sort(),
+      `${k}: the same places to fill in both`
+    );
+    if (!['months', 'comma'].includes(k) && !k.startsWith('u_'))
+      assert.doesNotMatch(W.en[k], /[\u0600-\u06ff]/, `${k}: English is English`);
+  }
+  // Every key the page asks for by name exists; the ones built from a value of the record have their own prefixes.
+  const used = new Set([...js.slice(js.indexOf('/*END*/')).matchAll(/\bt\('([A-Za-z_+-]+)'/g)].map(m => m[1]));
+  assert.deepEqual(
+    [...used].filter(k => !k.endsWith('_') && !(k in W.ar)),
+    [],
+    'a word the page uses and the tables lack'
+  );
+  for (const prefix of ['s_', 'p_', 'st_', 'r_', 'c_', 'f_', 'b_', 'm_', 'risk_', 'ver_', 'res_'])
+    assert.ok(
+      ar.some(k => k.startsWith(prefix)),
+      prefix
+    );
+  for (const s of [
+    'ready',
+    'running',
+    'sending',
+    'reported_done',
+    'needs_fix',
+    'verified_done',
+    'accepted',
+    'awaiting_owner',
+    'blocked_external',
+    'abandoned',
+    'delivery_unknown'
+  ])
+    assert.ok(`s_${s}` in W.ar, `a task state without a word: ${s}`);
+  for (const s of ['execute', 'repair', 'answer', 'retry', 'checks', 'review', 'owner', 'wait'])
+    assert.ok(`st_${s}` in W.ar, `a step without a word: ${s}`);
+  for (const s of ['running', 'reported', 'asked', 'stopped', 'pass', 'fail', 'not_sent', 'none'])
+    assert.ok(`r_${s}` in W.ar, `a result without a word: ${s}`);
+  // The language and the look are kept between visits, inside try and catch; the first visit is Arabic and dark.
+  assert.match(js, /lang: pref\('lang', \['ar', 'en'\], 'ar'\), theme: pref\('theme', \['dark', 'light'\], 'dark'\)/);
+  assert.match(js, /try \{\s*const v = localStorage\.getItem/);
+  assert.match(js, /try \{\s*localStorage\.setItem/);
+  assert.match(
+    js,
+    /const web = u => \(typeof u === 'string' && \/\^https\?:\\\/\\\/\/i\.test\(u\) \? u : null\)/,
+    'only a web address becomes a link'
+  );
+  assert.equal(
+    [...js.matchAll(/href: (?!href\(|web\(|'#|to\b|x\.to\b|p\.plan \?)/g)].length,
+    0,
+    'every link is one of ours or passed through web()'
+  );
+});
+
+test('the fonts: four files of the page’s own, served by name with the policy, with their licence, inside the snapshot as data', async () => {
+  const m = manager();
+  working(m);
+  const s = await serve({ files: [m.folder], port: 0, trust: true });
+  try {
+    let total = 0;
+    for (const f of FONTS) {
+      const r = await fetch(s.url + f),
+        body = Buffer.from(await r.arrayBuffer());
+      assert.equal(r.status, 200, f);
+      assert.equal(r.headers.get('content-type'), 'font/woff2');
+      assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+      assert.equal(body.subarray(0, 4).toString('latin1'), 'wOF2', f);
+      assert.deepEqual(body, readFileSync(join(ROOT, 'src/view', f)));
+      total += body.length;
+    }
+    assert.equal(FONTS.length, 4);
+    assert.ok(total <= 150 * 1024, `the fonts are ${total} bytes in all`);
+    assert.match(readFileSync(join(ROOT, 'src/view/plex-OFL.txt'), 'utf8'), /SIL Open Font License, Version 1\.1/);
+    const csp = (await fetch(s.url)).headers.get('content-security-policy')!;
+    assert.match(csp, /font-src 'self'/);
+    assert.doesNotMatch(csp, /data:|unsafe|\*/);
+    for (const path of ['plex-OFL.txt', 'plex-arabic-700.woff2', 'view.ts', 'index.html.bak'])
+      assert.equal((await fetch(s.url + path)).status, 404, path);
+    const html = snapshotHtml(bundle(s.projects, NOW)),
+      policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)![1];
+    assert.match(policy, /font-src data:/);
+    assert.doesNotMatch(html, /url\(plex-/, 'no font left to fetch');
+    assert.equal(html.match(/url\(data:font\/woff2;base64,/g)!.length, 4);
+    const style = html.match(/<style>(.*?)<\/style>/s)![1];
+    assert.ok(
+      policy.includes(createHash('sha256').update(style).digest('base64')),
+      'the policy names exactly the style in the file'
+    );
+  } finally {
+    await s.close();
+    m.cleanup();
+  }
+});
+
+test('home gives the open plan’s tasks with their state now, and a stage is said by its position everywhere', () => {
+  const m = manager();
+  try {
+    m.d.approveMainPlan(
+      m.d.setMainPlan({
+        title: 'Stages',
+        source: 'SPEC',
+        departures: 'none',
+        stages: [
+          { id: 'A', title: 'First', usable: 'none', exit: 'x' },
+          { id: 'R', title: 'Real', usable: 'none', exit: 'the report is printed' }
+        ]
+      }),
+      chat
+    );
+    m.d.closeStage('A', 'done', chat);
+    const h = m.d.setPlan({ ...plan(3), stage: { id: 'R', closes: 'all' } });
+    m.d.approve(h, chat);
+    setTask(m, h, 'T1', { state: 'verified_done' });
+    setTask(m, h, 'T2', { state: 'needs_fix' });
+    m.d.put('question', 'q1', { id: 'q1', stage: 'R', text: '?', recommend: 'x', at: at(5) });
+    const ps = look([m]),
+      p = shapeHome(ps, NOW).projects[0];
+    assert.deepEqual(p.plan.tasks, [
+      { id: 'T1', state: 'verified_done' },
+      { id: 'T2', state: 'needs_fix' },
+      { id: 'T3', state: 'ready' }
+    ]);
+    assert.deepEqual(p.plan.stage, { index: 2, of: 2, id: 'R', title: 'Real' });
+    assert.deepEqual([p.stage.index, p.stage.of], [2, 2]);
+    assert.deepEqual(p.waits[0].title, {
+      ar: 'سؤال من المدير (المرحلة 2 (R))',
+      en: 'A question from the manager (stage 2 (R))'
+    });
+    assert.deepEqual(shapeProject(ps[0], NOW).plans[0].stage, { index: 2, of: 2, id: 'R', title: 'Real' });
+    assert.deepEqual(shapePlan(ps[0], h.slice(0, 12), NOW).plan.stage, { index: 2, of: 2, id: 'R', title: 'Real' });
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
 });

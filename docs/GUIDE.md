@@ -271,14 +271,14 @@ bin/director revoke --state state.sqlite
 ./director view --snapshot ~/Desktop/director.html   # the same page as one file, for a look on another device
 ```
 
-A local page in Arabic that only reads. It runs in the owner's terminal until Ctrl-C and prints its address. It opens each record read only, creates no file beside it, takes no lease, calls neither T3 nor Git, and runs nothing. Approvals stay in the chat.
+A local page that only reads, in Arabic or English (the switch is in the bar; the first visit is Arabic and dark, and the choice is kept). It runs in the owner's terminal until Ctrl-C and prints its address. It opens each record read only, creates no file beside it, takes no lease, calls neither T3 nor Git, and runs nothing. Approvals stay in the chat.
 
-- **Home.** What waits for the owner, each with since when and the words to say to the manager; then each project: its stage, what runs now, whether the relay is alive, and a bar of where the current plan's time went. A project with an approved plan, nothing running and nothing waiting is said to stand still, and since when.
-- **Project.** The stages, what waits, the plans with search and filters, the time between plans, who works.
-- **Plan.** A strip with a lane for each role and real times. Working stretches are widened and long silences folded, each fold with its real length; the bar above it is to true scale. A run whose end was seen while the relay was dead is hatched, and the page says that its real end is not on record.
-- **Task.** What was asked, what changed, and each round: the direction, the first 6,000 characters of the prompt, the checks with the end of their output, the verdict, the events.
+- **Home.** What waits for the owner, one line each; opened, a line shows what he does himself, the words to say to the manager with a copy button, and the engine's exit. Then a card for each project: its state, the stage by its position, what runs now with a clock, whether the relay is alive, the open plan's tasks as cells, the last recorded work. A project with an approved plan, nothing running and nothing waiting for three minutes is shown as stalled.
+- **Project.** The stages, the plans with search and filters, the time between plans, who works, the delivery.
+- **Plan.** One row for each task. A settled task is one line with its story as small marks; opened, each round is a group of boxes (execute or repair, checks, review) with its duration and result, and the owner's wait and decision are one box. A step opens a panel with its detail. "Where the time went" is a bar for each kind, with its figure. A run whose end was seen while the relay was dead is marked, and the page says that its real end is not on record.
+- **Task.** What was asked, what changed, and each round: the direction, the first 6,000 characters of the prompt, the checks with the end of their output, the verdict and its findings, the events.
 
-A folder that holds no record, a file that is not one, a record that is locked and a copied manager folder are each shown as such; the other projects still show. What a version did not record is shown as "غير مسجّل". Cost is not recorded and is not shown. The snapshot holds what the page shows of the records, so it is as private as they are; it is refused inside the target project. Design: `docs/DESIGN-0.17.0.md`.
+A folder that holds no record, a file that is not one, a record that is locked and a copied manager folder are each shown as such; the other projects still show. What a version did not record is said as not recorded. Cost is not recorded and is not shown. A text from the record stays in the language it was written in. The page's font (IBM Plex Sans Arabic, OFL) is in `src/view/`; nothing is fetched from outside. The snapshot holds what the page shows of the records, so it is as private as they are; it is refused inside the target project, and it does not write over a file. Design: `docs/DESIGN-0.17.0.md`.
 
 ## Ways out for the owner
 

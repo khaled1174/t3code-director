@@ -12,6 +12,7 @@ One reader: the owner, who runs several projects with agents while away and look
 | --- | --- |
 | `src/view.ts` | opening a record without writing, shaping each screen, the server, the snapshot |
 | `src/view/index.html`, `view.css`, `view.js` | the page: plain files, no framework, no build, nothing fetched |
+| `src/view/plex-*.woff2`, `plex-OFL.txt` | the page's font and its licence |
 | `src/tell.ts` | `EXIT` and `exitHint`, moved unchanged from `src/cli.ts`, so that the page gives the exit the report gives |
 | `src/cli.ts` | the command `view` and one line of help |
 
@@ -44,30 +45,40 @@ One reader: the owner, who runs several projects with agents while away and look
 ## Time
 
 - **Real times only.** A run starts at `createdAt` and ends at `writers.at`: the moment the engine saw it over. A record older than that field ends a run at the first result recorded for it, and says which of the two it is. A run with neither has no end on the page.
-- **Where the relay was not watching.** `relay_died` gives `startedAt` and `foundAt`. Every send makes sure of the relay, so it was alive at the last send before `foundAt`: it died somewhere between that send and `foundAt`. That stretch is drawn on the relay's lane, a run whose end was seen inside it is hatched, and its time is counted apart ("a run with no live relay"), never as watched work. The moment of death is not on record and is said as such.
+- **Where the relay was not watching.** `relay_died` gives `startedAt` and `foundAt`. Every send makes sure of the relay, so it was alive at the last send before `foundAt`: it died somewhere between that send and `foundAt`. A run whose end was seen inside that stretch is marked as unwatched, and its time is counted apart ("a run with no live relay"), never as watched work. The moment of death is not on record and is said as such.
 - **Where the time went.** At each moment of a plan the first that holds: an agent was running; a run the relay did not watch; the machine checks ran (report recorded to evidence recorded); the owner was waited for, named only for what the record shows (a plan or an addition shown and not approved, a stop that is the owner's, a pause); otherwise "other". Between two plans, the time after one completed and before the next was shown is named; any other is "other".
 - **Cost** is not on record and is not shown.
 
 ## The page
 
-- **Direction.** A watch log on recorder paper: one pen for each role, a yellow marker for what waits for the owner, red only for a stop or a dead relay. Rows and rules, not cards. System fonts only. Light and dark, by the system or by the owner's choice.
-- **The strip** is where the design spends itself. Time runs right to left, a lane for each role. It is not to one scale: a stretch with work in it is as wide as the logarithm of its length, a silence of five minutes or more is folded to a pleat that carries its real length, and time is linear inside each stretch. Above it one bar shows the same plan to true scale; a click on the bar goes to that moment on the strip. A part of the strip opens in place under it.
-- **Addresses.** `#/`, `#/p/MANAGER`, `#/p/MANAGER/PLAN`, `#/p/MANAGER/PLAN/t/TASK`, with the search, the filter and the selected part in the query. Back, reload and a bookmark work. A plan keeps one address whatever was added to it (the hash it was first approved under, 12 characters).
-- **Live updates.** The server sends one line when a record changed (`/api/events`); the page reads again what it shows and morphs the document in place, so what is open stays open, the scroll and the focus stay where they are, and a filter is kept.
-- **Text from the record** goes in as text nodes with `dir="auto"`. The page has no `innerHTML`. A test plants `</script><img onerror>` and direction marks in every field.
-- **0.14 to 0.16.** `access`, `result`, `risk`, `changedAll`, the mandate, decisions, the review list and questions are read from the contract in the plan when a record has them. Where a record has none, the page shows nothing of them.
+The first page was a watch log on paper: rows and rules, and a strip with a lane for each role. The owner rejected it as a report, not a panel, and its chart as unreadable: work here runs one task at a time, so role lanes were mostly empty and very wide. He approved a mock of what follows before it was built.
+
+- **Look.** A control panel: dark by default with a light theme, panels with depth, one colour for each role (executor, reviewer, checks), amber for what waits for the owner, red only for a failure or a stop. The icons are drawn in the page as SVG paths.
+- **Two languages.** Arabic and English, switched in the bar. `lang` and `dir` on the document follow the switch and the whole layout mirrors (logical properties throughout). Every word of ours is in one table in `view.js`, Arabic and English key for key; a test fails when either side lacks a key. The choice of language and theme is kept in `localStorage`, inside try and catch; the first visit is Arabic and dark. A text from the record is shown once, in its own language and its own direction (`dir="auto"`, isolated), and is never translated.
+- **Font.** IBM Plex Sans Arabic (SIL Open Font License 1.1, `src/view/plex-OFL.txt`): the Arabic and Latin subsets in the two weights used, four woff2 files, 119 KB in all, in `src/view/`. The server serves them from a fixed list with `font-src 'self'`; the snapshot carries them as data with `font-src data:`.
+- **Home.** What waits for the owner first, one line each (project, what, since when); a tap opens what he does himself, the words he says with a copy button, and the engine's exit. Four counts he can read at a glance, each from the record: waiting, running now, tasks done in the open plans, relays alive of those needed. Then a card for each project: its state, the stage by position drawn as segments, what runs now with a live clock, the relay, the open plan's tasks as cells by state, the last recorded work.
+- **Project.** What waits; what runs; the stages of the main plan; the plans with search and filters and the time between them; who works and the delivery; the review list, questions and mandate decisions when the record has them.
+- **Plan.** The unit is the task, one row each. A settled task is one line: its id, state, goal, total run time, and its whole story as a row of small marks (a group for each round). Opened, each round is a framed group of boxes in order (execute or repair, checks, review), each with its name, its duration and its result; a failed step has a red edge and a red result. The owner's wait and his decision are one amber box. Box width is not time; the durations are written. A step opens a panel beside the rows (a sheet on a phone) with its report or verdict, findings, files, direction and the start of the prompt. "Where the time went" is five bars at most, each with its label and figure written beside it.
+- **Task.** What was asked, the criteria with the last verdict on each, the checks, what changed, each round with its runs, findings and check output, the events.
+- **A stage is said by its position** everywhere ("stage 5 of 7"). Where its id is not that number, the words the owner says to the manager carry the id in brackets, because the id is what the manager records.
+- **Addresses.** `#/`, `#/p/MANAGER`, `#/p/MANAGER/PLAN`, `#/p/MANAGER/PLAN/t/TASK`, with the search, the filter and the open step in the query. An address that names nothing (a broken escape, an unknown project, plan or task) says "not found" with a way home.
+- **Live updates.** The server sends one line when a record changed; the page reads again what it shows and morphs the document in place. The element in view (or the one with the focus) is kept where it is on the screen, and the page never grows shorter under the reader, so an update or a typed search does not move the view; open tasks, the open panel, the focus and what is typed stay.
+- **Keyboard.** A task's row is one tab stop; the arrows go into its steps and between them, in the direction of the language; Enter opens a step; Escape closes the panel and gives the focus back to the step.
+- **Links.** Only an address that begins with `http://` or `https://` becomes a link, checked in the server and again in the page.
+- **0.14 to 0.16.** `access`, `result`, `risk`, `changedAll`, the mandate, decisions, the review list, questions and an approval by the mandate have their place and their words in both languages. Where a record has none, the page shows nothing of them.
 
 ## The server and the snapshot
 
 - 127.0.0.1 only; the default port is 4317, the next free one when it is busy, and `--port N` is an error when N is busy.
 - GET only (405 otherwise). A `Host` that is not `127.0.0.1:PORT` or `localhost:PORT` is refused, and so is another `Origin` or a cross-site `Sec-Fetch-Site`.
-- `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, with `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store`, and no CORS header. Positions on the strip are set through the CSSOM, so the policy needs no inline style.
-- `--snapshot FILE` writes the same page with every screen's data in a JSON block (`<` escaped), the script and the style inside, and a policy that names both by hash. Mode 0600. Refused inside a target project and beside a record.
+- `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, with `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store`, and no CORS header. Widths of the bars are set through the CSSOM, so the policy needs no inline style.
+- `--snapshot FILE` writes the same page with every screen's data in a JSON block (`<` escaped), the script and the style inside, and a policy that names both by hash, and the fonts as data. Mode 0600. A file that is there already is not written over. Refused inside a target project and beside a record.
 
 ## Left out
 
 - No action of any kind: approvals stay in the chat, with the owner's words.
 - No reading of T3: a session is named by its role, its model and the end of its id; its transcript is not on the page.
+- No picture of time to scale: the strip of the first page is gone, and the plan screen writes durations instead of drawing them.
 - No text search across tasks' full texts; search is on plan titles, task ids and goals, and events.
 - A run's sub-agents are not drawn as runs: the record holds no times for them.
 - The time a run really ended when the relay was dead: not on record, so not shown.
