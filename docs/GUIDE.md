@@ -65,7 +65,7 @@ No default and no choice carries over from an earlier plan; «اختر أنت» 
 ## Your first real run
 
 - **Start in `branch` delivery mode.** In the plan, `"delivery": {"mode": "branch"}`: the engine commits each verified task on one branch and pushes nothing. Move to a pull request once you have seen a plan through.
-- **After the install, look once:** the version line (`./director help` says `Project Director v0.13.15`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
+- **After the install, look once:** the version line (`./director help` says `Project Director v0.14.0`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
 - **`./director report` is the truth; a notification is only a nudge.** A notification outside T3 tells you once that something waits for you; what it is and what you can do is in the report. When the two seem to disagree, the report is right.
 - **When the install stops on a failed test,** nothing was changed: it stops before the package is touched. Run the same line again (one test of the suite can fail by chance; see the limits below). If it fails again, send the log it names.
 - **The limits that stay:**
@@ -208,6 +208,9 @@ Every review request carries the reviewer's method of work, whatever skills its 
 - **Classification by impact:** `blocking` for a defect in the changed code, a security or data-integrity issue, a violation of an acceptance criterion, a migration risk, or a failing check. `non_blocking` for naming, structure, documentation and preferences.
 - **The verdict:** `fail` needs at least one blocking note, with evidence (file:line or command output). `pass` with non-blocking notes remains `pass`.
 
+- **What changed (since 0.14.0):** the request carries the files the plan expected (`files`), the protected paths and what the task may change in them, and `changed`: every path that differs from the project as it was at the task's first send, over all its runs, also after a repair or an added task. It marks what the plan did not expect (`outsidePlan`) and what no report of the task named (`unreported`), and the reviewer says in its summary what each of those is. The list is of the folder, whoever changed it: another task's file or yours can be on it, and being on it is not a finding. It names at most 200 files of each kind and counts the rest; fewer when the message would pass T3's limit. Ignored files and files that look like secrets are not on it. When the first send's file list is not on record (an older record, or a project of more than 5,000 files), the request says so.
+- **Risk (since 0.14.0):** each finding says what it puts at risk: `security`, `data_loss` or `other`. A blocking finding that does not say is kept as `unsaid`. Nothing acts on it yet; `./director brief` shows it.
+
 The engine enforces what it can of this:
 
 | Reviewer's reply | What the engine does |
@@ -232,6 +235,8 @@ The plan hash protects the text of the check command, not the files it runs. The
 - A task that must edit or add a test declares it: `"allowProtected":["tests/login.test.ts"]` (a glob such as `tests/login/**` is accepted).
 - Known limit: a new file that `.gitignore` ignores does not enter the source hash, so it is not seen here.
 - `"protectedMode":"observe"` records what would have been blocked and tags the task without stopping it. Start with it on a new project to measure the false alarms, then remove it (the default is `enforce`).
+
+**What an agent may do without asking is T3's setting, not this engine's (since 0.14.0 it is shown).** `./director report` has a line for each active session with its access as T3 last showed it, and when. `full-access` is said as «بلا عزل» (no isolation): the agent runs any command and edits any file of your account without asking. «غير معروفة» (unknown) means T3 did not say, or no send or session command has read the session since 0.14.0. The report asks T3 nothing, so a mode changed in T3 shows after the next send, or at once after `./director session-sync --thread ID`. The engine refuses nothing for it.
 
 This is detection, not prevention: the level is guarded. `reviewNotes` is text that reaches the reviewer with every review; it lives in the approved plan, outside the target project.
 
@@ -304,6 +309,8 @@ bin/director abandon --state state.sqlite --reason "..."
 - `watch` holds the database lock only during its cycle. If `resolve` replies with `instance busy`, run it again after a moment; during a long check, wait for it to finish.
 
 Every stop produces a `needs_owner` notice instead of a silent wait: an unknown delivery that has lasted more than a minute, a task with no eligible session (with the reason for each session), and a notice to the manager whose arrival was not confirmed (it is sent again once, then recorded as `undelivered`).
+
+Since 0.14.0 each run keeps its own result in the record (`result` on the attempt, in `./director status --json`): for an execution its status, summary and files; for a review its status, summary, criteria and findings. Before that only the last round was kept, on the task. A run that ended with no usable report has `null`; a run from before 0.14.0 has no such field.
 
 status/report launch no model and do not create a missing database. pause prevents a new run; external work already in progress continues, and its status can be collected. revoke withdraws the plan's approval and does not kill other sessions. Actually stopping a worker is done with the authorized T3 tool, and its children must be confirmed finished before it is replaced. There is no fake stop command that claims stopping Relay halts all the work.
 
