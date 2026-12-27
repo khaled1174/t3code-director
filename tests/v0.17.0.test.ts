@@ -1,0 +1,1222 @@
+// v0.17.0: the interface. Every record here is invented. What is tested is what the page is given (the shaping of each screen, what waits
+// for the owner case by case), that nothing is ever written, the server's refusals and headers, the snapshot, and that a text an agent
+// wrote can never become markup.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { connect } from 'node:net';
+import {
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  realpathSync,
+  existsSync,
+  copyFileSync,
+  statSync
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Director } from '../src/director.ts';
+import { EXIT } from '../src/tell.ts';
+import { plan } from './helpers.ts';
+import {
+  projectsOf,
+  refresh,
+  shapeHome,
+  shapeProject,
+  shapePlan,
+  shapeTask,
+  bundle,
+  snapshot,
+  snapshotHtml,
+  serve,
+  split,
+  locate,
+  PROMPT_MAX,
+  DEFAULT_PORT
+} from '../src/view.ts';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const chat = { via: 'chat' as const, said: 'نعم' };
+const T0 = Date.parse('2030-03-01T08:00:00.000Z');
+const at = (min: number) => new Date(T0 + min * 60000).toISOString();
+const NOW = T0 + 600 * 60000;
+
+/** A manager folder with its record in instance/, beside a project folder. */
+function manager(name = 'mgr') {
+  const root = mkdtempSync(join(realpathSync(tmpdir()), 'director-view-')),
+    folder = join(root, name),
+    project = join(root, 'project');
+  mkdirSync(join(folder, 'instance'), { recursive: true });
+  mkdirSync(project);
+  const file = join(folder, 'instance', 'state.sqlite'),
+    d = new Director(file);
+  d.bind({
+    environmentId: 'env',
+    projectId: 'p',
+    root: project,
+    manager: { threadId: 'manager', projectId: 'm', workspace: folder },
+    sessions: [
+      { threadId: 'worker', projectId: 'p', workspace: project, role: 'executor' as const, model: 'model-a' },
+      { threadId: 'review', projectId: 'p', workspace: project, role: 'reviewer' as const, model: 'model-b' }
+    ]
+  });
+  d.setHome(join(folder, 'instance'));
+  let open = true;
+  return {
+    root,
+    folder,
+    project,
+    file,
+    d,
+    close() {
+      if (open) d.close();
+      open = false;
+    },
+    cleanup() {
+      this.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  };
+}
+type M = ReturnType<typeof manager>;
+/** An event at a chosen time. The engine writes its own events at the real time: the last one of this type it wrote is given the time (and the fields) instead of a second one. */
+function ev(m: M, type: string, time: string, data: any = {}) {
+  const own = m.d
+    .all('event')
+    .filter(e => e.type === type && !String(e.time).startsWith('2030-'))
+    .at(-1);
+  if (own) m.d.put('event', own.id, { ...own, ...data, time });
+  else m.d.put('event', `${type}:${time}`, { id: `${type}:${time}`, type, time, ...data });
+}
+const note = (m: M, id: string, v: any) => m.d.put('inbox', id, { id, ...v });
+/** A run as the engine keeps it. `end` is writers.at; left out, the record has no end for it. */
+function run(
+  m: M,
+  id: string,
+  hash: string,
+  taskId: string,
+  kind: string,
+  start: string,
+  end: string | null,
+  more: any = {}
+) {
+  m.d.put('attempt', id, {
+    id,
+    planHash: hash,
+    taskId,
+    threadId: kind === 'review' ? 'review' : 'worker',
+    kind,
+    marker: 'm',
+    prompt: `prompt of ${id}`,
+    state: 'terminal',
+    outcome: 'completed',
+    createdAt: start,
+    ...(end ? { writers: { state: 'quiet', at: end, by: 'gate' } } : {}),
+    ...more
+  });
+}
+const setTask = (m: M, hash: string, id: string, over: any) =>
+  m.d.put('task', `${hash}:${id}`, { ...m.d.get('task', `${hash}:${id}`), ...over });
+const look = (ms: M[], o: any = { trust: true }) => {
+  const ps = projectsOf(
+    ms.map(m => m.folder),
+    o
+  );
+  for (const p of ps) refresh(p);
+  return ps;
+};
+const done = (ps: any[]) => ps.forEach(p => p.reader?.close());
+/** One approved plan of two tasks with a first round on T1: an execution, its checks, a review that asked for a fix. */
+function working(m: M, tasks = 2) {
+  const h = m.d.setPlan(plan(tasks));
+  ev(m, 'plan_prepared', at(0), { hash: h });
+  m.d.approve(h, chat);
+  ev(m, 'plan_approved', at(10), { hash: h, via: 'chat', ownerSaid: 'نعم، ابدأ' });
+  run(m, 'a1', h, 'T1', 'execute', at(11), at(41));
+  note(m, 'a1:r', { attemptId: 'a1', taskId: 'T1', type: 'reported_done', planHash: h, time: at(41) });
+  note(m, 'a1:e', { attemptId: 'a1', taskId: 'T1', type: 'evidence_ready', planHash: h, time: at(42) });
+  m.d.put('evidence', 'ev1', {
+    id: 'ev1',
+    taskId: 'T1',
+    attemptId: 'a1',
+    passed: true,
+    sourceHash: 's',
+    manifest: { files: Array.from({ length: 500 }, (_, i) => ({ path: `NEVER-READ-${i}` })) },
+    results: [
+      { id: 'AC1', exitCode: 0, timedOut: false, stdout: 'x'.repeat(5000) + 'END-OF-OUTPUT', stderr: '', ms: 700 }
+    ]
+  });
+  run(m, 'a2', h, 'T1', 'review', at(43), at(50));
+  note(m, 'a2', { attemptId: 'a2', taskId: 'T1', type: 'needs_fix', planHash: h, time: at(50) });
+  return h;
+}
+
+test('home: a working project says its plan, what runs, the relay and where the time went; nothing waits', () => {
+  const m = manager('alpha');
+  try {
+    const h = working(m);
+    run(m, 'a3', h, 'T1', 'execute', at(60), null, { state: 'running', outcome: undefined });
+    writeFileSync(
+      join(dirname(m.file), 'relay.json'),
+      JSON.stringify({ pid: process.pid, startedAt: at(11), by: 'launchd' })
+    );
+    const ps = look([m]),
+      home = shapeHome(ps, NOW),
+      p = home.projects[0];
+    assert.equal(p.state, 'ok');
+    assert.equal(p.slug, 'alpha');
+    assert.equal(p.name, 'project');
+    assert.equal(p.plan.state, 'running');
+    assert.deepEqual([p.plan.done, p.plan.total], [0, 2]);
+    assert.deepEqual(
+      p.running.map((r: any) => [r.taskId, r.kind, r.role, r.model, r.since]),
+      [['T1', 'execute', 'executor', 'model-a', at(60)]]
+    );
+    assert.deepEqual(p.relay, { state: 'alive', pid: process.pid, by: 'launchd', startedAt: at(11), needed: true });
+    assert.deepEqual(p.waits, []);
+    assert.equal(p.idle, null, 'a run is in flight');
+    // The plan was shown at 0 and approved at 10: ten minutes are named as waiting for the owner's approval, and only those.
+    assert.equal(p.plan.split.totals['owner:plan'], 10 * 60000);
+    assert.equal(p.plan.split.totals.checks, 60000);
+    assert.equal(p.plan.split.totals.work, (30 + 7 + 540) * 60000, 'the runs, the open one up to now');
+    assert.equal(p.plan.split.totals.other, (1 + 1 + 10) * 60000, 'what the record does not explain');
+    assert.equal(p.stage, null, 'no main plan: said as none, not invented');
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('home: an approved plan with nothing in flight and nothing for the owner is said to stand still, since the last work', () => {
+  const m = manager();
+  try {
+    working(m);
+    const ps = look([m]),
+      p = shapeHome(ps, NOW).projects[0];
+    assert.deepEqual(p.running, []);
+    assert.deepEqual(p.idle, { since: at(50) });
+    assert.deepEqual(p.relay, { state: 'off', needed: true });
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('the relay: one found dead marks the stretch since the last send, and the run that ended in it', () => {
+  const m = manager();
+  try {
+    const h = working(m);
+    // The relay started at 55, a run was sent at 60, and at 270 a command found the relay dead and saw the run over.
+    run(m, 'a3', h, 'T1', 'execute', at(60), at(269));
+    ev(m, 'relay_died', at(270), { pid: 4242, startedAt: at(55), foundAt: at(270) });
+    writeFileSync(join(dirname(m.file), 'relay.json'), JSON.stringify({ pid: 2 ** 22 + 12345, startedAt: at(271) }));
+    const ps = look([m]),
+      key = shapeProject(ps[0], NOW).plans[0].key,
+      pl = shapePlan(ps[0], key, NOW),
+      blind = pl.items.find((i: any) => i.type === 'blind' && i.foundAt),
+      r = pl.items.find((i: any) => i.id === 'a3');
+    assert.deepEqual([blind.a, blind.b, blind.pid, blind.startedAt], [T0 + 60 * 60000, T0 + 270 * 60000, 4242, at(55)]);
+    assert.deepEqual(r.unwatched, { from: T0 + 60 * 60000, to: T0 + 270 * 60000, pid: 4242 });
+    assert.equal(
+      pl.items.find((i: any) => i.id === 'a1').unwatched,
+      null,
+      'a run that ended before that relay started'
+    );
+    assert.equal(pl.plan.split.totals.unwatched, 209 * 60000, 'its time is not counted as work the engine watched');
+    assert.equal(shapeTask(ps[0], key, 'T1', NOW).rounds[1].runs[0].unwatched.to, T0 + 270 * 60000);
+    // And the relay on file now is dead too: the page says so, and that it is needed.
+    assert.equal(shapeHome(ps, NOW).projects[0].relay.state, 'dead');
+    assert.ok(pl.items.some((i: any) => i.id === 'blind:now' && i.b === null));
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('a run with no end on record has none on the page; an older record that kept no gate time ends where its result was recorded', () => {
+  const m = manager();
+  try {
+    const h = m.d.setPlan(plan(1));
+    m.d.approve(h, chat);
+    // As 0.13.0 and before left it: no writers, no planHash on the events, no plan_prepared.
+    m.d.db.prepare("DELETE FROM records WHERE kind='event' AND json_extract(value,'$.type')='plan_prepared'").run();
+    ev(m, 'plan_approved', at(1), { hash: h });
+    run(m, 'o1', h, 'T1', 'execute', at(2), null);
+    note(m, 'o1:r', { attemptId: 'o1', taskId: 'T1', type: 'reported_done', time: at(9) });
+    run(m, 'o2', h, 'T1', 'review', at(10), null);
+    const ps = look([m]),
+      key = shapeProject(ps[0], NOW).plans[0].key,
+      pl = shapePlan(ps[0], key, NOW),
+      [x, y] = ['o1', 'o2'].map(id => pl.items.find((i: any) => i.id === id));
+    assert.deepEqual([x.b, x.endBy], [T0 + 9 * 60000, 'result']);
+    assert.deepEqual([y.b, y.endBy, y.running], [null, null, false], 'no end is drawn and none is guessed');
+    assert.ok(!('access' in x), 'a record that never kept the access says nothing of it');
+    assert.equal(pl.plan.prepared, null);
+    const t = shapeTask(ps[0], key, 'T1', NOW);
+    assert.equal(t.rounds[0].runs[0].resultKept, false);
+    assert.equal(t.changed, null);
+    assert.ok(!('changedAll' in t));
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('what waits for the owner: a main plan, a plan, an addition, a pause, each with since when and the words to say', () => {
+  const m = manager();
+  try {
+    m.d.setMainPlan({
+      title: 'Stages',
+      source: 'SPEC',
+      departures: 'none',
+      stages: [{ id: 'S1', title: 'First', usable: 'none', exit: 'done' }]
+    });
+    ev(m, 'main_plan_prepared', at(1), { hash: m.d.mainPlanDraft()!.hash });
+    let ps = look([m]),
+      w = shapeHome(ps, NOW).projects[0].waits;
+    assert.deepEqual(
+      w.map((x: any) => [x.kind, x.since, x.say[0]]),
+      [['main_plan', at(1), '«موافق على الخطة الرئيسية»']]
+    );
+    done(ps);
+    m.d.approveMainPlan(m.d.mainPlanDraft()!.hash, chat);
+    const h = m.d.setPlan({ ...plan(1), stage: { id: 'S1', closes: 'all of it' } });
+    ev(m, 'plan_prepared', at(5), { hash: h });
+    ps = look([m]);
+    w = shapeHome(ps, NOW).projects[0].waits;
+    assert.deepEqual(
+      w.map((x: any) => [x.kind, x.tier, x.since, x.body, x.planKey]),
+      [['plan', 'owner', at(5), 'approved work', h.slice(0, 12)]]
+    );
+    assert.equal(shapeHome(ps, NOW).projects[0].plan.state, 'draft');
+    done(ps);
+    m.d.approve(h, chat);
+    ev(m, 'plan_approved', at(6), { hash: h });
+    m.d.pause();
+    ps = look([m]);
+    w = shapeHome(ps, NOW).projects[0].waits;
+    assert.deepEqual(
+      w.map((x: any) => [x.kind, x.say]),
+      [['paused', ['«استأنف»']]]
+    );
+    done(ps);
+    m.d.resume();
+    setTask(m, h, 'T1', { state: 'verified_done' });
+    const am = m.d.prepareAmendment({ tasks: [{ id: 'T2', goal: 'more', criteria: ['c'], checks: [] }] });
+    ev(m, 'amendment_prepared', at(30), { hash: am, added: ['T2'] });
+    ps = look([m]);
+    w = shapeHome(ps, NOW).projects[0].waits;
+    assert.deepEqual(
+      w.map((x: any) => [x.kind, x.since]),
+      [['amendment', at(30)]],
+      'the addition waits; the plan is not said to be complete beside it'
+    );
+    assert.match(w[0].title, /T2/);
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('what waits for the owner: a stopped task, by reason, with the exit the report gives; the manager moves first on what a retry settles', () => {
+  const m = manager();
+  try {
+    const h = working(m, 5);
+    m.d.put('evidence', 'ev1', {
+      id: 'ev1',
+      taskId: 'T1',
+      attemptId: 'a1',
+      passed: true,
+      sourceHash: 's',
+      results: []
+    });
+    setTask(m, h, 'T1', {
+      state: 'awaiting_owner',
+      reason: 'repair_limit',
+      lastFail: { by: 'review', sound: true, evidenceId: 'ev1', sourceHash: 's' },
+      quiescent: true
+    });
+    setTask(m, h, 'T2', {
+      state: 'awaiting_owner',
+      reason: 'repair_limit',
+      lastFail: { by: 'checks' },
+      quiescent: true
+    });
+    setTask(m, h, 'T3', { state: 'blocked_external', reason: 'quota', quiescent: true });
+    setTask(m, h, 'T4', {
+      state: 'blocked_external',
+      reason: 'Which of the two formats does the owner want?',
+      quiescent: true
+    });
+    setTask(m, h, 'T5', { state: 'blocked_external', reason: 'input_required', quiescent: false });
+    note(m, 'n1', { taskId: 'T1', type: 'awaiting_owner', reason: 'repair_limit', planHash: h, time: at(55) });
+    const ps = look([m]),
+      p = shapeHome(ps, NOW).projects[0],
+      by = (id: string) => [...p.waits, ...p.stops].find((x: any) => x.taskId === id);
+    assert.deepEqual(
+      p.waits.map((x: any) => x.taskId),
+      ['T1', 'T2', 'T5']
+    );
+    assert.deepEqual(
+      p.stops.map((x: any) => x.taskId),
+      ['T3', 'T4']
+    );
+    assert.equal(by('T1').since, at(55));
+    assert.match(by('T1').say[0], /«اقبل T1 كما هي»/);
+    assert.equal(
+      by('T1').exit,
+      EXIT.repair_limit_acceptable.replace('ID', 'T1'),
+      'the engine’s own answer, not a second one'
+    );
+    assert.equal(by('T2').say.length, 1, 'accept is not offered when the checks failed');
+    assert.doesNotMatch(by('T2').say[0], /اقبل/);
+    assert.equal(by('T2').exit, EXIT.repair_limit);
+    assert.equal(by('T2').since, null, 'a moment that is not on record is not made up');
+    assert.equal(by('T3').exit, EXIT.quota.replace('ID', 'T3'));
+    assert.equal(by('T4').body, 'Which of the two formats does the owner want?');
+    assert.equal(by('T4').exit, 'retry --task T4');
+    assert.match(by('T5').say[0], /T3/);
+    assert.equal(p.idle, null, 'something waits, so the standstill has a name');
+    // The plan screen names the same stop on the task, and the task screen carries the whole of it.
+    const key = p.plan.key;
+    assert.equal(shapePlan(ps[0], key, NOW).tasks[0].wait.tier, 'owner');
+    assert.equal(shapeTask(ps[0], key, 'T1', NOW).wait.exit, by('T1').exit);
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('what waits for the owner: a delivery stop, runs that cannot cover the plan, and a finished plan whose merge and stage are the owner’s', () => {
+  const m = manager();
+  try {
+    m.d.approveMainPlan(
+      m.d.setMainPlan({
+        title: 'Stages',
+        source: 'SPEC',
+        departures: 'none',
+        stages: [{ id: 'S1', title: 'First', usable: 'none', exit: 'the report is printed' }]
+      }),
+      chat
+    );
+    const h = m.d.setPlan({ ...plan(2), maxRuns: 2, stage: { id: 'S1', closes: 'all' } });
+    m.d.approve(h, chat);
+    // The project folder of this test is not a repository, so the delivery is put on record as an approved plan would have it.
+    m.d.put('plan', 'main', { hash: h, spec: { ...m.d.get('plan').spec, delivery: { mode: 'branch' } } });
+    ev(m, 'plan_approved', at(1), { hash: h });
+    run(m, 'r1', h, 'T1', 'execute', at(2), at(3));
+    run(m, 'r2', h, 'T1', 'review', at(4), at(5));
+    m.d.put('delivery', h, {
+      root: h,
+      mode: 'branch',
+      branch: 'director/x',
+      base: 'main',
+      state: 'active',
+      tasks: {},
+      blocked: { cause: 'dirty', detail: ['the project has changes nobody made here'], at: at(6) }
+    });
+    let ps = look([m]),
+      w = shapeHome(ps, NOW).projects[0].waits;
+    assert.deepEqual(
+      w.map((x: any) => [x.kind, x.since]),
+      [
+        ['delivery', at(6)],
+        ['runs', null]
+      ]
+    );
+    assert.equal(w[0].exit, EXIT.delivery_blocked);
+    assert.match(w[0].body, /nobody made here/);
+    assert.match(w[1].title, /الباقي 0 من 2، والمطلوب 4/);
+    assert.deepEqual(w[1].say, ['«ألغِ الخطة» لتُكتب خطة جديدة بحدّ أعلى'], 'with none left, spending is not offered');
+    done(ps);
+    m.d.put('delivery', h, {
+      root: h,
+      mode: 'branch',
+      branch: 'director/x',
+      base: 'main',
+      state: 'active',
+      tasks: {},
+      blocked: null
+    });
+    for (const id of ['T1', 'T2']) setTask(m, h, id, { state: 'verified_done' });
+    note(m, 'pc', { type: 'plan_complete', planHash: h, time: at(20) });
+    ps = look([m]);
+    const p = shapeHome(ps, NOW).projects[0];
+    assert.deepEqual(
+      p.waits.map((x: any) => [x.kind, x.since]),
+      [['complete', at(20)]]
+    );
+    assert.match(p.waits[0].say[0], /الدمج قرارك.*director\/x/);
+    assert.match(p.waits[0].say[1], /«أقفل المرحلة S1»/);
+    assert.match(p.waits[0].body, /the report is printed/);
+    assert.deepEqual(p.ended, { state: 'complete', since: at(20) });
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('a finished plan with no merge and no stage asks nothing of the owner: it is said to have ended, and since when', () => {
+  const m = manager();
+  try {
+    const h = m.d.setPlan(plan(1));
+    m.d.approve(h, chat);
+    ev(m, 'plan_approved', at(1), { hash: h });
+    setTask(m, h, 'T1', { state: 'verified_done' });
+    note(m, 'pc', { type: 'plan_complete', planHash: h, time: at(9) });
+    const ps = look([m]),
+      p = shapeHome(ps, NOW).projects[0];
+    assert.deepEqual(p.waits, []);
+    assert.deepEqual(p.ended, { state: 'complete', since: at(9) });
+    assert.equal(p.idle, null);
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('0.14 to 0.16: every kind is read when it is there, and nothing at all is said of it when it is not', () => {
+  const m = manager();
+  try {
+    const h = working(m);
+    let ps = look([m]),
+      pr = shapeProject(ps[0], NOW),
+      key = pr.plans[0].key;
+    assert.deepEqual([pr.reviewList, pr.questions, pr.decisions], [[], [], []]);
+    assert.ok(!('mandate' in pr));
+    assert.ok(!('changedAll' in shapeTask(ps[0], key, 'T1', NOW)));
+    assert.ok(shapePlan(ps[0], key, NOW).items.every((i: any) => !('access' in i) && i.lane !== 'decider'));
+    assert.ok(pr.plans[0].approved.via === 'chat');
+    done(ps);
+    // The same record with what 0.14, 0.15 and 0.16 will keep (docs/PLAN-0.14-0.17.md).
+    run(m, 'a3', h, 'T1', 'execute', at(60), at(70), {
+      access: 'full-access',
+      result: { status: 'reported_done', summary: 'second try', files: ['a.js'] }
+    });
+    run(m, 'a4', h, 'T1', 'review', at(71), at(75), {
+      access: null,
+      result: {
+        status: 'fail',
+        criteria: { AC1: false },
+        findings: [
+          { severity: 'blocking', claim: 'leaks a key', evidence: 'a.js:3', risk: 'security' },
+          { severity: 'blocking', claim: 'no risk said' }
+        ]
+      }
+    });
+    setTask(m, h, 'T1', {
+      changedAll: { files: ['a.js', 'b.js'], more: 3, outsidePlan: ['b.js'], unreported: ['b.js'] }
+    });
+    m.d.put('mandate', 'main', {
+      state: 'suspended',
+      mainPlan: 'x',
+      said: 'go on',
+      at: at(80),
+      why: 'the reviewer session is full-access'
+    });
+    m.d.put('decision', 'd1', {
+      id: 'd1',
+      planHash: h,
+      stage: 'S1',
+      at: at(8),
+      criteria: {
+        in_stage: { verdict: 'pass', by: 'code', evidence: 'stage S1' },
+        as_agreed: { verdict: 'fail', by: 'decider', evidence: 'changes the team' }
+      },
+      outcome: 'owner'
+    });
+    m.d.put('decision', 'd2', {
+      id: 'd2',
+      planHash: h,
+      stage: 'S1',
+      at: at(9),
+      criteria: {},
+      outcome: 'owner',
+      shadow: true
+    });
+    m.d.put('review-list', 'r1', {
+      id: 'r1',
+      taskId: 'T2',
+      planHash: h,
+      stage: 'S1',
+      finding: { claim: 'slow on big files', evidence: 'bench' },
+      risk: 'other',
+      at: at(90)
+    });
+    m.d.put('review-list', 'r2', {
+      id: 'r2',
+      taskId: 'T1',
+      planHash: h,
+      stage: 'S1',
+      finding: 'old',
+      risk: 'other',
+      at: at(91),
+      decided: { as: 'keep', said: 'خلّها', at: at(95) }
+    });
+    m.d.put('question', 'q1', { id: 'q1', stage: 'S1', text: 'CSV or JSON?', recommend: 'CSV', at: at(92) });
+    m.d.put('question', 'q2', {
+      id: 'q2',
+      stage: 'S1',
+      text: 'answered one',
+      recommend: 'x',
+      at: at(93),
+      answered: { said: 'JSON', at: at(94) }
+    });
+    ps = look([m]);
+    pr = shapeProject(ps[0], NOW);
+    const kinds = pr.waits.map((x: any) => x.kind);
+    assert.deepEqual(kinds.sort(), ['decision', 'mandate', 'question', 'review']);
+    const of = (k: string) => pr.waits.find((x: any) => x.kind === k);
+    assert.match(of('review').exit, /^list --decide r1 --fix\|--keep/);
+    assert.match(of('review').body, /slow on big files/);
+    assert.match(of('question').body, /CSV or JSON\?\nتوصية المدير: CSV/);
+    assert.equal(of('mandate').body, 'the reviewer session is full-access');
+    assert.match(of('decision').body, /as_agreed: changes the team/);
+    assert.equal(pr.mandate.state, 'suspended');
+    assert.deepEqual(
+      pr.reviewList.map((r: any) => [r.id, r.risk, r.decided?.as ?? null, r.planKey]),
+      [
+        ['r1', 'other', null, key],
+        ['r2', 'other', 'keep', key]
+      ]
+    );
+    assert.equal(pr.decisions.length, 2);
+    const pl = shapePlan(ps[0], key, NOW),
+      t = shapeTask(ps[0], key, 'T1', NOW);
+    assert.equal(pl.items.find((i: any) => i.id === 'a3').access, 'full-access');
+    assert.equal(pl.items.find((i: any) => i.id === 'a4').access, null, 'kept and unknown: said as unknown');
+    assert.equal(pl.items.find((i: any) => i.id === 'a1').access, null);
+    assert.equal(pl.items.filter((i: any) => i.lane === 'decider').length, 2);
+    assert.deepEqual(t.changedAll, { names: ['a.js', 'b.js'], more: 3, outsidePlan: ['b.js'], unreported: ['b.js'] });
+    const [second] = t.rounds.slice(-1);
+    assert.equal(second.runs[0].result.summary.text, 'second try');
+    assert.deepEqual(
+      second.runs[1].result.findings.map((f: any) => f.risk),
+      ['security', 'unsaid'],
+      'a blocking finding without a known risk is unsaid'
+    );
+    assert.equal(t.rounds[0].runs[1].resultKept, false, 'an earlier round of a record that kept none says so');
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('plan_approved via mandate is shown as the mandate’s, never as the owner’s words', () => {
+  const m = manager();
+  try {
+    const h = m.d.setPlan(plan(1));
+    m.d.approve(h, chat);
+    ev(m, 'plan_approved', at(1), { hash: h, via: 'mandate' });
+    const ps = look([m]);
+    assert.deepEqual(shapeProject(ps[0], NOW).plans[0].approved, { at: at(1), via: 'mandate', said: null });
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('a task: what was asked, each round with its runs, the checks with a bounded end of their output, the prompt bounded', () => {
+  const m = manager();
+  try {
+    const h = working(m);
+    m.d.put('attempt', 'a1', { ...m.d.get('attempt', 'a1'), prompt: 'P'.repeat(20000), direction: 'do it well' });
+    setTask(m, h, 'T1', {
+      state: 'needs_fix',
+      repairs: 1,
+      executionId: 'a1',
+      reviewId: 'a2',
+      workerResult: { attemptId: 'a1', status: 'reported_done', summary: 'did it', files: ['x.js'] },
+      lastReview: {
+        attemptId: 'a2',
+        status: 'fail',
+        criteria: { AC1: false },
+        findings: [
+          { severity: 'blocking', claim: 'wrong at the edge', evidence: 'x.js:9', challenge: 'run with an empty file' }
+        ]
+      },
+      changedFiles: ['x.js'],
+      changedFilesMore: 2
+    });
+    const ps = look([m]),
+      key = shapeProject(ps[0], NOW).plans[0].key,
+      t = shapeTask(ps[0], key, 'T1', NOW);
+    assert.equal(t.goal.text, 'produce correct result');
+    assert.deepEqual(t.criteria, ['AC1']);
+    assert.equal(t.maxRepairs, 2);
+    assert.equal(t.rounds.length, 1);
+    const [ex, rv] = t.rounds[0].runs;
+    assert.deepEqual(
+      [ex.kind, ex.a, ex.b, ex.endBy, ex.role, ex.model],
+      ['execute', T0 + 11 * 60000, T0 + 41 * 60000, 'gate', 'executor', 'model-a']
+    );
+    assert.equal(ex.prompt.text.length, PROMPT_MAX);
+    assert.equal(ex.prompt.left, 20000 - PROMPT_MAX);
+    assert.equal(ex.direction.text, 'do it well');
+    assert.equal(ex.result.summary.text, 'did it');
+    assert.equal(ex.checks.passed, true);
+    assert.equal(ex.checks.results[0].out.text.length, 2000);
+    assert.ok(ex.checks.results[0].out.text.endsWith('END-OF-OUTPUT'), 'the end of the output, where a failure is');
+    assert.equal(ex.checks.results[0].out.left, 5013 - 2000);
+    assert.equal(rv.result.status, 'fail');
+    assert.deepEqual(rv.result.criteria, [{ text: 'AC1', met: false }]);
+    assert.equal(rv.result.findings[0].claim, 'wrong at the edge');
+    assert.ok(!('risk' in rv.result.findings[0]), 'a version that kept no risk shows none');
+    assert.deepEqual(t.changed, { names: ['x.js'], more: 2 });
+    assert.equal(shapeTask(ps[0], key, 'nope', NOW), null);
+    assert.equal(shapePlan(ps[0], 'nope', NOW), null);
+    // The file list beside the check results is never read into the page.
+    assert.doesNotMatch(JSON.stringify(bundle(ps, NOW)), /NEVER-READ/);
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('plans: an addition stays under the plan it was added to, a replaced draft is not a plan, and the time between two plans is named', () => {
+  const m = manager();
+  try {
+    const draft = m.d.setPlan({ ...plan(1), title: 'first draft' });
+    ev(m, 'plan_prepared', at(0), { hash: draft });
+    const h = m.d.setPlan({ ...plan(1), title: 'the plan' });
+    ev(m, 'plan_prepared', at(2), { hash: h });
+    m.d.approve(h, chat);
+    ev(m, 'plan_approved', at(3), { hash: h });
+    run(m, 'a1', h, 'T1', 'execute', at(4), at(6));
+    setTask(m, h, 'T1', { state: 'verified_done' });
+    const am = m.d.prepareAmendment({ tasks: [{ id: 'T2', goal: 'more', criteria: ['c'], checks: [] }] });
+    ev(m, 'amendment_prepared', at(20), { hash: am, added: ['T2'] });
+    m.d.approve(am, { via: 'chat', said: 'زِدها' });
+    ev(m, 'plan_approved', at(50), { hash: am, amends: h, via: 'chat', ownerSaid: 'زِدها' });
+    run(m, 'a2', am, 'T2', 'execute', at(51), at(55));
+    setTask(m, am, 'T2', { state: 'verified_done' });
+    note(m, 'pc', { type: 'plan_complete', planHash: am, time: at(56) });
+    const next = m.d.setPlan({ ...plan(1), title: 'the next one' });
+    ev(m, 'plan_prepared', at(200), { hash: next });
+    const ps = look([m]),
+      pr = shapeProject(ps[0], NOW);
+    assert.deepEqual(
+      pr.plans.map((p: any) => [p.title, p.state, p.amendments, p.total]),
+      [
+        ['the plan', 'complete', 1, 2],
+        ['the next one', 'draft', 0, 1]
+      ]
+    );
+    assert.equal(pr.plans[0].key, h.slice(0, 12), 'one address for the plan, whatever was added to it');
+    assert.deepEqual(pr.gaps, [
+      { after: h.slice(0, 12), before: next.slice(0, 12), a: T0 + 56 * 60000, b: T0 + 200 * 60000, named: true }
+    ]);
+    const pl = shapePlan(ps[0], pr.plans[0].key, NOW);
+    assert.deepEqual(pl.plan.amendments[0].approved.said, 'زِدها');
+    assert.equal(pl.plan.split.totals['owner:amendment'], 30 * 60000, 'shown at 20, approved at 50');
+    assert.equal(pl.tasks.length, 2);
+    assert.equal(pl.items.filter((i: any) => i.type === 'run').length, 2);
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('split: at each moment the first that holds, work before checks before waiting, and the rest is other', () => {
+  const s = split(
+    [
+      { a: 10, b: 30, cat: 'work' },
+      { a: 20, b: 50, cat: 'owner', why: 'stop' },
+      { a: 45, b: 60, cat: 'checks' },
+      { a: 80, b: null, cat: 'unwatched' }
+    ],
+    0,
+    100
+  );
+  assert.deepEqual(s.segs, [
+    [0, 10, 'other'],
+    [10, 30, 'work'],
+    [30, 45, 'owner:stop'],
+    [45, 60, 'checks'],
+    [60, 80, 'other'],
+    [80, 100, 'unwatched']
+  ]);
+  assert.deepEqual(s.totals, { other: 30, work: 20, 'owner:stop': 15, checks: 15, unwatched: 20 });
+});
+
+const HOSTILE = '</script><img src=x onerror=alert(1)>\u202E<b>تجربة</b>\u2028';
+test('a hostile text in every field that can hold one stays text: in the data, in the snapshot, and the page never writes markup', () => {
+  const m = manager();
+  try {
+    m.d.approveMainPlan(
+      m.d.setMainPlan({
+        title: HOSTILE,
+        source: HOSTILE,
+        departures: HOSTILE,
+        stages: [{ id: 'S1', title: HOSTILE, usable: HOSTILE, exit: HOSTILE }]
+      }),
+      { via: 'chat', said: HOSTILE }
+    );
+    const h = m.d.setPlan({ ...plan(2), title: HOSTILE, stage: { id: 'S1', closes: HOSTILE } });
+    ev(m, 'plan_prepared', at(0), { hash: h });
+    m.d.approve(h, chat);
+    ev(m, 'plan_approved', at(1), { hash: h, via: 'chat', ownerSaid: HOSTILE });
+    run(m, 'a1', h, 'T1', 'execute', at(2), at(3), {
+      prompt: HOSTILE,
+      direction: HOSTILE,
+      team: { how: HOSTILE },
+      resolution: { as: 'finished', basis: 'owner', reason: HOSTILE }
+    });
+    run(m, 'a2', h, 'T1', 'review', at(4), at(5));
+    m.d.put('evidence', 'e1', {
+      id: 'e1',
+      taskId: 'T1',
+      attemptId: 'a1',
+      passed: false,
+      results: [{ id: HOSTILE, exitCode: 1, stdout: HOSTILE, stderr: HOSTILE, spawnError: HOSTILE }]
+    });
+    setTask(m, h, 'T1', {
+      goal: HOSTILE,
+      criteria: [HOSTILE],
+      files: [HOSTILE],
+      guidance: HOSTILE,
+      state: 'blocked_external',
+      reason: HOSTILE,
+      detail: [HOSTILE],
+      workerResult: { attemptId: 'a1', status: HOSTILE, summary: HOSTILE, files: [HOSTILE] },
+      lastReview: {
+        attemptId: 'a2',
+        status: 'fail',
+        criteria: { [HOSTILE]: false },
+        findings: [{ severity: 'blocking', claim: HOSTILE, evidence: HOSTILE, challenge: HOSTILE, criterion: HOSTILE }]
+      },
+      changedFiles: [HOSTILE],
+      advisories: [{ claim: HOSTILE, evidence: HOSTILE, challenge: HOSTILE }],
+      acceptance: { reason: HOSTILE, was: HOSTILE, at: at(9) }
+    });
+    ev(m, 'owner_resolution', at(6), { taskId: 'T1', reason: HOSTILE, note: HOSTILE, error: HOSTILE, why: HOSTILE });
+    ev(m, 'team_changed', at(7), {
+      change: { coordinator: HOSTILE, subagents: { text: HOSTILE } },
+      ownerSaid: HOSTILE
+    });
+    m.d.put('team', 'main', {
+      tasks: {},
+      coordinator: HOSTILE,
+      reviewer: HOSTILE,
+      subagents: { text: HOSTILE },
+      chosenFor: h
+    });
+    m.d.put('session', 'worker', { ...m.d.get('session', 'worker'), model: HOSTILE });
+    m.d.put('review-list', 'r1', {
+      id: 'r1',
+      taskId: 'T2',
+      planHash: h,
+      stage: HOSTILE,
+      finding: HOSTILE,
+      risk: HOSTILE,
+      at: at(8)
+    });
+    m.d.put('question', 'q1', { id: 'q1', stage: 'S1', text: HOSTILE, recommend: HOSTILE, at: at(8) });
+    m.d.put('mandate', 'main', { state: 'suspended', why: HOSTILE, at: at(8) });
+    const ps = look([m]),
+      data = bundle(ps, NOW),
+      json = JSON.stringify(data),
+      seen = json.split(JSON.stringify(HOSTILE).slice(1, -1)).length - 1;
+    assert.ok(seen >= 40, `the text reached the page's data in every place it was planted (${seen})`);
+    const html = snapshotHtml(data);
+    assert.equal(html.match(/<script/g)!.length, 2, 'the data block and the page’s own script, and no third');
+    assert.equal(html.match(/<\/script>/g)!.length, 2);
+    assert.doesNotMatch(html, /<img|<b>/, 'no markup from the record anywhere in the file');
+    const block = html.match(/<script type="application\/json" id="snapshot">(.*?)<\/script>/s)![1];
+    assert.doesNotMatch(block, /<|\u2028|\u2029/);
+    assert.deepEqual(JSON.parse(block), JSON.parse(json), 'and the data is whole');
+    assert.match(block, /\u202E/, 'a direction mark is data like any other; the page isolates each text (dir="auto")');
+    done(ps);
+    // The page builds every node itself and puts texts in as text nodes.
+    const js = readFileSync(join(ROOT, 'src/view/view.js'), 'utf8');
+    assert.doesNotMatch(
+      js,
+      /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|srcdoc|DOMParser/
+    );
+    assert.doesNotMatch(js, /setAttribute\(\s*['"]on|\.on[a-z]+\s*=\s*['"`]/, 'no handler is ever made from a text');
+    assert.doesNotMatch(
+      js +
+        readFileSync(join(ROOT, 'src/view/view.css'), 'utf8') +
+        readFileSync(join(ROOT, 'src/view/index.html'), 'utf8'),
+      /https?:\/\/|@import|url\(/,
+      'nothing is fetched from anywhere'
+    );
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('the owner’s notification command and topic never reach the page', () => {
+  const m = manager();
+  try {
+    working(m);
+    m.d.put('owner-notify', 'main', {
+      on: true,
+      argv: ['curl', '-d', 'x', 'TOPIC-SECRET-1'],
+      since: at(0),
+      ownerSaid: 'TOPIC-SECRET-2'
+    });
+    ev(m, 'owner_notify_changed', at(5), {
+      on: true,
+      argv: ['TOPIC-SECRET-3'],
+      ownerSaid: 'TOPIC-SECRET-4',
+      command: 'TOPIC-SECRET-5'
+    });
+    ev(m, 'owner_notify_failed', at(6), { error: 'TOPIC-SECRET-6', argv: ['TOPIC-SECRET-7'] });
+    ev(m, 'plan_approved', at(7), { hash: 'x', argv: ['TOPIC-SECRET-8'], env: { KEY: 'TOPIC-SECRET-9' } });
+    const ps = look([m]);
+    assert.doesNotMatch(JSON.stringify(bundle(ps, NOW)), /TOPIC-SECRET/);
+    assert.equal(ps[0].reader!.get('owner-notify'), null, 'not even read');
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+const hashFolder = (dir: string, skip: (f: string) => boolean = () => false): string => {
+  const out: string[] = [];
+  const walk = (d: string) => {
+    for (const e of readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else
+        out.push(
+          `${p.slice(dir.length)} ${skip(p) ? 'skipped' : createHash('sha256').update(readFileSync(p)).digest('hex')}`
+        );
+    }
+  };
+  walk(dir);
+  return out.join('\n');
+};
+const get = (url: string, o: any = {}) =>
+  fetch(url, o).then(async r => ({ status: r.status, headers: r.headers, text: await r.text() }));
+
+test('nothing is written: with the record closed no file appears beside it, and with it open not one byte of it changes', async () => {
+  const m = manager();
+  try {
+    const h = working(m);
+    m.close();
+    assert.deepEqual(readdirSync(dirname(m.file)), ['state.sqlite'], 'nobody has it open: no -wal, no -shm');
+    const before = hashFolder(m.root);
+    const s = await serve({ files: [m.folder], port: 0, trust: true });
+    try {
+      assert.equal(s.projects[0].mode, 'still');
+      for (const path of [
+        '',
+        'view.js',
+        'view.css',
+        'api/home',
+        'api/p/mgr',
+        `api/p/mgr/plan/${h.slice(0, 12)}`,
+        `api/p/mgr/plan/${h.slice(0, 12)}/task/T1`
+      ])
+        assert.equal((await get(s.url + path)).status, 200, path);
+    } finally {
+      await s.close();
+    }
+    const out = join(m.root, 'snap.html');
+    snapshot({ files: [m.folder], out, trust: true });
+    rmSync(out);
+    assert.equal(hashFolder(m.root), before);
+    // Now with a writer holding it (as the relay does): the page reads beside it and changes nothing. The -shm file is SQLite's shared
+    // memory, which every reader marks; its bytes are not the record.
+    const d = new Director(m.file);
+    d.event('touch', {});
+    const held = hashFolder(m.root, f => f.endsWith('-shm'));
+    const s2 = await serve({ files: [m.folder], port: 0, trust: true });
+    try {
+      assert.equal(s2.projects[0].mode, 'shared');
+      assert.equal((await get(s2.url + 'api/p/mgr')).status, 200);
+    } finally {
+      await s2.close();
+    }
+    assert.equal(
+      hashFolder(m.root, f => f.endsWith('-shm')),
+      held
+    );
+    d.close();
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('the server: this address only, GET only, a strict content policy, no CORS, no way out of its three files', async () => {
+  const m = manager();
+  const s = await (async () => {
+    working(m);
+    return serve({ files: [m.folder], port: 0, trust: true });
+  })();
+  try {
+    assert.match(s.url, /^http:\/\/127\.0\.0\.1:\d+\/$/);
+    assert.equal((s.server.address() as any).address, '127.0.0.1');
+    const page = await get(s.url);
+    assert.equal(page.status, 200);
+    assert.match(page.text, /<html lang="ar" dir="rtl">/);
+    const csp = page.headers.get('content-security-policy')!;
+    assert.match(csp, /default-src 'none'/);
+    assert.match(csp, /frame-ancestors 'none'/);
+    assert.doesNotMatch(csp, /unsafe|\*|https?:/);
+    for (const path of ['', 'view.js', 'view.css', 'api/home', 'api/nothing']) {
+      const r = await get(s.url + path);
+      assert.equal(r.headers.get('x-content-type-options'), 'nosniff', path);
+      assert.equal(r.headers.get('cache-control'), 'no-store', path);
+      assert.equal(r.headers.get('access-control-allow-origin'), null, path);
+      assert.ok(r.headers.get('content-security-policy'), path);
+    }
+    assert.match((await get(s.url + 'view.js')).headers.get('content-type')!, /^text\/javascript/);
+    assert.match((await get(s.url + 'api/home')).headers.get('content-type')!, /^application\/json/);
+    for (const method of ['POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']) {
+      const r = await fetch(s.url + 'api/home', { method });
+      assert.equal(r.status, 405, method);
+      assert.equal(r.headers.get('allow'), 'GET');
+    }
+    // Another name for this address (a page elsewhere whose name was re-pointed here) is refused before anything is read.
+    const raw = (host: string, extra = '') =>
+      new Promise<string>((ok, no) => {
+        const c = connect(s.port, '127.0.0.1', () =>
+          c.write(`GET /api/home HTTP/1.1\r\nHost: ${host}\r\n${extra}Connection: close\r\n\r\n`)
+        );
+        let b = '';
+        c.on('data', (x: Buffer) => (b += x));
+        c.on('end', () => ok(b));
+        c.on('error', no);
+      });
+    assert.match(await raw('evil.example'), /^HTTP\/1\.1 403/);
+    assert.match(await raw(`evil.example:${s.port}`), /^HTTP\/1\.1 403/);
+    assert.match(await raw(`127.0.0.1:${s.port + 1}`), /^HTTP\/1\.1 403/);
+    assert.match(await raw(`127.0.0.1:${s.port}`), /^HTTP\/1\.1 200/);
+    assert.match(await raw(`localhost:${s.port}`), /^HTTP\/1\.1 200/);
+    assert.match(await raw(`127.0.0.1:${s.port}`, 'Origin: http://evil.example\r\n'), /^HTTP\/1\.1 403/);
+    assert.match(await raw(`127.0.0.1:${s.port}`, 'Sec-Fetch-Site: cross-site\r\n'), /^HTTP\/1\.1 403/);
+    for (const path of [
+      '../package.json',
+      '..%2f..%2fpackage.json',
+      'view/../../package.json',
+      'view.ts',
+      'api/p/nobody',
+      'api/p/mgr/plan/zzz',
+      '%E0%A4%A'
+    ])
+      assert.ok([400, 404].includes((await get(s.url + path)).status), path);
+  } finally {
+    await s.close();
+    m.cleanup();
+  }
+});
+
+test('live: nothing is sent while the record stands, and one message follows a change', async () => {
+  const m = manager();
+  working(m);
+  const s = await serve({ files: [m.folder], port: 0, trust: true, pollMs: 40 });
+  try {
+    const res = await fetch(s.url + 'api/events');
+    assert.match(res.headers.get('content-type')!, /^text\/event-stream/);
+    const reader = res.body!.getReader(),
+      dec = new TextDecoder();
+    let got = '';
+    const until = async (re: RegExp, ms: number) => {
+      const stop = Date.now() + ms;
+      while (!re.test(got) && Date.now() < stop) {
+        const r = await Promise.race([reader.read(), new Promise<null>(ok => setTimeout(() => ok(null), 60))]);
+        if (r && !r.done) got += dec.decode(r.value);
+      }
+      return re.test(got);
+    };
+    assert.ok(await until(/data: 1\n/, 2000), 'the version it starts at');
+    const v1 = (await (await fetch(s.url + 'api/home')).json()).v;
+    await new Promise(ok => setTimeout(ok, 250));
+    assert.doesNotMatch(got, /data: 2/, 'an unchanged record sends no update');
+    m.d.event('paused', {});
+    assert.ok(await until(/data: 2\n/, 3000), 'a change is told once');
+    assert.equal((await (await fetch(s.url + 'api/home')).json()).v, v1 + 1);
+    await reader.cancel();
+  } finally {
+    await s.close();
+    m.cleanup();
+  }
+});
+
+test('the port: the next free one when the default is busy; an asked port that is busy is an error that names it', async () => {
+  const busy = createServer();
+  const taken = await new Promise<boolean>(ok => {
+    busy.once('error', () => ok(false));
+    busy.listen(DEFAULT_PORT, '127.0.0.1', () => ok(true));
+  });
+  const m = manager();
+  try {
+    working(m);
+    const s = await serve({ files: [m.folder], trust: true });
+    try {
+      assert.ok(
+        s.port > DEFAULT_PORT && s.port <= DEFAULT_PORT + 50,
+        'something holds the default (this test or another program): the next free one'
+      );
+      await assert.rejects(
+        serve({ files: [m.folder], trust: true, port: s.port }),
+        new RegExp(`port ${s.port} is in use`)
+      );
+    } finally {
+      await s.close();
+    }
+  } finally {
+    if (taken) await new Promise(ok => busy.close(ok));
+    m.cleanup();
+  }
+});
+
+test('the snapshot: one file with the page and its data, private, refused inside the target project and beside the record', () => {
+  const m = manager();
+  try {
+    const h = working(m),
+      out = join(m.root, 'out', 'snap.html');
+    mkdirSync(dirname(out));
+    const r = snapshot({ files: [m.folder], out, trust: true }),
+      html = readFileSync(out, 'utf8');
+    assert.equal(r.file, out);
+    assert.equal(r.bytes, Buffer.byteLength(html));
+    assert.doesNotMatch(html, /<link|src=/, 'nothing left to fetch');
+    const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)![1];
+    assert.match(csp, /default-src 'none'; script-src 'sha256-[^']+'; style-src 'sha256-[^']+'/);
+    assert.doesNotMatch(csp, /unsafe/);
+    const js = html.match(/<script>(.*?)<\/script>/s)![1];
+    assert.ok(
+      csp.includes(createHash('sha256').update(js).digest('base64')),
+      'the policy names exactly the script in the file'
+    );
+    const data = JSON.parse(html.match(/id="snapshot">(.*?)<\/script>/s)![1]);
+    assert.equal(data.snapshot, true);
+    assert.deepEqual(Object.keys(data.projects), ['mgr']);
+    assert.deepEqual(Object.keys(data.projects.mgr.plans), [h.slice(0, 12)]);
+    assert.deepEqual(Object.keys(data.projects.mgr.plans[h.slice(0, 12)].tasks), ['T1', 'T2']);
+    if (process.platform !== 'win32') assert.equal((statSync(out).mode & 0o777).toString(8), '600');
+    assert.throws(
+      () => snapshot({ files: [m.folder], out: join(m.project, 'snap.html'), trust: true }),
+      /not written inside the target project/
+    );
+    mkdirSync(join(m.project, 'deep'));
+    assert.throws(
+      () => snapshot({ files: [m.folder], out: join(m.project, 'deep', 'snap.html'), trust: true }),
+      /not written inside the target project/
+    );
+    assert.throws(
+      () => snapshot({ files: [m.folder], out: join(dirname(m.file), 'snap.html'), trust: true }),
+      /not written beside a record/
+    );
+    assert.deepEqual(readdirSync(m.project), ['deep']);
+    assert.deepEqual(readdirSync(join(m.project, 'deep')), []);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('several managers: a missing record, a file that is no record and a copied folder are each said as such, and the others still show', async () => {
+  const good = manager('good'),
+    copied = manager('original');
+  try {
+    working(good);
+    working(copied);
+    copied.close();
+    const copy = join(copied.root, 'copy', 'instance');
+    mkdirSync(copy, { recursive: true });
+    copyFileSync(copied.file, join(copy, 'state.sqlite'));
+    const junk = join(good.root, 'junk');
+    mkdirSync(join(junk, 'instance'), { recursive: true });
+    writeFileSync(join(junk, 'instance', 'state.sqlite'), 'this is not a database');
+    const empty = join(good.root, 'empty');
+    mkdirSync(join(empty, 'instance'), { recursive: true });
+    new Director(join(empty, 'instance', 'state.sqlite')).close();
+    const none = join(good.root, 'none');
+    const s = await serve({
+      files: [none, junk, good.folder, dirname(copy), empty, copied.folder, good.folder],
+      port: 0
+    });
+    try {
+      const home = await (await fetch(s.url + 'api/home')).json();
+      assert.deepEqual(
+        home.projects.map((p: any) => [p.slug, p.state]),
+        [
+          ['none', 'missing'],
+          ['junk', 'unreadable'],
+          ['good', 'ok'],
+          ['copy', 'copy'],
+          ['empty', 'empty'],
+          ['original', 'ok']
+        ],
+        'in the order asked, one named twice shown once'
+      );
+      assert.ok(
+        home.projects.every((p: any) => p.state === 'ok' || (typeof p.problem === 'string' && p.problem.length > 5))
+      );
+      assert.equal(home.projects[2].plan.state, 'running');
+      const broken = await (await fetch(s.url + 'api/p/copy')).json();
+      assert.equal(broken.state, 'copy');
+      assert.ok(!('plans' in broken), 'nothing of a refused record is shown');
+      assert.ok(!existsSync(join(none, 'instance')), 'a folder with no record is not made');
+      assert.deepEqual(readdirSync(join(junk, 'instance')), ['state.sqlite']);
+    } finally {
+      await s.close();
+    }
+  } finally {
+    good.cleanup();
+    copied.cleanup();
+  }
+});
+
+test('where a record is: FOLDER/instance/state.sqlite, FOLDER/state.sqlite, or the file itself', () => {
+  const m = manager();
+  try {
+    assert.equal(locate(m.folder), m.file);
+    assert.equal(locate(m.file), m.file);
+    const flat = join(m.root, 'flat');
+    mkdirSync(flat);
+    writeFileSync(join(flat, 'state.sqlite'), '');
+    assert.equal(locate(flat), join(flat, 'state.sqlite'));
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('the command: view --snapshot writes the file for this manager and --also adds another; the help names it', () => {
+  const a = manager('one'),
+    b = manager('two');
+  try {
+    working(a);
+    working(b);
+    a.close();
+    b.close();
+    const cli = join(ROOT, 'src/cli.ts'),
+      out = join(a.root, 'snap.html'),
+      go = (...args: string[]) =>
+        spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', cli, ...args], {
+          encoding: 'utf8',
+          env: { ...process.env, DIRECTOR_NO_RELAY: '1', DIRECTOR_LAUNCHCTL: 'off' }
+        });
+    const r = go('view', '--state', a.file, '--also', b.folder, '--snapshot', out);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /Snapshot written: .*snap\.html \(2 managers/);
+    const data = JSON.parse(readFileSync(out, 'utf8').match(/id="snapshot">(.*?)<\/script>/s)![1]);
+    assert.deepEqual(
+      data.home.projects.map((p: any) => [p.slug, p.state]),
+      [
+        ['one', 'ok'],
+        ['two', 'ok']
+      ]
+    );
+    const inside = go('view', '--state', a.file, '--snapshot', join(a.project, 's.html'));
+    assert.equal(inside.status, 1);
+    assert.match(inside.stderr, /not written inside the target project/);
+    assert.match(go('view', '--state', a.file, '--port', 'x').stderr, /view --port N/);
+    assert.match(go('help').stdout, /^  view \[--also FOLDER\[,FOLDER\]\] \[--port N\] \| view --snapshot FILE/m);
+    assert.deepEqual(readdirSync(dirname(a.file)), ['state.sqlite'], 'the command left nothing beside the record');
+  } finally {
+    a.cleanup();
+    b.cleanup();
+  }
+});

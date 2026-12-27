@@ -406,6 +406,12 @@ type PlanRow = {
   to: number | null;
   open: boolean;
 };
+/** An approval as it was recorded. One taken under the mandate is the mandate's: it carries no words of the owner, whatever the event holds. */
+const approval = (e: any) => ({
+  at: e.time,
+  via: str(e.via, 20),
+  said: e.via === 'mandate' ? null : str(e.ownerSaid, 600)
+});
 function plansOf(b: Base): PlanRow[] {
   const amended = new Set(b.history.map(h => h.amends).filter(Boolean)),
     byHash = new Map(b.history.map(h => [h.hash, h])),
@@ -425,7 +431,7 @@ function plansOf(b: Base): PlanRow[] {
       current = b.plan?.hash === t.hash,
       ap = evOf('plan_approved', root)[0],
       // A draft that was replaced before any approval is not a plan the owner knows.
-      approved = ap ? { at: ap.time, via: str(ap.via, 20), said: str(ap.ownerSaid, 600) } : null;
+      approved = ap ? approval(ap) : null;
     if (!approved && !current) continue;
     const prepared = evOf('plan_prepared', root).at(-1)?.time ?? null,
       amendments = chain
@@ -438,7 +444,7 @@ function plansOf(b: Base): PlanRow[] {
             hash: short(h),
             prepared: pr?.time ?? null,
             added: list(pr?.added, 30, 60),
-            approved: a ? { at: a.time, via: str(a.via, 20), said: str(a.ownerSaid, 600) } : null
+            approved: a ? approval(a) : null
           };
         }),
       lastApproval = Math.max(...[approved?.at, ...amendments.map(a => a.approved?.at)].map(x => ms(x) ?? -Infinity)),
@@ -1438,14 +1444,17 @@ const verdictOf = (r: any) =>
                 .slice(0, 40)
                 .map(([k, v]) => ({ text: k.slice(0, 600), met: v === true }))
             : null,
+        // 0.14 keeps a risk on a finding, and a blocking one without a known risk is `unsaid`. A record that kept none shows none.
         findings: Array.isArray(r.findings)
-          ? r.findings.slice(0, 50).map((f: any) => ({
+          ? r.findings.slice(0, 50).map((f: any, _i: number, all: any[]) => ({
               severity: f?.severity === 'blocking' ? 'blocking' : 'non_blocking',
               criterion: str(f?.criterion, 400),
               claim: str(f?.claim, 1000),
               evidence: str(f?.evidence, 2000),
               challenge: str(f?.challenge, 1500),
-              ...(f && 'risk' in f ? { risk: Object.hasOwn(RISK, f.risk) ? f.risk : 'unsaid' } : {})
+              ...(all.some(x => x && typeof x === 'object' && 'risk' in x)
+                ? { risk: Object.hasOwn(RISK, f?.risk) ? f.risk : 'unsaid' }
+                : {})
             }))
           : null
       }
@@ -1607,13 +1616,11 @@ export function shapeTask(p: Project, key: string, id: string, now = Date.now())
             via: str(t.acceptance.via, 20)
           }
         : null,
-      advisories: (Array.isArray(t.advisories) ? t.advisories : [])
-        .slice(0, 50)
-        .map((f: any) => ({
-          claim: str(f?.claim, 1000),
-          evidence: str(f?.evidence, 2000),
-          challenge: str(f?.challenge, 1500)
-        })),
+      advisories: (Array.isArray(t.advisories) ? t.advisories : []).slice(0, 50).map((f: any) => ({
+        claim: str(f?.claim, 1000),
+        evidence: str(f?.evidence, 2000),
+        challenge: str(f?.challenge, 1500)
+      })),
       commit: commit?.commit ? { id: short(commit.commit), at: str(commit.at, 40) } : null,
       events: b.events
         .filter(
