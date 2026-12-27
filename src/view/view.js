@@ -237,7 +237,7 @@
       rl_keep: 'تبقى كما هي',
       risk_security: 'خطر أمني',
       risk_data_loss: 'خطر فقد بيانات',
-      risk_other: 'خطر آخر',
+      risk_other: 'بلا خطر أمني أو على البيانات',
       risk_unsaid: 'الخطر لم يُذكر',
       questions: 'أسئلة المدير',
       recommends: 'توصية المدير',
@@ -474,6 +474,109 @@
       verifiedOf_2: '{1} مثبتة من مهمتين',
       verifiedOf_n: '{1} مثبتة من {0} مهام',
       verifiedOf_m: '{1} مثبتة من {0} مهمة',
+      ev_list_decided: 'قرّر المالك في بند من قائمته',
+      ev_owner_letter: 'أُرسلت إلى المالك رسالة واحدة بما ينتظره',
+      ev_question_answered: 'أجاب المالك سؤالًا',
+      ev_question_asked: 'سُجّل سؤال للمالك',
+      ev_stage_exit_checked: 'شُغّلت فحوص نهاية المرحلة',
+      ev_stage_exit_interrupted: 'انقطعت فحوص نهاية المرحلة',
+      ev_stage_exit_unsure: 'فحوص نهاية المرحلة لم تحكم بشيء',
+      ev_task_held: 'حُجزت المهمة لقرار المالك',
+      ev_tasks_dropped: 'خرجت مهام من الخطة بقرار المالك',
+      ev_work_kept_aside: 'حُفظ عمل المهمة خارج الفرع',
+      ev_work_put_back: 'أُعيد عمل المهمة إلى المشروع',
+      s_held: 'محجوزة لقرارك',
+      s_taking: 'أخذتَها، وعملها يعود',
+      s_dropped: 'خارج الخطة بقرارك',
+      mandateBadge: 'تفويض: {0}',
+      m_activeLong: 'العمل يمضي دونك',
+      away: 'منذ آخر ما قلته',
+      awaySaid: '{0}، {1}: ',
+      awayNone: 'لا كلام مسجّل لك في هذا السجل',
+      awayNothing: 'لم يمضِ شيء منذها',
+      aw_plans_1: 'خطة واحدة أُجيزت بالتفويض',
+      aw_plans_2: 'خطتان أُجيزتا بالتفويض',
+      aw_plans_n: '{0} خطط أُجيزت بالتفويض',
+      aw_plans_m: '{0} خطة أُجيزت بالتفويض',
+      aw_adds_1: 'إضافة مهام واحدة أُجيزت',
+      aw_adds_2: 'إضافتا مهام أُجيزتا',
+      aw_adds_n: '{0} إضافات مهام أُجيزت',
+      aw_adds_m: '{0} إضافة مهام أُجيزت',
+      aw_tasks_1: 'مهمة واحدة ثُبّتت',
+      aw_tasks_2: 'مهمتان ثُبّتتا',
+      aw_tasks_n: '{0} مهام ثُبّتت',
+      aw_tasks_m: '{0} مهمة ثُبّتت',
+      aw_stages_1: 'مرحلة واحدة أُقفلت بفحوصها',
+      aw_stages_2: 'مرحلتان أُقفلتا بفحوصهما',
+      aw_stages_n: '{0} مراحل أُقفلت بفحوصها',
+      aw_stages_m: '{0} مرحلة أُقفلت بفحوصها',
+      aw_aside_1: 'مهمة واحدة وُضعت جانبًا لمراجعتك',
+      aw_aside_2: 'مهمتان وُضعتا جانبًا لمراجعتك',
+      aw_aside_n: '{0} مهام وُضعت جانبًا لمراجعتك',
+      aw_aside_m: '{0} مهمة وُضعت جانبًا لمراجعتك',
+      aw_held_1: 'مهمة واحدة حُجزت لقرارك',
+      aw_held_2: 'مهمتان حُجزتا لقرارك',
+      aw_held_n: '{0} مهام حُجزت لقرارك',
+      aw_held_m: '{0} مهمة حُجزت لقرارك',
+      aw_waits_1: 'وأمر واحد ينتظرك الآن',
+      aw_waits_2: 'وأمران ينتظرانك الآن',
+      aw_waits_n: 'و{0} أمور تنتظرك الآن',
+      aw_waits_m: 'و{0} أمرًا ينتظرك الآن',
+      aw_nowaits: 'ولا شيء ينتظرك الآن',
+      decidedWithout: 'ما تقرَّر دونك',
+      dw_plan: 'خطة أجازها التفويض',
+      dw_added: 'إضافة مهام أجازها التفويض',
+      dw_stage: 'مرحلة أقفلها المحرّك بفحوصها',
+      dw_usable: 'تقدر تستخدم الآن',
+      dw_on: 'على {0}',
+      fiveConditions: 'الشروط الخمسة',
+      whatWasRead: 'ما قُرئ',
+      otherDecisions: 'قرارات لم تُجِز',
+      dec_hidden: 'مسجَّل، ويُعرض بعد أن تجيب أنت',
+      dec_none: 'المقرِّر لم يحكم',
+      rl_held: 'محجوزة: تنتظر قرارك',
+      rl_look: 'للمراجعة متى شئت',
+      rl_openFix: 'قررتَ إصلاحها ولم تأخذها مهمة بعد',
+      rl_fixedBy: 'تُصلَح في المهمة {0}',
+      rl_taken: 'أخذتَها كما هي',
+      rl_leftOut: 'تُركت خارج الخطة',
+      rl_sayOne: 'قل للمدير أحدهما',
+      rl_failedChecks: 'فحوصها الآلية لا تنجح',
+      rl_failedReview: 'ملاحظة المراجع قائمة',
+      decisionRow: 'قرار التفويض',
+      st_decide: 'المقرِّر',
+      r_decided_go: 'أجاز الخطة',
+      r_decided_back: 'أعادها إلى المدير',
+      r_decided_owner: 'القرار للمالك',
+      r_decided_hidden: 'مسجَّل',
+      r_no_judgement: 'بلا حكم',
+      whyNoJudgement: 'لماذا لم يحكم',
+      onAdded: 'عن مهام أُضيفت',
+      byCodeOnly: 'حسمه الكود دون تشغيل المقرِّر',
+      sc_passed: 'فحوص نهاية المرحلة {0} ناجحة على {1}',
+      sc_failed: 'فحوص نهاية المرحلة {0} لم تنجح على {1}: {2}',
+      sc_round: 'الجولة {0} من 3',
+      sc_needsPlan: 'المرحلة تحتاج خطة أخرى',
+      sc_unsure: 'فحوص نهاية المرحلة {0} لم تحكم بشيء بعد؛ المحاولة {1}',
+      sc_cannot: 'فحوص نهاية المرحلة {0} لا تُشغَّل الآن',
+      retryAtSaid: 'تعود حصة المقرِّر {0}',
+      entryOf: 'بند القائمة {0}',
+      answersEntry: 'تصلح {0}',
+      asideNote: 'وُضعت جانبًا بالتفويض بعد كل إصلاحاتها: عملها على الفرع وفحوصها ناجحة، وملاحظة المراجع في قائمتك',
+      shadowAgreed: 'في التجربة: وافق المقرِّر رأيك في {0} من {1}',
+      shadowWaiting: 'بلا جواب منك بعد: {0}',
+      underIt: 'مضى تحته: {0}',
+      ownerWords: 'كلماتك',
+      mb_active: 'ساري',
+      mb_shadow: 'تجربة',
+      mb_suspended: 'معلّق',
+      mb_revoked: 'مسحوب',
+      mb_ended: 'انتهى',
+      mb_other: 'غير معروف',
+      s_aside: 'وُضعت جانبًا بالتفويض',
+      stageN: 'المرحلة {0}',
+      dec_plan_stuck: 'أجاز التفويض الخطة، ولم يمكن اعتمادها بعد',
+      dec_amendment_stuck: 'أجاز التفويض الإضافة، ولم يمكن اعتمادها بعد',
       u_d: 'ي',
       u_h: 'س',
       u_m: 'د',
@@ -713,7 +816,7 @@
       rl_keep: 'kept as it is',
       risk_security: 'Security risk',
       risk_data_loss: 'Data-loss risk',
-      risk_other: 'Other risk',
+      risk_other: 'No security or data risk',
       risk_unsaid: 'Risk not said',
       questions: 'The manager’s questions',
       recommends: 'The manager recommends',
@@ -950,6 +1053,109 @@
       verifiedOf_2: '{1} verified of 2 tasks',
       verifiedOf_n: '{1} verified of {0} tasks',
       verifiedOf_m: '{1} verified of {0} tasks',
+      ev_list_decided: 'The owner decided on an entry of his list',
+      ev_owner_letter: 'One message was sent to the owner with what waits for him',
+      ev_question_answered: 'The owner answered a question',
+      ev_question_asked: 'A question for the owner was recorded',
+      ev_stage_exit_checked: 'The stage’s exit checks were run',
+      ev_stage_exit_interrupted: 'The stage’s exit checks were interrupted',
+      ev_stage_exit_unsure: 'The stage’s exit checks judged nothing',
+      ev_task_held: 'The task was held for the owner’s decision',
+      ev_tasks_dropped: 'Tasks left the plan by the owner’s decision',
+      ev_work_kept_aside: 'The task’s work was kept beside the branch',
+      ev_work_put_back: 'The task’s work was put back into the project',
+      s_held: 'Held for you',
+      s_taking: 'Taken; its work is coming back',
+      s_dropped: 'Out of the plan by your word',
+      mandateBadge: 'Mandate: {0}',
+      m_activeLong: 'work goes on without you',
+      away: 'Since you last spoke',
+      awaySaid: '{0}, {1}: ',
+      awayNone: 'No words of yours are on record here',
+      awayNothing: 'Nothing went on since then',
+      aw_plans_1: '1 plan passed by the mandate',
+      aw_plans_2: '2 plans passed by the mandate',
+      aw_plans_n: '{0} plans passed by the mandate',
+      aw_plans_m: '{0} plans passed by the mandate',
+      aw_adds_1: '1 addition of tasks passed',
+      aw_adds_2: '2 additions of tasks passed',
+      aw_adds_n: '{0} additions of tasks passed',
+      aw_adds_m: '{0} additions of tasks passed',
+      aw_tasks_1: '1 task verified',
+      aw_tasks_2: '2 tasks verified',
+      aw_tasks_n: '{0} tasks verified',
+      aw_tasks_m: '{0} tasks verified',
+      aw_stages_1: '1 stage closed by its checks',
+      aw_stages_2: '2 stages closed by their checks',
+      aw_stages_n: '{0} stages closed by their checks',
+      aw_stages_m: '{0} stages closed by their checks',
+      aw_aside_1: '1 task set aside for you to look at',
+      aw_aside_2: '2 tasks set aside for you to look at',
+      aw_aside_n: '{0} tasks set aside for you to look at',
+      aw_aside_m: '{0} tasks set aside for you to look at',
+      aw_held_1: '1 task held for your decision',
+      aw_held_2: '2 tasks held for your decision',
+      aw_held_n: '{0} tasks held for your decision',
+      aw_held_m: '{0} tasks held for your decision',
+      aw_waits_1: 'and 1 thing waits for you now',
+      aw_waits_2: 'and 2 things wait for you now',
+      aw_waits_n: 'and {0} things wait for you now',
+      aw_waits_m: 'and {0} things wait for you now',
+      aw_nowaits: 'and nothing waits for you now',
+      decidedWithout: 'What was decided without you',
+      dw_plan: 'A plan the mandate passed',
+      dw_added: 'Added tasks the mandate passed',
+      dw_stage: 'A stage the engine closed by its checks',
+      dw_usable: 'You can use now',
+      dw_on: 'on {0}',
+      fiveConditions: 'The five conditions',
+      whatWasRead: 'what was read',
+      otherDecisions: 'Decisions that did not pass',
+      dec_hidden: 'On record; shown once you have answered',
+      dec_none: 'The decider gave no judgement',
+      rl_held: 'Held: waits for your decision',
+      rl_look: 'To look at whenever you like',
+      rl_openFix: 'You decided it be put right; no task has taken it up yet',
+      rl_fixedBy: 'Put right in task {0}',
+      rl_taken: 'You took it as it is',
+      rl_leftOut: 'Left out of the plan',
+      rl_sayOne: 'Say one of these to the manager',
+      rl_failedChecks: 'Its machine checks do not pass',
+      rl_failedReview: 'The reviewer’s finding stands',
+      decisionRow: 'The mandate’s decision',
+      st_decide: 'Decider',
+      r_decided_go: 'Passed the plan',
+      r_decided_back: 'Sent it back',
+      r_decided_owner: 'The owner decides',
+      r_decided_hidden: 'On record',
+      r_no_judgement: 'No judgement',
+      whyNoJudgement: 'Why it judged nothing',
+      onAdded: 'About added tasks',
+      byCodeOnly: 'Settled by code, with no run of the decider',
+      sc_passed: 'The exit checks of stage {0} passed on {1}',
+      sc_failed: 'The exit checks of stage {0} did not pass on {1}: {2}',
+      sc_round: 'round {0} of 3',
+      sc_needsPlan: 'the stage needs another plan',
+      sc_unsure: 'The exit checks of stage {0} judged nothing yet; try {1}',
+      sc_cannot: 'The exit checks of stage {0} cannot run now',
+      retryAtSaid: 'The decider’s allowance returns {0}',
+      entryOf: 'List entry {0}',
+      answersEntry: 'Puts {0} right',
+      asideNote: 'Set aside by the mandate after all its repairs: its work is on the branch, its checks pass, and the reviewer’s finding is on your list',
+      shadowAgreed: 'In shadow: the decider said what you said in {0} of {1}',
+      shadowWaiting: 'not answered by you yet: {0}',
+      underIt: 'Went on under it: {0}',
+      ownerWords: 'Your words',
+      mb_active: 'active',
+      mb_shadow: 'shadow',
+      mb_suspended: 'suspended',
+      mb_revoked: 'revoked',
+      mb_ended: 'ended',
+      mb_other: 'unknown',
+      s_aside: 'Set aside by the mandate',
+      stageN: 'stage {0}',
+      dec_plan_stuck: 'The mandate passed the plan; its approval cannot be made yet',
+      dec_amendment_stuck: 'The mandate passed the addition; its approval cannot be made yet',
       u_d: 'd',
       u_h: 'h',
       u_m: 'm',
@@ -1234,11 +1440,13 @@
   /** Standing still is said in red only after three minutes: a manager between two commands is not a standstill. */
   const stalled = p => !!p.idle && now() - T(p.idle.since) >= 180000;
   const blindRun = p => p.running.length > 0 && p.relay.state !== 'alive';
+  /** What waits for the owner's word now. The review list is his to look at whenever he likes: it is listed, and makes no project wait. */
+  const hard = p => p.waits.filter(w => !w.soft);
   function stateOf(p) {
     if (p.state !== 'ok') return ['bad', 'b_broken', 'warn'];
     if (blindRun(p)) return ['bad', 'b_blind', 'warn'];
     if (stalled(p)) return ['bad', 'b_idle', 'pause'];
-    if (p.waits.length) return ['wait', 'b_wait', 'bell'];
+    if (hard(p).length) return ['wait', 'b_wait', 'bell'];
     if (p.running.length || p.checking) return ['run', 'b_run', 'play'];
     if (p.stops.length) return ['wait', 'b_stop', 'pause'];
     if (p.ended) return p.ended.state === 'complete' ? ['ok', 'b_done', 'check'] : ['q', 'b_abandoned', 'x'];
@@ -1249,7 +1457,7 @@
   function need(x, open) {
     const w = x.w;
     return h(
-      `div.need${x.alert ? '.alert' : ''}${w && w.tier === 'manager' ? '.manager' : ''}${open ? '.open' : ''}`,
+      `div.need${x.alert ? '.alert' : ''}${(w && w.tier === 'manager') || x.soft ? '.manager' : ''}${open ? '.open' : ''}`,
       { 'data-k': x.id },
       h(
         'button',
@@ -1267,12 +1475,33 @@
             w ? w.body.map((b, i) => h('div.body', { 'data-k': 'b' + i }, b.label ? h('span.lbl', null, tx(b.label), ': ') : null, b.ours ? h('span', null, ours(tx(b.ours))) : rec('span', b.text))) : null,
             w && w.does.length ? [h('div.lbl', null, t('doYou')), h('ul.acts', null, w.does.map(a => h('li', null, ours(tx(a)))))] : null,
             w && web(w.link) ? h('a.lnk', { href: web(w.link), target: '_blank', rel: 'noreferrer noopener' }, ltr('span', w.link)) : null,
-            w && w.say.length ? [h('div.lbl', null, t('sayTo')), h('div.say', null, w.say.map((s, i) => h('div.word', { 'data-k': 's' + i }, h('span.w', null, ours(tx(s))), S.notCopied === tx(s) ? h('span.wn.bad', { role: 'status' }, t('copyHow')) : s.note ? h('span.wn', null, ours(tx(s.note))) : null, h('button.copy', { type: 'button', 'data-copy': tx(s) }, S.copied === tx(s) ? t('copied') : t('copy')))))] : null,
+            w && w.say.length ? [h('div.lbl', null, t('sayTo')), sayRows(w.say)] : null,
+            w && w.entries ? h('div.entries', null, w.entries.map(e => entryBox(e, x.slug, true))) : null,
             w && w.hint ? h('div.hint', null, ours(tx(w.hint))) : null,
             w && w.exit ? [h('div.lbl', { css: { 'margin-top': '8px' } }, t('exit')), h('div.body', null, ours(tx(w.exit)))] : null,
             x.to ? h('a.btn', { href: x.to }, x.toText) : null
           )
         : null
+    );
+  }
+  /** The words he can say, each with a copy button. */
+  const sayRows = say =>
+    h(
+      'div.say',
+      null,
+      say.map((s, i) => h('div.word', { 'data-k': 's' + i }, h('span.w', null, ours(tx(s))), S.notCopied === tx(s) ? h('span.wn.bad', { role: 'status' }, t('copyHow')) : s.note ? h('span.wn', null, ours(tx(s.note))) : null, h('button.copy', { type: 'button', 'data-copy': tx(s) }, S.copied === tx(s) ? t('copied') : t('copy'))))
+    );
+  /** One entry of the owner's list, as `./director list` says it: the task, the risk, the finding, and what he can say of it. */
+  function entryBox(e, slug, open) {
+    const status = e.decided ? (e.decided.as === 'fix' ? (e.by ? t('rl_fixedBy', e.by) : t('rl_openFix')) : e.result === 'left_out' ? t('rl_leftOut') : e.held ? t('rl_taken') : t('rl_keep')) : e.held ? t('rl_held') : t('rl_look');
+    return h(
+      'div.entry',
+      { 'data-k': e.id },
+      h('div.l1', null, bdi(e.id, 'tid'), e.planKey && e.taskId && slug ? h('a', { href: href(slug, e.planKey, e.taskId) }, bdi(e.taskId)) : bdi(e.taskId || ''), h(`span.tag.${e.risk === 'other' ? 'q' : 'bad'}`, null, t('risk_' + e.risk)), e.stage ? h('span.dim', null, ours(t('stageN', e.stage))) : null, h('span.dim', null, status)),
+      h('div.sub', null, t(e.failed === 'checks' ? 'rl_failedChecks' : 'rl_failedReview')),
+      e.finding ? rec('div.body', e.finding) : null,
+      e.decided && e.decided.said ? h('div.sub', null, h('span.lbl', null, t('ownerWords'), ': '), rec('span.quote', e.decided.said)) : null,
+      !e.decided && !e.held && open ? [h('div.lbl', null, t('rl_sayOne')), sayRows(e.say), h('div.lbl', { css: { 'margin-top': '8px' } }, t('exit')), h('div.body', null, ours(tx(e.exit)))] : null
     );
   }
   function needsOf(p, many) {
@@ -1281,7 +1510,7 @@
       name = many ? p.name : null;
     if (blindRun(p)) rows.push({ id: `a:${p.slug}`, alert: true, tag: t('a_blind'), name, what: t(p.relay.state === 'dead' ? 'relayDead' : 'relayOffRun'), since: p.running[0].since, to: planTo, toText: t('openPlan') });
     else if (stalled(p)) rows.push({ id: `i:${p.slug}`, alert: true, tag: t('a_idle'), name, what: `${t('idleNow')}: ${t('idleSub')}${p.relay.state !== 'alive' ? t('comma') + t('idleNoWake') : ''}`, since: p.idle.since, to: planTo, toText: t('openPlan') });
-    for (const w of p.waits) rows.push({ id: `w:${p.slug}:${w.key}`, tag: t('needs'), name, what: tx(w.title), since: w.since, w, to: w.taskId && w.planKey ? href(p.slug, w.planKey, w.taskId) : w.planKey ? href(p.slug, w.planKey) : null, toText: w.taskId ? t('openTask') : t('openPlan') });
+    for (const w of p.waits) rows.push({ id: `w:${p.slug}:${w.key}`, slug: p.slug, soft: !!w.soft, tag: t(w.soft ? 'rl_look' : 'needs'), name, what: tx(w.title), since: w.since, w, to: w.taskId && w.planKey ? href(p.slug, w.planKey, w.taskId) : w.planKey ? href(p.slug, w.planKey) : null, toText: w.taskId ? t('openTask') : t('openPlan') });
     return rows;
   }
   const stopsOf = p => p.stops.map(w => ({ id: `s:${p.slug}:${w.key}`, tag: t('b_stop'), what: tx(w.title), since: w.since, w, to: w.taskId && w.planKey ? href(p.slug, w.planKey, w.taskId) : w.planKey ? href(p.slug, w.planKey) : null, toText: w.taskId ? t('openTask') : t('openPlan') }));
@@ -1312,7 +1541,7 @@
       r
         ? h(`div.nowbox${r.role === 'executor' ? '' : '.rev'}`, { 'data-k': 'now' }, h('i.ric.pulse', null, icon(r.kind === 'decide' ? 'flag' : r.role === 'reviewer' ? 'eye' : 'code')), h('div.tx', null, r.kind === 'decide' ? h('b', null, dc ? t(`dec_${dc.what}_deciding`) : t('deciderReads')) : h('b', null, t('onTask', roleWord(r.role)), ' ', bdi(r.taskId)), h('span', { dir: 'ltr' }, r.model || '')), h('span.clock', { 'data-clock': T(r.since), dir: 'ltr' }, clockOf(now() - T(r.since))))
         : dc && !p.checking
-          ? h('div.nowbox.quiet', { 'data-k': 'now' }, h('i.ric', null, icon('flag')), h('div.tx', null, h('b', null, t(`dec_${dc.what}_${dc.state}`)), h('span', null, t('decSub'))), dc.since ? h('span.clock', { 'data-clock': T(dc.since), dir: 'ltr' }, clockOf(now() - T(dc.since))) : null)
+          ? h('div.nowbox.quiet', { 'data-k': 'now' }, h('i.ric', null, icon('flag')), h('div.tx', null, h('b', null, t(`dec_${dc.what}_${dc.state}`)), h('span', null, dc.state === 'wanted' && dc.retryAt && T(dc.retryAt) > now() ? t('retryAtSaid', when(dc.retryAt)) : t('decSub'))), dc.since ? h('span.clock', { 'data-clock': T(dc.since), dir: 'ltr' }, clockOf(now() - T(dc.since))) : null)
           : h(
             'div.nowbox.quiet',
             { 'data-k': 'now' },
@@ -1323,13 +1552,15 @@
       line
     ];
   }
-  const CELL = { verified_done: ['done', 'check'], accepted: ['acc', 'check'], running: ['run', 'play'], sending: ['run', null], reported_done: ['run', null], verifying: ['run', null], needs_fix: ['fix', null], awaiting_owner: ['stop', 'warn'], blocked_external: ['stop', 'warn'], delivery_unknown: ['stop', 'warn'] };
-  const SBADGE = { verified_done: 'ok', accepted: 'acc', running: 'run', sending: 'run', reported_done: 'run', verifying: 'run', needs_fix: 'wait', awaiting_owner: 'bad', blocked_external: 'bad', delivery_unknown: 'bad' };
+  const CELL = { verified_done: ['done', 'check'], accepted: ['acc', 'check'], running: ['run', 'play'], sending: ['run', null], reported_done: ['run', null], verifying: ['run', null], needs_fix: ['fix', null], awaiting_owner: ['stop', 'warn'], blocked_external: ['stop', 'warn'], delivery_unknown: ['stop', 'warn'], held: ['own', 'hour'], taking: ['run', null], dropped: ['', 'x'] };
+  const SBADGE = { verified_done: 'ok', accepted: 'acc', running: 'run', sending: 'run', reported_done: 'run', verifying: 'run', needs_fix: 'wait', awaiting_owner: 'bad', blocked_external: 'bad', delivery_unknown: 'bad', held: 'wait', taking: 'run', dropped: 'q', aside: 'acc' };
   const PBADGE = { running: 'run', complete: 'ok', abandoned: 'q', draft: 'wait', paused: 'wait', replaced: 'q' };
   const stateBadge = s => h(`span.badge.${own(SBADGE, s) || 'q'}`, null, tv('s_', s));
   const planBadge = s => h(`span.badge.${own(PBADGE, s) || 'q'}`, null, tv('p_', s));
 
   // ---- home -----------------------------------------------------------------------------------------------------------------------------
+  /** A project where work goes on without the owner says so in one badge: the mandate, and the state it is in. */
+  const mandateBadge = p => (p.mandate ? h(`span.badge.man${p.mandate.state === 'suspended' ? '.bad' : ''}`, { 'data-k': 'mandate' }, icon('flag'), t('mandateBadge', tv('mb_', p.mandate.state))) : null);
   function card(p) {
     if (p.state !== 'ok') return h('article.panel.card', { 'data-k': p.slug }, h('div.hd', null, ltr('h3', p.folder), h('span.badge.bad', null, icon('warn'), t('b_broken'))), h('div.warnline', null, icon('warn'), h('span', null, ours(tx(p.problem)))));
     const [c, k, ic] = stateOf(p),
@@ -1337,7 +1568,7 @@
     return h(
       'article.panel.card',
       { 'data-k': p.slug },
-      h('div.hd', null, h('h3', null, h('a', { href: href(p.slug) }, bdi(p.name))), h(`span.badge.${c}`, null, icon(ic), t(k))),
+      h('div.hd', null, h('h3', null, h('a', { href: href(p.slug) }, bdi(p.name))), h('span.bgs', null, mandateBadge(p), h(`span.badge.${c}`, null, icon(ic), t(k)))),
       h(
         'div.stage',
         null,
@@ -1376,7 +1607,7 @@
     const one = (key, cls, ic, big, small, label) => h(`div.panel.stat.${cls}`, { 'data-k': key }, h('i.ic', null, icon(ic)), h('div', null, h('b', null, String(big), small ? h('small', null, ` ${small}`) : null), h('span', null, label)));
     return h('section.stats', { 'data-k': 'stats' }, one('w', waits ? 'own' : 'q', 'bell', waits, null, t('waiting')), one('r', running ? 'run' : 'q', 'play', running, null, t('runningNow')), one('d', 'ok', 'check', done, `${t('of')} ${total}`, t('tasksDone')), one('l', needed.length && alive < needed.length ? 'bad' : 'ok', 'pulse', alive, `${t('of')} ${needed.length}`, t('relayAlive')));
   }
-  const rank = p => (p.state !== 'ok' ? 4 : blindRun(p) || stalled(p) ? 0 : p.waits.length || p.running.length ? 1 : p.stops.length ? 2 : 3);
+  const rank = p => (p.state !== 'ok' ? 4 : blindRun(p) || stalled(p) ? 0 : hard(p).length || p.running.length ? 1 : p.stops.length ? 2 : 3);
   const ordered = ps => [...ps].sort((a, b) => rank(a) - rank(b) || String(b.lastWork || '').localeCompare(String(a.lastWork || '')));
   function home(d) {
     const ok = d.projects.filter(p => p.state === 'ok'),
@@ -1414,6 +1645,60 @@
       )
     ];
   }
+  /** The five conditions of a decision: each with its verdict, who judged it, and what was read. */
+  const critRows = cs => cs.map((c2, i) => h(`div.crit.${c2.verdict === 'pass' ? 'met' : 'unmet'}`, { 'data-k': 'c' + i }, icon(c2.verdict === 'pass' ? 'check' : 'x'), h('span', null, h('b', null, tv('crit_', c2.name)), `: ${t(c2.verdict === 'pass' ? 'v_pass' : 'v_fail')} (${t(c2.by === 'code' ? 'by_code' : 'by_decider')}) `, c2.evidence ? rec('span.dim', c2.evidence) : null)));
+  /** The decisions that approved nothing: sent back, the owner's, in shadow. What the mandate approved is under "decided without you". */
+  const otherDecisions = d => (d.onward ? d.decisions.filter(x => !d.onward.decided.some(y => y.decision && y.decision.id === x.id)) : d.decisions);
+  /** For a person who was away: since the last words of theirs on record, what went on, and what waits. */
+  function awayBox(d) {
+    const a = d.onward.away,
+      n = hard(d).length,
+      parts = [a.plans ? tn('aw_plans', a.plans) : null, a.additions ? tn('aw_adds', a.additions) : null, a.tasks ? tn('aw_tasks', a.tasks) : null, a.stages ? tn('aw_stages', a.stages) : null, a.aside ? tn('aw_aside', a.aside) : null, a.held ? tn('aw_held', a.held) : null].filter(Boolean);
+    return h(
+      'section.panel.sect.away',
+      { 'data-k': 'away' },
+      h('div.ph', null, icon('clock'), t('away'), h('span.count', null, a.since ? ago(a.since) : '')),
+      h('div.bd.col', null, a.since ? h('div.dim', null, t('awaySaid', eventWord({ type: a.act }), when(a.since)), rec('span.quote', a.said)) : h('div.dim', null, t('awayNone')), h('div.awline', null, parts.length ? parts.join(t('comma')) : t('awayNothing'), t('comma'), n ? tn('aw_waits', n) : t('aw_nowaits')))
+    );
+  }
+  /** The exit checks of the open stage, as the report says them. */
+  function stageChecksLine(c) {
+    const n = c.said || '';
+    const said = c.state === 'passed' ? t('sc_passed', n, c.commit || '') : c.state === 'failed' ? `${t('sc_failed', n, c.commit || '', c.failed.join(t('comma')))}${t('comma')}${c.round ? t('sc_round', c.round) : t('sc_needsPlan')}` : c.state === 'unsure' ? t('sc_unsure', n, c.tries || 1) : t('sc_cannot', n);
+    return h(`div.${c.state === 'failed' ? 'warnline' : 'okline'}`, { 'data-k': 'checks' }, icon(c.state === 'passed' ? 'check' : c.state === 'failed' ? 'warn' : 'list'), h('span', null, ours(said), c.why ? [': ', rec('span', c.why)] : null));
+  }
+  /** What was decided without the owner: each plan the mandate approved, with the five conditions, and each stage the engine closed, with its evidence. */
+  function decidedBox(d) {
+    const o = d.onward,
+      rows = [...o.decided.map(x => ({ at: x.at, plan: x })), ...o.closed.map(x => ({ at: x.at, stage: x }))].sort((x, y) => String(x.at).localeCompare(String(y.at)));
+    if (!rows.length) return null;
+    return h(
+      'section.panel.sect',
+      { 'data-k': 'decided' },
+      h('div.ph', null, icon('flag'), t('decidedWithout'), h('span.count', null, String(rows.length))),
+      h(
+        'div.rowlist',
+        null,
+        rows.map((x, i) =>
+          x.plan
+            ? h(
+                'details.row.fold',
+                { 'data-k': 'p' + i },
+                h('summary', null, `${when(x.at)}: ${t(x.plan.added ? 'dw_added' : 'dw_plan')} `, rec('bdi', `«${short(x.plan.title) || x.plan.planKey || ''}»`), x.plan.stage ? h('span.tag', null, t('stageOf', x.plan.stage.index, x.plan.stage.of)) : null),
+                x.plan.decision ? [h('div.lbl', null, t('fiveConditions')), critRows(x.plan.decision.criteria)] : null,
+                x.plan.planKey ? h('a.btn', { href: href(d.slug, x.plan.planKey) }, t('openPlan')) : null
+              )
+            : h(
+                'details.row.fold',
+                { 'data-k': 's' + i },
+                h('summary', null, `${when(x.at)}: ${t('dw_stage')} `, h('span.tag', null, ours(t('stageN', x.stage.said))), ' ', rec('bdi', x.stage.title || '')),
+                kv([[t('evidence'), rec('span', x.stage.evidence || t('notRecorded'))], x.stage.branch ? [t('d_branch'), ltr('span', x.stage.branch)] : null, x.stage.usable ? [t('dw_usable'), rec('span', x.stage.usable)] : null]),
+                x.stage.checks.map((c2, j) => h(`div.crit.${c2.ok ? 'met' : 'unmet'}`, { 'data-k': 'k' + j }, icon(c2.ok ? 'check' : 'x'), h('span', null, rec('span', c2.id || ''), c2.ms !== null ? h('span.dim', null, ` ${dur(c2.ms)}`) : null)))
+              )
+        )
+      )
+    );
+  }
   function project(d, r) {
     if (d.state !== 'ok') return [h('div.h1row', { 'data-k': 'h' }, ltr('h1', d.folder), h('span.badge.bad', null, icon('warn'), t('b_broken'))), h('p.banner.err', { 'data-k': 'p' }, ours(tx(d.problem))), h('a.btn', { href: '#/', 'data-k': 'home' }, t('goHome'))];
     const q = (r.q.q || '').trim().toLowerCase(),
@@ -1424,10 +1709,12 @@
       [c, k, ic] = stateOf(d),
       m = d.mainPlan;
     return [
-      h('div.h1row', { 'data-k': 'h' }, h('h1', null, bdi(d.name)), h(`span.badge.${c}`, null, icon(ic), t(k)), h('span.badge.q', null, stageText(d.stage)), d.mandate ? h('span.badge.q', null, `${t('mandate')}: ${tv('m_', d.mandate.state)}`) : null),
+      h('div.h1row', { 'data-k': 'h' }, h('h1', null, bdi(d.name)), h(`span.badge.${c}`, null, icon(ic), t(k)), h('span.badge.q', null, stageText(d.stage)), mandateBadge(d)),
+      d.onward ? awayBox(d) : null,
       needsPanel(needsOf(d, false), t('needs'), 'needs', false),
       needsPanel(stopsOf(d), t('stops'), 'stops', false),
-      h('section.panel.sect', { 'data-k': 'now' }, h('div.bd.col', null, nowBox(d))),
+      h('section.panel.sect', { 'data-k': 'now' }, h('div.bd.col', null, nowBox(d), d.stageChecks ? stageChecksLine(d.stageChecks) : null)),
+      d.onward ? decidedBox(d) : null,
       m
         ? h(
             'section.panel.sect',
@@ -1459,19 +1746,7 @@
             'section.panel.sect',
             { 'data-k': 'review' },
             h('div.ph', null, icon('eye'), t('reviewList'), h('span.count', null, String(d.reviewList.length))),
-            h(
-              'div.rowlist',
-              null,
-              d.reviewList.map(x =>
-                h(
-                  'div.row',
-                  { 'data-k': x.id },
-                  h('div.l1', null, x.planKey && x.taskId ? h('a', { href: href(d.slug, x.planKey, x.taskId) }, bdi(x.taskId, 'tid')) : bdi(x.taskId || '?', 'tid'), x.risk ? h(`span.tag.${x.risk === 'other' ? 'q' : 'bad'}`, null, t('risk_' + x.risk)) : null, h('span.dim', null, x.decided ? `${when(x.decided.at)}: ${t(x.decided.as === 'fix' ? 'rl_fix' : 'rl_keep')}` : t('rl_waits', ago(x.at)))),
-                  x.finding ? rec('div.sub', x.finding) : null,
-                  x.decided && x.decided.said ? rec('div.sub.quote', x.decided.said) : null
-                )
-              )
-            )
+            h('div.rowlist.entries', null, d.reviewList.map(x => entryBox(x, d.slug, true)))
           )
         : null,
       d.questions.length
@@ -1482,20 +1757,20 @@
             h('div.rowlist', null, d.questions.map(x => h('div.row', { 'data-k': x.id }, rec('div.ttl', x.text || ''), x.recommend ? h('div.sub', null, h('span.lbl', null, t('recommends'), ': '), rec('span', x.recommend)) : null, h('div.sub', null, x.answered ? [t('q_answered', when(x.answered.at)), ': ', rec('span.quote', x.answered.said || '')] : t('q_waits', ago(x.at))))))
           )
         : null,
-      d.decisions.length
+      otherDecisions(d).length
         ? h(
             'section.panel.sect',
             { 'data-k': 'decisions' },
-            h('div.ph', null, icon('flag'), t('decisions'), h('span.count', null, String(d.decisions.length))),
+            h('div.ph', null, icon('flag'), t(d.onward ? 'otherDecisions' : 'decisions'), h('span.count', null, String(otherDecisions(d).length))),
             h(
               'div.rowlist',
               null,
-              d.decisions.map(x =>
+              otherDecisions(d).map(x =>
                 h(
                   'details.row.fold',
                   { 'data-k': x.id },
-                  h('summary', null, `${when(x.at)}: ${t(x.outcome === 'go' ? 'dec_go' : x.outcome === 'back' ? 'dec_back' : 'dec_owner')}`, x.owner ? `${t('comma')}${t(x.owner === 'approved' ? 'dec_ownerApproved' : 'dec_ownerRefused')}` : '', x.shadow ? [' ', h('span.tag', null, t('dec_shadow'))] : null),
-                  x.criteria.map((c2, i) => h(`div.crit.${c2.verdict === 'pass' ? 'met' : 'unmet'}`, { 'data-k': 'c' + i }, icon(c2.verdict === 'pass' ? 'check' : 'x'), h('span', null, h('b', null, tv('crit_', c2.name)), `: ${t(c2.verdict === 'pass' ? 'v_pass' : 'v_fail')} (${t(c2.by === 'code' ? 'by_code' : 'by_decider')}) `, c2.evidence ? rec('span.dim', c2.evidence) : null)))
+                  h('summary', null, `${when(x.at)}: ${x.hidden ? t('dec_hidden') : x.noJudgement ? t('dec_none') : t(x.outcome === 'go' ? 'dec_go' : x.outcome === 'back' ? 'dec_back' : 'dec_owner')}`, x.owner ? `${t('comma')}${t(x.owner === 'approved' ? 'dec_ownerApproved' : 'dec_ownerRefused')}` : '', x.shadow ? [' ', h('span.tag', null, t('dec_shadow'))] : null),
+                  critRows(x.criteria)
                 )
               )
             )
@@ -1526,7 +1801,7 @@
             [t('reviewer'), rec('span', d.team.reviewer || t('notRecorded'))],
             [t('sessions'), d.sessions.filter(s => s.active).map(s => h('div', null, `${roleWord(s.role)} `, bdi(`${s.model || '?'} …${s.session}`, 'dim')))],
             d.delivery ? [t('delivery'), [t(d.delivery.mode === 'pr' ? 'd_pr' : 'd_branch'), ' ', bdi(d.delivery.branch || ''), t('comma'), d.delivery.commits ? tn('commits', d.delivery.commits) : t('commits_m', 0), web(d.delivery.pr) ? [t('comma'), h('a.lnk', { href: web(d.delivery.pr), target: '_blank', rel: 'noreferrer noopener' }, t('prLink')), d.delivery.prState ? ` (${t('pr_' + d.delivery.prState)})` : null] : null]] : null,
-            d.mandate ? [t('mandate'), [tv('m_', d.mandate.state), d.mandate.machineIsolated ? t('comma') + t('machineIsolated') : '', d.mandate.why ? [': ', rec('span', d.mandate.why)] : null]] : null
+            d.mandate ? [t('mandate'), [tv('m_', d.mandate.state), d.mandate.machineIsolated ? t('comma') + t('machineIsolated') : '', d.mandate.why ? [': ', rec('span', d.mandate.why)] : null, d.mandate.said ? h('div', null, h('span.lbl', null, t('ownerWords'), ': '), rec('span.quote', d.mandate.said)) : null, d.mandate.plans || d.mandate.additions ? h('div.dim', null, t('underIt', [d.mandate.plans ? tn('plansCount', d.mandate.plans) : null, d.mandate.additions ? tn('amendments', d.mandate.additions) : null].filter(Boolean).join(t('comma')))) : null, d.mandate.shadow ? h('div.dim', null, t('shadowAgreed', d.mandate.shadow.agreed, d.mandate.shadow.answered), d.mandate.shadow.waiting ? t('comma') + t('shadowWaiting', d.mandate.shadow.waiting) : '') : null]] : null
           ]),
           h('p.dim.small', null, t('noCost'))
         )
@@ -1697,8 +1972,9 @@
   const promptFold = x => (x.prompt ? h('details.fold', { 'data-k': 'prompt' }, h('summary', null, t('prompt')), ltr('div.prose.mono', x.prompt.text), leftOut(x.prompt)) : null);
   const directionFold = x => (x.direction ? h('details.fold', { 'data-k': 'dir' }, h('summary', null, t('direction')), bounded(x.direction)) : null);
   function detail(d, r) {
-    const [tid, i] = (r.q.sel || '').split('~'),
-      task = d.tasks.find(x => x.id === tid);
+    const [tid, i] = (r.q.sel || '').split('~');
+    if (tid === '@decide') return d.decision && i ? decideDetail(d, r, i) : null;
+    const task = d.tasks.find(x => x.id === tid);
     if (!task || !i) return null;
     const solo = i[0] === 'g' ? task.story[Number(i.slice(1))] : null,
       s = solo ? null : task.story.flatMap(g => g.steps || []).find(x => String(x.i) === i);
@@ -1725,6 +2001,61 @@
     );
   }
   const planKey = r => `${r.slug}/${r.plan}`;
+  /** What a run of the decider came to, in words. */
+  const decideWords = x => (x.result === 'decided' ? t('r_decided_' + (x.outcome || 'hidden')) : x.result === 'no_judgement' ? t('r_no_judgement') : tv('r_', x.result));
+  /** The mandate's decision on this plan: a row of its own before the first task, with each run of the decider as a step. */
+  function decisionRowBox(d, r) {
+    const D = d.decision,
+      last = D.rows[D.rows.length - 1];
+    return h(
+      'div.task.open.decide',
+      { 'data-k': '@decide' },
+      h('button.thead', { type: 'button', 'aria-expanded': 'true' }, h('span.tid', null, icon('flag')), h(`span.badge.${last && last.outcome === 'go' ? 'ok' : 'q'}`, null, last ? (last.hidden ? t('dec_hidden') : last.noJudgement ? t('dec_none') : t(last.outcome === 'go' ? 'dec_go' : last.outcome === 'back' ? 'dec_back' : 'dec_owner')) : t('r_no_judgement')), h('span.goal', null, t('decisionRow')), h('span.story', { 'aria-hidden': 'true' }), h('span.tot', null, D.runs.length ? tn('runs', D.runs.length) : t('byCodeOnly')), h('span.chev')),
+      D.runs.length
+        ? h(
+            'div.steps',
+            { role: 'group' },
+            h(
+              'div.grp',
+              null,
+              h(
+                'div.gs',
+                null,
+                D.runs.map(x => {
+                  const id = `@decide~${x.i}`,
+                    cls = x.result === 'decided' && x.outcome === 'go' ? '.pass' : x.result === 'running' ? '' : '.halt';
+                  return h(
+                    `button.step.man.t-decide${cls}${r.q.sel === id ? '.sel' : ''}${x.running ? '.live' : ''}`,
+                    { type: 'button', tabindex: '-1', 'data-step': id, 'data-k': id, 'aria-pressed': String(r.q.sel === id) },
+                    h('span.nm', null, icon('flag'), t('st_decide')),
+                    h('span.du', x.running ? { 'data-clock': x.a, dir: 'ltr' } : null, x.running ? clockOf(now() - x.a) : x.b === null ? t('noEnd') : dur(Math.max(0, x.b - x.a))),
+                    h('span.rs', null, x.result === 'decided' && x.outcome === 'go' ? icon('check') : null, decideWords(x)),
+                    x.added ? h('span.why', null, t('onAdded')) : null
+                  );
+                })
+              )
+            )
+          )
+        : null
+    );
+  }
+  /** The panel of one run of the decider: when, what it came to, and the five conditions with who judged each and what was read. */
+  function decideDetail(d, r, i) {
+    const x = d.decision.runs.find(q => String(q.i) === i);
+    if (!x) return null;
+    const row = d.decision.rows.find(q => q.id === x.id);
+    return h(
+      'aside.panel.detail',
+      { 'data-k': 'detail', role: 'region', 'aria-label': t('decisionRow') },
+      h('div.ph', null, h('i.pi.man', null, icon('flag')), h('span', null, t('st_decide')), h('span.end'), h('button.icon-btn.x', { type: 'button', 'aria-label': t('close'), 'data-close': '1' }, icon('x'))),
+      h(
+        'div.bd',
+        null,
+        kv([[t('role'), [roleWord(x.role), ' ', bdi(x.model || '', 'dim'), x.session ? [' ', bdi(`…${x.session}`, 'dim')] : null]], [t('sent'), when(x.a)], [t('endSeen'), x.running ? t('r_running') : x.b === null ? t('noEnd') : when(x.b)], x.running ? null : [t('result'), decideWords(x)], x.why ? [t('whyNoJudgement'), rec('span', x.why)] : null]),
+        row ? (row.hidden ? h('div.dim', null, t('dec_hidden')) : [h('div.lbl', null, t('fiveConditions')), critRows(row.criteria)]) : null
+      )
+    );
+  }
   function plan(d, r) {
     const p = d.plan,
       q = (r.q.q || '').trim().toLowerCase(),
@@ -1763,6 +2094,7 @@
               h('label', null, h('span.vh', null, t('searchTasks')), h('input', { type: 'search', 'data-q': 'q', value: r.q.q || '', placeholder: t('searchTasks'), autocomplete: 'off' })),
               h('div.chips', { role: 'group' }, ['all', 'unsettled', 'stopped', 'accepted'].map(x => h('button.chip', { type: 'button', 'data-set': 'f', 'data-v': x === 'all' ? '' : x, 'aria-pressed': String(f === x) }, t('f_' + x))))
             ),
+            d.decision && !q && f === 'all' ? decisionRowBox(d, r) : null,
             tasks.length
               ? tasks.map(x => {
                   const settled = ['verified_done', 'accepted', 'abandoned', 'ready'].includes(x.state),
@@ -1772,7 +2104,7 @@
                   return h(
                     `div.task${open ? '.open' : ''}`,
                     { 'data-k': x.id },
-                    h('button.thead', { type: 'button', 'data-task': x.id, 'aria-expanded': String(open) }, bdi(x.id, 'tid'), x.wait ? h('span.badge.bad', null, t(x.wait.tier === 'owner' ? 'b_wait' : 'b_stop')) : stateBadge(x.state), rec('span.goal', x.goal), storyline(x.story), h('span.tot', null, x.runs ? `${t('runTimeOf', dur(x.worked))}${t('comma')}${tn('rounds', rounds)}` : t('notStarted')), h('span.chev', null, icon('chev'))),
+                    h('button.thead', { type: 'button', 'data-task': x.id, 'aria-expanded': String(open) }, bdi(x.id, 'tid'), x.wait && !['held', 'taking'].includes(x.state) ? h('span.badge.bad', null, t(x.wait.tier === 'owner' ? 'b_wait' : 'b_stop')) : stateBadge(x.aside ? 'aside' : x.state), rec('span.goal', x.goal), storyline(x.story), h('span.tot', null, x.runs ? `${t('runTimeOf', dur(x.worked))}${t('comma')}${tn('rounds', rounds)}` : t('notStarted')), h('span.chev', null, icon('chev'))),
                     open
                       ? h(
                           'div.steps',
@@ -1805,9 +2137,10 @@
       files = names => h('div.files', { dir: 'ltr' }, names.map(f => h('span', null, f)));
     return [
       h('div.crumb', { 'data-k': 'crumb' }, h('a', { href: '#/' }, t('all')), icon('right'), h('a', { href: href(d.slug) }, bdi(nameOf(d.slug))), icon('right'), h('a', { href: href(d.slug, d.planKey) }, rec('bdi', short(d.planTitle) || d.planKey))),
-      h('div.h1row', { 'data-k': 'h' }, h('h1', null, bdi(d.id)), d.wait ? h('span.badge.bad', null, t(d.wait.tier === 'owner' ? 'b_wait' : 'b_stop')) : stateBadge(d.state), d.verification ? h('span.badge.q.long', null, `${t('howVerified')}: ${tv('ver_', d.acceptance && d.acceptance.via === 'mandate' && d.verification.kind === 'owner-accepted' ? 'mandate-accepted' : d.verification.kind)}`) : null, d.commit ? h('span.badge.q', null, `${t('commit')} `, bdi(d.commit.id)) : null),
+      h('div.h1row', { 'data-k': 'h' }, h('h1', null, bdi(d.id)), d.wait && !['held', 'taking'].includes(d.state) ? h('span.badge.bad', null, t(d.wait.tier === 'owner' ? 'b_wait' : 'b_stop')) : stateBadge(d.aside ? 'aside' : d.state), d.entry ? h('span.badge.q', null, ours(t('entryOf', d.entry))) : null, d.answers ? h('span.badge.q', null, ours(t('answersEntry', d.answers.join(t('comma'))))) : null, d.verification ? h('span.badge.q.long', null, `${t('howVerified')}: ${tv('ver_', d.acceptance && d.acceptance.via === 'mandate' && d.verification.kind === 'owner-accepted' ? 'mandate-accepted' : d.verification.kind)}`) : null, d.commit ? h('span.badge.q', null, `${t('commit')} `, bdi(d.commit.id)) : null),
       d.wait ? needsPanel([{ id: 'tw', tag: t(d.wait.tier === 'owner' ? 'needs' : 'b_stop'), what: tx(d.wait.title), since: d.wait.since, w: d.wait }], t(d.wait.tier === 'owner' ? 'needs' : 'stops'), 'needs', false) : null,
-      d.acceptance ? h('p.banner', { 'data-k': 'acc' }, t(d.acceptance.via === 'mandate' ? 'acceptedNoteMandate' : 'acceptedNote', when(d.acceptance.at)), ': ', rec('span.quote', d.acceptance.reason || t('notRecorded'))) : null,
+      d.aside ? h('p.banner', { 'data-k': 'aside' }, t('asideNote')) : null,
+      d.acceptance && !d.aside ? h('p.banner', { 'data-k': 'acc' }, t(d.acceptance.via === 'mandate' ? 'acceptedNoteMandate' : 'acceptedNote', when(d.acceptance.at)), ': ', rec('span.quote', d.acceptance.reason || t('notRecorded'))) : null,
       h(
         'section.panel.sect',
         { 'data-k': 'asked' },
@@ -1908,7 +2241,7 @@
       h(`a${r.slug ? '' : '.on'}`, { href: '#/', 'data-k': 'all' }, h('i.dot'), h('span', null, h('span.nm', null, t('all')))),
       (projects || []).map(p => {
         const [c, k] = stateOf(p);
-        return h(`a${r.slug === p.slug ? '.on' : ''}`, { href: href(p.slug), 'data-k': p.slug }, h(`i.dot${c === 'q' ? '' : '.' + c}`), h('span', null, rec('span.nm', p.name || p.folder), h('span.st', null, t(k), p.stage && !p.stage.allClosed ? `${t('comma')}${stageText(p.stage)}` : '')));
+        return h(`a${r.slug === p.slug ? '.on' : ''}`, { href: href(p.slug), 'data-k': p.slug }, h(`i.dot${c === 'q' ? '' : '.' + c}`), h('span', null, rec('span.nm', p.name || p.folder), h('span.st', null, t(k), p.stage && !p.stage.allClosed ? `${t('comma')}${stageText(p.stage)}` : '', p.mandate ? `${t('comma')}${t('mandateBadge', tv('mb_', p.mandate.state))}` : '')));
       })
     );
   }

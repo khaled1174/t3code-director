@@ -7,7 +7,18 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Director, SETTLED, CLOSED, LOADED_VERSION, packageVersion, upgradingMark, managerFolder } from './director.ts';
+import {
+  Director,
+  SETTLED,
+  CLOSED,
+  LOADED_VERSION,
+  packageVersion,
+  upgradingMark,
+  managerFolder,
+  isHeld,
+  byMandate,
+  finished
+} from './director.ts';
 import { EXIT, exitHint } from './tell.ts';
 
 export const DEFAULT_PORT = 4317;
@@ -375,7 +386,9 @@ function readBase(d: Reader, file: string) {
         'uncounted',
         'resolution.as',
         'resolution.basis',
-        'amendedFrom'
+        'amendedFrom',
+        'decides',
+        'stuck.why'
       ])
       .map(a => ({ ...a, hasAccess: false })),
     history = d
@@ -485,6 +498,7 @@ type PlanRow = {
 const approval = (e: any) => ({
   at: e.time,
   via: str(e.via, 20),
+  ...(typeof e.decision === 'string' ? { decision: e.decision.slice(0, 60) } : {}),
   said: e.via === 'mandate' ? null : str(e.ownerSaid, 600)
 });
 function plansOf(b: Base): PlanRow[] {
@@ -610,11 +624,15 @@ function ownerWaits(b: Base, pl: PlanRow): Span[] {
         'owner_resolution',
         'retry_requested',
         'delivery_unblocked',
-        'runs_spend_chosen'
+        'runs_spend_chosen',
+        'list_decided'
       ].includes(e.type)
     ),
     mine = b.attempts.filter(a => inChain(a.planHash));
-  for (const e of b.inbox.filter(e => ['needs_owner', 'awaiting_owner'].includes(e.type) && inChain(e.planHash))) {
+  // 0.16: a task held for the owner waits from its notice (`held`) until they decide on its entry.
+  for (const e of b.inbox.filter(
+    e => ['needs_owner', 'awaiting_owner', 'held'].includes(e.type) && inChain(e.planHash)
+  )) {
     const a = ms(e.time);
     if (a === null) continue;
     const ends = [
@@ -735,6 +753,10 @@ export type Wait = {
   link?: string;
   taskId?: string;
   planKey?: string;
+  /** To look at whenever he likes: it stands in the list and makes no project "wait". */
+  soft?: boolean;
+  /** The entries of the review list, each with what he can say of it. */
+  entries?: any[];
 };
 const WHY: Record<string, L> = {
   repair_limit: L(
@@ -805,7 +827,19 @@ const WHY: Record<string, L> = {
   mandate_resumed: L('عاد التفويض', 'the mandate is back'),
   mandate_retry: L('يُعاد سؤال المقرِّر', 'the decider is asked again'),
   mandate_run_over: L('انتهى تشغيل المقرِّر بلا حكم', 'the decider’s run ended with no judgement'),
-  decision_unsettled: L('لم يثبت ما جرى لتشغيل المقرِّر', 'it is not established what became of the decider’s run')
+  decision_unsettled: L('لم يثبت ما جرى لتشغيل المقرِّر', 'it is not established what became of the decider’s run'),
+  // 0.16: what the engine tells while a stage goes on.
+  exit_check_process: L('فحص نهاية مرحلة ترك عملية ما زالت تعمل', 'an exit check of a stage left a process running'),
+  list_decided: L('قرّر المالك في بند من قائمته', 'the owner decided on an entry of his list'),
+  question_answered: L('أجاب المالك سؤالًا', 'the owner answered a question'),
+  stage_closed: L('أُقفلت مرحلة', 'a stage was closed'),
+  stage_exit_failed: L('لم تنجح فحوص نهاية المرحلة', 'the stage’s exit checks did not pass'),
+  taking_back: L(
+    'أخذها المالك كما هي، وعملها في طريقه إلى المشروع',
+    'the owner took it as it is, and its work is on its way back'
+  ),
+  list_waits: L('لا يمضي شيء دون المالك الآن', 'nothing goes on without the owner now'),
+  work_done: L('اكتمل العمل وانتهى التفويض', 'the work is complete and the mandate has ended')
 };
 /** Why delivery (Git) stopped, in words; the engine's own lines follow as it wrote them. */
 const CAUSE: Record<string, L> = {
@@ -825,7 +859,12 @@ const CAUSE: Record<string, L> = {
   pr_closed: L('طلب الدمج أُغلق دون دمج', 'the pull request was closed without merging'),
   pr_merged: L('طلب الدمج دُمج والفرع تحرّك بعده', 'the pull request was merged and the branch moved after it'),
   pr_branch: L('فرع طلب الدمج ليس كما تركه المحرك', 'the pull request’s branch is not as the engine left it'),
-  pr_unverified: L('طلب دمج لم يفتحه المحرك', 'a pull request the engine did not open')
+  pr_unverified: L('طلب دمج لم يفتحه المحرك', 'a pull request the engine did not open'),
+  aside_failed: L('تعذّر حفظ عمل مهمة محجوزة خارج الفرع', 'a held task’s work could not be kept beside the branch'),
+  not_listed: L(
+    'في المشروع ملفات تغيّرت ولم تذكرها القوائم ولم يُخبَر بها المراجع',
+    'the project holds changed files that no list names and the reviewer was not told of'
+  )
 };
 const causeOf = (c: unknown): L =>
   (typeof c === 'string' && Object.hasOwn(CAUSE, c) && CAUSE[c]) || L('سبب آخر', 'another cause');
@@ -885,12 +924,65 @@ export const EXIT_EN: Record<string, string> = {
   cancelled: 'retry --task ID',
   invalid_or_failed_result: 'retry --task ID',
   invalid_result: 'retry --task ID',
-  provider_error: 'retry --task ID'
+  provider_error: 'retry --task ID',
+  // 0.15: the stops of a mandate. HASH is the plan (or the added tasks) that waits; ID is the decider's run.
+  mandate_decision:
+    'The decision is the owner’s: show them the plan’s summary (plan-show) and the reasons above; if they agree: approve --hash HASH --owner-said "…"; if they want a change: a changed version with plan --file (or amend), which is shown to them too; if they do not want it: abandon --reason "…" --owner-said "…"',
+  mandate_no_judgement:
+    'The decider gave no judgement after all its tries, so the decision is the owner’s: approve --hash HASH --owner-said "…" if they approve the plan themselves; or, once the cause is gone, mandate --grant --owner-said "…" in their words, then decide',
+  mandate_suspended:
+    'Give the two sessions their isolation back in T3 (auto) and the work goes on by itself; or mandate --grant --machine-isolated --owner-said "…" if the owner says the agents run on a machine of their own; or approve --hash HASH --owner-said "…" if they approve the plan themselves',
+  mandate_not_active:
+    'This plan went on under the mandate, and the mandate is not in force now, so nothing is sent. The decision is the owner’s: approve --hash HASH --owner-said "…", or mandate --grant --owner-said "…", or abandon --reason "…"',
+  mandate_back:
+    'The manager puts right what was named and submits a changed version: plan --file (or amend --file); if the cause was outside the plan and is gone: decide. If the owner finds the plan right as it is: approve --hash HASH --owner-said "…"',
+  mandate_applying:
+    'The decision passed the plan and its approval cannot be made for the reason named; it is tried again by itself at every cycle. Put the cause right (a session T3 does not read: open it, or session-retire then session-add), then collect; or approve --hash HASH --owner-said "…" if the owner approves the plan themselves',
+  mandate_waits:
+    'It waits for the decision: decide (the manager asks for it); or approve --hash HASH --owner-said "…" if the owner approves the plan themselves',
+  mandate_publish:
+    'The work is complete and committed here, and nothing is pushed for the reason named. The decision is the owner’s: approve --hash HASH --owner-said "…" if they approve the plan themselves, or mandate --grant --owner-said "…", then deliver; or the work stays on its branch here',
+  mandate_stopped: 'The owner stopped the work, so nothing is decided until they say: resume',
+  decision_unsettled:
+    'Open the reviewer’s session in T3: if it asks, answer; if it works, wait; if it stopped or can no longer be read → resolve --attempt ID --as stopped --reason "…" (and if the message never reached it: --as not-delivered), then decide',
+  // 0.16: what waits for the owner under a mandate. ENTRY is an entry of ./director list, QUESTION a question, STAGE a stage.
+  held: 'Held for the owner’s decision: its repairs are used up and its machine checks pass; the other tasks go on. list --decide ENTRY --keep --owner-said "…" to take its work as it is, or --fix to have it done again in a new task; or abandon --reason "…" to end the whole plan',
+  held_failing:
+    'Held for the owner’s decision: its repairs are used up and its machine checks do not pass; the other tasks go on. list --decide ENTRY --fix --owner-said "…" to have its work done again in a new task, or --keep to leave it out of the plan with what depends on it; or abandon --reason "…"',
+  taking_back:
+    'The owner took it as it is: the engine puts its work back into the project and runs its machine checks by itself → collect. If they fail, or its work does not fit on what came after, it comes back to their list',
+  question: 'A question of the manager for the owner: list --answer QUESTION --owner-said "…"',
+  exit_rounds:
+    'The stage’s exit checks did not pass after all the rounds, or could not judge: list --answer QUESTION --owner-said "…" and the manager goes on with new rounds; or main-plan --close STAGE --evidence "…" --owner-said "…" if the owner finds that it has ended; or a changed main plan',
+  stage_close:
+    'The stage’s checks passed and closing it is the owner’s: main-plan --close STAGE --evidence "…" --owner-said "…"; if they want more work in it, that is the stage’s next plan',
+  exit_check_process:
+    'One of the stage’s exit checks left a process running. Stop it by hand (its group number is in the notice) or wait for it to end, then tick or collect; the checks run again by themselves',
+  list_fix:
+    'The owner decided that it be put right and no task has taken it up: the manager adds a task with "answers": ["ENTRY"] in the next plan or with amend',
+  manager_next:
+    'The plan is complete and the stage is open: the manager writes the next plan (plan --file). If it stays silent: open its session; or pause, or mandate --revoke --owner-said "…"'
 };
+/** An exit of the engine's table with its names filled in, in both languages: the very text the report and the list print after their arrow. */
+export function exitOf(
+  key: string,
+  o: { hash?: string; id?: string; entry?: string; question?: string; stage?: string } = {}
+): L {
+  const fill = (t: string) =>
+    t
+      .replace(/HASH/g, o.hash ?? 'HASH')
+      .replace('--attempt ID', `--attempt ${o.id ?? 'ID'}`)
+      .replace(/ENTRY/g, o.entry ?? 'ENTRY')
+      .replace(/QUESTION/g, o.question ?? 'QUESTION')
+      .replace(/STAGE/g, o.stage ?? 'STAGE');
+  return L(fill(EXIT[key]), fill(EXIT_EN[key] ?? EXIT[key]));
+}
 /** The exit the report gives for a task, in both languages; null when it has none. The choice is the engine's (exitHint); only the words are found here. */
 export function exitPair(t: any, d?: Director): L | null {
   const ar = exitHint(t, d);
   if (!ar) return null;
+  // A held task's exit names its entry of the list (exitHint fills it in): the same choice, in both languages.
+  if (isHeld(t)) return exitOf(d?.acceptOffer(t) ? 'held' : 'held_failing', { entry: String(t.entry) });
   const key = Object.keys(EXIT).find(k => EXIT[k] === ar),
     en = key
       ? EXIT_EN[key]
@@ -945,11 +1037,35 @@ const MANAGER_FIRST = [
  * owner (its own notice, after `stallMs`) that state is a send under way, not a stop.
  */
 function stateNow(b: Base, t: any): string {
+  // 0.16: held for the owner while the rest goes on; taken by the owner, its work on its way back; out of the plan by their decision.
+  if (t.taking) return 'taking';
+  if (isHeld(t)) return 'held';
+  if (t.state === 'abandoned' && t.dropped) return 'dropped';
   if (t.state !== 'delivery_unknown') return t.state;
   const last = b.attempts.filter(a => a.taskId === t.id && a.planHash === t.planHash).at(-1);
   return !last || b.inbox.some(e => e.type === 'needs_owner' && e.attemptId === last.id) ? t.state : 'sending';
 }
 const stopped = (b: Base, t: any) => STOPPED.includes(stateNow(b, t));
+/** The state a screen says for a task of any plan: of the plan in force as it is now; of an older one as it was left. */
+const stateOn = (b: Base, t: any, current: boolean): string =>
+  current ? stateNow(b, t) : t.state === 'abandoned' && t.dropped ? 'dropped' : (str(t.state, 30) ?? '');
+/** 0.16: what the mandate or the owner's list did with a task, when the record says so; nothing otherwise. */
+const taskMarks = (t: any) => ({
+  ...(t.entry ? { entry: String(t.entry).slice(0, 60) } : {}),
+  ...(Array.isArray(t.answers) && t.answers.length ? { answers: list(t.answers, 20, 60) } : {}),
+  ...(byMandate(t) ? { aside: true } : {})
+});
+/** What a task waits for: a stop, said by its reason; or, held under the mandate, its line of the owner's list. */
+function waitOfTask(p: Project, d: Reader, b: Base, t: any, planKey: string, now: number): Wait | null {
+  if (stopped(b, t)) return taskWait(d, b, t, planKey);
+  if (!isHeld(t) && !t.taking) return null;
+  const s = summary(p, now);
+  return (
+    [...(s.waits ?? []), ...(s.stops ?? [])].find(
+      (w: Wait) => ['held', 'taking'].includes(w.kind) && w.taskId === t.id
+    ) ?? null
+  );
+}
 const ABANDON: Say = {
   ...L('ألغِ الخطة', 'Abandon the plan'),
   note: L('لتُكتب خطة جديدة بحدود أو مهمة أضيق', 'so that a new plan is written, with other limits or a narrower task')
@@ -1052,21 +1168,48 @@ function decisionBody(x: any): Wait['body'] {
   }));
 }
 /**
- * Where a plan or an addition that waits for approval stands under a mandate in force. The owner is asked only when the decision is theirs;
- * otherwise it is with the decider or back with the manager, and the page says which. null: no mandate decides it (none, shadow, revoked, ended).
+ * What the engine itself answers about a project where work goes on without the owner (0.15, 0.16): its list (`./director list`) and its
+ * mandate (`./director mandate`). Asked only of a record that has a mandate, an entry of the list or a question: no other record pays for it,
+ * and no other record is said anything of it. The page has no second logic for what waits: the engine is right, and the page follows.
  */
-function underMandate(d: Reader, b: Base, hash: string) {
-  const m = d.get('mandate');
-  if (!m || !['active', 'suspended'].includes(m.state)) return null;
-  const last =
-      d
-        .all('decision')
-        .filter(x => x && x.planHash === hash && !x.shadow)
-        .at(-1) ?? null,
-    run = b.attempts.find(a => a.kind === 'decide' && UNSETTLED.includes(a.state)) ?? null;
+type Onward = { list: any; now: any; m: any; alone: boolean; stopped: boolean };
+function onwardOf(p: Project): Onward | null {
+  return cached(p, 'onward', d => {
+    const m = d.get('mandate'),
+      has = (kind: string) => !!d.db.prepare('SELECT 1 FROM records WHERE kind=? LIMIT 1').get(kind);
+    if (!m && !has('review-list') && !has('question')) return null;
+    const c = d.get('control') ?? {},
+      stopped = !!c.ownerStop || (!!c.paused && !!c.approved && c.approved === d.get('plan')?.hash);
+    // A record of these kinds that the engine could not have written (a field it always writes is missing) is read as far as it goes.
+    const or = <T>(f: () => T, none: T): T => {
+      try {
+        return f();
+      } catch (e: any) {
+        if (/locked|busy/i.test(String(e?.message))) throw e;
+        return none;
+      }
+    };
+    return {
+      list: or(() => d.listNow(), { waits: [], review: [], fixes: [], settled: [], answered: [], stages: [] }),
+      now: or(() => d.mandateNow(), null),
+      m: m ?? null,
+      // The condition of everything in 0.16 (`alone` in src/director.ts): the mandate stands, for this main plan, and the owner has not stopped the work.
+      alone: m?.state === 'active' && d.mainPlan()?.hash === m.mainPlan && !stopped,
+      stopped
+    };
+  });
+}
+/** Where a plan or an addition that waits for approval stands under a mandate in force, by the engine's own answers. null: no mandate decides it. */
+function underMandate(d: Reader, on: Onward | null, hash: string) {
+  if (!on?.m || !['active', 'suspended'].includes(on.m.state)) return null;
+  const last = d.standing(hash),
+    run = d.decidingRun(),
+    want = d.get('decision-wanted', hash);
   return {
     last,
-    state: (last?.outcome === 'owner' && !last.owner
+    run,
+    want,
+    state: (last?.outcome === 'owner'
       ? 'owner'
       : run
         ? 'deciding'
@@ -1075,51 +1218,137 @@ function underMandate(d: Reader, b: Base, hash: string) {
           : last?.outcome === 'go'
             ? 'passed'
             : 'wanted') as 'owner' | 'deciding' | 'back' | 'passed' | 'wanted',
-    since: (run?.createdAt ?? last?.at ?? null) as string | null
+    since: (run?.createdAt ?? last?.at ?? want?.at ?? null) as string | null
   };
 }
-function waitsOf(d: Reader, b: Base, all: PlanRow[]): { waits: Wait[]; deciding: any } {
+const RISK_SAID: Record<string, L> = {
+  security: L('خطر أمني', 'a security risk'),
+  data_loss: L('خطر على البيانات', 'a risk to data'),
+  other: L('بلا خطر أمني أو على البيانات', 'no risk to security or data'),
+  unsaid: L('لم يُذكر خطرها', 'its risk was not said')
+};
+const riskSaid = (r: unknown): L =>
+  typeof r === 'string' && Object.hasOwn(RISK_SAID, r) ? RISK_SAID[r] : RISK_SAID.unsaid;
+/** An entry of the owner's list as the page shows it: what it is about, the finding, and the two things he can say of it. */
+function entryRow(e: any, all: PlanRow[], main: any) {
+  const id = String(e.id).slice(0, 60),
+    taskId = str(e.taskId, 60);
+  return {
+    id,
+    taskId,
+    planKey: all.find(x => x.chain.includes(e.planHash))?.key ?? null,
+    stage: e.stage != null ? stageSaid(main, String(e.stage).slice(0, 40)) : null,
+    goal: str(e.goal, 600),
+    finding: findingText(e.finding),
+    risk: Object.hasOwn(RISK_SAID, e.risk) ? e.risk : 'unsaid',
+    failed: e.failed === 'checks' ? 'checks' : 'review',
+    at: str(e.at, 40),
+    held: !!e.held,
+    say: [
+      {
+        ...L(`أصلِح ${id}`, `Put ${id} right`),
+        note: L(
+          `يُعاد عمل ${taskId ?? 'المهمة'} في مهمة جديدة`,
+          `the work of ${taskId ?? 'the task'} is done again in a new task`
+        )
+      },
+      {
+        ...L(`أبقِ ${id} كما هي`, `Keep ${id} as it is`),
+        note: L('عملها على الفرع وفحوصها ناجحة', 'its work is on the branch and its checks pass')
+      }
+    ] as Say[],
+    exit: L(`list --decide ${id} --fix|--keep --owner-said "…"`, `list --decide ${id} --fix|--keep --owner-said "…"`),
+    decided: e.decided
+      ? { as: str(e.decided.as, 10), said: str(e.decided.said, 600), at: str(e.decided.at, 40) }
+      : null,
+    result: str(e.result, 20)
+  };
+}
+function waitsOf(d: Reader, b: Base, all: PlanRow[], on: Onward | null): { waits: Wait[]; deciding: any; checks: any } {
   const out: Wait[] = [],
     cur = all.find(p => p.current) ?? null,
     lastOf = (type: string, hash?: string) =>
       b.events.filter(e => e.type === type && (!hash || e.hash === hash)).at(-1)?.time ?? null,
     orChange = L('أو قل ما تغيّره فيها', 'or say what to change in it'),
-    texts = (...x: (string | null | [L, string | null])[]) =>
+    texts = (...x: (string | null | [L, string | null])[]): Wait['body'] =>
       x.flatMap(v => (Array.isArray(v) ? (v[1] ? [{ label: v[0], text: v[1] }] : []) : v ? [{ text: v }] : []));
-  let deciding: any = null;
+  let deciding: any = null,
+    // A plan the mandate did not pass: the engine lists it last among what waits (`waiting()`), so it is kept until the list is said.
+    planWait: Wait | null = null;
   /** A plan or an addition that waits for approval: the owner's, or the mandate's (and then said as what is happening, or as one wait). */
   const asked = (what: 'plan' | 'amendment', hash: string, plain: Wait) => {
-    const u = underMandate(d, b, hash);
+    const u = underMandate(d, on, hash);
     if (!u) return void out.push(plain);
-    if (u.state === 'owner')
-      return void out.push({
+    const it = what === 'plan' ? L('الخطة', 'The plan') : L('الإضافة', 'The addition'),
+      key = plain.planKey ? { planKey: plain.planKey } : {};
+    if (on!.stopped && u.state !== 'owner') {
+      out.push({
+        ...plain,
+        kind: 'stopped',
+        key: `stopped:${short(hash)}`,
+        title: L('أوقفتَ العمل، فلا يُقرَّر شيء حتى تقول', 'You stopped the work, so nothing is decided until you say so'),
+        say: [L('استأنف', 'Resume')],
+        exit: exitOf('mandate_stopped'),
+        since: lastOf('paused') ?? plain.since
+      });
+      return;
+    }
+    if (u.state === 'owner') {
+      const none = !!u.last.noJudgement;
+      planWait = {
         ...plain,
         kind: 'decision',
         key: `decision:${String(u.last.id).slice(0, 60)}`,
-        title:
-          what === 'plan'
+        title: none
+          ? L(
+              `${it.ar} تنتظر قرارك: لم يُصدر المقرِّر حكمًا بعد كل محاولاته`,
+              `${it.en} waits for your decision: the decider gave no judgement after all its tries`
+            )
+          : what === 'plan'
             ? L('خطة لم يُجِزها التفويض، والقرار لك', 'A plan the mandate did not pass; the decision is yours')
             : L('إضافة لم يُجِزها التفويض، والقرار لك', 'An addition the mandate did not pass; the decision is yours'),
         body: [
           ...plain.body,
-          ...(decisionBody(u.last).length
-            ? decisionBody(u.last)
-            : [{ label: L('السبب', 'Why'), ours: L('المقرِّر لم يحكم', 'the decider gave no judgement') }])
+          ...decisionBody(u.last),
+          ...(none && u.want?.last
+            ? texts([L('آخر ما قاله تشغيل المقرِّر', 'What its last run said'), str(u.want.last, 500)])
+            : [])
         ],
-        since: str(u.last.at, 40) ?? plain.since
+        since: str(u.last.at, 40) ?? plain.since,
+        exit: exitOf(none ? 'mandate_no_judgement' : 'mandate_decision', { hash })
+      };
+      return;
+    }
+    if (u.state === 'deciding' && u.run.stuck?.owner)
+      out.push({
+        kind: 'decider',
+        key: `decider:${String(u.run.id).slice(0, 60)}`,
+        tier: 'owner',
+        title: L(
+          'المقرِّر واقف في جلسة المراجع وينتظرك',
+          'The decider stands in the reviewer’s session and waits for you'
+        ),
+        body: texts(str(u.run.stuck.why, 600)),
+        since: str(u.run.createdAt, 40),
+        does: [
+          L(
+            'افتح جلسة المراجع في T3: إن كانت تسأل فأجب، وإن كانت تعمل فانتظر',
+            'Open the reviewer’s session in T3: if it asks, answer; if it works, wait'
+          )
+        ],
+        say: [],
+        exit: exitOf('decision_unsettled', { id: String(u.run.id) }),
+        ...key
       });
     if (u.state === 'back')
       out.push({
         kind: 'decision_back',
         key: `back:${String(u.last.id).slice(0, 60)}`,
         tier: 'manager',
-        title:
-          what === 'plan'
-            ? L('عادت الخطة إلى المدير بقرار التفويض', 'The plan went back to the manager by the mandate’s decision')
-            : L(
-                'عادت الإضافة إلى المدير بقرار التفويض',
-                'The addition went back to the manager by the mandate’s decision'
-              ),
+        title: L(
+          `عادت ${it.ar} إلى المدير بقرار التفويض`,
+          `${it.en} went back to the manager by the mandate’s decision`
+        ),
         body: [...plain.body, ...decisionBody(u.last)],
         since: str(u.last.at, 40),
         does: [],
@@ -1128,9 +1357,64 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): { waits: Wait[]; deciding:
           'الخطوة للمدير: يصحّحها ويعرضها من جديد. لا شيء ينتظرك فيها',
           'The manager’s move: it puts it right and submits it again. Nothing in it waits for you'
         ),
-        ...(plain.planKey ? { planKey: plain.planKey } : {})
+        exit: exitOf('mandate_back', { hash }),
+        ...key
       });
-    deciding = { what, state: u.state, since: u.since, planKey: plain.planKey ?? null };
+    if (u.state === 'passed' && on!.m.state === 'active' && u.want?.applying)
+      out.push({
+        kind: 'applying',
+        key: `applying:${String(u.last.id).slice(0, 60)}`,
+        tier: 'manager',
+        title: L(
+          `أجاز التفويض ${it.ar} ولم يمكن تنفيذ اعتمادها بعد`,
+          `The mandate passed ${it.en.toLowerCase()}, and its approval cannot be made yet`
+        ),
+        body: [...plain.body, ...texts([L('السبب', 'Why'), str(u.want.applying, 600)])],
+        since: str(u.last.at, 40),
+        does: [],
+        say: [],
+        hint: L(
+          'يُعاد وحده في كل دورة؛ وإن طال فالمخرج تحته',
+          'It is tried again by itself at every cycle; if it stands long, the way out is below'
+        ),
+        exit: exitOf('mandate_applying', { hash }),
+        ...key
+      });
+    if (u.state === 'wanted' && on!.m.state === 'active')
+      out.push({
+        kind: 'wanted',
+        key: `wanted:${short(hash)}`,
+        tier: 'manager',
+        title: L(`${it.ar} تنتظر قرار التفويض`, `${it.en} waits for the mandate’s decision`),
+        body: [
+          ...plain.body,
+          ...(u.want?.last ? texts([L('لم يصدر حكم بعد', 'No judgement yet'), str(u.want.last, 500)]) : [])
+        ],
+        since: str(u.want?.at, 40) ?? plain.since,
+        does: [],
+        say: [],
+        hint:
+          u.want?.retryAt && (ms(u.want.retryAt) ?? 0) > Date.now()
+            ? L(
+                'حصة المقرِّر لم تعد بعد؛ لا شيء متأخر حتى تعود',
+                'The decider’s allowance is not back yet; nothing is late until it is'
+              )
+            : L(
+                'الخطوة للمدير: يطلب القرار. لا شيء ينتظرك فيها',
+                'The manager’s move: it asks for the decision. Nothing in it waits for you'
+              ),
+        exit: exitOf('mandate_waits', { hash }),
+        ...key
+      });
+    deciding = {
+      what,
+      // Passed, and its approval cannot be made yet: said as that, never as "being recorded".
+      state: u.state === 'passed' && u.want?.applying ? 'stuck' : u.state,
+      since: u.since,
+      planKey: plain.planKey ?? null,
+      ...(u.want?.retryAt ? { retryAt: str(u.want.retryAt, 40) } : {}),
+      ...(u.want?.tries ? { tries: Number(u.want.tries) } : {})
+    };
   };
   const draft = d.mainPlanDraft();
   if (draft)
@@ -1225,6 +1509,25 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): { waits: Wait[]; deciding:
     if (approved) {
       for (const t of tasks.filter(t => stopped(b, t) && !(t.reason === 'delivery_blocked' && dl?.blocked)))
         out.push(taskWait(d, b, t, cur.key));
+      // The owner took a held task as it is: the engine puts its work back and runs its checks. Nobody's wait but the engine's.
+      for (const t of tasks.filter(t => t.taking))
+        out.push({
+          kind: 'taking',
+          key: `taking:${cur.key}:${t.id}`,
+          tier: 'manager',
+          title: L(`${t.id}: ${WHY.taking_back.ar}`, `${t.id}: ${WHY.taking_back.en}`),
+          body: texts([L('ما قلته', 'What you said'), str(t.taking.said, 600)], str(t.taking.why, 600)),
+          since: null,
+          does: [],
+          say: [],
+          hint: L(
+            'يعيد المحرّك عملها ويشغّل فحوصها وحده؛ إن فشلت عادت إلى قائمتك',
+            'The engine puts its work back and runs its checks by itself; if they fail it comes back to your list'
+          ),
+          exit: exitOf('taking_back'),
+          taskId: t.id,
+          planKey: cur.key
+        });
       // The engine told the owner that a task has no session to go to, and left the task as it was: it waits until that task is sent.
       const told = new Set<string>();
       for (const e of [...b.inbox].reverse()) {
@@ -1300,7 +1603,14 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): { waits: Wait[]; deciding:
           planKey: cur.key
         });
       }
-      if (tasks.length && tasks.every(t => SETTLED.includes(t.state)) && !am) {
+      // Under a mandate that stands, a complete plan is not told to the owner: the stage closes by its checks, or the list says what is theirs.
+      if (
+        tasks.length &&
+        tasks.every(t => SETTLED.includes(t.state)) &&
+        !am &&
+        !on?.alone &&
+        !(on?.m && d.approvedBy(b.plan.hash) === 'mandate')
+      ) {
         const main = d.mainPlan(),
           stage = main?.stages.find((s: any) => s.id === cur.stage?.id),
           pr = dl?.pr,
@@ -1359,51 +1669,13 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): { waits: Wait[]; deciding:
       }
     }
   }
-  // 0.15 and 0.16: read when the record has them, and nothing at all is said when it has not.
-  const mainNow = d.mainPlan(),
+  // 0.15 and 0.16, by the engine's own answers: said only of a record that has them.
+  const m = on?.m,
+    main = d.mainPlan(),
+    hashNow = d.decisionTarget()?.hash ?? b.plan?.hash,
     stageOf = (x: any, en = false) =>
-      x?.stage != null ? ` (${en ? 'stage' : 'المرحلة'} ${stageSaid(mainNow, String(x.stage).slice(0, 40))})` : '';
-  for (const q of d.all('question').filter(q => q && !q.answered))
-    out.push({
-      kind: 'question',
-      key: `question:${String(q.id).slice(0, 60)}`,
-      tier: 'owner',
-      title: L(`سؤال من المدير${stageOf(q)}`, `A question from the manager${stageOf(q, true)}`),
-      body: texts(str(q.text, 1500), [L('توصية المدير', 'The manager recommends'), str(q.recommend, 800)]),
-      since: str(q.at, 40),
-      does: [],
-      say: [],
-      hint: L('أجب المدير في المحادثة بكلماتك', 'Answer the manager in the chat, in your own words'),
-      ...(typeof q.taskId === 'string' ? { taskId: q.taskId.slice(0, 60) } : {})
-    });
-  for (const r of d.all('review-list').filter(r => r && !r.decided)) {
-    const id = str(r.taskId, 60);
-    out.push({
-      kind: 'review',
-      key: `review:${String(r.id).slice(0, 60)}`,
-      tier: 'owner',
-      title: L(
-        `للمراجعة: ${id ?? 'مهمة'}${stageOf(r)}${RISK[r.risk] ? `، ${RISK[r.risk].ar}` : ''}`,
-        `To review: ${id ?? 'a task'}${stageOf(r, true)}${RISK[r.risk] ? `, ${RISK[r.risk].en}` : ''}`
-      ),
-      body: texts(findingText(r.finding)),
-      since: str(r.at, 40),
-      does: [],
-      say: [
-        {
-          ...L(`أصلِح ${id ?? 'هذه'}`, `Fix ${id ?? 'this one'}`),
-          note: L('لتُفتح لها مهمة إصلاح', 'a repair task is opened for it')
-        },
-        L(`أبقِ ${id ?? 'هذه'} كما هي`, `Keep ${id ?? 'this one'} as it is`)
-      ],
-      exit: L(
-        `list --decide ${String(r.id).slice(0, 60)} --fix|--keep --owner-said "…"`,
-        `list --decide ${String(r.id).slice(0, 60)} --fix|--keep --owner-said "…"`
-      ),
-      ...(id ? { taskId: id } : {})
-    });
-  }
-  const m = d.get('mandate');
+      x?.stage != null ? ` (${en ? 'stage' : 'المرحلة'} ${stageSaid(main, String(x.stage).slice(0, 40))})` : '';
+  let checks: any = null;
   if (m?.state === 'suspended')
     out.push({
       kind: 'mandate',
@@ -1421,9 +1693,253 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): { waits: Wait[]; deciding:
           'Give the sessions their isolation back (or tell the manager they run on a machine of their own); the work then goes on by itself'
         )
       ],
-      say: []
+      say: [],
+      exit: exitOf('mandate_suspended', { hash: hashNow })
     });
-  return { waits: out, deciding };
+  else if (m && m.state !== 'active' && d.underMandate(true))
+    out.push({
+      kind: 'mandate_over',
+      key: 'mandate_over',
+      tier: 'owner',
+      title: L(
+        'مضت هذه الخطة بالتفويض، والتفويض ليس ساريًا الآن، فلا يُرسل شيء',
+        'This plan went on under the mandate, and the mandate is not in force now, so nothing is sent'
+      ),
+      body: texts(str(m.why, 800)),
+      since: str(m.at, 40),
+      does: [],
+      say: [
+        {
+          ...L('موافق على الخطة', 'I approve the plan'),
+          note: L('فتمضي بموافقتك أنت', 'and it goes on by your own approval')
+        },
+        L('أعطِ التفويض من جديد', 'Give the mandate again'),
+        L('ألغِ الخطة', 'Abandon the plan')
+      ],
+      exit: exitOf('mandate_not_active', { hash: b.plan?.hash }),
+      ...(cur ? { planKey: cur.key } : {})
+    });
+  if (on) {
+    const job = d.exitJobOpen();
+    if (job)
+      out.push({
+        kind: 'exit_process',
+        key: `exit_process:${String(job.id).slice(0, 60)}`,
+        tier: 'owner',
+        title: L(
+          'فحص نهاية مرحلة ترك عملية ما زالت تعمل، فلا يُرسل شيء حتى تنتهي',
+          'An exit check of a stage left a process running, so nothing is sent until it ends'
+        ),
+        body: texts(list(b.inbox.findLast(e => e.reason === 'exit_check_process')?.detail, 3, 400).join('\n') || null),
+        since: b.inbox.findLast(e => e.reason === 'exit_check_process')?.time ?? null,
+        does: [L('أوقف العملية بيدك، أو انتظر انتهاءها', 'Stop the process yourself, or wait for it to end')],
+        say: [],
+        exit: exitOf('exit_check_process')
+      });
+    // The one message: what waits only for the owner's word, in the engine's order (`waiting()`), then the review list as one line.
+    for (const w of on.list.waits as any[]) {
+      if (w.kind === 'held') {
+        const e = w.entry,
+          id = String(e.id).slice(0, 60),
+          task = str(e.taskId, 60) ?? '?',
+          again: Say = {
+            ...L(`أعد ${task} في مهمة جديدة`, `Have ${task} done again in a new task`),
+            note: L('تخرج من هذه الخطة مع ما يعتمد عليها', 'it leaves this plan, with what depends on it')
+          };
+        out.push({
+          kind: 'held',
+          key: `entry:${id}`,
+          tier: 'owner',
+          title: L(
+            `${task} محجوزة لقرارك: ${e.failed === 'checks' ? 'فحوصها الآلية لا تنجح' : 'ملاحظة المراجع قائمة'} بعد كل إصلاحاتها (${riskSaid(e.risk).ar})`,
+            `${task} is held for your decision: ${e.failed === 'checks' ? 'its machine checks do not pass' : 'the reviewer’s finding stands'} after all its repairs (${riskSaid(e.risk).en})`
+          ),
+          body: texts(
+            [L('المطلوب منها', 'What was asked of it'), str(e.goal, 600)],
+            [L('الملاحظة', 'The finding'), findingText(e.finding)],
+            [L('أخذتها من قبل وعادت', 'You took it before and it came back'), str(e.returned, 600)],
+            w.recommend ? [L('توصية المدير', 'The manager recommends'), str(w.recommend, 800)] : null,
+            w.waitsWith?.length ? [L('تنتظر معها', 'Waiting with it'), list(w.waitsWith, 20, 60).join(', ')] : null
+          ).concat(
+            w.recommend
+              ? []
+              : [{ label: L('توصية المدير', 'The manager recommends'), ours: L('لم يكتبها بعد', 'not written yet') }]
+          ),
+          since: str(e.at, 40),
+          does: [],
+          say: w.takes
+            ? [
+                {
+                  ...L(`خذ ${task} كما هي`, `Take ${task} as it is`),
+                  note: L(
+                    'يعود عملها إلى المشروع وتُشغَّل فحوصها من جديد',
+                    'its work comes back into the project and its checks run again'
+                  )
+                },
+                again
+              ]
+            : [
+                again,
+                {
+                  ...L(`اترك ${task} خارج الخطة`, `Leave ${task} out of the plan`),
+                  note: L(
+                    'مع ما يعتمد عليها: فحص فاشل لا يُقبل',
+                    'with what depends on it: a failed check is never accepted'
+                  )
+                }
+              ],
+          exit: exitOf(w.takes ? 'held' : 'held_failing', { entry: id }),
+          taskId: task,
+          ...(cur ? { planKey: cur.key } : {})
+        });
+      } else if (w.kind === 'question') {
+        const q = w.question,
+          id = String(q.id).slice(0, 60),
+          about = str(q.taskId, 60),
+          withTask = (on.list.waits as any[]).some(x => x.kind === 'held' && x.entry.taskId === q.taskId),
+          engine = q.by === 'engine';
+        out.push({
+          kind: 'question',
+          key: `question:${id}`,
+          tier: 'owner',
+          title: L(
+            `${engine ? 'سؤال من المحرّك' : 'سؤال من المدير'}${about ? ` عن ${about}` : ''}${stageOf(q)}`,
+            `${engine ? 'A question from the engine' : 'A question from the manager'}${about ? ` about ${about}` : ''}${stageOf(q, true)}`
+          ),
+          body: texts(str(q.text, 1500), [L('التوصية', 'Recommended'), str(q.recommend, 800)]),
+          since: str(q.at, 40),
+          does: [],
+          say: [],
+          hint: withTask
+            ? L(`يُجاب بقرارك في ${about} نفسها`, `It is answered by your decision on ${about} itself`)
+            : L('أجب المدير في المحادثة بكلماتك', 'Answer the manager in the chat, in your own words'),
+          ...(withTask
+            ? {}
+            : {
+                exit: exitOf(q.exit ? 'exit_rounds' : 'question', {
+                  question: id,
+                  stage: q.exit ? String(q.exit) : undefined
+                })
+              }),
+          ...(about ? { taskId: about } : {}),
+          ...(about && cur ? { planKey: cur.key } : {})
+        });
+      } else if (w.kind === 'close') {
+        const s = w.stage;
+        out.push({
+          kind: 'close',
+          key: `close:${String(s.id).slice(0, 40)}`,
+          tier: 'owner',
+          title: L(
+            `المرحلة ${stageSaid(main, s.id)}: نجحت فحوصها، وإقفالها لك`,
+            `Stage ${stageSaid(main, s.id)}: its checks passed, and closing it is yours`
+          ),
+          body: texts(
+            [L('لماذا لك', 'Why it is yours'), str(w.run?.his, 600)],
+            [L('تنتهي إذا', 'It ends when'), str(s.exit, 600)]
+          ),
+          since: str(w.run?.endedAt ?? w.run?.at, 40),
+          does: [],
+          say: [
+            {
+              ...L(`أقفل المرحلة ${stageSaid(main, s.id)}`, `Close stage ${stageSaid(main, s.id)}`),
+              note: L('وإن أردت عملًا آخر فيها فقل ما هو', 'and if you want more work in it, say what')
+            }
+          ],
+          exit: exitOf('stage_close', { stage: String(s.id) })
+        });
+      } else if (planWait) out.push(planWait);
+    }
+    const review = (on.list.review as any[]).map(e => entryRow(e, all, main));
+    if (review.length)
+      out.push({
+        kind: 'review_list',
+        key: 'review_list',
+        tier: 'owner',
+        soft: true,
+        title: L(`قائمة المراجعة، متى شئت: ${review.length}`, `The review list, whenever you like: ${review.length}`),
+        body: [],
+        since:
+          review
+            .map(e => e.at)
+            .sort()
+            .at(-1) ?? null,
+        does: [],
+        say: [],
+        hint: L(
+          'وُضعت جانبًا بالتفويض بعد كل إصلاحاتها: عملها على الفرع وفحوصها الآلية ناجحة. لا شيء يقف عليها',
+          'Set aside by the mandate after all their repairs: their work is on the branch and their machine checks pass. Nothing stands on them'
+        ),
+        entries: review
+      });
+    // What the manager owes, as the report says it: an entry the owner wants put right, and the next plan of an open stage.
+    for (const e of on.list.fixes as any[])
+      out.push({
+        kind: 'fix',
+        key: `fix:${String(e.id).slice(0, 60)}`,
+        tier: 'manager',
+        title: L(
+          `قررتَ إصلاح ${e.id} (${e.taskId}) ولم تأخذها مهمة بعد`,
+          `You decided that ${e.id} (${e.taskId}) be put right, and no task has taken it up yet`
+        ),
+        body: texts([L('ما قلته', 'What you said'), str(e.decided?.said, 600)]),
+        since: str(e.decided?.at, 40),
+        does: [],
+        say: [],
+        hint: L('الخطوة للمدير: يضيف مهمة لها', 'The manager’s move: it adds a task for it'),
+        exit: exitOf('list_fix', { entry: String(e.id) })
+      });
+    const tasks = d.currentTasks(),
+      stage = main ? main.stages.find((s: any) => !s.closed) : null,
+      run = stage ? d.exitRunNow(stage) : null;
+    if (run)
+      checks = {
+        stage: stagePos(main, stage!.id),
+        said: stageSaid(main, stage!.id),
+        commit: short(run.commit),
+        state: run.state === 'done' ? (run.passed ? 'passed' : 'failed') : 'unsure',
+        failed: list(run.failed, 20, 200),
+        round: typeof run.round === 'number' ? run.round : null,
+        tries: typeof run.tries === 'number' ? run.tries : null,
+        why: str(run.why, 400),
+        at: str(run.endedAt ?? run.at, 40)
+      };
+    else if (stage?.exitChecks && tasks.length && tasks.every(finished)) {
+      const why = d.stageWorkOpen(stage);
+      if (why)
+        checks = {
+          stage: stagePos(main, stage!.id),
+          said: stageSaid(main, stage!.id),
+          state: 'cannot',
+          why: str(why, 400)
+        };
+    }
+    if (
+      on.alone &&
+      stage &&
+      tasks.length &&
+      tasks.every(finished) &&
+      !on.list.waits.length &&
+      !d.exitJobOpen() &&
+      !d.decisionTarget()
+    )
+      out.push({
+        kind: 'next_plan',
+        key: `next:${String(stage.id).slice(0, 40)}`,
+        tier: 'manager',
+        title: L(
+          `اكتملت الخطة والمرحلة ${stageSaid(main, stage.id)} مفتوحة: على المدير أن يكتب الخطة التالية`,
+          `The plan is complete and stage ${stageSaid(main, stage.id)} is open: the manager writes the next plan`
+        ),
+        body: [],
+        since: cur?.completed ?? null,
+        does: [],
+        say: [],
+        hint: L('إن سكت المدير فافتح جلسته', 'If the manager stays silent, open its session'),
+        exit: exitOf('manager_next')
+      });
+  }
+  return { waits: out, deciding, checks };
 }
 const RISK: Record<string, L> = {
   security: L('خطر أمني', 'a security risk'),
@@ -1466,9 +1982,12 @@ function summary(p: Project, now: number): any {
         a => UNSETTLED.includes(a.state) && (!cur || cur.chain.includes(a.planHash) || a.kind === 'decide')
       ),
       checking = d.all('check-job').filter(j => ['prepared', 'started'].includes(j.state)).length,
-      { waits, deciding } = waitsOf(d, b, all),
+      on = onwardOf(p),
+      { waits, deciding, checks } = waitsOf(d, b, all, on),
       unfinished =
         !!cur && b.control.approved === b.plan?.hash && !b.control.paused && tasks.some(t => !CLOSED.includes(t.state)),
+      // 0.16: the relay stays while the mandate stands and a stage is open, so that a manager between two plans is woken.
+      watched = unfinished || (!!on?.alone && at >= 0),
       stamps = (x: unknown[]) => (x.filter(v => typeof v === 'string') as string[]).sort().at(-1) ?? null,
       last = stamps([
         ...b.events.map(e => e.time),
@@ -1531,15 +2050,15 @@ function summary(p: Project, now: number): any {
             pid: b.relay.pid,
             by: b.relay.by,
             startedAt: b.relay.startedAt,
-            needed: unfinished
+            needed: watched
           }
-        : { state: 'off', needed: unfinished },
+        : { state: 'off', needed: watched },
       waits: waits.filter(w => w.tier === 'owner'),
       stops: waits.filter(w => w.tier === 'manager'),
       // Under a mandate: a plan or an addition that the mandate decides, and where that stands. Not a wait for the owner.
       ...(deciding ? { deciding } : {}),
       // An approved plan with open work, nothing in flight and nothing waiting for the owner: time is passing and the record does not say why.
-      idle: unfinished && !flying.length && !checking && !waits.length ? { since: lastWork } : null,
+      idle: unfinished && !flying.length && !checking && !waits.some(w => !w.soft) ? { since: lastWork } : null,
       // A plan that ended (complete or abandoned) with none after it: nothing runs, by the record.
       ended:
         cur && ['complete', 'abandoned'].includes(cur.state)
@@ -1557,11 +2076,26 @@ function summary(p: Project, now: number): any {
             mandate: {
               state: str(m.state, 20),
               at: str(m.at, 40),
+              // The owner's words at their last act on it, and what went on under this grant, as `./director mandate` says them.
+              said: str(m.said, 600),
               why: str(m.why, 400),
-              machineIsolated: !!m.machineIsolated
+              machineIsolated: !!m.machineIsolated,
+              plans: Number(on?.now?.plans) || 0,
+              additions: Number(on?.now?.additions) || 0,
+              ...(m.state === 'shadow' || on?.now?.shadow?.answered || on?.now?.shadow?.waiting
+                ? {
+                    shadow: {
+                      agreed: Number(on!.now.shadow.agreed) || 0,
+                      answered: Number(on!.now.shadow.answered) || 0,
+                      waiting: Number(on!.now.shadow.waiting) || 0
+                    }
+                  }
+                : {})
             }
           }
-        : {})
+        : {}),
+      // The exit checks of the stage that is open, as the report says them: passed, failed (and the round), judged nothing, or why they cannot run.
+      ...(checks ? { stageChecks: checks } : {})
     };
   });
 }
@@ -1609,6 +2143,88 @@ function planCard(d: Reader, b: Base, pl: PlanRow, now: number): any {
     split: planSplit(b, pl, now)
   };
 }
+/**
+ * A decision under the mandate: the five conditions, who judged each and what was read. In shadow the engine keeps what the decider said until
+ * the owner has answered, so that the two can be compared: the page shows that it is on record, and nothing of it.
+ */
+function decisionRow(x: any, all: PlanRow[], on: Onward | null) {
+  const hidden = !!x.shadow && !x.owner;
+  return {
+    id: str(String(x.id), 60),
+    planKey: all.find(pl => pl.chain.includes(x.planHash))?.key ?? null,
+    stage: x.stage != null ? String(x.stage).slice(0, 40) : null,
+    at: str(x.at, 40),
+    outcome: hidden ? null : str(x.outcome, 10),
+    shadow: !!x.shadow,
+    ...(hidden ? { hidden: true } : {}),
+    ...(x.noJudgement ? { noJudgement: true } : {}),
+    owner: str(x.owner, 20),
+    criteria: hidden
+      ? []
+      : Object.entries(x.criteria ?? {})
+          .slice(0, 8)
+          .map(([k, c]: any) => ({
+            name: k.slice(0, 40),
+            verdict: str(c?.verdict, 10),
+            by: str(c?.by, 10),
+            evidence: str(c?.evidence, 800)
+          }))
+  };
+}
+/** What went on without the owner, for the project's screen: the plans the mandate approved, the stages the engine closed, and what happened since he last spoke. */
+function onwardRows(d: Reader, b: Base, all: PlanRow[], main: any, on: Onward) {
+  const passed = b.events.filter(e => e.type === 'plan_approved' && e.via === 'mandate'),
+    words = b.events.findLast(e => typeof e.ownerSaid === 'string' && e.ownerSaid),
+    after = (e: any) => !words || String(e.time) > String(words.time);
+  return {
+    decided: passed.map(e => {
+      const x = typeof e.decision === 'string' ? d.get('decision', e.decision) : null,
+        pl = all.find(q => q.chain.includes(e.hash));
+      return {
+        planKey: pl?.key ?? null,
+        title: pl?.title ?? null,
+        stage: stagePos(main, x?.stage ?? pl?.stage?.id),
+        at: str(e.time, 40),
+        added: !!e.amends,
+        decision: x ? decisionRow(x, all, on) : null
+      };
+    }),
+    closed: (main?.stages ?? [])
+      .map((s: any, i: number) => ({ s, i }))
+      .filter(({ s }: any) => s.closed?.via === 'mandate')
+      .map(({ s, i }: any) => {
+        const run = typeof s.closed.run === 'string' ? d.get('exit-run', s.closed.run) : null;
+        return {
+          index: i + 1,
+          id: str(s.id, 40),
+          said: stageSaid(main, s.id),
+          title: str(s.title, 300),
+          usable: str(s.usable, 600),
+          at: str(s.closed.at, 40),
+          evidence: str(s.closed.evidence, 2000),
+          commit: short(s.closed.commit ?? run?.commit),
+          branch: str(run?.branch, 200),
+          checks: (Array.isArray(run?.results) ? run.results : []).slice(0, 40).map((r: any) => ({
+            id: str(r.id, 300),
+            ok: r.exitCode === 0 && !r.timedOut,
+            ms: typeof r.ms === 'number' ? r.ms : null
+          }))
+        };
+      }),
+    // For a person who was away: since the last words of theirs on record, what went on.
+    away: {
+      since: str(words?.time, 40),
+      said: str(words?.ownerSaid, 300),
+      act: str(words?.type, 60),
+      plans: passed.filter(e => after(e) && !e.amends).length,
+      additions: passed.filter(e => after(e) && e.amends).length,
+      tasks: b.inbox.filter(e => e.type === 'verified_done' && after(e)).length,
+      stages: b.events.filter(e => e.type === 'stage_closed' && e.via === 'mandate' && after(e)).length,
+      aside: b.events.filter(e => e.type === 'owner_accepted_findings' && e.via === 'mandate' && after(e)).length,
+      held: b.events.filter(e => e.type === 'task_held' && after(e)).length
+    }
+  };
+}
 export function shapeProject(p: Project, now = Date.now()): any {
   const head = summary(p, now);
   if (!p.reader) return head;
@@ -1621,6 +2237,7 @@ export function shapeProject(p: Project, now = Date.now()): any {
         main = d.mainPlan(),
         team = d.team(),
         dl = d.deliveryRecord(),
+        on = onwardOf(p),
         cards = all.map(pl => planCard(d, b, pl, now));
       return {
         mainPlan: main
@@ -1677,17 +2294,11 @@ export function shapeProject(p: Project, now = Date.now()): any {
               prState: prStateOf(dl.pr?.state)
             }
           : null,
+        // The owner's list, as `./director list` gives it: every entry with what it is about and what he can say of it.
         reviewList: d.all('review-list').map(r => ({
-          id: str(String(r.id), 60),
-          taskId: str(r.taskId, 60),
-          planKey: all.find(x => x.chain.includes(r.planHash))?.key ?? null,
-          stage: r.stage != null ? String(r.stage).slice(0, 40) : null,
-          finding: findingText(r.finding),
-          risk: Object.hasOwn(RISK, r.risk) ? r.risk : null,
-          at: str(r.at, 40),
-          decided: r.decided
-            ? { as: str(r.decided.as, 10), said: str(r.decided.said, 600), at: str(r.decided.at, 40) }
-            : null
+          ...entryRow(r, all, main),
+          // An entry he wanted put right is open until a task names it; then it says which.
+          by: r.decided?.as === 'fix' ? str(d.answeredBy(r)?.id, 60) : null
         })),
         questions: d.all('question').map(q => ({
           id: str(String(q.id), 60),
@@ -1698,23 +2309,8 @@ export function shapeProject(p: Project, now = Date.now()): any {
           at: str(q.at, 40),
           answered: q.answered ? { said: str(q.answered.said, 600), at: str(q.answered.at, 40) } : null
         })),
-        decisions: d.all('decision').map(x => ({
-          id: str(String(x.id), 60),
-          planKey: all.find(pl => pl.chain.includes(x.planHash))?.key ?? null,
-          stage: x.stage != null ? String(x.stage).slice(0, 40) : null,
-          at: str(x.at, 40),
-          outcome: str(x.outcome, 10),
-          shadow: !!x.shadow,
-          owner: str(x.owner, 20),
-          criteria: Object.entries(x.criteria ?? {})
-            .slice(0, 8)
-            .map(([k, c]: any) => ({
-              name: k.slice(0, 40),
-              verdict: str(c?.verdict, 10),
-              by: str(c?.by, 10),
-              evidence: str(c?.evidence, 800)
-            }))
-        })),
+        decisions: d.all('decision').map(x => decisionRow(x, all, on)),
+        ...(on?.m ? { onward: onwardRows(d, b, all, main, on) } : {}),
         relayDeaths: b.blind.map(x => ({
           pid: x.pid,
           startedAt: x.startedAt,
@@ -1831,6 +2427,52 @@ const laneOf = (type: string) =>
         : ENGINE_EVENTS.includes(type)
           ? 'checks'
           : null;
+/**
+ * The mandate's decision on a plan, for its own row before the plan's first task: each run of the decider (it is a run like any other: sent,
+ * ended, or ended with no judgement and why), and what was decided, with the five conditions. Nothing when no decision was ever asked for it.
+ */
+function decisionOf(d: Reader, b: Base, pl: PlanRow, all: PlanRow[], on: Onward | null): { decision?: any } {
+  if (!on?.m) return {};
+  const runs = b.attempts.filter(a => a.kind === 'decide' && pl.chain.includes(a.decides)),
+    rows = d.all('decision').filter(x => x && pl.chain.includes(x.planHash));
+  if (!runs.length && !rows.length) return {};
+  const failed = new Map(
+    b.events.filter(e => e.type === 'decision_run_failed' && e.attemptId).map(e => [String(e.attemptId), e])
+  );
+  return {
+    decision: {
+      runs: runs.map((a, i) => {
+        const took = rows.find(x => x.attemptId === a.id),
+          no = failed.get(a.id),
+          running = UNSETTLED.includes(a.state);
+        return {
+          i,
+          attemptId: a.id,
+          a: ms(a.createdAt),
+          b: ms(a.end) ?? ms(took?.at) ?? ms(no?.time),
+          ...(running ? { running: true } : {}),
+          ...roleName(b, a),
+          added: a.decides !== pl.root,
+          result: running
+            ? 'running'
+            : a.outcome === 'not_sent'
+              ? 'not_sent'
+              : took && !took.noJudgement
+                ? 'decided'
+                : 'no_judgement',
+          ...(took && !took.noJudgement
+            ? { outcome: took.shadow && !took.owner ? null : str(took.outcome, 10), id: str(took.id, 60) }
+            : {}),
+          // Why a run judged nothing, in the engine's own sentence; and what it waits for when it stands in its session.
+          ...(no ? { why: str(no.why, 600) } : a.stuck_why ? { why: str(a.stuck_why, 600) } : {})
+        };
+      }),
+      rows: rows.map(x => decisionRow(x, all, on)),
+      // What code settled with no run at all (a failure the law's code can name goes back at once).
+      byCode: rows.filter(x => !x.attemptId).length
+    }
+  };
+}
 export function shapePlan(p: Project, key: string, now = Date.now()): any {
   if (!p.reader) return null;
   const pl = plans(p).find(x => x.key === key);
@@ -1981,6 +2623,7 @@ export function shapePlan(p: Project, key: string, now = Date.now()): any {
           open: pl.open
         },
         items: items.filter(i => i.a !== null).sort((x, y) => x.a - y.a),
+        ...decisionOf(d, b, pl, plans(p), onwardOf(p)),
         // What runs now and whether anything watches it, on the plan in force only.
         live: pl.current
           ? (({ running, checking, relay, idle, ended, deciding }) => ({
@@ -1995,11 +2638,12 @@ export function shapePlan(p: Project, key: string, now = Date.now()): any {
           : null,
         tasks: tasks.map(t => {
           const r = runsOf(t.id),
-            w = stopped(b, t) && pl.current ? taskWait(d, b, t, pl.key) : null;
+            w = pl.current ? waitOfTask(p, d, b, t, pl.key, now) : null;
           return {
             id: str(t.id, 60),
             goal: str(t.goal, 400),
-            state: pl.current ? stateNow(b, t) : str(t.state, 30),
+            state: stateOn(b, t, pl.current),
+            ...taskMarks(t),
             reason: str(t.reason, 300),
             repairs: typeof t.repairs === 'number' ? t.repairs : 0,
             runs: r.length,
@@ -2077,7 +2721,9 @@ function outcomeOf(
   const told: any[] = b.toldOf.get(a.id) ?? [],
     own =
       b.ownOf.get(a.id) ??
-      told.find(e => ['verified_done', 'needs_fix', 'reported_done', 'accepted', ...STOPPED].includes(e.type)) ??
+      told.find(e =>
+        ['verified_done', 'needs_fix', 'reported_done', 'accepted', 'held', ...STOPPED].includes(e.type)
+      ) ??
       null,
     stop = (own && STOPS.includes(own.type) ? own : null) ?? told.find(e => STOPS.includes(e.type)) ?? null,
     settled = a.resolution_as ? { result: 'settled' as const, resolved: str(a.resolution_as, 20) } : null,
@@ -2091,7 +2737,9 @@ function outcomeOf(
     if (own?.type === 'verified_done') return { result: 'pass' };
     if (
       own &&
-      (['needs_fix', 'accepted'].includes(own.type) || (STOPS.includes(own.type) && own.reason === 'repair_limit'))
+      // 0.16: at the repair limit under a mandate the task is set aside (`accepted`) or held (`held`): the review failed either way.
+      (['needs_fix', 'accepted', 'held'].includes(own.type) ||
+        (STOPS.includes(own.type) && own.reason === 'repair_limit'))
     ) {
       const k =
         kept.get(a.id) ??
@@ -2183,7 +2831,11 @@ function storyOf(
     flat.push({ a: w.a, solo: ends ? owner({ a: w.a, b: w.b! }) : { kind: 'wait', a: w.a, b: w.b } });
   }
   if (acc !== null && !joined) flat.push({ a: acc, solo: owner(null) });
-  flat.sort((x, y) => x.a - y.a);
+  // The runs keep the order the record has them in (two runs can carry one moment); a wait or a decision goes where its moment falls among them.
+  let at = -Infinity;
+  const keyed = flat.map((x, n) => ({ x, n, k: 'solo' in x ? x.a : (at = Math.max(at, x.a)) }));
+  keyed.sort((p, q) => p.k - q.k || Number('solo' in p.x) - Number('solo' in q.x) || p.n - q.n);
+  flat.splice(0, flat.length, ...keyed.map(e => e.x));
   const groups: Group[] = [];
   let n = 0,
     i = 0;
@@ -2387,7 +3039,7 @@ export function shapeTask(p: Project, key: string, id: string, now = Date.now())
       else rounds.at(-1).runs.push(row);
     }
     const since = t.changedAll && typeof t.changedAll === 'object' ? t.changedAll : null,
-      w = stopped(b, t) && pl.current ? taskWait(d, b, t, pl.key) : null,
+      w = pl.current ? waitOfTask(p, d, b, t, pl.key, now) : null,
       commit = d.get('delivery', pl.root)?.tasks?.[id];
     return {
       slug: p.slug,
@@ -2402,7 +3054,8 @@ export function shapeTask(p: Project, key: string, id: string, now = Date.now())
         .map((c: any) => ({ id: str(c?.id, 400), argv: list(c?.argv, 30, 200).join(' ') })),
       dependsOn: list(t.dependsOn, 20, 60),
       guidance: cut(t.guidance, 2000),
-      state: pl.current ? stateNow(b, t) : str(t.state, 30),
+      state: stateOn(b, t, pl.current),
+      ...taskMarks(t),
       reason: str(t.reason, 1200),
       detail: Array.isArray(t.detail) ? list(t.detail, 20, 500) : t.detail ? [String(t.detail).slice(0, 500)] : [],
       repairs: typeof t.repairs === 'number' ? t.repairs : 0,
@@ -2471,12 +3124,24 @@ const CSP =
 const asset = (name: string) => readFileSync(join(HERE, name), 'utf8');
 /** The page's fonts: IBM Plex Sans Arabic (SIL Open Font License 1.1, src/view/plex-OFL.txt), Arabic and Latin subsets in the two weights used. */
 export const FONTS = ['plex-arabic-400.woff2', 'plex-arabic-600.woff2', 'plex-latin-400.woff2', 'plex-latin-600.woff2'];
+/**
+ * The fonts are kept as text: src/view/fonts.json holds each woff2 in base64, in lines of 120 characters, because the upgrade is applied with
+ * `patch`, which carries no binary file. They are decoded once and served under their names, and embedded in the snapshot, exactly as files were.
+ */
+let decoded: Map<string, Buffer> | null = null;
+export function fontBytes(): Map<string, Buffer> {
+  if (!decoded) {
+    const kept = JSON.parse(asset('fonts.json'));
+    decoded = new Map(FONTS.map(f => [f, Buffer.from((kept[f] as string[]).join(''), 'base64')]));
+  }
+  return decoded;
+}
 export type Served = { url: string; port: number; server: Server; projects: Project[]; close: () => Promise<void> };
 export async function serve(o: { files: string[]; port?: number; trust?: boolean; pollMs?: number }): Promise<Served> {
   const ps = projectsOf(o.files, { trust: o.trust }),
     streams = new Set<ServerResponse>(),
     files = { 'index.html': asset('index.html'), 'view.css': asset('view.css'), 'view.js': asset('view.js') },
-    fonts = new Map(FONTS.map(f => [f, readFileSync(join(HERE, f))]));
+    fonts = fontBytes();
   let port = 0,
     version = 0,
     // A read that met a lock: the next look tells the page to read again, whether or not the record changed meanwhile.
@@ -2673,7 +3338,7 @@ const sha = (s: string) => `'sha256-${createHash('sha256').update(s).digest('bas
 export function snapshotHtml(data: any): string {
   // The fonts go inside the file as data, so that the picture on another device is the one the owner saw here.
   const css = asset('view.css').replace(/url\((plex-[a-z]+-\d+\.woff2)\)/g, (_m, f) =>
-      FONTS.includes(f) ? `url(data:font/woff2;base64,${readFileSync(join(HERE, f)).toString('base64')})` : 'url()'
+      FONTS.includes(f) ? `url(data:font/woff2;base64,${fontBytes().get(f)!.toString('base64')})` : 'url()'
     ),
     js = asset('view.js'),
     block = JSON.stringify(data)
