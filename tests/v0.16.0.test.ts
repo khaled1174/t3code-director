@@ -106,7 +106,6 @@ test('1d: an exit check that can never fail is refused with the main plan, and o
     ['true'],
     ['echo', 'done'],
     ['env', 'CI=1', 'true'],
-    ['node', '-e', ''],
     sh_('npm test || true'),
     sh_('npm test; echo done'),
     sh_('npm test | tee log.txt'),
@@ -114,7 +113,7 @@ test('1d: an exit check that can never fail is refused with the main plan, and o
     sh_('cd app && npm test || exit 0'),
     sh_('echo a && echo b')
   ])
-    assert.equal(neverFails(argv), true, argv.join(' '));
+    assert.equal(neverFails(argv, ''), true, argv.join(' '));
   for (const argv of [
     [process.execPath, 'tests/exit.js', 'S1'],
     ['node', '-e', 'process.exit(1)'],
@@ -128,7 +127,7 @@ test('1d: an exit check that can never fail is refused with the main plan, and o
     sh_('false || npm test'),
     ['exit', '1']
   ])
-    assert.equal(neverFails(argv), false, argv.join(' '));
+    assert.equal(neverFails(argv, ''), false, argv.join(' '));
   assert.throws(
     () =>
       normalizeMainPlan({

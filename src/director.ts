@@ -6233,7 +6233,7 @@ export class Director {
         by: 'code',
         ...(unsure.length ? { unsure } : {}),
         evidence: clip(
-          `each task has a machine check, and what code knows to judge it is under protectedPaths; maxRuns ${x.spec.maxRuns} covers the worst case. Tasks: ${tasks.map((t: any) => t.id).join(', ')}. Protected: ${x.spec.protectedPaths.join(', ')}`,
+          `each task has a machine check that can fail; what code found to judge them is protected: ${work.known.slice(0, 20).join(', ') || 'no file of the project'}${unsure.length ? `; it could not settle ${work.unsure.length} point(s), which are in \`unsure\`` : ''}; maxRuns ${x.spec.maxRuns} covers the worst case. Tasks: ${tasks.map((t: any) => t.id).join(', ')}. Protected: ${x.spec.protectedPaths.join(', ')}`,
           1500
         )
       };
@@ -7477,10 +7477,11 @@ export class Director {
       files = G.git(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
         .out.split('\0')
         .filter(f => f && !unlisted(f) && existsSync(join(root, f))),
-      { known, guess } = M.exitJudges(s.exitChecks ?? [], { root, files, writes, match: matcher });
+      { known, guess, notes } = M.exitJudges(s.exitChecks ?? [], { root, files, writes, match: matcher });
     return {
       known,
       guess,
+      notes,
       blind: known.filter(p => existsSync(join(root, p)) && !files.some(f => f === p || f.startsWith(p + '/')))
     };
   }
@@ -7489,22 +7490,25 @@ export class Director {
     if (!closesAlone(s)) return { broken: [], unsure: [] };
     const writes = spec.tasks.flatMap((t: any) => [...(t.allowProtected ?? []), ...(t.files ?? [])]),
       covers = matcher(spec.protectedPaths ?? []),
-      { known, guess, blind } = this.exitJudged(s, writes),
+      { known, guess, notes, blind } = this.exitJudged(s, writes),
       open = known.filter(p => !covers(p) && !blind.includes(p));
     return {
-      unsure: guess
-        .filter(u => !u.at.length || u.at.some(p => !covers(p)))
-        .map(
-          u =>
-            `the end of stage ${s.id}, its check [${clip(u.check, 120)}], by which the director closes the stage: ${u.name} ${u.why}; ${
-              u.at.length
-                ? `${upTo(
-                    u.at.filter(p => !covers(p)),
-                    5
-                  )} not protected`
-                : 'nowhere in the project'
-            }`
-        ),
+      unsure: [
+        ...notes.map(l => `the end of stage ${s.id}, its check ${l}`),
+        ...guess
+          .filter(u => !u.at.length || u.at.some(p => !covers(p)))
+          .map(
+            u =>
+              `the end of stage ${s.id}, its check [${clip(u.check, 120)}], by which the director closes the stage: ${u.name} ${u.why}; ${
+                u.at.length
+                  ? `${upTo(
+                      u.at.filter(p => !covers(p)),
+                      5
+                    )} not protected`
+                  : 'nowhere in the project'
+              }`
+          )
+      ],
       broken: !open.length
         ? []
         : [

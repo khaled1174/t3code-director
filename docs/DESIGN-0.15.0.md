@@ -40,8 +40,10 @@ decision. `maxRepairs` is 2 and `maxRuns` covers the worst case, so the one stop
 judge a check is under `protectedPaths`, enforced.
 
 **Code refuses what it knows; what it can only guess goes to the decider** (`unsure` in the request, judged under `as_agreed`). A law that sends
-sound plans back would put the owner back in the loop. Read over 56 past plans of four projects, 46 pass `checked`. The other 10 are refused
-rightly: `observe` (7), another number of repairs (3), a run limit below the worst case (2). The first form of the rule passed 8.
+sound plans back would put the owner back in the loop. Read over the records of four projects, which hold 56 versions of plans (one for each
+hash, drafts and additions among them), 46 versions pass `checked`. The other 10 are refused rightly: `observe` (7), another number of repairs
+(3), a run limit below the worst case (2). Counted as plans, with the versions that begin with the same text taken as one, it is 36 of 46. The
+first form of the rule passed 8 of the 56 versions.
 
 - Known: the test files a runner is given, the folder it is told to search when it is given no file, a script of the project whose own name says
   it judges (test, check, verify), a package or make file and what a package script runs in turn, the settings of a known runner. A runner that
@@ -52,6 +54,10 @@ rightly: `observe` (7), another number of repairs (3), a run limit below the wor
 - Guessed: another script of the project (it may be the work itself), names given to a program outside the project, names in code the command
   carries. That code is fixed by the plan, and a program outside the project is nothing its agents can change, so neither needs protection. Where
   such code loads tests, the ones it names are known; when it names none, the decider is told.
+- Not followed, and always said to the decider: a make target, a shell script's body, a script of another package or one `package.json` does not
+  have, conditions and loops in a shell line, and any command of which code knows nothing that judges. `settled.checked` names the files that code
+  found and how many points it could not settle, and claims no more.
+- Known and refused: a command that can never fail (`true`, `echo`, a line that ends in `|| true` or `exit 0`).
 
 A judge also has to be seen. The engine's file lists leave out folders named `node_modules`, `dist`, `build`, `coverage` or a cache, what Git
 ignores, and names that look like secrets; one of those fails `checked`, protected or not. A protected path that matches no file the engine

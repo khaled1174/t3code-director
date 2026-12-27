@@ -106,7 +106,8 @@ function exitFields(s: any, id: string): Pick<Stage, 'exitChecks' | 'ownerSees'>
         (c.timeoutMs !== undefined && (!Number.isInteger(c.timeoutMs) || c.timeoutMs < 1 || c.timeoutMs > 600000))
       )
         throw bad(`${c.id}: argv is the program and its arguments, and timeoutMs is 1 to 600000`);
-      if (neverFails(c.argv))
+      if (neverFails(c.argv, ''))
+        // a package script is read before the stage closes
         throw bad(
           `${c.id} can never fail (${JSON.stringify(c.argv)}), so it proves nothing and the stage would close whatever is there`
         );
