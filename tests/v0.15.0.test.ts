@@ -1383,9 +1383,21 @@ test('12c: the manager is woken by what a decision came to while its plan is not
     reply(x);
     await relay();
     assert.match(woken().at(-1)!, /"reason":"mandate_approved".*dispatch --task T1/s);
-    const sends = deciders(x).length;
+    await carry(x);
+    // A plan nobody asked about: neither the relay nor `collect` starts the run, however long it waits. The manager is reminded, once.
+    x.d.setPlan(good('third'));
+    const asked = deciders(x).length,
+      idle = () => woken().filter(p => /"manager_idle"/.test(p)).length,
+      was = idle();
+    for (let i = 0; i < 3; i++) {
+      await relay();
+      await collect(x);
+      x.clock.t += x.d.idleMs + 1;
+    }
+    assert.equal(deciders(x).length, asked, 'the decider is asked by the manager alone');
     await relay();
-    assert.equal(deciders(x).length, sends, 'a relay never asks the decider itself');
+    assert.ok(idle() <= was + 1);
+    assert.equal(x.d.decisionPending(), true);
   }));
 
 test('12d: the engine that leads asks the decider itself, and a run that failed again after a while', () =>

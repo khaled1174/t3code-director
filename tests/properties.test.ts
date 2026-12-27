@@ -2694,6 +2694,7 @@ test(
                 await answer(o.how);
                 await M.collect(x);
               }
+              const left = seen.sent;
               if (o.k === 'collect') await M.collect(x);
               if (o.k === 'relay')
                 await x.d.tick(
@@ -2702,6 +2703,8 @@ test(
                     ? { advance: true, notify: 'exceptions' }
                     : { collect: true, notify: 'decisions', whenIdle: true }
                 );
+              if ((o.k === 'collect' || (o.k === 'relay' && !o.engine)) && seen.sent !== left)
+                bad.push('a run was started by collect or by a relay under the manager');
               if (o.k === 'access') x.access[o.who] = o.mode;
               if (o.k === 'owner') await owner(o.act);
               if (o.k === 'work') await work(o.risk);
