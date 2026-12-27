@@ -89,6 +89,10 @@
   const time = (v, text) => h('time', { datetime: Number.isFinite(T(v)) ? new Date(T(v)).toISOString() : null, title: Number.isFinite(T(v)) ? new Date(T(v)).toLocaleString('ar-u-nu-latn') : null }, text || when(v));
   const count = (n, one, two_, few, many) => (n === 1 ? one : n === 2 ? two_ : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`);
   const enc = encodeURIComponent;
+  /** A text of ours comes in two languages ({ar, en}); this page is the Arabic one until it is replaced. */
+  const tx = v => (v && typeof v === 'object' ? v.ar : v) || '';
+  /** Standing still is said in red only after three minutes: a manager between two commands is not a standstill. */
+  const stalled = p => !!p.idle && now() - T(p.idle.since) >= 180000;
 
   // ---- the address: #/p/SLUG/PLAN/t/TASK?q=…&sel=… --------------------------------------------------------------------------------------
   function parse() {
@@ -243,12 +247,15 @@
     const to = w.taskId && w.planKey ? href(slug, w.planKey, w.taskId) : w.planKey ? href(slug, w.planKey) : href(slug);
     return h(
       `li.wait.${w.tier}`,
-      { 'data-k': `w:${slug}:${w.kind}:${w.taskId || ''}:${w.title}` },
-      h('p.wait-head', null, h('a', { href: to }, said('span', w.title)), ' ', h('span.since', null, time(w.since, since(w.since)))),
+      { 'data-k': `w:${slug}:${w.kind}:${w.taskId || ''}:${tx(w.title)}` },
+      h('p.wait-head', null, h('a', { href: to }, said('span', tx(w.title))), ' ', h('span.since', null, time(w.since, since(w.since)))),
       slugName ? h('p.wait-where', null, 'في ', h('a', { href: href(slug) }, said('span', slugName))) : null,
-      w.body ? said('p.wait-body', w.body) : null,
-      h('div.wait-say', null, h('span.lead', null, w.tier === 'owner' ? 'قل للمدير في المحادثة' : 'ما العمل'), h('ul', null, w.say.map(s => said('li', s)))),
-      w.exit ? h('p.wait-exit', null, h('span.lead', null, 'المخرج كما يقوله المحرك'), ' ', said('span', w.exit)) : null
+      (w.body || []).map(x => said('p.wait-body', (x.label ? tx(x.label) + ': ' : '') + x.text)),
+      w.link ? h('p', null, h('a', { href: w.link, rel: 'noreferrer noopener', target: '_blank' }, ltr('span', w.link))) : null,
+      (w.does || []).length ? h('div.wait-say', null, h('span.lead', null, 'تفعله أنت'), h('ul', null, w.does.map(s => said('li', tx(s))))) : null,
+      (w.say || []).length ? h('div.wait-say', null, h('span.lead', null, 'قل للمدير في المحادثة'), h('ul', null, w.say.map(s => h('li', null, `«${tx(s)}»`, s.note ? h('span.dim', null, ` ${tx(s.note)}`) : null)))) : null,
+      w.hint ? h('p.wait-hint', null, tx(w.hint)) : null,
+      w.exit ? h('p.wait-exit', null, h('span.lead', null, 'المخرج كما يقوله المحرك'), ' ', said('span', tx(w.exit))) : null
     );
   }
   /** Where the time went, to true scale: one bar, a stretch for each kind in order. */
@@ -310,22 +317,22 @@
       out.push(h(`li.${p.running.length ? 'alarm' : 'warn'}`, { 'data-k': 'relay' }, 'لا متابعة تلقائية تعمل. ', p.running.length ? 'إن انتهى التشغيل الجاري فلن يوقظ أحدٌ المدير.' : 'تبدأ مع أمر المدير التالي.'));
     else if (p.relay && p.relay.state === 'alive')
       out.push(h('li.ok', { 'data-k': 'relay' }, p.relay.by === 'launchd' ? 'المتابعة التلقائية حيّة، ويشغّلها macOS' : 'المتابعة التلقائية حيّة من جلسة المدير، وتنتهي إذا أقفل T3 الجلسة', p.relay.startedAt ? ` (${since(p.relay.startedAt)})` : ''));
-    if (p.idle) out.push(h('li.alarm', { 'data-k': 'idle' }, `لا شيء يعمل ${since(p.idle.since)}، ولا شيء ينتظرك في السجل: الخطوة للمدير.`));
+    if (p.idle) out.push(h(`li${stalled(p) ? '.alarm' : ''}`, { 'data-k': 'idle' }, `لا شيء يعمل ${since(p.idle.since)}، ولا شيء ينتظرك في السجل: الخطوة للمدير${stalled(p) && p.relay.state !== 'alive' ? '، ولا أحد يوقظه' : ''}.`));
     if (p.ended) out.push(h('li', { 'data-k': 'ended' }, p.ended.state === 'complete' ? 'اكتملت آخر خطة ' : 'أُلغيت آخر خطة ', time(p.ended.since, since(p.ended.since)), '، ولا خطة بعدها في السجل.'));
     else if (!p.plan) out.push(h('li', { 'data-k': 'noplan' }, 'لا خطة في السجل بعد.'));
     else if (!p.running.length && !p.checking && !p.idle && !relayDown && p.plan.state === 'running') out.push(h('li', { 'data-k': 'quiet' }, 'لا تشغيل جارٍ الآن.'));
     return out;
   }
-  const problemLine = p => (p.state !== 'ok' ? h('p.problem', null, p.problem) : null);
+  const problemLine = p => (p.state !== 'ok' ? h('p.problem', null, tx(p.problem)) : null);
 
   // ---- home -----------------------------------------------------------------------------------------------------------------------------
   function home(d) {
     const ok = d.projects.filter(p => p.state === 'ok'),
       waits = ok.flatMap(p => p.waits.map(w => ({ w, p }))),
       stops = ok.flatMap(p => p.stops.map(w => ({ w, p }))),
-      silent = ok.filter(p => p.idle || (p.relay.state !== 'alive' && p.running.length)),
+      silent = ok.filter(p => stalled(p) || (p.relay.state !== 'alive' && p.running.length)),
       broken = d.projects.filter(p => p.state !== 'ok'),
-      loud = p => p.idle || (p.relay.state !== 'alive' && p.running.length),
+      loud = p => stalled(p) || (p.relay.state !== 'alive' && p.running.length),
       rank = p => (p.state !== 'ok' ? 3 : loud(p) || p.waits.length ? 0 : p.stops.length || p.running.length ? 1 : 2);
     waits.sort((x, y) => (T(x.w.since) || 0) - (T(y.w.since) || 0));
     return [
@@ -344,14 +351,14 @@
             .filter(Boolean)
             .join('، ') || (ok.some(p => p.running.length) ? 'العمل جارٍ.' : 'ولا شيء واقف بلا سبب مسجّل.')
         ),
-        silent.length ? h('ul.now.loud', null, silent.map(p => h('li.alarm', { 'data-k': p.slug }, h('a', { href: href(p.slug) }, said('span', p.name)), ': ', p.idle ? `لا شيء يعمل ${since(p.idle.since)} ولا شيء ينتظرك في السجل. الخطوة للمدير، ولا أحد يوقظه.` : 'تشغيل جارٍ ولا متابعة حيّة: إن انتهى فلن يوقظ أحدٌ المدير.'))) : null,
+        silent.length ? h('ul.now.loud', null, silent.map(p => h('li.alarm', { 'data-k': p.slug }, h('a', { href: href(p.slug) }, said('span', p.name)), ': ', p.idle ? `لا شيء يعمل ${since(p.idle.since)} ولا شيء ينتظرك في السجل. الخطوة للمدير${p.relay.state !== 'alive' ? '، ولا أحد يوقظه' : ''}.` : 'تشغيل جارٍ ولا متابعة حيّة: إن انتهى فلن يوقظ أحدٌ المدير.'))) : null,
         waits.length ? h('ul.waits', null, waits.map(({ w, p }) => waitItem(w, d.projects.length > 1 ? p.name : null, p.slug))) : null
       ),
       h(
         'section.projects',
         { 'data-k': 'projects', 'aria-label': 'المشاريع' },
         [...d.projects]
-          .sort((a, b) => rank(a) - rank(b) || String(b.lastChange || '').localeCompare(String(a.lastChange || '')))
+          .sort((a, b) => rank(a) - rank(b) || String(b.lastWork || '').localeCompare(String(a.lastWork || '')))
           .map(p =>
             p.state !== 'ok'
               ? h('article.project.broken', { 'data-k': p.slug }, h('h2', null, ltr('span', p.folder)), problemLine(p))
@@ -748,7 +755,7 @@
           ? h(
               'ul.tasks',
               null,
-              tasks.map(t => h(`li.task.s-${t.state}`, { 'data-k': t.id }, h('a.id', { href: href(d.slug, p.key, t.id) }, ltr('span', t.id)), h('span.state', null, t.wait ? t.wait.title.replace(/^[^:]+:\s*/, '') : STATE[t.state] || t.state), said('span.goal', t.goal || ''), h('span.dim.nums', null, t.runs ? `${count(t.runs, 'تشغيل واحد', 'تشغيلان', 'تشغيلات', 'تشغيلًا')}، ${dur(t.worked)} من الإرسال إلى رؤية النهاية${t.unwatched ? ' (منها تشغيل بلا متابعة حيّة)' : ''}` : 'لم تُرسل', t.repairs ? `، ${count(t.repairs, 'إصلاح واحد', 'إصلاحان', 'إصلاحات', 'إصلاحًا')}` : '')))
+              tasks.map(t => h(`li.task.s-${t.state}`, { 'data-k': t.id }, h('a.id', { href: href(d.slug, p.key, t.id) }, ltr('span', t.id)), h('span.state', null, t.wait ? tx(t.wait.title).replace(/^[^:]+:\s*/, '') : STATE[t.state] || t.state), said('span.goal', t.goal || ''), h('span.dim.nums', null, t.runs ? `${count(t.runs, 'تشغيل واحد', 'تشغيلان', 'تشغيلات', 'تشغيلًا')}، ${dur(t.worked)} من الإرسال إلى رؤية النهاية${t.unwatched ? ' (منها تشغيل بلا متابعة حيّة)' : ''}` : 'لم تُرسل', t.repairs ? `، ${count(t.repairs, 'إصلاح واحد', 'إصلاحان', 'إصلاحات', 'إصلاحًا')}` : '')))
             )
           : h('p.dim', null, 'لا مهمة تطابق البحث أو التصفية.')
       ),

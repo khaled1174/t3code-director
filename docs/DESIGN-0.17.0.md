@@ -32,6 +32,15 @@ One reader: the owner, who runs several projects with agents while away and look
 - A finished plan with no delivery and no open stage asks nothing of the owner. It is said as ended, with since when, and not as something that waits.
 - An approved plan with open work, nothing in flight and nothing waiting is said as standing still, since the last recorded work. This is the time that was lost unseen.
 
+## Two languages, and the shape the page is given
+
+- Every text of ours that `src/view.ts` sends is a pair `{ar, en}` made in one reading of the record: a wait's `title`, `does`, `say`, `hint`, `exit`, and a project's `problem`. The page picks one. A text from the record (a title, an agent's words, a stage's condition) is sent once, as it is, and is never translated.
+- A wait keeps apart what the owner does himself (`does`: merge, fix Git by hand, answer in the T3 session) and the words he says to the manager (`say`: one sentence each, no quotation marks, with a `note` for what it leads to), so the page can offer a copy button. `hint` says whose move it is when neither is his. `body` is the record's own texts, each with our label when it has one; `link` is the pull request's address.
+- The engine's exits (`EXIT` in `src/tell.ts`) are Arabic. `EXIT_EN` in `src/view.ts` holds their English, key for key, and `exitPair` finds the pair for the exit `exitHint` chose. A test fails when `EXIT` has a key with no English.
+- `lastWork` is the last thing the work recorded (a send, an end, a result, an owner's or manager's act). `lastChange` also moves when a manager folder is refreshed or a relay starts, and is not for "last activity".
+- `idle` carries only since when. The page says it in red after three minutes, and says that nobody wakes the manager only when the relay is not alive.
+- Each task of a plan carries `story`: a group for each round (`execute`, `repair`, `answer` or `retry`, then `checks`, then `review`), a `wait` where a stop waited for the owner, and an `owner` group that joins the wait with the decision that ended it. A step says what the record says it was: `asked` when a run stopped with the agent's own question, `none` when no result is on record. `blocking` is the count of blocking findings of a failed review, and `null` when that version kept no findings for that round.
+
 ## Time
 
 - **Real times only.** A run starts at `createdAt` and ends at `writers.at`: the moment the engine saw it over. A record older than that field ends a run at the first result recorded for it, and says which of the two it is. A run with neither has no end on the page.

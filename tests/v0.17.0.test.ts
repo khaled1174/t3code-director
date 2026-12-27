@@ -26,6 +26,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Director } from '../src/director.ts';
 import { EXIT } from '../src/tell.ts';
+import { EXIT_EN, exitPair } from '../src/view.ts';
 import { plan } from './helpers.ts';
 import {
   projectsOf,
@@ -135,6 +136,8 @@ const look = (ms: M[], o: any = { trust: true }) => {
   return ps;
 };
 const done = (ps: any[]) => ps.forEach(p => p.reader?.close());
+/** The record's own texts of a wait, joined: what the page shows under its title. */
+const body = (w: any): string => w.body.map((x: any) => x.text).join('\n');
 /** One approved plan of two tasks with a first round on T1: an execution, its checks, a review that asked for a fix. */
 function working(m: M, tasks = 2) {
   const h = m.d.setPlan(plan(tasks));
@@ -284,8 +287,8 @@ test('what waits for the owner: a main plan, a plan, an addition, a pause, each 
     let ps = look([m]),
       w = shapeHome(ps, NOW).projects[0].waits;
     assert.deepEqual(
-      w.map((x: any) => [x.kind, x.since, x.say[0]]),
-      [['main_plan', at(1), '«موافق على الخطة الرئيسية»']]
+      w.map((x: any) => [x.kind, x.since, x.say[0].ar, x.say[0].en]),
+      [['main_plan', at(1), 'موافق على الخطة الرئيسية', 'I approve the main plan']]
     );
     done(ps);
     m.d.approveMainPlan(m.d.mainPlanDraft()!.hash, chat);
@@ -294,7 +297,7 @@ test('what waits for the owner: a main plan, a plan, an addition, a pause, each 
     ps = look([m]);
     w = shapeHome(ps, NOW).projects[0].waits;
     assert.deepEqual(
-      w.map((x: any) => [x.kind, x.tier, x.since, x.body, x.planKey]),
+      w.map((x: any) => [x.kind, x.tier, x.since, body(x), x.planKey]),
       [['plan', 'owner', at(5), 'approved work', h.slice(0, 12)]]
     );
     assert.equal(shapeHome(ps, NOW).projects[0].plan.state, 'draft');
@@ -305,8 +308,8 @@ test('what waits for the owner: a main plan, a plan, an addition, a pause, each 
     ps = look([m]);
     w = shapeHome(ps, NOW).projects[0].waits;
     assert.deepEqual(
-      w.map((x: any) => [x.kind, x.say]),
-      [['paused', ['«استأنف»']]]
+      w.map((x: any) => [x.kind, x.say.map((y: any) => y.ar)]),
+      [['paused', ['استأنف']]]
     );
     done(ps);
     m.d.resume();
@@ -320,7 +323,8 @@ test('what waits for the owner: a main plan, a plan, an addition, a pause, each 
       [['amendment', at(30)]],
       'the addition waits; the plan is not said to be complete beside it'
     );
-    assert.match(w[0].title, /T2/);
+    assert.match(w[0].title.ar, /T2/);
+    assert.match(w[0].title.en, /An addition to the plan waits for your approval: T2/);
     done(ps);
   } finally {
     m.cleanup();
@@ -371,25 +375,44 @@ test('what waits for the owner: a stopped task, by reason, with the exit the rep
       ['T3', 'T4']
     );
     assert.equal(by('T1').since, at(55));
-    assert.match(by('T1').say[0], /«اقبل T1 كما هي»/);
+    assert.deepEqual(
+      by('T1').say.map((x: any) => [x.ar, x.en]),
+      [
+        ['اقبل T1 كما هي', 'Accept T1 as it is'],
+        ['ألغِ الخطة', 'Abandon the plan']
+      ],
+      'each one sentence, with no quotation marks around it'
+    );
+    assert.match(by('T1').say[0].note.en, /finding stays on record/);
     assert.equal(
-      by('T1').exit,
+      by('T1').exit.ar,
       EXIT.repair_limit_acceptable.replace('ID', 'T1'),
       'the engine’s own answer, not a second one'
     );
-    assert.equal(by('T2').say.length, 1, 'accept is not offered when the checks failed');
-    assert.doesNotMatch(by('T2').say[0], /اقبل/);
-    assert.equal(by('T2').exit, EXIT.repair_limit);
+    assert.deepEqual(
+      by('T2').say.map((x: any) => x.en),
+      ['Abandon the plan'],
+      'accept is not offered when the checks failed'
+    );
+    assert.deepEqual(by('T2').exit, { ar: EXIT.repair_limit, en: EXIT_EN.repair_limit });
     assert.equal(by('T2').since, null, 'a moment that is not on record is not made up');
-    assert.equal(by('T3').exit, EXIT.quota.replace('ID', 'T3'));
-    assert.equal(by('T4').body, 'Which of the two formats does the owner want?');
-    assert.equal(by('T4').exit, 'retry --task T4');
-    assert.match(by('T5').say[0], /T3/);
+    assert.deepEqual(by('T3').exit, {
+      ar: EXIT.quota.replace('ID', 'T3'),
+      en: 'retry --task T3 once the quota is back'
+    });
+    assert.deepEqual([by('T3').does, by('T3').say], [[], []], 'nothing is his to do or say: it is the manager’s move');
+    assert.match(by('T3').hint.en, /The manager’s move: it retries/);
+    assert.equal(body(by('T4')), 'Which of the two formats does the owner want?');
+    assert.deepEqual(by('T4').exit, { ar: 'retry --task T4', en: 'retry --task T4' });
+    assert.match(by('T4').title.en, /^T4: stopped, and this is what the agent said$/);
+    assert.deepEqual(by('T5').say, [], 'an answer in the T3 session is something he does, not words to the manager');
+    assert.match(by('T5').does[0].en, /Open the agent’s session in T3 and answer/);
+    assert.match(by('T5').does[0].ar, /T3/);
     assert.equal(p.idle, null, 'something waits, so the standstill has a name');
     // The plan screen names the same stop on the task, and the task screen carries the whole of it.
     const key = p.plan.key;
     assert.equal(shapePlan(ps[0], key, NOW).tasks[0].wait.tier, 'owner');
-    assert.equal(shapeTask(ps[0], key, 'T1', NOW).wait.exit, by('T1').exit);
+    assert.deepEqual(shapeTask(ps[0], key, 'T1', NOW).wait.exit, by('T1').exit);
     done(ps);
   } finally {
     m.cleanup();
@@ -433,10 +456,23 @@ test('what waits for the owner: a delivery stop, runs that cannot cover the plan
         ['runs', null]
       ]
     );
-    assert.equal(w[0].exit, EXIT.delivery_blocked);
-    assert.match(w[0].body, /nobody made here/);
-    assert.match(w[1].title, /الباقي 0 من 2، والمطلوب 4/);
-    assert.deepEqual(w[1].say, ['«ألغِ الخطة» لتُكتب خطة جديدة بحدّ أعلى'], 'with none left, spending is not offered');
+    assert.deepEqual(w[0].exit, { ar: EXIT.delivery_blocked, en: EXIT_EN.delivery_blocked });
+    assert.match(body(w[0]), /nobody made here/);
+    assert.deepEqual(
+      w[0].does.map((x: any) => x.en),
+      ['Fix the cause yourself, in the repository']
+    );
+    assert.deepEqual(
+      w[0].say.map((x: any) => x.en),
+      ['Go on with the delivery']
+    );
+    assert.match(w[1].title.ar, /الباقي 0 من 2، والمطلوب 4/);
+    assert.match(w[1].title.en, /0 of 2 left, 4 needed/);
+    assert.deepEqual(
+      w[1].say.map((x: any) => x.ar),
+      ['ألغِ الخطة'],
+      'with none left, spending is not offered'
+    );
     done(ps);
     m.d.put('delivery', h, {
       root: h,
@@ -455,9 +491,15 @@ test('what waits for the owner: a delivery stop, runs that cannot cover the plan
       p.waits.map((x: any) => [x.kind, x.since]),
       [['complete', at(20)]]
     );
-    assert.match(p.waits[0].say[0], /الدمج قرارك.*director\/x/);
-    assert.match(p.waits[0].say[1], /«أقفل المرحلة S1»/);
-    assert.match(p.waits[0].body, /the report is printed/);
+    assert.match(p.waits[0].does[0].ar, /الدمج قرارك.*director\/x/);
+    assert.match(p.waits[0].does[0].en, /The merge is yours.*director\/x/);
+    assert.deepEqual(
+      p.waits[0].say.map((x: any) => [x.ar, x.en]),
+      [['أقفل المرحلة S1', 'Close stage S1']]
+    );
+    assert.deepEqual(p.waits[0].body, [
+      { label: { ar: 'شرط المرحلة', en: 'The stage ends when' }, text: 'the report is printed' }
+    ]);
     assert.deepEqual(p.ended, { state: 'complete', since: at(20) });
     done(ps);
   } finally {
@@ -576,11 +618,18 @@ test('0.14 to 0.16: every kind is read when it is there, and nothing at all is s
     const kinds = pr.waits.map((x: any) => x.kind);
     assert.deepEqual(kinds.sort(), ['decision', 'mandate', 'question', 'review']);
     const of = (k: string) => pr.waits.find((x: any) => x.kind === k);
-    assert.match(of('review').exit, /^list --decide r1 --fix\|--keep/);
-    assert.match(of('review').body, /slow on big files/);
-    assert.match(of('question').body, /CSV or JSON\?\nتوصية المدير: CSV/);
-    assert.equal(of('mandate').body, 'the reviewer session is full-access');
-    assert.match(of('decision').body, /as_agreed: changes the team/);
+    assert.match(of('review').exit.en, /^list --decide r1 --fix\|--keep/);
+    assert.match(body(of('review')), /slow on big files/);
+    assert.deepEqual(
+      of('review').say.map((x: any) => x.en),
+      ['Fix T2', 'Keep T2 as it is']
+    );
+    assert.deepEqual(of('question').body, [
+      { text: 'CSV or JSON?' },
+      { label: { ar: 'توصية المدير', en: 'The manager recommends' }, text: 'CSV' }
+    ]);
+    assert.equal(body(of('mandate')), 'the reviewer session is full-access');
+    assert.match(body(of('decision')), /as_agreed: changes the team/);
     assert.equal(pr.mandate.state, 'suspended');
     assert.deepEqual(
       pr.reviewList.map((r: any) => [r.id, r.risk, r.decided?.as ?? null, r.planKey]),
@@ -1154,7 +1203,9 @@ test('several managers: a missing record, a file that is no record and a copied 
         'in the order asked, one named twice shown once'
       );
       assert.ok(
-        home.projects.every((p: any) => p.state === 'ok' || (typeof p.problem === 'string' && p.problem.length > 5))
+        home.projects.every(
+          (p: any) => p.state === 'ok' || (p.problem.ar.length > 5 && /^[\x20-\x7e’]+$/.test(p.problem.en))
+        )
       );
       assert.equal(home.projects[2].plan.state, 'running');
       const broken = await (await fetch(s.url + 'api/p/copy')).json();
@@ -1298,8 +1349,8 @@ test('a send under way is not a stop: the task waits for the owner only once the
     ps = look([m]);
     p = shapeHome(ps, NOW).projects[0];
     assert.equal(p.waits.length, 1);
-    assert.match(p.waits[0].title, /لم يثبت أن الطلب وصل/);
-    assert.doesNotMatch(p.waits[0].title, /قاله الوكيل/);
+    assert.match(p.waits[0].title.ar, /لم يثبت أن الطلب وصل/);
+    assert.doesNotMatch(p.waits[0].title.ar, /قاله الوكيل/);
     assert.equal(shapeTask(ps[0], p.plan.key, 'T1', NOW).state, 'delivery_unknown');
     done(ps);
   } finally {
@@ -1322,18 +1373,19 @@ test('the engine’s own reasons are never shown as an agent’s words, and a re
       setTask(m, h, 'T1', { state: 'blocked_external', reason });
       const ps = look([m]),
         w = shapeHome(ps, NOW).projects[0].stops[0];
-      assert.doesNotMatch(w.title, /قاله الوكيل/, reason);
-      assert.notEqual(w.body, reason);
+      assert.doesNotMatch(w.title.ar, /قاله الوكيل/, reason);
+      assert.doesNotMatch(w.title.en, /the agent said/, reason);
+      assert.notEqual(body(w), reason);
       done(ps);
     }
     setTask(m, h, 'T1', { state: 'awaiting_owner', reason: 'review_inconclusive' });
     let ps = look([m]);
-    assert.match(shapeHome(ps, NOW).projects[0].waits[0].say.join(' '), /أعد المحاولة على T1/);
+    assert.deepEqual(shapeHome(ps, NOW).projects[0].waits[0].say, [{ ar: 'أعد المحاولة على T1', en: 'Retry T1' }]);
     done(ps);
     // A worker's word that is also a name every object has.
     setTask(m, h, 'T1', { state: 'blocked_external', reason: 'constructor' });
     ps = look([m]);
-    assert.equal(shapeHome(ps, NOW).projects[0].stops[0].body, 'constructor');
+    assert.equal(body(shapeHome(ps, NOW).projects[0].stops[0]), 'constructor');
     done(ps);
   } finally {
     m.cleanup();
@@ -1403,4 +1455,248 @@ test('an approval taken back is waited for since it was taken back; one folder n
   } finally {
     m.cleanup();
   }
+});
+
+test('two languages: every exit of the engine has its English, and a new one without it fails here', () => {
+  assert.deepEqual(
+    Object.keys(EXIT).filter(k => !Object.hasOwn(EXIT_EN, k)),
+    [],
+    'add the English of this exit to EXIT_EN in src/view.ts'
+  );
+  assert.deepEqual(
+    Object.keys(EXIT_EN).filter(k => !Object.hasOwn(EXIT, k)),
+    [],
+    'an English exit with no exit in the engine'
+  );
+  for (const k of Object.keys(EXIT)) {
+    assert.match(EXIT_EN[k], /^[\x20-\x7e’…→—]+$/, `${k}: English only`);
+    // The commands are the same in both: every command word of the Arabic is in the English.
+    for (const cmd of EXIT[k].match(/\b(resolve|retry|accept|abandon|deliver|tick)\b|--[a-z-]+/g) ?? [])
+      assert.ok(EXIT_EN[k].includes(cmd), `${k}: the English names ${cmd} too`);
+  }
+  // The exits the table does not hold (exitHint's own fallbacks) have their English as well.
+  assert.deepEqual(exitPair({ id: 'T7', state: 'blocked_external', reason: 'a worker’s own words', quiescent: true }), {
+    ar: 'retry --task T7',
+    en: 'retry --task T7'
+  });
+  assert.match(
+    exitPair({ id: 'T7', state: 'blocked_external', reason: 'words', quiescent: false })!.en,
+    /^waits for work in flight to go quiet; if it takes long: resolve --task T7$/
+  );
+  assert.match(
+    exitPair({ id: 'T7', state: 'delivery_unknown', reason: null })!.en,
+    /--as not-delivered.*\(if it is not settled by itself\)$/
+  );
+  assert.equal(exitPair({ id: 'T7', state: 'abandoned', reason: 'abandoned' }), null);
+  assert.equal(exitPair({ id: 'T7', state: 'ready', reason: null }), null);
+});
+
+test('two languages: every text of ours is a pair, and a text from the record is sent once, as it is', () => {
+  const m = manager();
+  try {
+    const h = working(m, 2);
+    setTask(m, h, 'T1', { state: 'blocked_external', reason: 'هل أستخدم الصيغة القديمة؟', quiescent: true });
+    setTask(m, h, 'T2', {
+      state: 'awaiting_owner',
+      reason: 'git_changed',
+      detail: ['a commit: abc123'],
+      quiescent: true
+    });
+    const ps = look([m]),
+      p = shapeHome(ps, NOW).projects[0],
+      pair = (x: any) =>
+        x &&
+        typeof x.ar === 'string' &&
+        typeof x.en === 'string' &&
+        x.ar &&
+        x.en &&
+        /[\u0600-\u06ff]/.test(x.ar) &&
+        !/[\u0600-\u06ff]/.test(x.en);
+    for (const w of [...p.waits, ...p.stops]) {
+      assert.ok(pair(w.title), 'title');
+      for (const x of [...w.does, ...w.say]) assert.ok(pair(x), 'does and say');
+      for (const x of w.say) {
+        assert.doesNotMatch(x.ar + x.en, /[«»"“”]/, 'words to say carry no quotation marks');
+        assert.ok(!x.note || pair(x.note));
+      }
+      assert.ok(!w.hint || pair(w.hint));
+      for (const x of w.body) assert.equal(typeof x.text, 'string');
+    }
+    const q = p.stops[0];
+    assert.deepEqual(
+      q.body,
+      [{ text: 'هل أستخدم الصيغة القديمة؟' }],
+      'the agent’s words, in the agent’s language, once'
+    );
+    const g = p.waits.find((w: any) => w.taskId === 'T2');
+    assert.deepEqual(
+      g.does.map((x: any) => x.en),
+      ['Review what the detail names before you decide']
+    );
+    assert.deepEqual(
+      g.say.map((x: any) => [x.ar, x.en]),
+      [
+        ['اقبل T2', 'Accept T2'],
+        ['ألغِ الخطة', 'Abandon the plan']
+      ]
+    );
+    assert.deepEqual(g.body, [{ text: 'a commit: abc123' }]);
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('last work: the last thing the work recorded, not the last thing written to the record', () => {
+  const m = manager();
+  try {
+    const h = working(m);
+    setTask(m, h, 'T1', { state: 'verified_done' });
+    // Weeks later the manager folder is refreshed and a relay starts: the record changes, the work does not.
+    ev(m, 'relay_launchd', at(40000), { ok: true });
+    ev(m, 't3_read_as', at(40001), { version: '9', as: '8' });
+    const ps = look([m]),
+      p = shapeHome(ps, NOW).projects[0];
+    assert.equal(p.lastWork, at(50), 'the review that ended at 50');
+    assert.equal(p.lastChange, at(40001));
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('the steps of a task: a group for each round, each step named for what the record says, the owner’s wait joined with the decision', () => {
+  const m = manager();
+  try {
+    const h = m.d.setPlan(plan(3));
+    m.d.approve(h, chat);
+    ev(m, 'plan_approved', at(1), { hash: h });
+    const told = (id: string, taskId: string, type: string, time: string, more: any = {}) =>
+      note(m, `${id}:${type}`, { attemptId: id, taskId, type, planHash: h, time, ...more });
+    const checks = (id: string, taskId: string, codes: number[]) =>
+      m.d.put('evidence', 'ev:' + id, {
+        id: 'ev:' + id,
+        taskId,
+        attemptId: id,
+        passed: codes.every(c => c === 0),
+        results: codes.map((c, i) => ({ id: 'AC' + i, exitCode: c, timedOut: false, stdout: '', stderr: '', ms: 1000 }))
+      });
+    // T1: a run that stopped with the agent's question, the answer, checks that failed, a repair, a review that failed (result not kept),
+    // a repair, a review that failed with its findings kept on the task, the owner waited for and accepting.
+    run(m, 'x1', h, 'T1', 'execute', at(2), at(5));
+    told('x1', 'T1', 'blocked_external', at(5), { reason: 'Which format do you want?' });
+    run(m, 'x2', h, 'T1', 'execute', at(6), at(9));
+    told('x2', 'T1', 'reported_done', at(9));
+    told('x2', 'T1', 'needs_fix', at(10), { reason: 'checks_failed' });
+    checks('x2', 'T1', [0, 1]);
+    run(m, 'x3', h, 'T1', 'execute', at(11), at(14));
+    told('x3', 'T1', 'reported_done', at(14));
+    told('x3', 'T1', 'evidence_ready', at(15));
+    checks('x3', 'T1', [0, 0]);
+    run(m, 'x4', h, 'T1', 'review', at(16), at(18));
+    told('x4', 'T1', 'needs_fix', at(18));
+    run(m, 'x5', h, 'T1', 'execute', at(19), at(22));
+    told('x5', 'T1', 'reported_done', at(22));
+    told('x5', 'T1', 'evidence_ready', at(23));
+    checks('x5', 'T1', [0, 0]);
+    run(m, 'x6', h, 'T1', 'review', at(24), at(26));
+    told('x6', 'T1', 'awaiting_owner', at(26), { reason: 'repair_limit' });
+    ev(m, 'owner_accepted_findings', at(200), { taskId: 'T1' });
+    setTask(m, h, 'T1', {
+      state: 'accepted',
+      lastReview: {
+        attemptId: 'x6',
+        status: 'fail',
+        criteria: {},
+        findings: [
+          { severity: 'blocking', claim: 'a' },
+          { severity: 'blocking', claim: 'b' },
+          { severity: 'non_blocking', claim: 'c' }
+        ]
+      },
+      acceptance: { reason: 'خذها كما هي', was: 'repair_limit', at: at(200) }
+    });
+    // T2: one clean round, its end seen while the relay was dead. T3: a run in flight, and a review with no end on record before it.
+    run(m, 'y1', h, 'T2', 'execute', at(300), at(400));
+    told('y1', 'T2', 'reported_done', at(400));
+    told('y1', 'T2', 'evidence_ready', at(401));
+    checks('y1', 'T2', [0]);
+    ev(m, 'relay_died', at(402), { pid: 7, startedAt: at(290), foundAt: at(402) });
+    run(m, 'y2', h, 'T2', 'review', at(403), at(410), { result: { status: 'fail', criteria: {}, findings: [] } });
+    run(m, 'z1', h, 'T3', 'execute', at(420), null);
+    run(m, 'z2', h, 'T3', 'execute', at(430), null, { state: 'running', outcome: undefined });
+    const ps = look([m]),
+      pl = shapePlan(ps[0], h.slice(0, 12), NOW),
+      of = (id: string) => pl.tasks.find((t: any) => t.id === id).story,
+      t1 = of('T1');
+    assert.deepEqual(
+      t1.map((g: any) => (g.kind === 'round' ? g.steps.map((s: any) => `${s.type}:${s.result}`).join(' ') : g.kind)),
+      [
+        'execute:asked',
+        'answer:reported checks:fail',
+        'repair:reported checks:pass review:fail',
+        'repair:reported checks:pass review:fail',
+        'owner'
+      ]
+    );
+    assert.deepEqual(
+      t1.filter((g: any) => g.kind === 'round').map((g: any) => g.n),
+      [1, 2, 3, 4]
+    );
+    assert.equal(t1[0].steps[0].reason, 'Which format do you want?', 'the question, in the agent’s words');
+    assert.deepEqual(t1[1].steps[1].checks, { all: 2, failed: 1, ms: 2000 });
+    assert.equal(t1[2].steps[2].blocking, null, 'this version kept no findings for that round: not known, and never 0');
+    assert.equal(t1[3].steps[2].blocking, 2, 'the last round’s findings are on the task');
+    assert.deepEqual(
+      t1.flatMap((g: any) => g.steps ?? []).map((s: any) => s.i),
+      [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      'one index for each step, in order'
+    );
+    assert.deepEqual(t1[4], {
+      kind: 'owner',
+      a: T0 + 26 * 60000,
+      b: T0 + 200 * 60000,
+      waited: 174 * 60000,
+      decision: 'accepted',
+      said: 'خذها كما هي',
+      was: 'repair_limit',
+      via: null
+    });
+    const t2 = of('T2');
+    assert.deepEqual(
+      t2[0].steps.map((s: any) => [s.type, s.result, !!s.unwatched, s.blocking]),
+      [
+        ['execute', 'reported', true, undefined],
+        ['checks', 'pass', false, undefined],
+        ['review', 'fail', false, 0]
+      ],
+      'a kept result with no blocking finding is a known 0'
+    );
+    assert.deepEqual(
+      [t2[0].steps[0].role, t2[0].steps[0].model, t2[0].steps[0].endBy],
+      ['executor', 'model-a', 'gate']
+    );
+    const t3 = of('T3');
+    assert.deepEqual(
+      t3.map((g: any) => g.steps.map((s: any) => [s.type, s.result, s.b, !!s.running])),
+      [[['execute', 'none', null, false]], [['retry', 'running', null, true]]],
+      'a run with no result on record is said as such, and what follows it is a retry, not a repair'
+    );
+    assert.deepEqual(
+      pl.tasks.map((t: any) => t.story.length),
+      [5, 1, 2]
+    );
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('the page still reads the changed data: two-language texts, what he does apart from what he says, three minutes before red', () => {
+  const js = readFileSync(join(ROOT, 'src/view/view.js'), 'utf8');
+  assert.match(js, /const tx = v =>/);
+  assert.match(js, /w\.does/);
+  assert.match(js, /180000/);
+  assert.match(js, /lastWork/);
+  assert.doesNotMatch(js, /lastChange/);
 });

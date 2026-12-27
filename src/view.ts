@@ -8,7 +8,7 @@ import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Director, SETTLED, CLOSED, LOADED_VERSION, packageVersion, upgradingMark, managerFolder } from './director.ts';
-import { exitHint } from './tell.ts';
+import { EXIT, exitHint } from './tell.ts';
 
 export const DEFAULT_PORT = 4317;
 /** How much of a run's prompt the page may carry; the rest is counted, never sent. */
@@ -107,7 +107,7 @@ const tail = (id: unknown) => (typeof id === 'string' ? id.slice(-8) : null);
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // One manager's record: found, opened without writing, and watched for a change.
 // ---------------------------------------------------------------------------------------------------------------------------------------
-export type Problem = { state: 'missing' | 'locked' | 'unreadable' | 'copy' | 'empty'; text: string };
+export type Problem = { state: 'missing' | 'locked' | 'unreadable' | 'copy' | 'empty'; text: L };
 export type Project = {
   slug: string;
   file: string;
@@ -187,7 +187,7 @@ const sizeOf = (f: string) => {
 function open(p: Project): void {
   close(p);
   if (!existsSync(p.file)) {
-    p.problem = { state: 'missing', text: 'لا يوجد سجل في هذا المجلد' };
+    p.problem = { state: 'missing', text: L('لا يوجد سجل في هذا المجلد', 'There is no record in this folder') };
     return;
   }
   const wal = sizeOf(p.file + '-wal'),
@@ -198,7 +198,10 @@ function open(p: Project): void {
     if (wal > 0 && shm < 0) {
       p.problem = {
         state: 'unreadable',
-        text: 'في السجل كتابة لم تكتمل، وقراءته الآن تكتب ملفًا بجواره. الواجهة لا تكتب: يصلحه أول أمر يشغّله المدير'
+        text: L(
+          'في السجل كتابة لم تكتمل، وقراءته الآن تكتب ملفًا بجواره. الواجهة لا تكتب: يصلحه أول أمر يشغّله المدير',
+          'The record holds an unfinished write, and reading it now would write a file beside it. The page does not write: the manager’s next command repairs it'
+        )
       };
       return;
     }
@@ -208,12 +211,18 @@ function open(p: Project): void {
     p.mode = shared ? 'shared' : 'still';
     if (!p.reader.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='records'").get()) {
       close(p);
-      p.problem = { state: 'empty', text: 'الملف ليس سجل مدير (لا جدول سجلات فيه)' };
+      p.problem = {
+        state: 'empty',
+        text: L(
+          'الملف ليس سجل مدير (لا جدول سجلات فيه)',
+          'The file is not a manager’s record (it has no table of records)'
+        )
+      };
       return;
     }
     if (!p.reader.get('binding')) {
       close(p);
-      p.problem = { state: 'empty', text: 'السجل لم يُربط بمشروع بعد' };
+      p.problem = { state: 'empty', text: L('السجل لم يُربط بمشروع بعد', 'The record is not bound to a project yet') };
       return;
     }
     const copy = p.trust ? null : copyProblem(p.reader, p.file);
@@ -232,8 +241,20 @@ function broken(p: Project, e: any) {
   close(p);
   p.cache.clear();
   p.problem = /locked|busy/i.test(String(e?.message))
-    ? { state: 'locked', text: 'السجل مقفل الآن (عملية أخرى تكتب فيه)؛ تُعاد القراءة تلقائيًا' }
-    : { state: 'unreadable', text: `تعذّرت قراءة السجل: ${String(e?.message ?? e).slice(0, 200)}` };
+    ? {
+        state: 'locked',
+        text: L(
+          'السجل مقفل الآن (عملية أخرى تكتب فيه)؛ تُعاد القراءة تلقائيًا',
+          'The record is locked now (another process is writing in it); it is read again by itself'
+        )
+      }
+    : {
+        state: 'unreadable',
+        text: L(
+          `تعذّرت قراءة السجل: ${String(e?.message ?? e).slice(0, 200)}`,
+          `The record could not be read: ${String(e?.message ?? e).slice(0, 200)}`
+        )
+      };
 }
 function close(p: Project) {
   try {
@@ -243,15 +264,23 @@ function close(p: Project) {
   p.mode = null;
 }
 /** The commands refuse a copied manager folder; so does the page, by the same rule (src/cli.ts), without writing the home it infers. */
-function copyProblem(d: Reader, file: string): string | null {
+function copyProblem(d: Reader, file: string): L | null {
   const here = realpathSync(dirname(file)),
     born = d.home(),
     mw = d.get('binding')?.manager?.workspace;
   if (!born)
     return mw && (here === mw || here === join(mw, 'instance'))
       ? null
-      : 'سجل قديم لا يُعرف مجلده الأصلي؛ لا يُعرض حتى يثبّته المالك (rehome)';
-  return born === here ? null : 'هذا المجلد نسخة من مجلد مدير آخر، والنسخة ليست مديرًا جديدًا؛ لا تُعرض';
+      : L(
+          'سجل قديم لا يُعرف مجلده الأصلي؛ لا يُعرض حتى يثبّته المالك (rehome)',
+          'An old record whose own folder is not known; it is not shown until the owner settles it (rehome)'
+        );
+  return born === here
+    ? null
+    : L(
+        'هذا المجلد نسخة من مجلد مدير آخر، والنسخة ليست مديرًا جديدًا؛ لا تُعرض',
+        'This folder is a copy of another manager’s folder, and a copy is not a new manager; it is not shown'
+      );
 }
 function relayOf(file: string): { pid: number; startedAt: string | null; by: string; alive: boolean } | null {
   let r: any;
@@ -633,49 +662,146 @@ function planSplit(b: Base, pl: PlanRow, now: number) {
 // ---------------------------------------------------------------------------------------------------------------------------------------
 /** An address from the record is a link only when it is a web address. */
 const webUrl = (u: unknown) => (/^https?:\/\//i.test(String(u ?? '')) ? str(u, 300) : null);
+/** A text of ours in the two languages of the page. A text from the record is never one of these: it is sent as it is, once. */
+export type L = { ar: string; en: string };
+const L = (ar: string, en: string): L => ({ ar, en });
+/** Words the owner says to the manager in the chat: one sentence, no quotation marks around it, and what it leads to. */
+export type Say = L & { note?: L };
 export type Wait = {
   kind: string;
   tier: 'owner' | 'manager';
-  title: string;
-  /** A text from the record (an agent's words, a title): shown as text, direction worked out by the page. */
-  body?: string | null;
+  title: L;
+  /** Texts from the record (an agent's words, a title, a stage's condition), each with our label when it has one. */
+  body: { label?: L; text: string }[];
   since: string | null;
-  say: string[];
-  /** The engine's own exit for it (the table EXIT), as the report prints it. */
-  exit?: string | null;
+  /** What the owner does himself, outside the chat: merge, fix Git by hand, answer in the T3 session. */
+  does: L[];
+  /** What the owner says to the manager. */
+  say: Say[];
+  /** When neither is his to do now: whose move it is. */
+  hint?: L;
+  /** The engine's own exit for it (the table EXIT), as the report prints it, and its English counterpart. */
+  exit?: L | null;
+  /** A web address from the record that the first thing he does needs (the pull request). */
+  link?: string;
   taskId?: string;
   planKey?: string;
 };
-const WHY: Record<string, string> = {
-  repair_limit: 'استنفدت إصلاحاتها وما زالت للمراجع ملاحظة مانعة',
-  run_limit: 'بلغت الخطة حدّ التشغيلات المسموح',
-  source_drift: 'تغيّرت ملفات المشروع أثناء المراجعة',
-  protected_changed: 'تغيّر ملف محمي',
-  git_changed: 'المنفّذ غيّر Git والمطلوب ألا يمسّه',
-  input_required: 'وكيل يسأل داخل جلسته في T3 وينتظر جوابك',
-  team_unavailable: 'وكيل أو موديل اخترته غير متاح للمنسّق',
-  quota: 'انتهت حصة الوكيل',
-  external: 'عائق خارجي',
-  transport_unavailable: 'T3 غير متاح',
-  provider_error: 'خطأ من مزوّد الموديل',
-  delivery_unknown: 'لم يثبت أن الطلب وصل إلى الجلسة',
-  newer_or_missing_run: 'لم يثبت للمحرك ما جرى للتشغيل',
-  run_unknown: 'لم يثبت للمحرك ما جرى للتشغيل',
-  idle_without_result: 'انتهى التشغيل بلا نتيجة مقروءة',
-  ended_without_result: 'انتهى دور المنسّق بلا تقرير',
-  subagents_unknown: 'لم يثبت أن أحدًا لم يعد يكتب في المشروع',
-  review_inconclusive: 'المراجع لم يستطع أن يحكم',
-  check_environment: 'بيئة الفحص الآلي معطلة',
-  check_interrupted: 'انقطع الفحص الآلي',
-  unrecognized_status: 'T3 يعرض حالة لا يعرفها المحرك',
-  delivery_blocked: 'التسليم متوقف',
-  cancelled: 'أُلغي التشغيل قبل أن ينتهي',
-  invalid_result: 'رد الوكيل ليس بالصيغة المطلوبة',
-  invalid_or_failed_result: 'رد الوكيل ليس بالصيغة المطلوبة، أو فشل تشغيله',
-  run_unavailable: 'لم يستطع المحرك قراءة التشغيل من T3',
-  receipt_unavailable: 'لم يستطع المحرك التأكد من وصول الطلب',
-  check_process_unresolved: 'لم يثبت أن عملية الفحص الآلي انتهت'
+const WHY: Record<string, L> = {
+  repair_limit: L(
+    'استنفدت إصلاحاتها وما زالت للمراجع ملاحظة مانعة',
+    'used up its repairs and the reviewer still has a blocking finding'
+  ),
+  run_limit: L('بلغت الخطة حدّ التشغيلات المسموح', 'the plan reached its limit of runs'),
+  source_drift: L('تغيّرت ملفات المشروع أثناء المراجعة', 'the project’s files changed during the review'),
+  protected_changed: L('تغيّر ملف محمي', 'a protected file changed'),
+  git_changed: L('المنفّذ غيّر Git والمطلوب ألا يمسّه', 'the executor changed Git, which it must not touch'),
+  input_required: L(
+    'وكيل يسأل داخل جلسته في T3 وينتظر جوابك',
+    'an agent asks a question inside its T3 session and waits for your answer'
+  ),
+  team_unavailable: L(
+    'وكيل أو موديل اخترته غير متاح للمنسّق',
+    'an agent or model you chose is not available to the coordinator'
+  ),
+  quota: L('انتهت حصة الوكيل', 'the agent is out of quota'),
+  external: L('عائق خارجي', 'something outside is in the way'),
+  transport_unavailable: L('T3 غير متاح', 'T3 is not reachable'),
+  provider_error: L('خطأ من مزوّد الموديل', 'an error from the model’s provider'),
+  delivery_unknown: L('لم يثبت أن الطلب وصل إلى الجلسة', 'it is not proven that the request reached the session'),
+  newer_or_missing_run: L('لم يثبت للمحرك ما جرى للتشغيل', 'the engine could not establish what became of the run'),
+  run_unknown: L('لم يثبت للمحرك ما جرى للتشغيل', 'the engine could not establish what became of the run'),
+  idle_without_result: L('انتهى التشغيل بلا نتيجة مقروءة', 'the run ended with no result that can be read'),
+  ended_without_result: L('انتهى دور المنسّق بلا تقرير', 'the coordinator’s turn ended with no report'),
+  subagents_unknown: L(
+    'لم يثبت أن أحدًا لم يعد يكتب في المشروع',
+    'it is not proven that nobody is still writing in the project'
+  ),
+  review_inconclusive: L('المراجع لم يستطع أن يحكم', 'the reviewer could not reach a verdict'),
+  check_environment: L('بيئة الفحص الآلي معطلة', 'the machine checks’ environment is broken'),
+  check_interrupted: L('انقطع الفحص الآلي', 'the machine checks were interrupted'),
+  unrecognized_status: L('T3 يعرض حالة لا يعرفها المحرك', 'T3 shows a status the engine does not know'),
+  delivery_blocked: L('التسليم متوقف', 'delivery is blocked'),
+  cancelled: L('أُلغي التشغيل قبل أن ينتهي', 'the run was cancelled before it ended'),
+  invalid_result: L('رد الوكيل ليس بالصيغة المطلوبة', 'the agent’s reply is not in the required form'),
+  invalid_or_failed_result: L(
+    'رد الوكيل ليس بالصيغة المطلوبة، أو فشل تشغيله',
+    'the agent’s reply is not in the required form, or its run failed'
+  ),
+  run_unavailable: L('لم يستطع المحرك قراءة التشغيل من T3', 'the engine could not read the run from T3'),
+  receipt_unavailable: L(
+    'لم يستطع المحرك التأكد من وصول الطلب',
+    'the engine could not confirm that the request arrived'
+  ),
+  check_process_unresolved: L(
+    'لم يثبت أن عملية الفحص الآلي انتهت',
+    'it is not proven that the machine checks’ process has ended'
+  )
 };
+/**
+ * The English of the engine's table of exits (EXIT in src/tell.ts, which is Arabic), key for key. The commands in them are the same.
+ * A test fails when EXIT has a key that this table lacks.
+ */
+export const EXIT_EN: Record<string, string> = {
+  delivery_unknown:
+    'Read the session in T3 first: if the task arrived → resolve --task ID --as stopped|finished --reason "…"; if it did not → --as not-delivered (accepted only when T3 proves the absence; otherwise add --unverified and it is recorded as your own decision)',
+  newer_or_missing_run: 'resolve --task ID --as finished|stopped --reason "…"',
+  run_unknown: 'resolve --task ID --as finished|stopped --reason "…"',
+  idle_without_result: 'resolve --task ID --as finished|stopped --reason "…"',
+  subagents_unknown:
+    'The record could not prove that nobody is still writing in the project for this task; the cause is in the detail: a sub-agent session that was not read, a coordinator session log longer than what is read or T3 not answering, or a list of agents in the report that is not a list of sessions. It is looked at again every cycle. Open the coordinator’s session and its agents’ sessions in T3: if an agent is working or asking, wait, and the relay goes on by itself; if all have ended → resolve --task ID --as finished --reason "..." (the report is read and the checks start), or --as stopped if the work stopped. That is recorded as your decision, not as a check of T3, and it is refused while T3 shows someone working',
+  ended_without_result:
+    'The coordinator’s turn ended with no report and T3 has not woken it yet. Open its session and its sub-agents’ sessions in T3: if a sub-agent is still working, wait, and the relay goes on by itself when the report arrives; if the work ended and no report was written → resolve --task ID --as finished|stopped --reason "…"',
+  team_unavailable:
+    'An agent, model or effort level you chose is not available to the coordinator. Tell the manager what to use instead (it records it with team), then retry --task ID',
+  input_required:
+    'The agent stopped and waits for your answer inside its T3 session. Open the session and answer; the relay goes on by itself after that',
+  unrecognized_status:
+    'T3 shows a status the engine does not know (in the detail) and it has stayed long. Open the session: if it is working, wait; if it stopped → resolve --task ID --as stopped|finished --reason "…"',
+  run_unavailable: 'T3 cannot be read now; it is tried again by itself, and if it takes long: resolve',
+  receipt_unavailable: 'T3 cannot be read now; it is tried again by itself, and if it takes long: resolve',
+  transport_unavailable: 'retry --task ID once T3 is back',
+  source_drift: 'accept --task ID --reason "…" after reviewing the files named, or abandon',
+  protected_changed: 'accept --task ID --reason "…" after reviewing the difference, or abandon',
+  git_changed:
+    'The executor changed Git (a commit or a branch), which it must not touch. Review what is in the detail: accept --task ID --reason "…" if you take it (the checks and the review run again), or put Git back by hand and then accept, or abandon',
+  review_inconclusive: 'retry --task ID once the reviewer is able to verify',
+  repair_limit: 'abandon --reason "…" then a new plan with other limits or a narrower task',
+  repair_limit_acceptable:
+    'If the owner takes the work as it is, with the reviewer’s finding on record: accept --task ID --reason "…" (the machine checks pass); or abandon --reason "…" then a new plan with other limits or a narrower task',
+  run_limit: 'abandon --reason "…" then a new plan',
+  run_limit_acceptable:
+    'If the owner takes the work as it is, with the reviewer’s finding on record: accept --task ID --reason "…" (the machine checks pass); or abandon --reason "…" then a new plan',
+  delivery_blocked:
+    'Delivery (Git) is stopped for the cause named; no work was lost and no task changed because of it. The owner fixes the cause by hand (the engine throws no work away and rewrites no history), then: ./director deliver — it commits or pushes what is left and gives the task back to where it was',
+  quota: 'retry --task ID once the quota is back',
+  external: 'retry --task ID once the outside obstacle is gone',
+  check_environment: 'retry --task ID once the checks’ environment is repaired',
+  check_interrupted: 'retry --task ID',
+  check_process_unresolved: 'wait for the check process to go quiet, then tick',
+  cancelled: 'retry --task ID',
+  invalid_or_failed_result: 'retry --task ID',
+  invalid_result: 'retry --task ID',
+  provider_error: 'retry --task ID'
+};
+/** The exit the report gives for a task, in both languages; null when it has none. The choice is the engine's (exitHint); only the words are found here. */
+export function exitPair(t: any, d?: Director): L | null {
+  const ar = exitHint(t, d);
+  if (!ar) return null;
+  const key = Object.keys(EXIT).find(k => EXIT[k] === ar),
+    en = key
+      ? EXIT_EN[key]
+      : ar.startsWith(EXIT.delivery_unknown)
+        ? EXIT_EN.delivery_unknown + ' (if it is not settled by itself)'
+        : ar === 'retry --task ID'
+          ? ar
+          : ar.startsWith('ينتظر سكون')
+            ? 'waits for work in flight to go quiet; if it takes long: resolve --task ID'
+            : undefined,
+    id = typeof t.id === 'string' ? t.id : 'ID';
+  // An exit with no English yet is shown in the engine's own words, never dropped.
+  return L(ar.replace('ID', id), (en ?? ar).replace('ID', id));
+}
 /** Reasons the manager moves on first (a retry once the cause is gone); every other stop is the owner's to decide. */
 const MANAGER_FIRST = [
   'quota',
@@ -702,13 +828,16 @@ function stateNow(b: Base, t: any): string {
   return !last || b.inbox.some(e => e.type === 'needs_owner' && e.attemptId === last.id) ? t.state : 'sending';
 }
 const stopped = (b: Base, t: any) => STOPPED.includes(stateNow(b, t));
+const ABANDON: Say = {
+  ...L('ألغِ الخطة', 'Abandon the plan'),
+  note: L('لتُكتب خطة جديدة بحدود أو مهمة أضيق', 'so that a new plan is written, with other limits or a narrower task')
+};
 function taskWait(d: Reader, b: Base, t: any, planKey: string): Wait {
   const known = Object.hasOwn(WHY, t.reason),
     since =
       b.inbox
         .filter(e => e.taskId === t.id && e.planHash === t.planHash && [...STOPPED, 'needs_owner'].includes(e.type))
         .at(-1)?.time ?? null,
-    hint = exitHint(t, d).replace('ID', t.id) || null,
     accept = d.acceptOffer(t),
     // A reason that is not in the engine's table is a worker's own words: a question. The plan may answer it, and then the manager does.
     tier: Wait['tier'] =
@@ -717,39 +846,73 @@ function taskWait(d: Reader, b: Base, t: any, planKey: string): Wait {
       !['input_required', 'team_unavailable'].includes(t.reason)
         ? 'manager'
         : 'owner',
-    say =
-      t.reason === 'repair_limit' || t.reason === 'run_limit'
-        ? accept
-          ? [
-              `«اقبل ${t.id} كما هي» (تبقى ملاحظة المراجع مسجّلة، والفحوص الآلية ناجحة)`,
-              '«ألغِ الخطة» لتُكتب خطة جديدة بحدود أو مهمة أضيق'
-            ]
-          : ['«ألغِ الخطة» لتُكتب خطة جديدة بحدود أو مهمة أضيق']
-        : ['source_drift', 'protected_changed', 'git_changed'].includes(t.reason)
-          ? [`بعد أن تراجع ما في التفاصيل: «اقبل ${t.id}»`, '«ألغِ الخطة»']
-          : t.reason === 'input_required'
-            ? ['افتح جلسة الوكيل في T3 وأجب سؤاله هناك؛ العمل يكمل بعدها وحده']
-            : t.reason === 'team_unavailable'
-              ? ['قل للمدير أي وكيل أو موديل يستخدم بدله']
-              : tier === 'manager'
-                ? known
-                  ? ['الخطوة للمدير: يعيد المحاولة حين يزول السبب. إن طال الوقوف فاسأله']
-                  : ['الخطوة للمدير: يجيب إن كانت الخطة تجيب، وإلا ينقل لك السؤال. إن طال الوقوف فاسأله']
-                : ['review_inconclusive', 'check_interrupted'].includes(t.reason)
-                  ? [`قل للمدير: «أعد المحاولة على ${t.id}»`]
-                  : ['اطلب من المدير أن يقرأ الجلسة في T3 ثم احسم معه: انتهى العمل، أو توقف، أو لم يصل'];
-  return {
-    kind: 'task',
-    tier,
-    title: `${t.id}: ${(known && WHY[t.reason]) || (t.state === 'delivery_unknown' ? WHY.delivery_unknown : t.state === 'awaiting_owner' ? 'تنتظر قرارك' : 'متوقفة، وهذا ما قاله الوكيل')}`,
-    body: known
+    does: L[] = [],
+    say: Say[] = [];
+  let hint: L | undefined;
+  if (t.reason === 'repair_limit' || t.reason === 'run_limit') {
+    if (accept)
+      say.push({
+        ...L(`اقبل ${t.id} كما هي`, `Accept ${t.id} as it is`),
+        note: L(
+          'تبقى ملاحظة المراجع مسجّلة، والفحوص الآلية ناجحة',
+          'the reviewer’s finding stays on record; the machine checks pass'
+        )
+      });
+    say.push(ABANDON);
+  } else if (['source_drift', 'protected_changed', 'git_changed'].includes(t.reason)) {
+    does.push(L('راجع ما في التفاصيل قبل أن تقرر', 'Review what the detail names before you decide'));
+    say.push(L(`اقبل ${t.id}`, `Accept ${t.id}`), L('ألغِ الخطة', 'Abandon the plan'));
+  } else if (t.reason === 'input_required')
+    does.push(
+      L(
+        'افتح جلسة الوكيل في T3 وأجب سؤاله هناك؛ العمل يكمل بعدها وحده',
+        'Open the agent’s session in T3 and answer its question there; the work goes on by itself after that'
+      )
+    );
+  else if (t.reason === 'team_unavailable')
+    does.push(L('قل للمدير أي وكيل أو موديل يستخدم بدله', 'Tell the manager which agent or model to use instead'));
+  else if (tier === 'manager')
+    hint = known
+      ? L(
+          'الخطوة للمدير: يعيد المحاولة حين يزول السبب. إن طال الوقوف فاسأله',
+          'The manager’s move: it retries once the cause is gone. If it stands long, ask it'
+        )
+      : L(
+          'الخطوة للمدير: يجيب إن كانت الخطة تجيب، وإلا ينقل لك السؤال. إن طال الوقوف فاسأله',
+          'The manager’s move: it answers when the plan does, and otherwise brings you the question. If it stands long, ask it'
+        );
+  else if (['review_inconclusive', 'check_interrupted'].includes(t.reason))
+    say.push(L(`أعد المحاولة على ${t.id}`, `Retry ${t.id}`));
+  else
+    say.push({
+      ...L(`اقرأ جلسة ${t.id} في T3 وقل لي ما جرى`, `Read the session of ${t.id} in T3 and tell me what happened`),
+      note: L(
+        'ثم احسم معه: انتهى العمل، أو توقف، أو لم يصل',
+        'then settle it with the manager: the work ended, it stopped, or it never arrived'
+      )
+    });
+  const why =
+      (known && WHY[t.reason]) ||
+      (t.state === 'delivery_unknown'
+        ? WHY.delivery_unknown
+        : t.state === 'awaiting_owner'
+          ? L('تنتظر قرارك', 'waits for your decision')
+          : L('متوقفة، وهذا ما قاله الوكيل', 'stopped, and this is what the agent said')),
+    text = known
       ? Array.isArray(t.detail)
         ? list(t.detail, 3, 400).join('\n') || null
         : str(t.detail, 600)
-      : str(t.reason, 1200),
+      : str(t.reason, 1200);
+  return {
+    kind: 'task',
+    tier,
+    title: L(`${t.id}: ${why.ar}`, `${t.id}: ${why.en}`),
+    body: text ? [{ text }] : [],
     since,
+    does,
     say,
-    exit: hint,
+    ...(hint ? { hint } : {}),
+    exit: exitPair(t, d),
     taskId: t.id,
     planKey
   };
@@ -758,16 +921,25 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
   const out: Wait[] = [],
     cur = all.find(p => p.current) ?? null,
     lastOf = (type: string, hash?: string) =>
-      b.events.filter(e => e.type === type && (!hash || e.hash === hash)).at(-1)?.time ?? null;
+      b.events.filter(e => e.type === type && (!hash || e.hash === hash)).at(-1)?.time ?? null,
+    orChange = L('أو قل ما تغيّره فيها', 'or say what to change in it'),
+    texts = (...x: (string | null | [L, string | null])[]) =>
+      x.flatMap(v => (Array.isArray(v) ? (v[1] ? [{ label: v[0], text: v[1] }] : []) : v ? [{ text: v }] : []));
   const draft = d.mainPlanDraft();
   if (draft)
     out.push({
       kind: 'main_plan',
       tier: 'owner',
-      title: 'خطة رئيسية تنتظر موافقتك',
-      body: str(draft.title, 300),
+      title: L('خطة رئيسية تنتظر موافقتك', 'A main plan waits for your approval'),
+      body: texts(str(draft.title, 300)),
       since: lastOf('main_plan_prepared', draft.hash),
-      say: ['«موافق على الخطة الرئيسية»', 'أو قل ما تغيّره في المراحل أو ترتيبها']
+      does: [],
+      say: [
+        {
+          ...L('موافق على الخطة الرئيسية', 'I approve the main plan'),
+          note: L('أو قل ما تغيّره في المراحل أو ترتيبها', 'or say what to change in the stages or their order')
+        }
+      ]
     });
   if (b.plan && cur) {
     const tasks = d.currentTasks(),
@@ -778,30 +950,43 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
       out.push({
         kind: 'plan',
         tier: 'owner',
-        title: 'خطة تنتظر موافقتك',
-        body: cur.title,
+        title: L('خطة تنتظر موافقتك', 'A plan waits for your approval'),
+        body: texts(cur.title),
         // An approval taken back starts a new wait: it is not dated from when the plan was first shown.
         since: [cur.prepared, lastOf('revoked')].filter(Boolean).sort().at(-1) ?? null,
-        say: ['«موافق على الخطة»', 'أو قل ما تغيّره فيها'],
+        does: [],
+        say: [{ ...L('موافق على الخطة', 'I approve the plan'), note: orChange }],
         planKey: cur.key
       });
     const am = d.amendment();
-    if (am)
+    if (am) {
+      const added = list(am.added, 12, 40);
       out.push({
         kind: 'amendment',
         tier: 'owner',
-        title: `إضافة إلى الخطة تنتظر موافقتك: ${list(am.added, 12, 40).join('، ')}`,
+        title: L(
+          `إضافة إلى الخطة تنتظر موافقتك: ${added.join('، ')}`,
+          `An addition to the plan waits for your approval: ${added.join(', ')}`
+        ),
+        body: [],
         since: lastOf('amendment_prepared', am.hash),
-        say: ['«موافق على الإضافة»', 'أو قل ما تغيّره فيها'],
+        does: [],
+        say: [{ ...L('موافق على الإضافة', 'I approve the addition'), note: orChange }],
         planKey: cur.key
       });
+    }
     if (approved && b.control.paused && tasks.some(t => !CLOSED.includes(t.state)))
       out.push({
         kind: 'paused',
         tier: 'owner',
-        title: 'الخطة متوقفة مؤقتًا، ولا يُرسل شيء حتى تُستأنف',
+        title: L(
+          'الخطة متوقفة مؤقتًا، ولا يُرسل شيء حتى تُستأنف',
+          'The plan is paused, and nothing is sent until it is resumed'
+        ),
+        body: [],
         since: lastOf('paused'),
-        say: ['«استأنف»'],
+        does: [],
+        say: [L('استأنف', 'Resume')],
         planKey: cur.key
       });
     const dl = d.deliveryRecord();
@@ -809,11 +994,17 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
       out.push({
         kind: 'delivery',
         tier: 'owner',
-        title: 'التسليم (Git) متوقف، ولم يضِع عمل',
-        body: [str(dl.blocked.cause, 80), ...list(dl.blocked.detail, 3, 500)].filter(Boolean).join('\n'),
+        title: L('التسليم (Git) متوقف، ولم يضِع عمل', 'Delivery (Git) is stopped; no work was lost'),
+        body: texts([str(dl.blocked.cause, 80), ...list(dl.blocked.detail, 3, 500)].filter(Boolean).join('\n')),
         since: str(dl.blocked.at, 40),
-        say: ['أصلح السبب بيدك، ثم قل للمدير: «أكمل التسليم»'],
-        exit: exitHint({ state: 'awaiting_owner', reason: 'delivery_blocked' }),
+        does: [L('أصلح السبب بيدك في المستودع', 'Fix the cause yourself, in the repository')],
+        say: [
+          {
+            ...L('أكمل التسليم', 'Go on with the delivery'),
+            note: L('بعد أن تصلح السبب', 'once you have fixed the cause')
+          }
+        ],
+        exit: exitPair({ state: 'awaiting_owner', reason: 'delivery_blocked' }),
         planKey: cur.key
       });
     if (approved) {
@@ -825,12 +1016,36 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
         out.push({
           kind: 'runs',
           tier: 'owner',
-          title: `التشغيلات الباقية لا تكفي الخطة: الباقي ${runs.left} من ${runs.max}، والمطلوب ${runs.needed}`,
+          title: L(
+            `التشغيلات الباقية لا تكفي الخطة: الباقي ${runs.left} من ${runs.max}، والمطلوب ${runs.needed}`,
+            `The runs left cannot cover the plan: ${runs.left} of ${runs.max} left, ${runs.needed} needed`
+          ),
+          body: [],
           since: b.inbox.filter(e => e.reason === 'runs_short' && e.planHash === b.plan.hash).at(-1)?.time ?? null,
+          does: [],
           say: [
-            ...(runs.left > 0 ? ['«اصرف الباقي» (يُرسل ما يكفيه الباقي ثم تقف الخطة)'] : []),
-            ...(c ? [`«اقبل ${c.id} كما هي»${c.rest > runs.left ? ' (ويبقى الباقي غير كافٍ بعدها)' : ''}`] : []),
-            '«ألغِ الخطة» لتُكتب خطة جديدة بحدّ أعلى'
+            ...(runs.left > 0
+              ? [
+                  {
+                    ...L('اصرف الباقي', 'Spend what is left'),
+                    note: L('يُرسل ما يكفيه الباقي ثم تقف الخطة', 'what the rest covers is sent, then the plan stops')
+                  }
+                ]
+              : []),
+            ...(c
+              ? [
+                  {
+                    ...L(`اقبل ${c.id} كما هي`, `Accept ${c.id} as it is`),
+                    ...(c.rest > runs.left
+                      ? { note: L('ويبقى الباقي غير كافٍ بعدها', 'and what is left still does not cover the rest') }
+                      : {})
+                  }
+                ]
+              : []),
+            {
+              ...L('ألغِ الخطة', 'Abandon the plan'),
+              note: L('لتُكتب خطة جديدة بحدّ أعلى', 'so that a new plan is written with a higher limit')
+            }
           ],
           planKey: cur.key
         });
@@ -840,82 +1055,136 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
           stage = main?.stages.find((s: any) => s.id === cur.stage?.id),
           pr = dl?.pr,
           merged = String(pr?.state ?? '').toLowerCase() === 'merged',
-          say: string[] = [];
-        if (dl && webUrl(pr?.url) && !merged)
-          say.push(`الدمج قرارك: راجع طلب الدمج ${String(pr.url).slice(0, 200)} وادمجه بيدك`);
-        else if (dl && !webUrl(pr?.url) && dl.branch)
-          say.push(`الدمج قرارك: العمل على الفرع ${String(dl.branch).slice(0, 120)}، ولا يُدمج شيء إلا بيدك`);
+          does: L[] = [],
+          say: Say[] = [];
+        let link: string | null = null;
+        if (dl && webUrl(pr?.url) && !merged) {
+          link = webUrl(pr.url);
+          does.push(
+            L(
+              'الدمج قرارك: راجع طلب الدمج وادمجه بيدك',
+              'The merge is yours: review the pull request and merge it yourself'
+            )
+          );
+        } else if (dl && !webUrl(pr?.url) && dl.branch)
+          does.push(
+            L(
+              `الدمج قرارك: العمل على الفرع ${String(dl.branch).slice(0, 120)}، ولا يُدمج شيء إلا بيدك`,
+              `The merge is yours: the work is on the branch ${String(dl.branch).slice(0, 120)}, and nothing merges but by your hand`
+            )
+          );
         if (stage && !stage.closed)
-          say.push(`إقفال المرحلة ${stage.id} قرارك: إن تحقق شرطها فقل «أقفل المرحلة ${stage.id}»`);
+          say.push({
+            ...L(`أقفل المرحلة ${stage.id}`, `Close stage ${stage.id}`),
+            note: L(
+              'إقفال المرحلة قرارك: قلها إن تحقق شرطها',
+              'closing the stage is yours: say it if its condition is met'
+            )
+          });
         // With no merge and no stage that is the owner's, a finished plan asks nothing of the owner: the page says that it is finished, and since when.
-        if (say.length)
-          (say.push('ثم قل للمدير ما التالي'),
-            out.push({
-              kind: 'complete',
-              tier: 'owner',
-              title: 'اكتملت الخطة، ولا خطة بعدها',
-              body: stage && !stage.closed ? `شرط المرحلة: ${str(stage.exit, 600)}` : null,
-              since: cur.completed,
-              say,
-              planKey: cur.key
-            }));
+        if (does.length || say.length)
+          out.push({
+            kind: 'complete',
+            tier: 'owner',
+            title: L('اكتملت الخطة، ولا خطة بعدها', 'The plan is complete, and no plan follows it'),
+            body: texts(
+              stage && !stage.closed ? [L('شرط المرحلة', 'The stage ends when'), str(stage.exit, 600)] : null
+            ),
+            since: cur.completed,
+            does,
+            say,
+            hint: L('ثم قل للمدير ما التالي', 'Then tell the manager what comes next'),
+            ...(link ? { link } : {}),
+            planKey: cur.key
+          });
       }
     }
   }
   // 0.15 and 0.16: read when the record has them, and nothing at all is said when it has not.
-  const stageOf = (x: any) => (x?.stage != null ? ` (المرحلة ${String(x.stage).slice(0, 40)})` : '');
+  const stageOf = (x: any, en = false) =>
+    x?.stage != null ? ` (${en ? 'stage' : 'المرحلة'} ${String(x.stage).slice(0, 40)})` : '';
   for (const q of d.all('question').filter(q => q && !q.answered))
     out.push({
       kind: 'question',
       tier: 'owner',
-      title: `سؤال من المدير${stageOf(q)}`,
-      body: [str(q.text, 1500), q.recommend ? `توصية المدير: ${str(q.recommend, 800)}` : null]
-        .filter(Boolean)
-        .join('\n'),
+      title: L(`سؤال من المدير${stageOf(q)}`, `A question from the manager${stageOf(q, true)}`),
+      body: texts(str(q.text, 1500), [L('توصية المدير', 'The manager recommends'), str(q.recommend, 800)]),
       since: str(q.at, 40),
-      say: ['أجب المدير في المحادثة بكلماتك'],
+      does: [],
+      say: [],
+      hint: L('أجب المدير في المحادثة بكلماتك', 'Answer the manager in the chat, in your own words'),
       ...(typeof q.taskId === 'string' ? { taskId: q.taskId.slice(0, 60) } : {})
     });
-  for (const r of d.all('review-list').filter(r => r && !r.decided))
+  for (const r of d.all('review-list').filter(r => r && !r.decided)) {
+    const id = str(r.taskId, 60);
     out.push({
       kind: 'review',
       tier: 'owner',
-      title: `للمراجعة: ${str(r.taskId, 60) ?? 'مهمة'}${stageOf(r)}${RISK[r.risk] ? `، ${RISK[r.risk]}` : ''}`,
-      body: findingText(r.finding),
+      title: L(
+        `للمراجعة: ${id ?? 'مهمة'}${stageOf(r)}${RISK[r.risk] ? `، ${RISK[r.risk].ar}` : ''}`,
+        `To review: ${id ?? 'a task'}${stageOf(r, true)}${RISK[r.risk] ? `, ${RISK[r.risk].en}` : ''}`
+      ),
+      body: texts(findingText(r.finding)),
       since: str(r.at, 40),
-      say: ['«أصلِحها» لتُفتح لها مهمة إصلاح', '«أبقِها كما هي»'],
-      exit: `list --decide ${String(r.id).slice(0, 60)} --fix|--keep --owner-said "…"`,
-      ...(typeof r.taskId === 'string' ? { taskId: r.taskId.slice(0, 60) } : {})
+      does: [],
+      say: [
+        {
+          ...L(`أصلِح ${id ?? 'هذه'}`, `Fix ${id ?? 'this one'}`),
+          note: L('لتُفتح لها مهمة إصلاح', 'a repair task is opened for it')
+        },
+        L(`أبقِ ${id ?? 'هذه'} كما هي`, `Keep ${id ?? 'this one'} as it is`)
+      ],
+      exit: L(
+        `list --decide ${String(r.id).slice(0, 60)} --fix|--keep --owner-said "…"`,
+        `list --decide ${String(r.id).slice(0, 60)} --fix|--keep --owner-said "…"`
+      ),
+      ...(id ? { taskId: id } : {})
     });
+  }
   const m = d.get('mandate');
   if (m?.state === 'suspended')
     out.push({
       kind: 'mandate',
       tier: 'owner',
-      title: 'التفويض معلّق، والخطة لا تُرسل شيئًا حتى يعود',
-      body: str(m.why, 800),
+      title: L(
+        'التفويض معلّق، والخطة لا تُرسل شيئًا حتى يعود',
+        'The mandate is suspended, and the plan sends nothing until it is back'
+      ),
+      body: texts(str(m.why, 800)),
       since: str(m.at, 40),
-      say: ['أعد للجلسات عزلها (أو قل إنها على جهاز خاص بها)، ويكمل العمل وحده']
+      does: [
+        L(
+          'أعد للجلسات عزلها (أو قل للمدير إنها على جهاز خاص بها)، ويكمل العمل وحده',
+          'Give the sessions their isolation back (or tell the manager they run on a machine of their own); the work then goes on by itself'
+        )
+      ],
+      say: []
     });
   for (const x of d.all('decision').filter(x => x && x.outcome === 'owner' && !x.owner && !x.shadow))
     out.push({
       kind: 'decision',
       tier: 'owner',
-      title: `خطة لم يُجِزها التفويض${stageOf(x)}، والقرار لك`,
-      body: Object.entries(x.criteria ?? {})
-        .filter(([, c]: any) => c?.verdict === 'fail')
-        .map(([k, c]: any) => `${k}: ${str(c.evidence, 400) ?? ''}`)
-        .join('\n'),
+      title: L(
+        `خطة لم يُجِزها التفويض${stageOf(x)}، والقرار لك`,
+        `A plan the mandate did not pass${stageOf(x, true)}; the decision is yours`
+      ),
+      body: texts(
+        Object.entries(x.criteria ?? {})
+          .filter(([, c]: any) => c?.verdict === 'fail')
+          .map(([k, c]: any) => `${k}: ${str(c.evidence, 400) ?? ''}`)
+          .join('\n')
+      ),
       since: str(x.at, 40),
-      say: ['«موافق على الخطة»', 'أو قل ما تغيّره فيها']
+      does: [],
+      say: [{ ...L('موافق على الخطة', 'I approve the plan'), note: orChange }]
     });
   return out;
 }
-const RISK: Record<string, string> = {
-  security: 'خطر أمني',
-  data_loss: 'خطر فقد بيانات',
-  other: 'خطر آخر',
-  unsaid: 'الخطر لم يُذكر'
+const RISK: Record<string, L> = {
+  security: L('خطر أمني', 'a security risk'),
+  data_loss: L('خطر فقد بيانات', 'a risk of data loss'),
+  other: L('خطر آخر', 'another risk'),
+  unsaid: L('الخطر لم يُذكر', 'risk not said')
 };
 const findingText = (f: any): string | null =>
   typeof f === 'string'
@@ -1024,6 +1293,12 @@ function summary(p: Project, now: number): any {
           ? { state: cur.state, since: cur.completed ?? cur.abandoned?.at ?? null }
           : null,
       lastChange: last,
+      // The last thing the work itself recorded, in any plan. `lastChange` also moves when the manager folder is refreshed or a relay starts.
+      lastWork: stamps([
+        ...b.attempts.flatMap(a => [a.createdAt, a.end]),
+        ...b.inbox.map(e => e.time),
+        ...b.events.filter(e => WORK_EVENTS.has(e.type)).map(e => e.time)
+      ]),
       ...(m
         ? {
             mandate: {
@@ -1285,6 +1560,7 @@ const OWNER_EVENTS = [
     'run_continued',
     'plan_amended'
   ];
+const WORK_EVENTS = new Set([...OWNER_EVENTS, ...MANAGER_EVENTS, ...ENGINE_EVENTS]);
 const laneOf = (type: string) =>
   OWNER_EVENTS.includes(type)
     ? 'owner'
@@ -1319,6 +1595,37 @@ export function shapePlan(p: Project, key: string, now = Date.now()): any {
         tasks = d.tasksOf(pl.tip),
         dl = d.get('delivery', pl.root),
         passed = new Map(d.rows('evidence', ['attemptId', 'passed']).map(e => [e.attemptId, e.passed])),
+        // For the steps of each task: how many checks a run had, how many failed and how long they took, counted in SQLite (the file list
+        // beside them is never read); and the result a version kept on the attempt itself (0.14).
+        checksOf = new Map(
+          d.db
+            .prepare(
+              `SELECT json_extract(records.value,'$.attemptId') att,
+                 (SELECT count(*) FROM json_each(records.value,'$.results')) n,
+                 (SELECT count(*) FROM json_each(records.value,'$.results') r
+                   WHERE json_extract(r.value,'$.exitCode') IS NOT 0 OR json_extract(r.value,'$.timedOut')) bad,
+                 (SELECT sum(coalesce(json_extract(r.value,'$.ms'),json_extract(r.value,'$.elapsedMs')))
+                   FROM json_each(records.value,'$.results') r) ms
+               FROM records WHERE kind='evidence' ORDER BY rowid`
+            )
+            .all()
+            .map(r => [
+              String(r.att),
+              { n: Number(r.n), bad: Number(r.bad), ms: typeof r.ms === 'number' ? r.ms : null }
+            ])
+        ),
+        kept = new Map(
+          d.db
+            .prepare(
+              `SELECT id, json_extract(records.value,'$.result.status') st,
+                 CASE WHEN json_type(records.value,'$.result.findings')='array' THEN (SELECT count(*) FROM json_each(records.value,'$.result.findings') f
+                   WHERE json_extract(f.value,'$.severity')='blocking') END bl
+               FROM records WHERE kind='attempt' AND json_type(records.value,'$.result')='object'`
+            )
+            .all()
+            .map(r => [String(r.id), { status: str(r.st, 20), blocking: typeof r.bl === 'number' ? r.bl : null }])
+        ),
+        waited = ownerWaits(b, pl),
         items: any[] = [];
       for (const a of mine)
         if (ms(a.createdAt) !== null)
@@ -1470,6 +1777,7 @@ export function shapePlan(p: Project, key: string, now = Date.now()): any {
             // The time agents and checks spent on it, as the engine saw the ends; not the time it waited.
             worked: r.reduce((n, a) => n + (ms(a.end) !== null ? Math.max(0, ms(a.end)! - ms(a.createdAt)!) : 0), 0),
             unwatched: r.some(a => a.unwatched),
+            story: storyOf(b, pl, t, mine, waited, checksOf, kept),
             wait: w ? { tier: w.tier, title: w.title } : null
           };
         })
@@ -1477,6 +1785,181 @@ export function shapePlan(p: Project, key: string, now = Date.now()): any {
     })
   };
 }
+/**
+ * One task as the plan screen draws it: a group for each round (the execution or repair, its machine checks, its review), and between or
+ * after them what waited for the owner, joined with the decision that ended it. Every step is named for what the record says it was.
+ */
+export type Step = {
+  i: number;
+  /** execute: the first send. repair: after a review or checks that failed. answer: after a run that stopped with a question. retry: any other new send. */
+  type: 'execute' | 'repair' | 'answer' | 'retry' | 'checks' | 'review';
+  attemptId: string;
+  a: number;
+  b: number | null;
+  running?: boolean;
+  endBy?: string | null;
+  unwatched?: boolean;
+  role?: string;
+  model?: string | null;
+  /** What it came to. `asked`: it stopped with the agent's own words (in `reason`). `stopped`: with a reason of the engine's. `none`: no result on record. */
+  result: 'running' | 'reported' | 'asked' | 'stopped' | 'pass' | 'fail' | 'not_sent' | 'none';
+  reason?: string | null;
+  /** A review that failed: how many of its findings block. null when this version of the record kept no findings for that round; never 0 for "not kept". */
+  blocking?: number | null;
+  resolved?: string | null;
+  checks?: { all: number; failed: number; ms: number | null };
+};
+export type Group =
+  | { kind: 'round'; n: number; steps: Step[] }
+  | { kind: 'wait'; a: number; b: number | null }
+  | {
+      kind: 'owner';
+      a: number;
+      b: number;
+      waited: number | null;
+      decision: 'accepted';
+      said: string | null;
+      was: string | null;
+      via: string | null;
+    };
+function storyOf(
+  b: Base,
+  pl: PlanRow,
+  t: any,
+  mine: any[],
+  waits: Span[],
+  ev: Map<string, { n: number; bad: number; ms: number | null }>,
+  kept: Map<string, { status: string | null; blocking: number | null }>
+): Group[] {
+  const flat: (Step | { solo: Group; a: number })[] = [];
+  let prev: Step | null = null,
+    failed = false;
+  for (const a of mine.filter(x => x.taskId === t.id && ms(x.createdAt) !== null)) {
+    const told: any[] = b.inbox.filter(e => e.attemptId === a.id),
+      running = UNSETTLED.includes(a.state),
+      common = {
+        i: 0,
+        attemptId: a.id,
+        a: ms(a.createdAt)!,
+        b: ms(a.end),
+        ...(running ? { running: true } : {}),
+        endBy: a.endBy,
+        ...(a.unwatched ? { unwatched: true } : {}),
+        ...roleName(b, a),
+        ...(a.resolution_as ? { resolved: str(a.resolution_as, 20) } : {})
+      },
+      stop = told.find(e => [...STOPPED, 'needs_owner'].includes(e.type));
+    if (a.kind === 'review') {
+      // The result of a review: kept on the attempt (0.14), else on the task for its last round only, else what the engine told the manager.
+      const own =
+          kept.get(a.id) ??
+          (t.lastReview?.attemptId === a.id
+            ? { status: str(t.lastReview.status, 20), blocking: blockingOf(t.lastReview.findings) }
+            : null),
+        pass = own ? own.status === 'pass' : told.some(e => e.type === 'verified_done'),
+        fail = own ? own.status === 'fail' : told.some(e => e.type === 'needs_fix') || !!stop,
+        step: Step = {
+          ...common,
+          type: 'review',
+          result: running
+            ? 'running'
+            : a.outcome === 'not_sent'
+              ? 'not_sent'
+              : pass
+                ? 'pass'
+                : fail
+                  ? 'fail'
+                  : stop
+                    ? 'stopped'
+                    : 'none',
+          ...(fail && !pass ? { blocking: own ? own.blocking : null } : {}),
+          ...(stop && !pass ? { reason: str(stop.reason, 300) } : {})
+        };
+      failed = step.result === 'fail';
+      flat.push((prev = step));
+      continue;
+    }
+    const type: Step['type'] = !prev ? 'execute' : failed ? 'repair' : prev.result === 'asked' ? 'answer' : 'retry',
+      asked = !!stop && typeof stop.reason === 'string' && !Object.hasOwn(WHY, stop.reason),
+      step: Step = {
+        ...common,
+        type: a.kind === 'execute' ? type : 'retry',
+        result: running
+          ? 'running'
+          : a.outcome === 'not_sent'
+            ? 'not_sent'
+            : told.some(e => e.type === 'reported_done') || a.resolution_as === 'finished'
+              ? 'reported'
+              : asked
+                ? 'asked'
+                : stop
+                  ? 'stopped'
+                  : 'none',
+        ...(stop && !told.some(e => e.type === 'reported_done') ? { reason: str(stop.reason, 1200) } : {})
+      };
+    failed = false;
+    flat.push((prev = step));
+    const c = ev.get(a.id);
+    if (c) {
+      // The checks of this run: after its end, for as long as the checks themselves took.
+      const chk: Step = {
+        ...common,
+        type: 'checks',
+        a: (ms(a.end) ?? ms(a.createdAt)!) + 1,
+        b: null,
+        result: c.bad ? 'fail' : 'pass',
+        checks: { all: c.n, failed: c.bad, ms: c.ms }
+      };
+      delete chk.running;
+      delete chk.unwatched;
+      failed = c.bad > 0;
+      flat.push(chk);
+    }
+  }
+  // The stops of this task that waited for the owner, merged where they overlap, each joined with the decision that ended it.
+  const merged: { a: number; b: number | null }[] = [];
+  for (const w of waits.filter(w => w.why === 'stop' && w.ref === t.id).sort((x, y) => x.a - y.a)) {
+    const l = merged.at(-1);
+    if (l && w.a <= (l.b ?? Infinity)) l.b = l.b === null || w.b === null ? null : Math.max(l.b, w.b);
+    else merged.push({ a: w.a, b: w.b });
+  }
+  const acc = ms(t.acceptance?.at),
+    owner = (w: { a: number; b: number } | null): Group => ({
+      kind: 'owner',
+      a: w?.a ?? acc!,
+      b: acc!,
+      waited: w ? w.b - w.a : null,
+      decision: 'accepted',
+      said: str(t.acceptance.reason, 800),
+      was: str(t.acceptance.was, 40),
+      via: str(t.acceptance.via, 20)
+    });
+  let joined = false;
+  for (const w of merged) {
+    const ends = acc !== null && w.b !== null && Math.abs(w.b - acc) < 120000;
+    joined = joined || ends;
+    flat.push({ a: w.a, solo: ends ? owner({ a: w.a, b: w.b! }) : { kind: 'wait', a: w.a, b: w.b } });
+  }
+  if (acc !== null && !joined) flat.push({ a: acc, solo: owner(null) });
+  flat.sort((x, y) => x.a - y.a);
+  const groups: Group[] = [];
+  let n = 0,
+    i = 0;
+  for (const x of flat) {
+    if ('solo' in x) {
+      groups.push(x.solo);
+      continue;
+    }
+    x.i = i++;
+    const last = groups.at(-1);
+    if (x.type !== 'checks' && x.type !== 'review') groups.push({ kind: 'round', n: ++n, steps: [x] });
+    else if (last?.kind === 'round') last.steps.push(x);
+    else groups.push({ kind: 'round', n: ++n, steps: [x] });
+  }
+  return groups;
+}
+const blockingOf = (f: unknown): number | null =>
+  Array.isArray(f) ? f.filter((x: any) => x?.severity === 'blocking').length : null;
 const verdictOf = (r: any) =>
   r && typeof r === 'object'
     ? {
