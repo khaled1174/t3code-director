@@ -403,6 +403,38 @@ test('4e: a check that runs whatever tests it finds is judged by every test file
     );
   }));
 
+test('4f: a protected path that matches nothing protects nothing, and a judge the director cannot see is not protected', () =>
+  within(async x => {
+    const checked = async (title: string, over: any) => (await submit(x, good(title, over))).d.criteria.checked,
+      judged = (...argv: string[]) => [step('T1', { checks: [{ id: 'AC1', argv }] })];
+    const typo = await checked('a wrong name', { protectedPaths: ['tests', 'test/', 'spec/*.js'] });
+    assert.match(
+      typo.evidence,
+      /T1: protectedPaths names "test\/", "spec\/\*\.js", which matches no file the director sees/
+    );
+    assert.doesNotMatch(typo.evidence, /"tests"/);
+    // A task that writes its own test names it before it is there: it is protected from its first line on.
+    const own = {
+      protectedPaths: ['tests', 'checks/new.js'],
+      tasks: [step('T1', { allowProtected: ['checks/new.js'] })]
+    };
+    assert.equal((await submit(x, good('its own test', own))).d.outcome, 'go');
+    x.d.abandon('enough');
+    // What the director's lists leave out can change with nobody told, protected or not.
+    for (const d of ['build', 'local']) mkdirSync(join(x.project, d));
+    for (const f of ['build/verify.js', 'local/verify.js']) writeFileSync(join(x.project, f), '');
+    writeFileSync(join(x.project, '.gitignore'), 'cache/\nlocal/\n');
+    sh(x.project, 'add', '-A');
+    sh(x.project, 'commit', '-q', '-m', 'judges in the wrong places');
+    for (const f of ['build/verify.js', 'local/verify.js']) {
+      const c = await checked(f, { protectedPaths: ['tests', f.split('/')[0]], tasks: judged('node', f) });
+      assert.match(
+        c.evidence,
+        new RegExp(`judged by ${f.replace('.', '\\.')}, which the director's file lists leave out`)
+      );
+    }
+  }));
+
 test('4d: a plan too long for the decider to read whole goes back, and is never cut for it', () =>
   within(async x => {
     const tasks = Array.from({ length: 12 }, (_, i) => step(`T${i}`, { goal: 'g'.repeat(9900) }));
@@ -1072,6 +1104,69 @@ test('10e: a pull request goes only where the mandate was given for, and only wh
     { first: good('the first', pr) }
   );
 });
+
+test('10f: a tracked file in a folder no list names is shown to the reviewer, and one it was not told of is not committed', () =>
+  within(async x => {
+    mkdirSync(join(x.project, 'build'));
+    writeFileSync(join(x.project, 'build', 'out.js'), '1');
+    writeFileSync(join(x.project, '.env.example'), 'KEY=');
+    sh(x.project, 'add', '-A', '-f');
+    sh(x.project, 'commit', '-q', '-m', 'what is built is tracked');
+    const told = () => promptContract(x.d.get('attempt', x.d.task('T1').reviewId).prompt).notListed,
+      inCommit = () => sh(x.project, 'show', '--format=', '--name-only', 'HEAD').split('\n').sort();
+    // With the owner's own approval nothing is said or stopped: as before.
+    x.d.approve(x.d.setPlan(good('by the owner')), chat);
+    await sendWork(x, 'T1', { 'a.txt': '1', 'build/out.js': '2' });
+    await collect(x);
+    await sendReview(x, 'T1', true);
+    assert.equal(told(), undefined);
+    await collect(x);
+    assert.deepEqual(inCommit(), ['a.txt', 'build/out.js']);
+    // Under the mandate the reviewer is told, by name alone where the name looks like a secret.
+    await submit(x, good('second'));
+    await sendWork(x, 'T1', { 'b.txt': '1', 'build/out.js': '3', '.env.example': 'KEY=hunter2' });
+    await collect(x);
+    await sendReview(x, 'T1', true);
+    assert.deepEqual(told().files, ['.env.example', 'build/out.js']);
+    assert.match(told().note, /delivery will commit them; nobody else looks at them/);
+    assert.doesNotMatch(JSON.stringify(x.d.status()), /hunter2/);
+    await collect(x);
+    assert.deepEqual(inCommit(), ['.env.example', 'b.txt', 'build/out.js']);
+    // Changed after the reviewer looked: nobody has seen it as it is, and the source hash does not show it.
+    const { h } = await submit(x, good('third'));
+    await sendWork(x, 'T1', { 'c.txt': '1', 'build/out.js': '4' });
+    await collect(x);
+    await sendReview(x, 'T1', true);
+    writeFileSync(join(x.project, 'build', 'out.js'), 'something else');
+    await collect(x);
+    assert.equal(x.d.task('T1').state, 'verified_done');
+    assert.equal(x.d.deliveryRecord().blocked.cause, 'not_listed');
+    assert.equal(x.d.deliveryRecord().tasks.T1?.commit, undefined);
+    assert.equal(notices(x, 'delivery_blocked').length, 1);
+    assert.match(
+      cli(x, 'report'),
+      /التسليم متوقف \(not_listed\)[\s\S]*the files: build\/out\.js[\s\S]*approve --hash [0-9a-f]{64}/
+    );
+    await x.d.deliver();
+    assert.equal(x.d.deliveryRecord().blocked.cause, 'not_listed', 'asking again changes nothing');
+    // The exits: the owner takes the plan on themselves; or, below, puts the file back.
+    x.d.approve(h, chat);
+    await x.d.deliver();
+    assert.equal(x.d.deliveryRecord().blocked, null);
+    assert.deepEqual(inCommit(), ['build/out.js', 'c.txt']);
+    await submit(x, good('fourth'));
+    await sendWork(x, 'T1', { 'd.txt': '1' });
+    await collect(x);
+    await sendReview(x, 'T1', true);
+    const was = readFileSync(join(x.project, 'build', 'out.js'), 'utf8');
+    writeFileSync(join(x.project, 'build', 'out.js'), 'planted');
+    await collect(x);
+    assert.equal(x.d.deliveryRecord().blocked.cause, 'not_listed');
+    writeFileSync(join(x.project, 'build', 'out.js'), was);
+    await x.d.deliver();
+    assert.equal(x.d.deliveryRecord().blocked, null);
+    assert.deepEqual(inCommit(), ['d.txt']);
+  }));
 
 test('10d: what changed between the decision and the approval undoes it', () =>
   within(async x => {

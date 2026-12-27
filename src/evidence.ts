@@ -16,6 +16,10 @@ export const excluded = new Set([
   '__pycache__',
   '.DS_Store'
 ]);
+/** A name the engine keeps out of what it reads because it looks like a secret. */
+export const secretName = (n: string) => /(^|\/)(\.env(?:\..*)?|credentials.*|auth\.json)$/.test(n);
+/** v0.15.0: a path the fingerprint leaves out, whatever Git says of it: no list of what changed ever names it. */
+export const unlisted = (n: string) => n.split('/').some(x => excluded.has(x)) || secretName(n);
 export function fingerprint(root: string, includes: string[] = []) {
   root = realpathSync(root);
   let names: string[] = [];
@@ -41,10 +45,9 @@ export function fingerprint(root: string, includes: string[] = []) {
     };
     walk('');
   }
-  const secret = (n: string) => /(^|\/)(\.env(?:\..*)?|credentials.*|auth\.json)$/.test(n);
-  names = names.filter(n => !n.split('/').some(x => excluded.has(x)) && !secret(n));
+  names = names.filter(n => !unlisted(n));
   for (const n of includes) {
-    if (isAbsolute(n) || n.split(/[\\/]/).includes('..') || secret(n) || n.split('/').includes('.git'))
+    if (isAbsolute(n) || n.split(/[\\/]/).includes('..') || secretName(n) || n.split('/').includes('.git'))
       throw new Error('invalid explicit source include');
     names.push(n);
   }

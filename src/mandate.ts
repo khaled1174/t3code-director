@@ -5,6 +5,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, isAbsolute, join, posix, relative } from 'node:path';
+import { unlisted } from './evidence.ts';
 
 export type MandateState = 'active' | 'shadow' | 'suspended' | 'revoked' | 'ended';
 /** `repo`: a fingerprint of the remote's address at the grant (never the address: it can hold a token), so that `origin` stays that repository. */
@@ -194,19 +195,20 @@ export function judges(argv: string[], root: string): string[] {
   return [...out];
 }
 /**
- * What is missing for `checked`, each line with its task. `tasks`: the plan's, or the added ones of an amendment. `covers`: the plan's
- * protected paths. `files`: the project's files now, asked for only when a check runs the tests it finds. An amendment keeps the plan's own
- * number of repairs and its protected paths, which were approved with it.
+ * What is missing for `checked`, each line with its task. `tasks`: the plan's, or the added ones of an amendment. `match`: how the engine
+ * reads a list of patterns. `files`: the project's files as the engine sees them: a judge that is not among them could change with nobody
+ * told, protected or not. An amendment keeps the plan's own number of repairs and its protected paths, which were approved with it.
  */
 export function uncheckedWork(
   spec: any,
   tasks: any[],
   root: string,
-  covers: (path: string) => boolean,
+  match: (patterns: string[]) => (path: string) => boolean,
   amendment: boolean,
-  files: () => string[]
+  files: string[]
 ): string[] {
-  const out: string[] = [],
+  const covers = match(spec.protectedPaths ?? []),
+    out: string[] = [],
     all = tasks.map(t => t.id).join(', '),
     fix = (many: boolean) =>
       amendment
@@ -221,8 +223,16 @@ export function uncheckedWork(
       );
     for (const c of t.checks) {
       const finds = commands(c.argv, root).some(x => findsTests(x, root)),
-        tests = finds ? files().filter(f => TEST_PATH.test(f)) : [],
-        open = [...new Set([...judges(c.argv, root), ...tests])].filter(p => !covers(p));
+        tests = finds ? files.filter(f => TEST_PATH.test(f)) : [],
+        all = [...new Set([...judges(c.argv, root), ...tests])],
+        open = all.filter(p => !covers(p)),
+        blind = all.filter(
+          p => unlisted(p) || (existsSync(join(root, p)) && !files.some(f => f === p || f.startsWith(p + '/')))
+        );
+      if (blind.length)
+        out.push(
+          `${t.id}: its check [${c.id}] is judged by ${blind.slice(0, 5).join(', ')}, which the director's file lists leave out (Git ignores it, it is in a folder such as build, dist or node_modules, or its name looks like a secret), so a change to it would not be seen: ${amendment ? 'these additions are for the owner to approve, or for the next plan' : 'keep what judges the work where Git tracks it, outside those folders'}`
+        );
       if (open.length)
         out.push(
           `${t.id}: its check [${c.id}] is judged by ${open.slice(0, 5).join(', ')}${open.length > 5 ? ` and ${open.length - 5} more` : ''}, which protectedPaths does not cover, so the work could change what judges it: ${fix(open.length > 1)}`
@@ -237,7 +247,16 @@ export function uncheckedWork(
     out.push(
       `${all}: the plan protects no file that judges the work: ${amendment ? fix(true) : 'name the tests and check scripts in protectedPaths'}`
     );
-  else if ((spec.protectedMode ?? 'enforce') !== 'enforce')
+  // A file that a task of this plan is to write is protected from its first line on, so its path may match nothing yet.
+  const written = spec.tasks.flatMap((t: any) => t.allowProtected ?? []) as string[],
+    empty = (spec.protectedPaths ?? []).filter(
+      (p: string) => !files.some(match([p])) && !written.some(w => w === p || match([p])(w))
+    );
+  if (empty.length)
+    out.push(
+      `${all}: protectedPaths names ${empty.map((p: string) => `"${p}"`).join(', ')}, which matches no file the director sees in this project, so it protects nothing: ${amendment ? 'these additions are for the owner to approve, or for the next plan' : 'correct it or take it out; a file that a task is to write goes in the allowProtected of that task too'}`
+    );
+  if (spec.protectedPaths?.length && (spec.protectedMode ?? 'enforce') !== 'enforce')
     out.push(
       `${all}: protectedMode is "observe", which only notes a change to the files that judge the work: ${amendment ? 'these additions are for the owner to approve, or for the next plan' : 'take it out'}`
     );

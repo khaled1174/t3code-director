@@ -45,6 +45,7 @@ If delivery is blocked (`delivery_blocked`), give the owner its cause; after the
 | No judgement after every try | Three runs of the decider ended with no answer | The owner approves the plan themselves; or, once the cause is gone, gives the mandate again, and `./director decide` |
 | The mandate is suspended | A session has full access, or T3 does not say what it may do | Both sessions back to `auto` in T3: the work goes on by itself. Or the owner's word that the machine is the agents' own, or their approval of this plan |
 | The plan went on under a mandate that is no longer in force | It was revoked, it ended, or it is in shadow now | The owner approves this plan, gives the mandate again, or abandons the plan |
+| Delivery stopped, `not_listed` | A task the mandate approved changed files in a folder such as `build` that no list names, and its reviewer was not told of them as they are now | The owner looks at them: put back, or `approve --hash … --owner-said` for the plan with them; then `./director deliver` |
 | The work is committed here and nothing is pushed | A pull request goes out only while the mandate stands, to the repository it was given for | The same, then `./director deliver`; or the work stays on its branch |
 | The decider's run is not settled | It asks a question in the reviewer's session, or T3 does not show how it ended | Look at that session. Answered there, it goes on; stopped: `./director resolve --attempt … --as stopped`, then `./director decide` |
 

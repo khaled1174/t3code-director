@@ -200,6 +200,7 @@ By default each plan waits for your approval. Since 0.15.0 you can say once that
 - **What it never does:** merge, close a stage, publish beyond that delivery, make a repository, or answer in your place (`resolve`, `accept`, `abandon`, `spend`, `notify`). A task that needs a third repair still stops for you.
 - **Open findings:** the grant names the ones that would hold the stage. `--knowing` says that you were shown them and give it all the same.
 - **`pause`** stops it at once, for the next plans too, until `resume`. It ends when you revoke it, when the main plan is replaced, and when every stage is closed.
+- **What the lists leave out:** files in folders such as `build` or `dist` that Git tracks are on no list of what changed. For a plan the mandate approved, the reviewer is told of them by name, and what it was not told of is not committed.
 - A plan with `"review": "checks"`, or with a result that only you can judge, is yours to approve. So is one out of the stages' order.
 
 | What the report says | The way out |
@@ -208,6 +209,7 @@ By default each plan waits for your approval. Since 0.15.0 you can say once that
 | No judgement after every try | The same, or `mandate --grant` again and `decide` once the cause is gone |
 | Suspended | Set both sessions to `auto` in T3; or `mandate --grant --machine-isolated`; or approve this plan yourself |
 | The plan went on under a mandate that is not in force | Approve it yourself, give the mandate again, or `abandon` |
+| Delivery stopped: `not_listed` | Files changed in a folder such as `build` or `dist`, which no list names, and the reviewer was not told of them as they are now. Look at them; put them back, or approve this plan yourself; then `deliver` |
 | Committed here and not pushed | The same, then `deliver`; or leave the work on its branch |
 | The decider's run is not settled | Answer in the reviewer's session, or `resolve --attempt ID --as stopped`, then `decide` |
 

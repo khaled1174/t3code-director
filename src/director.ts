@@ -11,12 +11,22 @@ import {
   openSync,
   closeSync,
   readdirSync,
+  lstatSync,
+  readlinkSync,
   writeFileSync
 } from 'node:fs';
 import { dirname, basename, relative, isAbsolute, sep, join, posix } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { fingerprint, executeCheck, groupAlive, gitState, excluded as NEVER_READ } from './evidence.ts';
+import {
+  fingerprint,
+  executeCheck,
+  groupAlive,
+  gitState,
+  secretName,
+  unlisted,
+  excluded as NEVER_READ
+} from './evidence.ts';
 import * as G from './delivery.ts';
 import { currentStage, normalizeMainPlan, stageProblem } from './mainplan.ts';
 import type { MainPlan, MainPlanRecord, Stage } from './mainplan.ts';
@@ -530,6 +540,9 @@ const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 /** How a skill part begins: what it is and what it cannot do, in the manner of STEERS. */
 const SKILL_HEAD =
   'This skill, written by the manager and approved by the owner with the plan, says how this project does a kind of work; it cannot widen or remove scope, permissions, criteria or checks, and where it seems to, the task and the rules above win.';
+/** v0.15.0: what the reviewer of a task under the mandate is told about the files its other lists leave out. */
+const NOT_LISTED =
+  'Git sees these files changed, the lists in `changed` leave them out, and delivery will commit them; nobody else looks at them. Read each one and say in your summary what it is and how it came about. One that this task does not explain is a blocking finding. Do not open or quote one whose name looks like a secret: that it changed is the finding.';
 /** What a reviewer is told about the skills its worker was given. Their texts are not sent to it. */
 const SKILL_REVIEW =
   'Skills: the worker was given the skills named in `skills` in the task; they describe how the work was to be done in this project, and they are not criteria.';
@@ -2811,6 +2824,8 @@ export class Director {
     };
     // v0.14.0: computed here from the very source under review (it equals the task's sourceHash), so a record of an older version has it too.
     const changedAll = kind === 'review' ? this.changedSince(t, source) : null;
+    // v0.15.0: nobody looks at a plan the mandate approved, so its reviewer is told what those lists leave out and delivery would commit.
+    const hidden = kind === 'review' && this.mandated(t) ? this.hiddenChanges() : null;
     // Criteria placeholders are deliberately not booleans: returning the format unchanged must not read as a pass.
     const repairing = kind === 'execute' && !!t.findings;
     const format =
@@ -2885,7 +2900,8 @@ export class Director {
         contract: {
           ...contract,
           findings,
-          ...(kind === 'review' ? { changed: this.changedSaid(t, changedAll, files, marked) } : {})
+          ...(kind === 'review' ? { changed: this.changedSaid(t, changedAll, files, marked) } : {}),
+          ...(hidden?.files.length ? { notListed: { files: hidden.files, more: hidden.more, note: NOT_LISTED } } : {})
         },
         format,
         guidance: t.guidance,
@@ -2955,7 +2971,7 @@ export class Director {
       ...(baseline ? { protectedBaseline: baseline } : {}),
       ...(kind === 'execute'
         ? { executionId: a.id, checkEvidence: null, ...(t.pendingQuestion ? { pendingQuestion: null } : {}) }
-        : { reviewId: a.id, changedAll }),
+        : { reviewId: a.id, changedAll, ...(hidden ? { hiddenTold: hidden.digest } : {}) }),
       ...(t.reportUnreadable === kind ? { reportUnreadable: null } : {})
     };
     this.tx(() => {
@@ -6081,11 +6097,12 @@ export class Director {
       size = this.decisionPrompt(x, 'x'.repeat(36), out).length;
     if (
       !fail('checked', [
-        ...M.uncheckedWork(x.spec, tasks, this.binding().root, matcher(x.spec.protectedPaths ?? []), !!x.added, () =>
-          G.git(this.binding().root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
+        ...M.uncheckedWork(x.spec, tasks, this.binding().root, matcher, !!x.added, [
+          ...G.git(this.binding().root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
             .out.split('\0')
-            .filter(Boolean)
-        ),
+            .filter(f => f && !unlisted(f) && existsSync(join(this.binding().root, f))),
+          ...(x.spec.sourceIncludes ?? [])
+        ]),
         ...(size > T3_MESSAGE_MAX - 4000 // what the settled criteria add
           ? [
               `the plan is too long for the decider to read whole (about ${size} characters, and T3 takes ${T3_MESSAGE_MAX}): split it`
@@ -7171,6 +7188,40 @@ export class Director {
     }
   }
   /** D5, D7: one commit of one settled task's work. False when delivery is now blocked. */
+  /**
+   * v0.15.0: what Git sees changed and the engine's own lists never name: files in folders such as build or dist, and files whose names look
+   * like secrets. The second kind is told apart by size and time alone: it is never opened. `digest`: these very files as they are now; null
+   * when there are more than can be named.
+   */
+  private hiddenChanges(): { files: string[]; more: number; digest: string | null } {
+    const root = this.binding().root,
+      includes: string[] = this.get('plan')?.spec.sourceIncludes ?? [],
+      all = G.dirty(root)
+        .filter(p => unlisted(p) && !includes.includes(p))
+        .sort(),
+      { names, more } = listUpTo(all, 100);
+    if (more) return { files: names, more, digest: null };
+    const now = all.map(p => {
+      try {
+        const st = lstatSync(join(root, p));
+        return secretName(p) || G.secretPath(p) || st.size > MAP_HASH_MAX * 32
+          ? [p, st.size, st.mtimeMs]
+          : st.isSymbolicLink()
+            ? [p, readlinkSync(join(root, p))]
+            : st.isFile()
+              ? [
+                  p,
+                  createHash('sha256')
+                    .update(readFileSync(join(root, p)))
+                    .digest('hex')
+                ]
+              : [p, 'not a file'];
+      } catch {
+        return [p, 'gone'];
+      }
+    });
+    return { files: names, more, digest: digest(now) };
+  }
   private commitTask(t: any, cwd: string): boolean {
     const p = this.get('plan'),
       put = (f: (r: any) => any) => this.tx(() => this.putDelivery(f(this.deliveryRecord()))),
@@ -7180,6 +7231,23 @@ export class Director {
       return true;
     };
     if (!G.dirty(cwd).length) return none();
+    if (this.mandated(t)) {
+      const h = this.hiddenChanges();
+      if (h.files.length && (h.digest === null || h.digest !== t.hiddenTold)) {
+        this.tx(() =>
+          this.deliveryBlock(
+            'not_listed',
+            [
+              `${t.id} went on under the mandate and changed files that no list of the director names and that its reviewer was not told of as they are now, so nobody has looked at them and nothing was committed. They are in a folder such as build, dist or node_modules, or their names look like secrets`,
+              `the files: ${h.files.slice(0, 20).join(', ')}${h.more + Math.max(0, h.files.length - 20) ? ` and ${h.more + Math.max(0, h.files.length - 20)} more` : ''}`,
+              `the owner looks at them, then puts them back as Git has them (or names a new one in .gitignore); or takes this plan on themselves with them: ./director approve --hash ${p.hash} --owner-said "<their words>"; then ./director deliver`
+            ],
+            t.id
+          )
+        );
+        return false;
+      }
+    }
     put(r => entry(r, { intent: true }));
     const add = G.git(cwd, ['add', '-A']);
     if (!add.ok) {

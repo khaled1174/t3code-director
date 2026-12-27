@@ -41,8 +41,27 @@ read from its command: the program or script it runs, the package or make file a
 of a known runner. A runner that names no test file is judged by every test file of the project; where there is none yet, the plan names one.
 All of it must be under `protectedPaths`, enforced.
 
+A judge also has to be seen. The engine's file lists leave out folders named `node_modules`, `dist`, `build`, `coverage` or a cache, what Git
+ignores, and names that look like secrets; one of those fails `checked`, protected or not. A protected path that matches no file the engine
+sees fails it too, by name, unless a task of the plan is to write it (`allowProtected`): the guard then holds it from its first line on.
+
 **Criteria that only the owner can judge** have no field in the engine. A criterion with no check is the reviewer's, as before. One that only
 the owner can judge must say so in its words, and the decider fails `as_agreed` for it.
+
+## What the lists leave out, under a mandate
+
+Delivery commits everything Git sees, and the lists of what changed do not name all of it. Without a mandate that is said in the guide. Under one
+nobody looks, so for a task the mandate approved:
+
+- The review request has `notListed`: the files Git shows as changed and the lists leave out, at most 100 names. The reviewer says what each is.
+- At the commit they are compared with what the reviewer was told: other files, other content, or more than could be named, and nothing is
+  committed. It is a delivery stop (`not_listed`) with its exits: put them back, or the owner takes the plan on themselves; then `deliver`.
+- A file whose name looks like a secret is told by name and compared by size and time. It is never opened, and never printed. One that delivery
+  itself takes for a secret stops the commit, as before.
+
+What remains unseen: what Git ignores (it is not committed either); the content of a file that looks like a secret; and, between the machine checks
+and the review, a change in one of those folders, because the source hash does not hold them. The reviewer reads them after the checks, so the
+content that is committed is the one the reviewer could read, but not always the one the checks ran on.
 
 ## Decisions the plan left open
 
