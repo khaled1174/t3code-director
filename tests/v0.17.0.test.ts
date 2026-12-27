@@ -1792,6 +1792,14 @@ test('two languages on the page: every word of ours is in both tables, key for k
     [1, 2, 5, 40].map(n => tn('tasksOf', n, null, 0)),
     ['0 من مهمة واحدة', '0 من مهمتين', '0 من 5 مهام', '0 من 40 مهمة']
   );
+  // A closing bracket belongs to the Latin piece it closes; one that closes an Arabic remark does not.
+  const pieces = new Function(
+    `const S = { lang: 'ar' }, h = (_s, _a, x) => [x];
+     ${js.slice(js.indexOf('const LATIN ='), js.indexOf('return out;', js.indexOf('function ours(')))} return out; }
+     return x => ours(x).filter(Array.isArray).map(y => y[0]);`
+  )();
+  assert.deepEqual(pieces('أقفل المرحلة 5 (R)'), ['5 (R)']);
+  assert.deepEqual(pieces('T8: وكيل يسأل (في T3) وينتظر'), ['T8', 'T3']);
   assert.equal(W.ar.repairsUsed, 'الإصلاحات: {0} من {1} مسموحة');
   assert.equal(W.en.repairsUsed, '{0} repairs used, {1} allowed');
   assert.deepEqual(

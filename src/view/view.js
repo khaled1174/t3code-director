@@ -1090,8 +1090,12 @@
     let at = 0;
     for (const m of v.matchAll(LATIN)) {
       if (m.index > at) out.push(v.slice(at, m.index));
-      out.push(h(m[0].length <= 28 ? 'bdi.nw' : 'bdi', { dir: 'ltr' }, m[0]));
-      at = m.index + m[0].length;
+      // "5 (R)" is one piece with its closing bracket: left outside, the bracket stands on the wrong side.
+      let piece = m[0];
+      for (const [o, c] of ['()', '[]'])
+        while (v[m.index + piece.length] === c && piece.split(o).length > piece.split(c).length) piece += c;
+      out.push(h(piece.length <= 28 ? 'bdi.nw' : 'bdi', { dir: 'ltr' }, piece));
+      at = m.index + piece.length;
     }
     if (at < v.length) out.push(v.slice(at));
     return out;
