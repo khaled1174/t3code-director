@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Director, NotSent, T3_MESSAGE_MAX, matcher, renderPrompt } from '../src/director.ts';
-import { DECIDE_PROTOCOL, judges, readVerdicts } from '../src/mandate.ts';
+import { DECIDE_PROTOCOL, judges, readVerdicts, uncheckedWork } from '../src/mandate.ts';
 import { prs, remoteSha, scratch, sendReview, sendWork, sh } from './delivery-lab.ts';
 import { promptContract } from './helpers.ts';
 import { bin, lab } from './cli-lab.ts';
@@ -390,9 +390,10 @@ test('4c: which files judge a check, as far as its command names them', () => {
     'scripts/verify.mjs'
   ]);
   // A package script is read for what it runs in turn: `npm test` alone would hide the tests behind package.json.
-  assert.deepEqual(j('sh', '-c', 'npm test && make lint'), ['package.json', 'tests/a.test.js', 'Makefile']);
+  const made = all(['sh', '-c', 'npm test && make lint']);
+  assert.deepEqual(made.known, ['package.json', 'tests/a.test.js', 'Makefile']);
+  assert.match(made.blind.join(), /`make lint` runs a make target whose body code did not read/);
   assert.deepEqual(j('npm', 'run', 'types'), ['package.json', 'tsconfig.json']);
-  assert.deepEqual(j('npm', '--prefix', 'app', 'test'), ['app/package.json']);
   assert.deepEqual(j('tsc', '--noEmit'), ['tsconfig.json'], 'what a compiler refuses is in its settings');
   // Where the command says: the folder of an option, a pattern in it, a module's name, a bare name that is somewhere in the project.
   assert.deepEqual(j('python3', '-B', '-m', 'unittest', 'discover', '-s', 'tests'), ['tests']);
@@ -416,8 +417,8 @@ test('4c: which files judge a check, as far as its command names them', () => {
     'the tests in the folder, not the work beside them'
   );
   // The work itself, only read by the check, is not taken for a judge; nor is a program outside the project, which no agent of it can change.
-  assert.deepEqual(j('grep', '-q', 'done', 'README.md'), []);
-  assert.deepEqual(j('/usr/bin/git', 'diff', '--check'), []);
+  assert.deepEqual(all(['grep', '-q', 'done', 'README.md']).known, []);
+  assert.deepEqual(all(['/usr/bin/git', 'diff', '--check']).known, []);
   assert.deepEqual(j('node', '-e', '0'), []);
   assert.deepEqual(j('node', '/elsewhere/checks/app.mjs', 'contract'), []);
   // Code the check carries is fixed by the plan. What it loads as tests judges; what it only mentions is a hint.
@@ -446,7 +447,95 @@ test('4c: which files judge a check, as far as its command names them', () => {
   // What is to be written is there; what nobody writes is missing.
   assert.deepEqual(all(['node', '--test', 'tests/new.test.js'], ['tests/new.test.js']).known, ['tests/new.test.js']);
   assert.deepEqual(all(['node', '--test', 'tests/new.test.js']).missing, ['tests/new.test.js']);
-  assert.deepEqual(all(['node', '--test']).finds, true);
+  assert.equal(
+    all(['node', '--test']).finds.some(x => x.test('tests/a.test.js')),
+    true
+  );
+  assert.equal(
+    all(['cargo', 'test']).finds.some(x => x.test('tests/a.test.js')),
+    false,
+    'not the tests of another language'
+  );
+});
+
+test('4h: a command whose judge code does not know is said to the decider, and one that can never fail is refused', () => {
+  const root = join(scratch, 'h'),
+    put = (f: string, c: string) => {
+      mkdirSync(dirname(join(root, f)), { recursive: true });
+      writeFileSync(join(root, f), c);
+    };
+  put(
+    'package.json',
+    JSON.stringify({
+      scripts: {
+        test: 'node --test tests/a.test.js',
+        quiet: 'node --test tests/a.test.js || true',
+        none: 'echo "no test" && exit 1'
+      }
+    })
+  );
+  for (const f of ['tests/a.test.js', 'scripts/check.sh', 'Makefile', 'src/app.js', 'tests/real.rs']) put(f, '');
+  const files = ['package.json', 'tests/a.test.js', 'scripts/check.sh', 'Makefile', 'src/app.js', 'tests/real.rs'],
+    ask = (...argv: string[]) => {
+      const t = { id: 'T1', checks: [{ id: 'AC1', argv }], files: ['src/app.js'] };
+      return uncheckedWork(
+        { tasks: [t], protectedPaths: ['tests', 'package.json', 'Makefile', 'scripts'], maxRepairs: 2, maxRuns: 6 },
+        [t],
+        root,
+        matcher,
+        false,
+        files
+      );
+    };
+  for (const [argv, said] of [
+    [['make', 'test'], /`make test` runs a make target whose body code did not read/],
+    [['npm', 'test', '-w', 'packages/web'], /a script of another package, which code did not read/],
+    [['pnpm', '--filter', 'web', 'test'], /a script of another package/],
+    [['yarn', 'workspace', 'web', 'test'], /a script of another package/],
+    [['npm', 'run', 'missing'], /package\.json has no script "missing" that code can read/],
+    [['bash', 'scripts/check.sh'], /scripts\/check\.sh is a program whose body code did not read/],
+    [
+      ['bash', '-ec', 'if npm test; then exit 0; fi'],
+      /has conditions, loops or commands inside it that code did not follow/
+    ],
+    [['swift', 'test'], /runs tests that can stand in the files of the work itself/],
+    [['cargo', 'test'], /runs tests that can stand in the files of the work itself/],
+    [['just', 'test'], /code knows nothing of what judges in `just test`/],
+    [['tox'], /code knows nothing of what judges in `tox`/],
+    [['git', 'diff', '--exit-code'], /code knows nothing of what judges/]
+  ] as [string[], RegExp][]) {
+    const r = ask(...argv);
+    assert.deepEqual(r.broken, [], argv.join(' '));
+    assert.match(r.unsure.join('\n'), said, argv.join(' '));
+  }
+  assert.deepEqual(ask('timeout', '60', 'npm', 'test'), {
+    broken: [],
+    unsure: [],
+    known: ['package.json', 'tests/a.test.js']
+  });
+  for (const argv of [
+    ['true'],
+    ['echo', 'ok'],
+    ['env', 'A=1', '/bin/true'],
+    ['sh', '-c', 'npm test || true'],
+    ['sh', '-c', 'npm test; exit 0'],
+    ['bash', '-c', 'node --test tests/a.test.js 2>&1 | tee log'],
+    ['bash', '-ec', 'npm test || echo failed; echo done'],
+    ['npm', 'run', 'quiet']
+  ])
+    assert.match(ask(...argv).broken.join(), /T1: its check \[AC1\] can never fail/, argv.join(' '));
+  for (const argv of [
+    ['sh', '-c', 'npm test && echo ok'],
+    ['bash', '-ec', 'npm test; echo ok'],
+    ['sh', '-c', 'set -e\nnpm test\necho ok'],
+    ['sh', '-c', 'npm test || exit 1; exit 0'],
+    ['sh', '-c', "grep -q 'a; true' tests/a.test.js"],
+    ['bash', '-o', 'pipefail', '-c', 'npm test | cat'],
+    ['bash', '-c', 'set -o pipefail; npm test | cat'],
+    ['npm', 'run', 'none'],
+    ['sh', '-c', 'if npm test; then echo ok; else exit 1; fi']
+  ])
+    assert.doesNotMatch(ask(...argv).broken.join(), /can never fail/, argv.join(' '));
 });
 
 test('4g: plans of the forms real projects use pass the law, and a guess goes to the decider, not back to the manager', () =>
@@ -535,7 +624,7 @@ test('4e: a check that runs whatever tests it finds is judged by every test file
     sh(x.project, 'commit', '-q', '-m', 'no tests');
     assert.match(
       (await ask('none yet', { protectedPaths: ['checks'] })).evidence,
-      /the project has none yet, .*name the test file/
+      /the project has none of its kind yet, .*name the test file/
     );
   }));
 

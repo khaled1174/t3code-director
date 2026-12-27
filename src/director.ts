@@ -6120,7 +6120,7 @@ export class Director {
         by: 'code',
         ...(unsure.length ? { unsure } : {}),
         evidence: clip(
-          `each task has a machine check, and what code knows to judge it is under protectedPaths; maxRuns ${x.spec.maxRuns} covers the worst case. Tasks: ${tasks.map((t: any) => t.id).join(', ')}. Protected: ${x.spec.protectedPaths.join(', ')}`,
+          `each task has a machine check that can fail; what code found to judge them is protected: ${work.known.slice(0, 20).join(', ') || 'no file of the project'}${unsure.length ? `; it could not settle ${work.unsure.length} point(s), which are in \`unsure\`` : ''}; maxRuns ${x.spec.maxRuns} covers the worst case. Tasks: ${tasks.map((t: any) => t.id).join(', ')}. Protected: ${x.spec.protectedPaths.join(', ')}`,
           1500
         )
       };

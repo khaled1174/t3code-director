@@ -86,55 +86,181 @@ const inside = (dir: string, w: string): string | null => {
   const p = posix.normalize(posix.join(dir || '.', w)).replace(/\/+$/, '');
   return p === '.' || p === '..' || p.startsWith('../') ? null : p;
 };
-/** A line of shell as its commands, each with the folder an earlier `cd` left it in. Read simply: what it cannot see is said in the design. */
-function shellLine(text: string, root: string, dir: string, depth: number): Command[] {
+/** A line of shell cut at its operators, outside quotes: each piece with the operator before it. */
+function pieces(text: string): { op: string; text: string }[] {
+  const out = [{ op: ';', text: '' }];
+  let quote = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '\\' && quote !== "'") {
+      out.at(-1)!.text += c + (text[++i] ?? '');
+      continue;
+    }
+    if (quote ? c === quote : c === '"' || c === "'") quote = quote ? '' : c;
+    const op = quote ? '' : (/^(&&|\|\||[;|&\n()])/.exec(text.slice(i))?.[1] ?? '');
+    if (!op || (op === '&' && /[<>]$/.test(out.at(-1)!.text)) || (op === '&' && text[i + 1] === '>'))
+      out.at(-1)!.text += c;
+    else {
+      out.push({ op: op === '\n' ? ';' : op, text: '' });
+      i += op.length - 1;
+    }
+  }
+  return out.map(p => ({ ...p, text: p.text.trim() }));
+}
+const wordsOf = (text: string) => [...text.matchAll(/"([^"]*)"|'([^']*)'|[^\s"']+/g)].map(m => m[1] ?? m[2] ?? m[0]);
+/** A line of shell as its commands, each with the folder an earlier `cd` left it in. */
+function shellLine(text: string, root: string, dir: string, depth: number, notes: Set<string>): Command[] {
   const out: Command[] = [];
   let at = dir;
-  for (const part of text.split(/&&|\|\||[;|&\n()]/)) {
-    const words = [...part.matchAll(/"([^"]*)"|'([^']*)'|[^\s"']+/g)].map(m => m[1] ?? m[2] ?? m[0]);
+  if (/(^|[;&|\n]\s*)(if|for|while|until|case)\s/.test(text) || /\$\(|`|<</.test(text))
+    notes.add(`"${text.slice(0, 80)}" has conditions, loops or commands inside it that code did not follow`);
+  for (const { text: part } of pieces(text)) {
+    let words = wordsOf(part);
+    while (/^(if|then|elif|else|while|until|do|!|\{|time)$/.test(words[0] ?? '')) words = words.slice(1);
     if (words[0] === 'cd' && words[1]) at = posix.join(at || '.', words[1]);
-    else if (words.length) out.push(...commands(words, root, at, depth));
+    else if (
+      words.length &&
+      !/^(set|export|unset|echo|printf|exit|true|:|for|case|fi|done|esac|\}|wait|sleep)$/.test(words[0])
+    )
+      out.push(...commands(words, root, at, depth, notes));
   }
   return out;
 }
-/** What a check really runs: its own command, the line given to a shell, and the package script it names. */
-function commands(argv: string[], root: string, dir = '', depth = 0): Command[] {
-  let words = [...argv];
-  while (words.length > 1 && (/^[A-Za-z_]\w*=/.test(words[0]) || /^(env|npx|exec|time|command)$/.test(words[0])))
-    words = words.slice(1);
-  const program = basename(words[0] ?? ''),
-    out: Command[] = [{ words, dir }];
-  if (depth >= 4) return out;
-  if (SHELL.test(program)) {
-    const i = words.findIndex(w => /^-[a-z]*c$/.test(w));
-    if (i > 0 && words[i + 1]) out.push(...shellLine(words[i + 1], root, dir, depth + 1));
+/** The command without what only wraps it: assignments, `env`, `timeout`, `nice` and their like. */
+function unwrapped(argv: string[]): string[] {
+  let w = [...argv];
+  for (;;) {
+    const p = basename(w[0] ?? '');
+    if (w.length > 1 && /^[A-Za-z_]\w*=/.test(w[0])) w = w.slice(1);
+    else if (w.length > 1 && /^(env|npx|exec|time|command|nohup|timeout|gtimeout|nice)$/.test(p)) {
+      let i = 1;
+      for (; i < w.length && w[i].startsWith('-'); i++)
+        if (/^-[uknsC]$|^--(signal|kill-after|unset|chdir)$/.test(w[i])) i++;
+      if (/timeout$/.test(p)) i++; // how long
+      w = w.slice(i);
+    } else return w;
   }
-  if (/^(npm|pnpm|yarn|bun)$/.test(program)) {
-    let at = dir;
-    const rest: string[] = [];
-    for (let i = 1; i < words.length; i++) {
-      const m = /^(?:--prefix|--cwd|--dir|-C)(?:=(.*))?$/.exec(words[i]);
-      if (m) at = posix.join(dir || '.', m[1] ?? words[++i] ?? '.');
-      else if (words[i] === '--') break;
-      else if (!words[i].startsWith('-')) rest.push(words[i]);
-    }
-    out[0].dir = at;
-    const name = /^run(-script)?$/.test(rest[0] ?? '')
+}
+const scriptsOf = (root: string, at: string): Record<string, string> | null => {
+  try {
+    return JSON.parse(readFileSync(join(root, at, 'package.json'), 'utf8')).scripts ?? {};
+  } catch {
+    return null;
+  }
+};
+/** The package script a package manager's command names, and the folder it is looked for in; `else`: it is another package's. */
+function packageScript(words: string[], dir: string): { name?: string; at: string; elsewhere: boolean } {
+  let at = dir,
+    elsewhere = false;
+  const rest: string[] = [];
+  for (let i = 1; i < words.length && words[i] !== '--'; i++) {
+    const m = /^(?:--prefix|--cwd|--dir|-C)(?:=(.*))?$/.exec(words[i]);
+    if (m) at = posix.join(dir || '.', m[1] ?? words[++i] ?? '.');
+    else if (/^(-w|--workspace|--filter|-F)$/.test(words[i])) {
+      elsewhere = true;
+      i++;
+    } else if (/^(-r|--recursive|-ws|--workspaces|--workspace=.*|--filter=.*)$/.test(words[i])) elsewhere = true;
+    else if (!words[i].startsWith('-')) rest.push(words[i]);
+  }
+  if (/^workspaces?$/.test(rest[0] ?? '')) elsewhere = true;
+  const bun = basename(words[0]) === 'bun';
+  return {
+    at,
+    elsewhere,
+    name: /^run(-script)?$/.test(rest[0] ?? '')
       ? rest[1]
       : /^(t|tst)$/.test(rest[0] ?? '')
         ? 'test'
-        : program === 'bun'
+        : bun || /^(exec|x|dlx|ci|install|i|audit)$/.test(rest[0] ?? '')
           ? undefined
-          : rest[0];
-    let scripts: any = null;
-    try {
-      scripts = JSON.parse(readFileSync(join(root, at, 'package.json'), 'utf8')).scripts;
-    } catch {}
-    if (name && scripts)
-      for (const k of [`pre${name}`, name, `post${name}`])
-        if (typeof scripts[k] === 'string') out.push(...shellLine(scripts[k], root, at, depth + 1));
+          : rest[0]
+  };
+}
+/** What a check really runs: its own command, the line given to a shell, and the package script it names. `notes`: what was not followed. */
+function commands(argv: string[], root: string, dir = '', depth = 0, notes = new Set<string>()): Command[] {
+  const words = unwrapped(argv),
+    program = basename(words[0] ?? ''),
+    out: Command[] = [{ words, dir }];
+  if (depth >= 4) return out;
+  const line = SHELL.test(program) ? inlineAt(words) : 0;
+  if (line && words[line + 1]) out.push(...shellLine(words[line + 1], root, dir, depth + 1, notes));
+  if (/^(npm|pnpm|yarn|bun)$/.test(program)) {
+    const s = packageScript(words, dir),
+      scripts = scriptsOf(root, s.at);
+    out[0].dir = s.at;
+    if (s.elsewhere) notes.add(`\`${words.join(' ')}\` runs a script of another package, which code did not read`);
+    else if (s.name) {
+      const mine = [`pre${s.name}`, s.name, `post${s.name}`].filter(k => typeof scripts?.[k] === 'string');
+      if (!mine.includes(s.name))
+        notes.add(`\`${words.join(' ')}\`: package.json has no script "${s.name}" that code can read`);
+      for (const k of mine) out.push(...shellLine(scripts![k], root, s.at, depth + 1, notes));
+    }
   }
   return out;
+}
+/**
+ * Can this command never fail? Only what is certain: `true`, `echo`, a shell line or a package script that ends in one of them whatever came
+ * before. Such a check says nothing about the work. A line with conditions, functions or commands inside it is never judged here.
+ */
+export function neverFails(argv: string[], root: string, dir = '', depth = 0): boolean {
+  const words = unwrapped(argv),
+    program = basename(words[0] ?? '');
+  if (/^(true|:|echo|printf)$/.test(program)) return true;
+  if (program === 'exit') return words[1] === '0';
+  if (depth >= 4) return false;
+  if (SHELL.test(program)) {
+    const i = inlineAt(words);
+    return (
+      i > 0 &&
+      !!words[i + 1] &&
+      lineNeverFails(
+        words[i + 1],
+        root,
+        dir,
+        depth + 1,
+        words.slice(1, i + 1).some(w => /^-[a-z]*e/.test(w))
+      )
+    );
+  }
+  if (/^(npm|pnpm|yarn|bun)$/.test(program)) {
+    const s = packageScript(words, dir),
+      scripts = scriptsOf(root, s.at);
+    if (s.elsewhere || !s.name || typeof scripts?.[s.name] !== 'string') return false;
+    return [`pre${s.name}`, s.name, `post${s.name}`]
+      .filter(k => typeof scripts[k] === 'string')
+      .every(k => lineNeverFails(scripts[k], root, s.at, depth + 1, false));
+  }
+  return false;
+}
+function lineNeverFails(text: string, root: string, dir: string, depth: number, strict: boolean): boolean {
+  if (
+    /\$\(|`|<<|\btrap\b|[(){}]/.test(text) ||
+    /(^|[;&|\n]\s*)(if|for|while|until|case|function|source|\.)\s/.test(text)
+  )
+    return false;
+  const all: boolean[] = []; // for each statement: can it fail
+  let can = false,
+    leaves = false; // an `exit` that is not `exit 0` can end the line before its last statement
+  const parts = pieces(text).filter(p => p.text);
+  for (const [i, p] of parts.entries()) {
+    const words = wordsOf(p.text.replace(/\d*>+\s*\S+/g, '')),
+      piped = p.op === '|';
+    if (words[0] === 'set') {
+      if (words.some(w => /^-[a-z]*e/.test(w))) strict = true;
+      if (words.includes('pipefail')) return false;
+      continue;
+    }
+    if (words[0] === 'exit' && words[1] !== '0') leaves = true;
+    const mine =
+      !neverFails(words, root, dir, depth) && !(piped && /^(cat|tee|true|echo)$/.test(basename(words[0] ?? '')));
+    if (p.op === '&&') can ||= mine;
+    else if (p.op === '||') can &&= mine;
+    else can = mine; // a new statement; or the end of a pipe, whose result is its last command's
+    if (parts[i + 1]?.op === '&') can = false;
+    if (!parts[i + 1] || [';', '&'].includes(parts[i + 1].op)) all.push(can);
+  }
+  if (!all.length || leaves) return false;
+  return strict ? !all.some(Boolean) : !all.at(-1);
 }
 /** A pattern as a shell or a test runner takes it, against the end of a path (`whole`: against all of it). */
 const pattern = (p: string, whole: boolean) =>
@@ -166,6 +292,14 @@ const JUDGE =
   LOADS_TESTS =
     /\bdiscover\s*\(|loadTestsFrom|pytest\.main|\brunpy\b|-m['"\s,]+(unittest|pytest)\b|['"]--test['"]|\b(vitest|jest|mocha)\b/,
   FOLDER = /^(-s|-t|-C|--start-directory|--rootdir|--root|--dir|--cwd|--prefix)(?:=(.*))?$/;
+/** Whose test files a runner takes, when it is not JavaScript or TypeScript. */
+const LANGUAGE: [RegExp, RegExp][] = [
+  [/^(pytest|py\.test|unittest|nose2?)$/i, /\.py$/],
+  [/^go$/, /\.go$/],
+  [/^cargo$/, /\.rs$/],
+  [/^rspec$/, /\.rb$/],
+  [/^phpunit$/, /\.php$/]
+];
 const LOADS_UNNAMED =
   'loads tests, and names no test file that code can find: see which ones, and whether a task could change them';
 export type Judges = {
@@ -175,8 +309,10 @@ export type Judges = {
   missing: string[];
   /** What code can only guess: for the decider to look at, never a refusal. `at`: where in the project, when it was found. */
   unsure: { name: string; at: string[]; why: string }[];
-  /** A runner that names no test file: every test file of the project judges. */
-  finds: boolean;
+  /** What code did not follow or knows nothing of, each a sentence for the decider. */
+  blind: string[];
+  /** Runners that name no test file: every test file of their own language judges. Each is the end of such a file's name. */
+  finds: RegExp[];
 };
 /**
  * What judges a task through this command, as far as the command says it. Known: the test files it names, a script whose own name says that
@@ -190,8 +326,10 @@ export function judges(argv: string[], project: Project): Judges {
     known = new Set<string>(),
     missing = new Set<string>(),
     unsure = new Map<string, Judges['unsure'][number]>(),
+    notes = new Set<string>(),
     glob = (p: string) => /[*?[{]/.test(p);
-  let finds = false;
+  const finds: RegExp[] = [];
+  let excused = false; // code the command carries, or a program outside the project: neither can be changed by the work
   const isThere = (p: string) =>
     files.includes(p) ||
     files.some(f => f.startsWith(p + '/')) ||
@@ -217,7 +355,7 @@ export function judges(argv: string[], project: Project): Judges {
   const guess = (name: string, at: string[], why: string) => {
     if (!unsure.has(name)) unsure.set(name, { name, at, why });
   };
-  for (const { words, dir } of commands(argv, root)) {
+  for (const { words, dir } of commands(argv, root, '', 0, notes)) {
     const program = basename(words[0] ?? ''),
       outside = (w: string) => isAbsolute(w) && !inside('', relative(root, w) || '.'),
       runs = (w: string, at: string[]) => {
@@ -241,13 +379,23 @@ export function judges(argv: string[], project: Project): Judges {
         if (at.length) runs(path, at); // a module that is not of the project is an installed tool
       }
     } else if (INTERPRETER.test(program) && !inline) {
-      const i = words.findIndex((w, i) => i > 0 && !w.startsWith('-') && FILE.test(w));
+      const loader = (w: string | undefined) => /^(-r|--require|--import|--loader|--env-file)$/.test(w ?? '');
+      words.forEach((w, i) => {
+        if (loader(words[i - 1]) && /^\.{0,2}\//.test(w))
+          guess(w, find(w, dir), 'is loaded before what the check runs');
+      });
+      const i = words.findIndex((w, i) => i > 0 && !w.startsWith('-') && FILE.test(w) && !loader(words[i - 1]));
       if (i > 0) {
         script = words[i];
         from = i + 1;
       }
     }
-    if (script && !outside(script)) runs(script, find(script, dir));
+    if (script && outside(script)) excused ||= !/^\/(usr|bin|sbin|opt)\//.test(script) || script !== words[0];
+    else if (script) {
+      runs(script, find(script, dir));
+      if (SHELL.test(program) || /\.(sh|bash|zsh)$/.test(script) || script === words[0])
+        notes.add(`${script} is a program whose body code did not read: what it runs in turn judges too`);
+    }
     // The names it is given.
     const rest = words.slice(from),
       runner =
@@ -259,6 +407,7 @@ export function judges(argv: string[], project: Project): Judges {
         return m ? [m[2] ?? rest[i + 1] ?? '.'] : [];
       });
     if (inline > 0 && !SHELL.test(program)) {
+      excused = true;
       const code = words[inline + 1] ?? '',
         loads = LOADS_TESTS.test(code);
       let said = false;
@@ -302,13 +451,18 @@ export function judges(argv: string[], project: Project): Judges {
             for (const q of mine) known.add(q);
             named ||= mine.length > 0;
           }
-      if (runner && !named) finds = true;
+      if (runner && !named)
+        finds.push(LANGUAGE.find(([who]) => words.some(w => who.test(basename(w))))?.[1] ?? /\.[cm]?[jt]sx?$/);
     }
     const here = (f: string) => {
       const p = inside(dir, f);
       if (p) known.add(p);
     };
     if (/^(npm|pnpm|yarn)$/.test(program) || (program === 'bun' && words[1] === 'run')) here('package.json');
+    if (/^(cargo|swift|dotnet|mvn|gradle)$/.test(program))
+      notes.add(`\`${words.join(' ')}\` runs tests that can stand in the files of the work itself`);
+    if (/^g?make$/.test(program))
+      notes.add(`\`${words.join(' ')}\` runs a make target whose body code did not read: what it runs judges too`);
     if (/^g?make$/.test(program))
       here(['GNUmakefile', 'makefile', 'Makefile'].find(f => isThere(inside(dir, f) ?? f)) ?? 'Makefile');
     for (const [who, file] of SETTINGS)
@@ -316,7 +470,10 @@ export function judges(argv: string[], project: Project): Judges {
         for (const f of files)
           if (posix.dirname(f) === (inside('', dir || '.') ?? '.') && file.test(posix.basename(f))) known.add(f);
   }
-  return { known: [...known], missing: [...missing], unsure: [...unsure.values()], finds };
+  const real = [...known].filter(p => !/(^|\/)(package\.json|(gnu)?makefile)$/i.test(p));
+  if (!real.length && !missing.size && !unsure.size && !finds.length && !notes.size && !excused)
+    notes.add(`code knows nothing of what judges in \`${argv.join(' ').slice(0, 200)}\``);
+  return { known: [...known], missing: [...missing], unsure: [...unsure.values()], blind: [...notes], finds };
 }
 /**
  * `checked`, each line with its task. `broken`: what code knows is missing. `unsure`: what it can only guess, for the decider. `tasks`: the
@@ -330,7 +487,7 @@ export function uncheckedWork(
   match: Match,
   amendment: boolean,
   files: string[]
-): { broken: string[]; unsure: string[] } {
+): { broken: string[]; unsure: string[]; known: string[] } {
   const covers = match(spec.protectedPaths ?? []),
     writes = spec.tasks
       .flatMap((t: any) => [...(t.allowProtected ?? []), ...(t.files ?? [])])
@@ -338,6 +495,7 @@ export function uncheckedWork(
     project = { root, files, writes, match },
     out: string[] = [],
     unsure: string[] = [],
+    judged = new Set<string>(),
     all = tasks.map(t => t.id).join(', '),
     few = (l: string[]) => `${l.slice(0, 5).join(', ')}${l.length > 5 ? ` and ${l.length - 5} more` : ''}`,
     owner = 'these additions are for the owner to approve, or for the next plan',
@@ -357,11 +515,16 @@ export function uncheckedWork(
     for (const c of t.checks) {
       const j = judges(c.argv, project),
         its = `${t.id}: its check [${clipId(c.id)}]`,
-        tests = j.finds ? [...files, ...writes].filter((f: string) => TEST_PATH.test(f)) : [],
+        tests = [...files, ...writes].filter((f: string) => TEST_PATH.test(f) && j.finds.some(x => x.test(f))),
         known = [...new Set([...j.known, ...tests])],
         open = known.filter(p => !covers(p)),
         blind = known.filter(blindTo),
         lost = j.missing.filter(p => !covers(p));
+      for (const p of known) judged.add(p);
+      if (neverFails(c.argv, root))
+        out.push(
+          `${its} can never fail, whatever the work is, so it checks nothing: give it a command whose result depends on the work`
+        );
       if (blind.length)
         out.push(
           `${its} is judged by ${few(blind)}, which the director's file lists leave out (Git ignores it, it is in a folder such as build, dist or node_modules, or its name looks like a secret), so a change to it would not be seen: ${amendment ? owner : 'keep what judges the work where Git tracks it, outside those folders'}`
@@ -374,10 +537,11 @@ export function uncheckedWork(
         out.push(
           `${its} names ${few(lost)}, which is nowhere in the project and no task writes it, so nothing says what judges the work: correct the name, or give it to the task that writes it (allowProtected) and protect it`
         );
-      if (j.finds && !tests.length)
+      if (j.finds.length && !tests.length)
         out.push(
-          `${its} runs the test files it finds, names none, and the project has none yet, so nobody can say what judges the work: name the test file in the check and in protectedPaths, and give the task that writes it allowProtected for it`
+          `${its} runs the test files it finds, names none, and the project has none of its kind yet, so nobody can say what judges the work: name the test file in the check and in protectedPaths, and give the task that writes it allowProtected for it`
         );
+      for (const l of j.blind) unsure.push(`${its}: ${l}`);
       for (const p of j.missing.filter(covers))
         unsure.push(
           `${its} names ${p}, which is not in the project and which no task says it writes; its place is protected`
@@ -418,7 +582,7 @@ export function uncheckedWork(
     out.push(
       `${all}: maxRuns is ${spec.maxRuns}, and the worst case of ${spec.tasks.length} task(s) is ${worst}: ${amendment ? `an amendment cannot raise it further, so ${owner}` : worst > 1000 ? 'split the plan' : 'leave maxRuns out'}`
     );
-  return { broken: out, unsure };
+  return { broken: out, unsure, known: [...judged] };
 }
 /** A check may be named by its whole criterion: enough of it to know which one is meant. */
 const clipId = (id: string) => (id.length > 120 ? `${id.slice(0, 117)}...` : id);
