@@ -52,6 +52,8 @@ The second of four versions towards work that goes on without the owner (`docs/P
 6. **The team stays** for the next plan, and the relay stays while a plan waits for its decision.
 7. **Nothing is committed that nobody was told of.** Git-tracked files in folders such as `build` or `dist` are on no list of what changed. For a task the mandate approved the reviewer is told of them by name, and what it was not told of stops the commit (`not_listed`).
 
+An independent review of this version found four faults that would have mattered, repaired before release: a check whose judge code did not know passed with nobody told; after the decider's allowance came back nobody was woken; a plan that was let through and could not be approved said no reason; and a question of the owner about added tasks went away with a new plan, or with an `abandon` that had no words of theirs.
+
 **Limits.** A file that judges the work and that no command names is not found by code, and one it can only guess at is the decider's to look at. A test that the task itself writes is protected from every other task, not from its own. A finding that the owner accepted holds its stage until they give the mandate knowing of it. The manager still relays the owner's words. **Established locally** (`tests/v0.15.0.test.ts`, and a property over random plans, answers, losses and owner acts). **Not yet seen live:** a real decider, and how often it agrees with the owner; that is what shadow is for.
 
 ### v0.14.0 — safety: what the reviewer sees and what the record keeps, 27 December 2026

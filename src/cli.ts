@@ -1810,7 +1810,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
         if (acts.length > 1) throw new Error('pass one of --grant, --shadow and --revoke');
         // A word that is not known here is never passed over: a revocation that was mistyped must not look as if it was done.
         const extra: string[] = [];
-        for (let i = 1; i < args.length; i++)
+        for (let i = 0; i < args.length; i++)
           if (/^--(state|owner-said)$/.test(args[i])) i++;
           else if (!/^--(grant|shadow|revoke|machine-isolated|knowing)$/.test(args[i])) extra.push(args[i]);
         if (acts.length && extra.length) throw new Error(`nothing was done: mandate does not know ${extra.join(' ')}`);
