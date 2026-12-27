@@ -2668,7 +2668,7 @@ test(
           if (act === 'pause') x.d.pause();
           if (act === 'resume') x.d.resume();
           if (act === 'approve') x.d.approve(target, M.chat);
-          if (act === 'abandon') x.d.abandon(said);
+          if (act === 'abandon') x.d.abandon(said, said);
           if (act === 'team') x.d.setTeam({ coordinator: `agent ${++n}` }, said);
         };
         const submit = (b: string | null) =>

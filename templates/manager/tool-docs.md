@@ -170,7 +170,7 @@ A command that meets `instance busy` (the relay holds the record for a moment) w
 
 ## Adding tasks to an approved plan
 
-`./director amend --file <file>` takes a file with only the new tasks (`{"tasks":[…]}`) and prints what would be added and a hash; nothing changes until the owner approves that hash. An amendment only adds: it cannot change an approved task, set a limit or add protected paths, and a new task's id must be new. The run limit grows by the worst case of the added tasks. It is applied between runs, never while a task is being executed or reviewed. Runs already spent and tasks already verified stay as they are. A task that already stopped at the run limit stays stopped (the summary says so in a `NOTE:` line; read it to the owner): its exit is still `abandon`, then a new plan. Not yet tried live.
+`./director amend --file <file>` takes a file with only the new tasks (`{"tasks":[…]}`) and prints what would be added and a hash; nothing changes until the owner approves that hash, or, under their mandate, until its decision lets the additions through (`./director collect` says so). An amendment only adds: it cannot change an approved task, set a limit or add protected paths, and a new task's id must be new. The run limit grows by the worst case of the added tasks. It is applied between runs, never while a task is being executed or reviewed. Runs already spent and tasks already verified stay as they are. A task that already stopped at the run limit stays stopped (the summary says so in a `NOTE:` line; read it to the owner): its exit is still `abandon`, then a new plan. Not yet tried live.
 
 ## Which protections bind whom
 
