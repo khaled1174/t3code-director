@@ -1823,16 +1823,20 @@ export function snapshotHtml(data: any): string {
     csp = `default-src 'none'; script-src ${sha(js)}; style-src ${sha(css)}; base-uri 'none'; form-action 'none'`;
   if (/<\/script/i.test(js) || /<\/style/i.test(css))
     throw new Error('the page cannot be inlined: it holds a closing tag');
-  return asset('index.html')
-    .replace(
-      '<meta charset="utf-8" />',
-      `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`
-    )
-    .replace('<link rel="stylesheet" href="view.css" />', () => `<style>${css}</style>`)
-    .replace(
-      '<script src="view.js" defer></script>',
-      () => `<script type="application/json" id="snapshot">${block}</script>\n    <script>${js}</script>`
-    );
+  return (
+    asset('index.html')
+      .replace(
+        '<meta charset="utf-8" />',
+        `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`
+      )
+      .replace('<link rel="stylesheet" href="view.css" />', () => `<style>${css}</style>`)
+      .replace('<script src="view.js" defer></script>', '')
+      // At the end of the body: a script in the file itself runs where it stands, and the page must be there before it.
+      .replace(
+        '</body>',
+        () => `<script type="application/json" id="snapshot">${block}</script>\n    <script>${js}</script>\n  </body>`
+      )
+  );
 }
 /** Writes the snapshot. Refused inside a target project (nothing is written into the owner's projects) and beside a record. */
 export function snapshot(o: { files: string[]; out: string; trust?: boolean }): {

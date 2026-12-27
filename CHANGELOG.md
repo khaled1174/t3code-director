@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.15, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at 0.17.0 (unreleased) and v0.13.15, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,14 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### 0.17.0 (unreleased) — the interface
+
+**Why.** The owner runs several projects while away, and time was lost with nobody seeing it: on one record a run ended while the relay was dead and 3 hours 29 minutes passed before a command saw it. The report says where a project stands; it does not show, at a glance and for every project, what waits for the owner, whether anything is watching a run, or where the time went.
+
+**What changed.** `./director view` serves a local page in Arabic that only reads (`src/view.ts`, `src/view/`): home, project, plan and task, with live updates, and `--snapshot FILE` for the same page as one file. `--also FOLDER[,FOLDER]` adds other managers. It opens a record without creating a file beside it (a read-only connection in WAL mode would), never parses an `evidence`, `manifest` or whole `attempt` row, and never calls T3, Git or a project's command. It listens on 127.0.0.1, answers GET only, refuses another Host or Origin, and sends a content policy of `default-src 'none'`. The table of exits and the choice of one for a task moved, unchanged, from `src/cli.ts` to `src/tell.ts` (`EXIT`, `exitHint`), so that the page gives the exit the report gives. The kinds of 0.14 to 0.16 are read from the plan's contract when a record has them. Design: `docs/DESIGN-0.17.0.md`.
+
+**Established locally** (`tests/v0.17.0.test.ts`, invented records): what waits for the owner, case by case; an older record; each kind of 0.14 to 0.16 present and absent; a hostile text in every field; the server's refusals and headers; that no byte is written; the snapshot and its refusals; several managers with broken ones. On a copy of a real record of 16 MB the four screens take 85 ms the first time and an update 55 ms; an unchanged record costs 0.1 ms a look. **Seen in a browser** (Chrome, on this machine): every screen in light and dark at 380 and 1440 px, an update that keeps what is open, the scroll and the filter. **Not yet seen:** the page on the owner's Mac with its fonts, a record of 110 MB, and a record that holds the kinds of 0.14 to 0.16 written by the engine itself.
 
 ### v0.13.15 — the relay outlives the manager's session, 27 December 2026
 

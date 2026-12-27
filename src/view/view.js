@@ -197,6 +197,7 @@
   };
   const WAIT = { plan: 'موافقة على الخطة', amendment: 'موافقة على إضافة', stop: 'قرار', paused: 'إيقاف مؤقت' };
   const VERDICT = { verified_done: 'ثُبّتت', needs_fix: 'أُعيدت للإصلاح', awaiting_owner: 'توقفت للمالك', needs_owner: 'توقفت للمالك', blocked_external: 'توقفت', plan_complete: 'اكتملت الخطة' };
+  const OUTCOME = { completed: 'انتهى ورفع نتيجته', failed: 'فشل التشغيل', owner_finished: 'حسمه المالك: انتهى', owner_stopped: 'حسمه المالك: توقف', not_sent: 'لم يُرسل' };
   const EVENT = {
     plan_prepared: 'عُرضت الخطة',
     plan_approved: 'وافق المالك على الخطة',
@@ -499,7 +500,7 @@
                   all = Object.values(tot).reduce((a, b) => a + b, 0),
                   g = gapAfter[p.key];
                 return [
-                  g && !q && f === 'all' ? h('li.gap', { 'data-k': 'g' + p.key }, `${dur(g.b - g.a)} ${g.named ? 'بعد اكتمال هذه الخطة وقبل أن تُعرض التي تليها' : 'بين هذه الخطة والتي تليها (توقف آخر)'}`) : null,
+                  g && !q && f === 'all' ? h('li.gap', { 'data-k': 'g' + p.key }, g.named ? `بين الخطتين ${dur(g.b - g.a)}: اكتملت السابقة ولم تُعرض التالية بعد` : `بين الخطتين ${dur(g.b - g.a)} (توقف آخر)`) : null,
                   h(
                     'li.plan-row',
                     { 'data-k': p.key },
@@ -651,7 +652,7 @@
             : [time(end), ` (${dur(end - i.a)})`, i.endBy === 'gate' ? '، وهي اللحظة التي رأى فيها المحرك أن الكتابة سكنت' : i.endBy === 'result' ? '، وهي اللحظة التي سجّل فيها المحرك النتيجة (هذا الإصدار لم يسجّل غيرها)' : '']
       );
       if (i.unwatched) row('تنبيه', h('span.alarm', null, `المتابعة التلقائية وُجدت ميتة ${when(i.unwatched.to)}، وآخر مرة عُرف أنها حيّة ${when(i.unwatched.from)}. قد يكون هذا التشغيل انتهى قبل ${clock(end)} بكثير ولم يوقظ أحدٌ المدير: الوقت بين نهايته الحقيقية وهذه اللحظة غير مسجّل.`));
-      row('النتيجة', i.notSent ? 'لم يُرسل' : i.verdict ? VERDICT[i.verdict] || i.verdict : i.running ? 'لم تصل بعد' : i.outcome || NOT);
+      row('النتيجة', i.notSent ? 'لم يُرسل' : i.verdict ? VERDICT[i.verdict] || i.verdict : i.running ? 'لم تصل بعد' : OUTCOME[i.outcome] || (i.outcome ? ltr('span', i.outcome) : NOT));
       if (i.resolved) row('حسمه المالك', i.resolved === 'finished' ? 'انتهى' : i.resolved === 'stopped' ? 'توقف' : 'لم يصل');
       if ('access' in i) row('صلاحية الجلسة', i.access ? ACCESS[i.access] || i.access : 'غير معروفة');
       row('المهمة', h('a', { href: href(d.slug, p.key, i.taskId) }, ['افتح ', ltr('span', i.taskId || '')]));

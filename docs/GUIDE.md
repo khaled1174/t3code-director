@@ -262,6 +262,24 @@ bin/director resume --state state.sqlite
 bin/director revoke --state state.sqlite
 ```
 
+## The interface (0.17.0)
+
+```sh
+./director view                               # this manager, on http://127.0.0.1:4317/ (the next free port when that one is busy)
+./director view --also ~/managers/other,~/managers/third
+./director view --port 5000
+./director view --snapshot ~/Desktop/director.html   # the same page as one file, for a look on another device
+```
+
+A local page in Arabic that only reads. It runs in the owner's terminal until Ctrl-C and prints its address. It opens each record read only, creates no file beside it, takes no lease, calls neither T3 nor Git, and runs nothing. Approvals stay in the chat.
+
+- **Home.** What waits for the owner, each with since when and the words to say to the manager; then each project: its stage, what runs now, whether the relay is alive, and a bar of where the current plan's time went. A project with an approved plan, nothing running and nothing waiting is said to stand still, and since when.
+- **Project.** The stages, what waits, the plans with search and filters, the time between plans, who works.
+- **Plan.** A strip with a lane for each role and real times. Working stretches are widened and long silences folded, each fold with its real length; the bar above it is to true scale. A run whose end was seen while the relay was dead is hatched, and the page says that its real end is not on record.
+- **Task.** What was asked, what changed, and each round: the direction, the first 6,000 characters of the prompt, the checks with the end of their output, the verdict, the events.
+
+A folder that holds no record, a file that is not one, a record that is locked and a copied manager folder are each shown as such; the other projects still show. What a version did not record is shown as "غير مسجّل". Cost is not recorded and is not shown. The snapshot holds what the page shows of the records, so it is as private as they are; it is refused inside the target project. Design: `docs/DESIGN-0.17.0.md`.
+
 ## Ways out for the owner
 
 The engine does not guess at the unknown, but it does not leave a state without a way out. Every command here is an owner's decision; it requires `--reason` and is recorded in the event record:
