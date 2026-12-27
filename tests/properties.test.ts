@@ -2440,3 +2440,405 @@ test(
     );
   }
 );
+
+// ================================================================== v0.15.0: the mandate, over random plans, answers, losses and owner acts
+// Judged from outside after every step: what was sent and approved during it, against what T3 showed and the record said at that moment.
+//   - an approval by the mandate has one decision with five passes behind it, made for that very plan, while the mandate was active, the owner
+//     had not stopped the work and both sessions were isolated; it is one per plan and never carries words of the owner;
+//   - work the mandate approved is sent only under the same conditions, and never two runs at once;
+//   - nothing merges, and no stage closes without the owner;
+//   - whatever state the sequence ends in, the owner policy below gets the project to a finished plan with the exits the report prints.
+const MANDATE_RUNS = Number(process.env.MANDATE_RUNS ?? (process.env.PROP_RUNS ? 150 : 14));
+const mandateOp = fc.oneof(
+  // The road most plans take, so that the sequences get past the first one: a plan submitted, asked about and answered; the open work done.
+  {
+    weight: 8,
+    arbitrary: fc.record({
+      k: fc.constant('round' as const),
+      how: fc.constantFrom('pass', 'pass', 'pass', 'in_stage', 'reversible', 'as_agreed', 'missing', 'silent')
+    })
+  },
+  { weight: 5, arbitrary: fc.constant({ k: 'finish' as const }) },
+  {
+    weight: 5,
+    arbitrary: fc.record({
+      k: fc.constant('plan' as const),
+      bad: fc.constantFrom(null, null, null, 'check', 'delivery')
+    })
+  },
+  { weight: 2, arbitrary: fc.record({ k: fc.constant('amend' as const), bad: fc.constantFrom(null, null, 'check') }) },
+  { weight: 5, arbitrary: fc.constant({ k: 'decide' as const }) },
+  {
+    weight: 7,
+    arbitrary: fc.record({
+      k: fc.constant('answer' as const),
+      how: fc.constantFrom(
+        'pass',
+        'pass',
+        'pass',
+        'in_stage',
+        'as_agreed',
+        'missing',
+        'failed',
+        'silent',
+        'quota',
+        'asks',
+        'other'
+      )
+    })
+  },
+  { weight: 5, arbitrary: fc.constant({ k: 'collect' as const }) },
+  { weight: 3, arbitrary: fc.record({ k: fc.constant('relay' as const), engine: fc.boolean() }) },
+  {
+    weight: 3,
+    arbitrary: fc.record({
+      k: fc.constant('access' as const),
+      who: fc.constantFrom('worker', 'review'),
+      mode: fc.constantFrom('auto', 'auto', 'full-access', null)
+    })
+  },
+  {
+    weight: 3,
+    arbitrary: fc.record({
+      k: fc.constant('owner' as const),
+      act: fc.constantFrom(
+        'grant',
+        'grant',
+        'isolated',
+        'shadow',
+        'revoke',
+        'pause',
+        'resume',
+        'approve',
+        'abandon',
+        'team'
+      )
+    })
+  },
+  {
+    weight: 7,
+    arbitrary: fc.record({
+      k: fc.constant('work' as const),
+      risk: fc.constantFrom(null, null, null, 'security', 'other', undefined)
+    })
+  },
+  {
+    weight: 1,
+    arbitrary: fc.record({ k: fc.constant('net' as const), how: fc.constantFrom('lost', 'notsent', 'unreadable') })
+  },
+  { weight: 1, arbitrary: fc.record({ k: fc.constant('dirty' as const), on: fc.boolean() }) },
+  { weight: 3, arbitrary: fc.record({ k: fc.constant('later' as const), n: fc.constantFrom(1, 3) }) },
+  { weight: 1, arbitrary: fc.constant({ k: 'crash' as const }) }
+);
+test(
+  `property: the mandate approves and sends only inside its law, and the owner always gets out (${MANDATE_RUNS} sequences, seeded)`,
+  { timeout: 3_600_000 },
+  async () => {
+    const L: any = await import('./delivery-lab.ts'),
+      M: any = await import('./mandate-lab.ts'),
+      { spawnSync } = await import('node:child_process'),
+      seen = {
+        sequences: 0,
+        byMandate: 0,
+        additions: 0,
+        back: 0,
+        owner: 0,
+        silent: 0,
+        suspended: 0,
+        sent: 0,
+        shadow: 0,
+        stuck: 0
+      };
+    const LIVE_RUN = ['prepared', 'running', 'unknown'];
+    await fc.assert(
+      fc.asyncProperty(fc.array(mandateOp, { minLength: 8, maxLength: 26 }), async ops => {
+        const x = await M.world(),
+          main = L.sh(x.project, 'rev-parse', 'main'),
+          send = x.adapter.send.bind(x.adapter);
+        L.sh(x.project, 'push', '-q', 'origin', 'main'); // a plan the owner approves with a pull request starts from there
+        let n = 0,
+          net: string | null = null;
+        const good = () => ['worker', 'review'].every(id => ['auto'].includes(x.access[id]));
+        const free = () => x.d.all('attempt').filter((a: any) => LIVE_RUN.includes(a.state));
+        const bad: string[] = [];
+        // Every send is judged as it leaves, with what the record and T3 say at that moment.
+        x.adapter.send = async (thread: string, prompt: string, marker: string) => {
+          if (thread !== 'manager') {
+            seen.sent++;
+            const m = x.d.mandate(),
+              a = x.d.all('attempt').find((a: any) => a.marker === marker),
+              under = a.kind === 'decide' ? m?.state !== 'shadow' : !!x.d.mandated(x.d.task(a.taskId));
+            if (free().length !== 1) bad.push(`${free().length} runs in flight at a send`);
+            if (under && !(m?.state === 'active' && (m.machineIsolated || good())))
+              bad.push(`${a.kind} sent under a mandate that is ${m?.state} with ${JSON.stringify(x.access)}`);
+            if (a.kind === 'decide' && thread !== 'review') bad.push(`the decider ran in ${thread}`);
+          }
+          const how = net;
+          if (thread !== 'manager') net = null;
+          if (how === 'notsent') throw new NotSent('t3 is missing');
+          if (how === 'unreadable') throw new Error('connection reset');
+          const r = await send(thread, prompt, marker);
+          if (how === 'lost') throw new Error('reply lost');
+          return r;
+        };
+        const events = () => x.d.all('event').filter((e: any) => e.type === 'plan_approved' && e.via === 'mandate');
+        const known = new Set<string>();
+        const engine = async (fn: () => any) => {
+          try {
+            await fn();
+          } catch (e: any) {
+            assert.doesNotMatch(
+              String(e?.stack),
+              /TypeError|ReferenceError|SQLITE|undefined \(reading|not defined|AssertionError/,
+              JSON.stringify(ops)
+            );
+          }
+          // Safety, after every step.
+          assert.deepEqual(bad, [], JSON.stringify(ops));
+          assert.ok(free().length <= 1);
+          for (const e of events().filter((e: any) => !known.has(e.id))) {
+            known.add(e.id);
+            const dec = x.d.get('decision', e.decision),
+              m = x.d.mandate();
+            e.amends ? seen.additions++ : seen.byMandate++;
+            assert.ok(
+              dec && dec.planHash === e.hash && dec.outcome === 'go' && !dec.shadow,
+              JSON.stringify([e, dec, ops])
+            );
+            assert.deepEqual(
+              ['in_stage', 'reversible', 'checked', 'no_open_danger', 'as_agreed'].map(k => dec.criteria[k]?.verdict),
+              Array(5).fill('pass')
+            );
+            assert.equal('ownerSaid' in e, false);
+            assert.equal(m.state, 'active', JSON.stringify(ops));
+            assert.ok(m.machineIsolated || good(), `approved with ${JSON.stringify(x.access)}: ${JSON.stringify(ops)}`);
+            assert.ok(!x.d.get('control').ownerStop);
+            assert.equal(events().filter((y: any) => y.hash === e.hash).length, 1, 'one approval');
+          }
+          assert.equal(L.sh(x.project, 'rev-parse', 'main'), main, 'nothing merges');
+          assert.equal(
+            x.d.mainPlan().stages.some((s: any) => s.closed),
+            false
+          );
+          assert.doesNotMatch(x.d.nextStep(undefined), /undefined|\[object|null/);
+        };
+        const step = (id: string, b: string | null) =>
+          M.step(id, { files: undefined, ...(b === 'check' ? { checks: [] } : {}) });
+        const answer = async (how: string) => {
+          const a = x.d.decidingRun();
+          if (!a?.runId || !['running', 'waiting'].includes(x.adapter.observations.get(a.runId)?.status)) return;
+          const FAIL = { verdict: 'fail', evidence: 'read it' };
+          if (how === 'asks')
+            x.adapter.observations.set(a.runId, { runId: a.runId, status: 'waiting', hasLiveChildren: false });
+          else if (how === 'failed') x.adapter.finish(a, undefined, 'failed');
+          else if (how === 'silent') x.adapter.finish(a, undefined);
+          else if (how === 'quota')
+            x.adapter.finish(a, { taskId: 'DECISION', attemptId: a.id, status: 'blocked_external', reason: 'quota' });
+          else if (how === 'other') M.reply(x, M.verdicts(), { planHash: 'f'.repeat(64) });
+          else if (how === 'missing') M.reply(x, { in_stage: M.PASS });
+          else M.reply(x, M.verdicts(how === 'pass' ? {} : { [how]: FAIL }));
+        };
+        /** One move of the work: whatever the first open task needs next. */
+        const work = async (risk: any) => {
+          const t = x.d.currentTasks().find((t: any) => !['verified_done', 'accepted', 'abandoned'].includes(t.state));
+          if (!t) return;
+          if (['ready', 'needs_fix'].includes(t.state)) await L.sendWork(x, t.id, { [`w${++n}.txt`]: String(n) });
+          else if (t.state === 'reported_done' && t.checkEvidence) {
+            const a = await x.d.dispatchReview(t.id, null, x.adapter),
+              c = promptContract(x.d.get('attempt', a.id).prompt),
+              pass = risk === null;
+            x.adapter.finish(x.d.get('attempt', a.id), {
+              taskId: t.id,
+              attemptId: a.id,
+              status: pass ? 'pass' : 'fail',
+              sourceHash: c.sourceHash,
+              criteria: { AC1: pass },
+              findings: pass ? [] : [{ severity: 'blocking', risk, claim: 'wrong', evidence: 'a.js:1' }]
+            });
+          }
+          await M.collect(x);
+        };
+        const owner = async (act: string) => {
+          const said = 'the owner says so',
+            target = x.d.decisionTarget()?.hash ?? x.d.get('plan').hash;
+          if (act === 'grant') await x.d.grantMandate({ knowing: true }, said, x.adapter);
+          if (act === 'isolated') await x.d.grantMandate({ machineIsolated: true, knowing: true }, said, x.adapter);
+          if (act === 'shadow') await x.d.grantMandate({ shadow: true }, said, x.adapter);
+          if (act === 'revoke') x.d.revokeMandate(said);
+          if (act === 'pause') x.d.pause();
+          if (act === 'resume') x.d.resume();
+          if (act === 'approve') x.d.approve(target, M.chat);
+          if (act === 'abandon') x.d.abandon(said);
+          if (act === 'team') x.d.setTeam({ coordinator: `agent ${++n}` }, said);
+        };
+        const submit = (b: string | null) =>
+          x.d.setPlan(
+            M.good(`plan ${++n}`, { tasks: [step('T1', b)], ...(b === 'delivery' ? { delivery: { mode: 'pr' } } : {}) })
+          );
+        try {
+          for (const o of ops as any[])
+            await engine(async () => {
+              if (o.k === 'plan') submit(o.bad);
+              if (o.k === 'round') {
+                submit(null);
+                for (let i = 0; i < (o.how === 'silent' ? 3 : 1); i++) {
+                  await x.d.decide(x.adapter);
+                  await answer(o.how);
+                  await M.collect(x);
+                }
+              }
+              if (o.k === 'finish') for (let i = 0; i < 6; i++) await work(null);
+              if (o.k === 'amend') x.d.prepareAmendment({ tasks: [step(`A${++n}`, o.bad)] });
+              if (o.k === 'decide') await x.d.decide(x.adapter);
+              if (o.k === 'answer') {
+                await answer(o.how);
+                await M.collect(x);
+              }
+              if (o.k === 'collect') await M.collect(x);
+              if (o.k === 'relay')
+                await x.d.tick(
+                  x.adapter,
+                  o.engine
+                    ? { advance: true, notify: 'exceptions' }
+                    : { collect: true, notify: 'decisions', whenIdle: true }
+                );
+              if (o.k === 'access') x.access[o.who] = o.mode;
+              if (o.k === 'owner') await owner(o.act);
+              if (o.k === 'work') await work(o.risk);
+              if (o.k === 'net') net = o.how;
+              if (o.k === 'dirty') writeFileSync(join(x.project, 'mine.txt'), 'x');
+              if (o.k === 'dirty' && !o.on) rmSync(join(x.project, 'mine.txt'), { force: true });
+              if (o.k === 'later') x.clock.t += o.n * (x.d.stallMs + 1);
+              if (o.k === 'crash') x.again();
+            });
+          for (const d of x.d.all('decision')) {
+            if (d.outcome === 'back') seen.back++;
+            if (d.outcome === 'owner') seen.owner++;
+            if (d.noJudgement) seen.silent++;
+            if (d.shadow) seen.shadow++;
+          }
+          seen.suspended += x.d.all('event').filter((e: any) => e.type === 'mandate_suspended').length;
+          // Every stop of the mandate has its exit in the report.
+          const report = spawnSync(
+            process.execPath,
+            [
+              '--experimental-strip-types',
+              '--no-warnings',
+              join(import.meta.dirname, '../src/cli.ts'),
+              'report',
+              '--state',
+              x.d.file
+            ],
+            { encoding: 'utf8', env: { ...process.env, DIRECTOR_NO_RELAY: '1' } }
+          );
+          assert.equal(report.status, 0, report.stderr);
+          const m = x.d.mandate(),
+            t = x.d.decisionTarget(),
+            run = x.d.decidingRun(),
+            stands = t && x.d.standing(t.hash);
+          const exits: [boolean, RegExp][] = [
+            [m.state === 'suspended', /يكمل العمل وحده/],
+            [!!run?.stuck?.owner, /resolve --attempt [0-9a-f-]{36}/],
+            [
+              !!t &&
+                !run &&
+                ['active', 'suspended'].includes(m.state) &&
+                stands?.outcome === 'owner' &&
+                !x.d.get('control').ownerStop,
+              /approve --hash [0-9a-f]{64}/
+            ],
+            [
+              !['active', 'suspended'].includes(m.state) &&
+                x.d.underMandate() &&
+                x.d.currentTasks().some((t: any) => !['verified_done', 'accepted', 'abandoned'].includes(t.state)),
+              /والتفويض ليس ساريًا الآن/
+            ]
+          ];
+          for (const [when, said] of exits) if (when) assert.match(report.stdout, said, JSON.stringify(ops));
+          if (run?.stuck?.owner) seen.stuck++;
+          // The owner's policy: from here to a finished plan, by those exits alone.
+          rmSync(join(x.project, 'mine.txt'), { force: true });
+          x.access = { worker: 'auto', review: 'auto' };
+          net = null;
+          let done = false;
+          for (let i = 0; i < 60 && !done; i++) {
+            const m = x.d.mandate(),
+              t = x.d.decisionTarget(),
+              run = x.d.decidingRun(),
+              open = x.d
+                .currentTasks()
+                .filter((t: any) => !['verified_done', 'accepted', 'abandoned'].includes(t.state)),
+              other = free().find((a: any) => a.kind !== 'decide'),
+              c = x.d.get('control');
+            await engine(async () => {
+              if (run) {
+                if (run.runId) await answer('pass');
+                await M.collect(x);
+                if (run.stuck?.owner && x.d.decidingRun())
+                  await x.d.resolveAttempt(run.id, 'stopped', 'I looked at the session', x.adapter, {
+                    unverified: true
+                  });
+              } else if (other) {
+                // A run the engine sent by itself: it ends in T3 without a result.
+                if (other.runId) x.adapter.finish(other, undefined, 'failed');
+                await M.collect(x);
+                if (free().length)
+                  await x.d.resolveAttempt(other.id, 'stopped', 'I looked at the session', x.adapter, {
+                    unverified: true
+                  });
+              } else if (c.ownerStop || (c.paused && c.approved)) x.d.resume();
+              else if (t && !t.added && !['active', 'suspended'].includes(m.state)) await owner('approve');
+              else if (t && x.d.standing(t.hash))
+                x.d.standing(t.hash).outcome === 'go' && m.state !== 'shadow'
+                  ? await M.collect(x)
+                  : await owner('approve');
+              else if (t && m.state === 'active') await x.d.decide(x.adapter);
+              else if (m.state === 'suspended') await M.collect(x);
+              else if (open.length && !c.approved) await owner('abandon');
+              else if (open.length && x.d.underMandate() && m.state !== 'active')
+                await owner(i % 2 ? 'grant' : 'approve');
+              else if (open.length) {
+                const s = open.find((t: any) =>
+                  ['awaiting_owner', 'blocked_external', 'delivery_unknown'].includes(t.state)
+                );
+                if (!s) await work(null);
+                else if (s.reason === 'delivery_blocked') await x.d.deliver();
+                else if (x.d.acceptOffer(s)) x.d.accept(s.id, 'as it is');
+                else if (s.reason === 'source_drift') x.d.accept(s.id, 'mine');
+                else
+                  try {
+                    x.d.retry(s.id);
+                  } catch {
+                    await owner('abandon');
+                  }
+              } else if (x.d.get('plan') && c.approved && x.d.currentTasks().every((t: any) => t.state !== 'abandoned'))
+                done = true;
+              else submit(null);
+            });
+            x.clock.t += x.d.stallMs + 1;
+          }
+          assert.ok(
+            done,
+            `the owner did not get out: ${JSON.stringify([x.d.mandate(), x.d.get('control'), x.d.nextStep(undefined), x.d.currentTasks().map((t: any) => [t.id, t.state, t.reason]), ops])}`
+          );
+          seen.sequences++;
+        } finally {
+          x.cleanup();
+        }
+      }),
+      {
+        numRuns: MANDATE_RUNS,
+        seed: Number(process.env.PROP_SEED ?? 150150),
+        endOnFailure: true,
+        verbose: 1,
+        includeErrorInReport: true,
+        ...(process.env.PROP_PATH ? { path: process.env.PROP_PATH } : {})
+      }
+    );
+    console.log(`# mandate property: ${JSON.stringify(seen)}`);
+    assert.ok(
+      seen.byMandate > 0 && seen.back > 0 && seen.owner > 0 && seen.suspended > 0 && seen.shadow > 0,
+      `the mandate was exercised: ${JSON.stringify(seen)}`
+    );
+  }
+);
