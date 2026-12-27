@@ -789,6 +789,9 @@ function onwardLines(d: Director): string[] {
     );
   for (const e of n.fixes) out.push(listExit('list_fix', { entry: e.id }));
   if (d.exitJobOpen()) out.push(listExit('exit_check_process', {}));
+  // A stage whose plan is over and whose checks cannot run says why.
+  const why = stage?.exitChecks && !run && tasks.length && tasks.every(finished) ? d.stageWorkOpen(stage) : null;
+  if (why) out.push(`   فحوص نهاية المرحلة ${s.id} لا تُشغَّل الآن: ${why}`);
   if (run)
     out.push(
       `   فحوص نهاية المرحلة ${s.id} على ${String(run.commit).slice(0, 12)}: ${run.state === 'done' ? (run.passed ? 'ناجحة' : `لم ينجح ${run.failed.join(', ')}${run.round ? `؛ الجولة ${run.round} من ${EXIT_ROUNDS}` : '، والمرحلة تحتاج خطة أخرى'}`) : `لم يُحكم بها بعد${run.why ? ` (${run.why})` : ''}؛ المحاولة ${run.tries}`}`
@@ -1790,7 +1793,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
             kept: `${e.id} stays as it is`,
             taking: `${e.taskId} is taken as it is: its work goes back into the project and its machine checks run on it (./director collect). If they fail, or it does not fit on the work done since, it comes back to the list`,
             taken: `${e.taskId} is accepted by the owner with the finding on record; what waited for it can start`,
-            left_out: `${e.taskId} is left out, with what waited for it: its machine checks do not pass, so it cannot be taken. Its work is kept beside the branch`
+            left_out: `${e.taskId} is left out, with what waited for it: its work is not on the branch, and it is kept beside it. (A task whose machine checks do not pass, or whose plan is gone, cannot be taken)`
           };
         console.log(`Recorded, with the owner's words: ${DONE[e.result]}`);
         break;

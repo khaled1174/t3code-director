@@ -950,3 +950,14 @@ package versions before building (`.github/workflows/release.yml`, "Align packag
 3. **Decider:** the short form (`DECIDE_PROTOCOL`) and the long one (`skills/director-review`, "When the request is a decision") together.
 4. **Tests:** tests/v0.15.0.test.ts, tests/mandate-lab.ts, and the fourth property of tests/properties.test.ts with its owner policy.
    The scripted `t3` of tests/cli-lab.ts answers a decision.
+
+## 27 December 2026 — v0.16.0: the work goes on
+
+1. **Plan:** docs/PLAN-0.14-0.17.md, "0.16.0: the work goes on"; the design is docs/DESIGN-0.16.0.md.
+2. **Engine:** `src/director.ts`, one part after the mandate's: `alone` (its one condition), `repairsSpent`, `decideEntry`, `ask`, `answerQuestion`,
+   `stageStep`, `putLetter`, `othersMove`, `workStep`, `remind`, `lastDelivered`, `putAside`, `takeBack`, `listNow`; the records
+   `review-list/<id>`, `question/<id>`, `exit-run/<id>`. `src/delivery.ts`: `holds`, `standing`, `keepAside`, `putBackWork`. `src/mainplan.ts`:
+   `exitChecks` and `ownerSees`. `src/cli.ts`: `list`, `question`, nine new keys of `EXIT`. `src/tell.ts`: the letter.
+3. **Decisions the plan left open** are in the design: the line between at once and together, `"ends": true`, what `--keep` means for a task whose
+   checks fail, and the work of a held task kept on a ref outside the branches.
+4. **Tests:** tests/v0.16.0.test.ts, more of tests/mandate-lab.ts, and the fifth property of tests/properties.test.ts with its owner policy.

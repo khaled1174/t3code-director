@@ -5641,6 +5641,7 @@ export class Director {
     // same states again after a task was held and given back is another wait, told again (0.13.2: the same key, told nobody).
     if (!waiting) {
       if (this.get('stall', 'idle')?.key) this.put('stall', 'idle', { key: null });
+      this.clockOff('task');
       return;
     }
     const key = `${hash}:${this.all('attempt').length}:${tasks.map(t => t.state).join(',')}`;
@@ -6180,7 +6181,7 @@ export class Director {
       ...(main?.hash === m.mainPlan ? [] : ['the mandate was given for another main plan']),
       ...(rounds
         ? [
-            `the exit checks of stage ${stage!.id} failed ${EXIT_ROUNDS} times and it is the owner's question now (${rounds.id}): nothing more is planned for this stage until they answer it`
+            `the exit checks of stage ${stage!.id} did not pass in ${EXIT_ROUNDS} rounds, or could not be judged, and it is the owner's question now (${rounds.id}): nothing more is planned for this stage until they answer it`
           ]
         : []),
       ...(stage && x.spec.stage?.id === stage.id
@@ -6206,7 +6207,9 @@ export class Director {
           .filter(f => f && !unlisted(f) && existsSync(join(this.binding().root, f))),
         ...(x.spec.sourceIncludes ?? [])
       ]),
+      end = stage && !x.added ? this.exitUnprotected(stage, x.spec) : { broken: [], unsure: [] }, // v0.16.0
       unsure = [
+        ...end.unsure.slice(0, 10).map(l => clip(l, 600)),
         ...work.unsure.slice(0, 20).map(l => clip(l, 600)),
         ...(work.unsure.length > 20 ? [`and ${work.unsure.length - 20} more of the same kinds: read every check`] : [])
       ],
@@ -6214,7 +6217,7 @@ export class Director {
     if (
       !fail('checked', [
         ...work.broken,
-        ...(stage && !x.added ? this.exitUnprotected(stage, x.spec) : []),
+        ...end.broken,
         ...(size > T3_MESSAGE_MAX - 4000 // what the settled criteria add
           ? [
               `the plan is too long for the decider to read whole (about ${size} characters, and T3 takes ${T3_MESSAGE_MAX}): split it`
@@ -6824,7 +6827,7 @@ export class Director {
       old = this.get('stall', 'decision'),
       since = old?.key === key ? old.since : this.now();
     if (old?.key !== key) this.put('stall', 'decision', { key, since });
-    this.remind(`decision:${key}`, { taskId: null, mandate: true, decides: now.hash }, since);
+    this.remind(`decision:${key}`, { taskId: null, mandate: true, decides: now.hash });
   }
   /** A notice about the mandate whose need is over: not told to the manager or to the owner. */
   mandateOver(e: any): boolean {
@@ -6839,6 +6842,10 @@ export class Director {
     // v0.16.0
     if (e.type === 'letter') return this.letterOver(e);
     if (e.toPlan) return !this.liveMandate() || this.get('plan')?.hash !== e.toPlan || !!this.decisionTarget();
+    if (e.entry) {
+      const x = this.get('review-list', e.entry);
+      return x?.result === 'taken' || (x?.decided?.as === 'fix' && !!this.answeredBy(x)); // the manager acted, or nothing is left to do
+    }
     if (e.exitJob) return this.get('check-job', e.exitJob)?.state !== 'started';
     return false;
   }
@@ -6973,8 +6980,15 @@ export class Director {
       reviewAttemptId: f?.reviewAttemptId ?? null,
       failed: f?.by === 'checks' ? 'checks' : 'review',
       ...(harmless ? {} : { held: true, asked: (old?.asked ?? 0) + 1 }),
-      ...(taking
-        ? { returned: clip(taking.why ?? 'on top of the work done since, its machine checks fail', 600) }
+      // Back from the owner's --keep: what the review found stays what it was, and why it came back is said beside it.
+      ...(taking && old
+        ? {
+            finding: old.finding,
+            risk: old.risk,
+            source: old.source,
+            reviewAttemptId: old.reviewAttemptId,
+            returned: clip(taking.why ?? `on top of the work done since, its machine checks fail: ${t.findings}`, 2000)
+          }
         : {}),
       ...(old?.decided ? { before: [...(old.before ?? []), old.decided].slice(-10) } : {})
     });
@@ -7054,7 +7068,8 @@ export class Director {
     if (e.decided?.as === as) throw new Error(`${id} was decided already: ${as}, «${e.decided.said}»`);
     if (e.decided?.as === 'fix' && by)
       throw new Error(`${by.id} already answers ${id} (${by.state}), so it is no longer open to decide`);
-    let result: string = as === 'fix' ? 'to_fix' : 'kept';
+    // A task that waited and whose plan is gone left nothing on a branch.
+    let result: string = as === 'fix' ? 'to_fix' : e.held && !SETTLED.includes(t?.state) ? 'left_out' : 'kept';
     const words = said.trim().slice(0, 1000);
     if (isHeld(t)) {
       if (as === 'keep' && this.acceptOffer(t)) {
@@ -7071,7 +7086,6 @@ export class Director {
         }
       } else {
         this.dropTask(t, id);
-        if (as === 'keep') result = 'left_out';
       }
     }
     const next = {
@@ -7265,7 +7279,7 @@ export class Director {
     return id ? this.get('exit-run', id) : null;
   }
   /** Why the exit checks of this stage cannot be run yet, from the record; null when they can. */
-  private stageWorkOpen(s: Stage): string | null {
+  stageWorkOpen(s: Stage): string | null {
     const p = this.get('plan'),
       tasks = this.currentTasks(),
       rec = this.deliveryRecord();
@@ -7279,12 +7293,19 @@ export class Director {
     if (fixes.length) return `the owner wants ${fixes.map(e => e.id).join(', ')} put right, and no task does it yet`;
     if (this.decisionTarget()) return 'another plan, or added tasks, wait for their approval';
     if (this.busy()) return 'a run or a check is in flight';
-    if (rec?.state !== 'active' || rec.blocked || rec.dirtyBy) return 'delivery has not settled';
+    if (rec?.blocked)
+      return `delivery is stopped (${rec.blocked.cause}): the owner puts the cause right, then ./director deliver`;
+    if (rec?.state !== 'active') return 'nothing of its plan was delivered on a branch';
+    if (rec.dirtyBy) return 'delivery has not settled';
     if (tasks.some(t => SETTLED.includes(t.state) && !rec.tasks?.[t.id]?.commit && !rec.tasks?.[t.id]?.empty))
       return 'delivery has not settled';
     if (p.spec.delivery.mode === 'pr' && this.worthPublishing()) {
       const o = this.owed(rec, '');
-      if (o.push || o.request) return 'the pull request is not open yet';
+      if (o.push || o.request)
+        return (
+          this.publishHeld() ??
+          'the branch is not pushed, or its pull request not opened, yet (./director deliver tries now and says what stands in the way)'
+        );
     }
     return null;
   }
@@ -7448,34 +7469,53 @@ export class Director {
     return this.all('check-job').find(j => j.stage && j.state === 'started') ?? null;
   }
   /** The files that judge the exit checks, as far as code knows them, in the project as it is now. */
-  private exitJudged(s: Stage, writes: string[] = []): { known: string[]; blind: string[] } {
+  private exitJudged(s: Stage, writes: string[] = []) {
     const root = this.binding().root,
       files = G.git(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
         .out.split('\0')
         .filter(f => f && !unlisted(f) && existsSync(join(root, f))),
-      known = M.exitJudges(s.exitChecks ?? [], { root, files, writes, match: matcher });
+      { known, guess } = M.exitJudges(s.exitChecks ?? [], { root, files, writes, match: matcher });
     return {
       known,
+      guess,
       blind: known.filter(p => existsSync(join(root, p)) && !files.some(f => f === p || f.startsWith(p + '/')))
     };
   }
-  /** The law, `checked`: what judges the stage's end is protected like what judges a task. */
-  private exitUnprotected(s: Stage, spec: any): string[] {
-    if (!closesAlone(s)) return [];
+  /** The law, `checked`: what judges the stage's end is protected like what judges a task; what code can only guess goes to the decider. */
+  private exitUnprotected(s: Stage, spec: any): { broken: string[]; unsure: string[] } {
+    if (!closesAlone(s)) return { broken: [], unsure: [] };
     const writes = spec.tasks.flatMap((t: any) => [...(t.allowProtected ?? []), ...(t.files ?? [])]),
       covers = matcher(spec.protectedPaths ?? []),
-      { known, blind } = this.exitJudged(s, writes),
+      { known, guess, blind } = this.exitJudged(s, writes),
       open = known.filter(p => !covers(p) && !blind.includes(p));
-    return open.length
-      ? [
-          `the end of stage ${s.id} is judged by ${upTo(open, 5)}, which protectedPaths does not cover, so the work could change what judges the stage: add ${open.length > 1 ? 'them' : 'it'} to protectedPaths, and to the allowProtected of the one task that must write ${open.length > 1 ? 'them' : 'it'}`
-        ]
-      : [];
+    return {
+      unsure: guess
+        .filter(u => !u.at.length || u.at.some(p => !covers(p)))
+        .map(
+          u =>
+            `the end of stage ${s.id}, its check [${clip(u.check, 120)}], by which the director closes the stage: ${u.name} ${u.why}; ${
+              u.at.length
+                ? `${upTo(
+                    u.at.filter(p => !covers(p)),
+                    5
+                  )} not protected`
+                : 'nowhere in the project'
+            }`
+        ),
+      broken: !open.length
+        ? []
+        : [
+            `the end of stage ${s.id} is judged by ${upTo(open, 5)}, which protectedPaths does not cover, so the work could change what judges the stage: add ${open.length > 1 ? 'them' : 'it'} to protectedPaths, and to the allowProtected of the one task that must write ${open.length > 1 ? 'them' : 'it'}`
+          ]
+    };
   }
   /** Why exit checks that passed do not close the stage by themselves: something that judges them could have been changed with nobody told. */
   private exitDoubt(s: Stage): string | null {
     const { known, blind } = this.exitJudged(s),
-      root = this.binding().root;
+      root = this.binding().root,
+      never = (s.exitChecks ?? []).filter(c => M.neverFails(c.argv, root));
+    if (never.length)
+      return `[${never.map(c => clip(c.id, 80)).join(', ')}] ends well whatever the project is, so it proves nothing`;
     if (blind.length)
       return `${upTo(blind, 5)} judges it, and the director does not see a change to it (Git ignores it, or its name or folder is left out)`;
     for (const h of this.approvedPlans()) {
@@ -7598,7 +7638,10 @@ export class Director {
    */
   private async workStep() {
     const m = this.mandate()!;
-    if (this.ownerStopped()) return;
+    if (this.ownerStopped()) {
+      for (const k of ['next', 'task', 'decision']) this.clockOff(k);
+      return;
+    }
     const told = () => new Set(this.letters().flatMap(l => l.waits)),
       untold = () => this.waiting().filter(w => w.kind !== 'plan' && !told().has(w.key));
     const write = () =>
@@ -7606,6 +7649,7 @@ export class Director {
         if (untold().length) this.putLetter('waits');
       });
     if (!this.alone()) {
+      for (const k of ['next', 'task', 'decision']) this.clockOff(k);
       // Taken back, ended or in shadow with something kept for the owner: they hear of it now.
       if (m.state !== 'suspended' && untold().length) write();
       return;
@@ -7621,8 +7665,13 @@ export class Director {
     const p = this.get('plan'),
       s = currentStage(this.mainPlan()!)!,
       tasks = this.currentTasks();
-    if (this.decisionTarget() || tasks.some(t => !CLOSED.includes(t.state)) || this.deliveryRecord()?.blocked) return;
-    if (waits.length && (!others || !untold().length)) return; // the owner knows, and their answer wakes the manager
+    if (
+      this.decisionTarget() ||
+      tasks.some(t => !CLOSED.includes(t.state)) ||
+      this.deliveryRecord()?.blocked || // the owner was told at once
+      (waits.length && (!others || !untold().length)) // the owner knows, and their answer wakes the manager
+    )
+      return this.clockOff('next');
     const key = `next:${p?.hash ?? 'none'}:${s.id}:${this.all('question').filter(q => q.answered).length}:${this.all('review-list').filter(e => e.decided).length}`;
     if (waits.length) {
       // A question, and no next plan: after a while the manager is taken to be waiting for the answer.
@@ -7632,16 +7681,20 @@ export class Director {
     this.remind(key, { taskId: null, mandate: true, toPlan: p?.hash ?? null, stage: s.id });
   }
   /** How long this very state has stood. One clock for each kind of move (`key` begins with it): two can stand at once. */
-  private waitedSince(key: string, since?: number): { at: number; ms: number } {
+  /** Nothing of this kind is to be done now (stopped by the owner, suspended, an allowance out): its clock starts when it can be done again. */
+  private clockOff(kind: string) {
+    if (this.get('stall', `manager-${kind}`)?.key) this.put('stall', `manager-${kind}`, { key: null });
+  }
+  private waitedSince(key: string): { at: number; ms: number } {
     const kind = `manager-${key.split(':')[0]}`,
       old = this.get('stall', kind),
-      at = old?.key === key ? old.since : (since ?? this.now());
+      at = old?.key === key ? old.since : this.now();
     if (old?.key !== key) this.put('stall', kind, { key, since: at });
     return { at, ms: this.now() - at };
   }
   /** A manager with a move in front of it and nothing in flight: reminded at each of REMIND_AT, and with the last the owner is told, once. */
-  private remind(key: string, e: any, since?: number) {
-    const { at, ms } = this.waitedSince(key, since),
+  private remind(key: string, e: any) {
+    const { at, ms } = this.waitedSince(key),
       n = M.REMIND_AT.filter(k => ms >= k * this.idleMs).length;
     if (n)
       this.eventOnce(`manager-idle:${key}:${at}:${n}`, {
@@ -7858,7 +7911,7 @@ export class Director {
         kept: `the owner leaves ${x.id} (${x.taskId}) as it is: «${x.decided.said}». Nothing is to be done about it.`,
         taking: `the owner takes ${x.taskId} as it is: «${x.decided.said}». The director puts its work back and runs its machine checks: \`./director collect\`.`,
         taken: `the owner took ${x.taskId} as it is: «${x.decided.said}». What waited for it can start.`,
-        left_out: `the owner leaves ${x.taskId} out, with what depended on it: «${x.decided.said}». Its machine checks did not pass, so its work is not on the branch.`
+        left_out: `the owner leaves ${x.taskId} out, with what depended on it: «${x.decided.said}». Its work is not on the branch.`
       };
       return lead(what[x.result] ?? what.kept);
     }
@@ -7883,6 +7936,7 @@ export class Director {
   /** Between two plans of the main plan's current stage. */
   private stageMove(s: Stage): string {
     const fixes = this.openFixes(),
+      blocked = this.deliveryRecord()?.blocked,
       asked = this.roundsQuestion(s.id),
       run = this.exitRunNow(s),
       open = this.stageWorkOpen(s),
@@ -7891,6 +7945,8 @@ export class Director {
         'Draft it now and submit it with `./director plan --file <file>`: it is decided under the mandate, with no question to the owner';
     if (this.exitJobOpen())
       return `${head} a check of stage ${this.exitJobOpen().stage} left a process running, and nothing is sent before it has ended. The owner was told, and stops it; then \`./director collect\`.${guideSaid('stops')}`;
+    if (blocked)
+      return `${head} but delivery is stopped (${blocked.cause}), so no other plan can start and stage ${s.id} cannot be checked. \`./director deliver --status\` says why. Tell the owner the cause in one sentence; once they have put it right: \`./director deliver\`.${guideSaid('stops')}`;
     if (asked)
       return `${head} stage ${s.id} waits for the owner's answer to ${asked.id} (its exit checks). They have been told, or are told now. Plan nothing for this stage before it; end your turn, and the answer wakes you.${guideSaid('stops')}`;
     if (run?.his)
@@ -7900,9 +7956,9 @@ export class Director {
     if (run?.state === 'done' && !run.passed)
       return `${head} the exit checks of stage ${s.id} do not pass on the delivered branch yet (${run.failed.join(', ')}). \`./director main-plan\` prints what they said. ${run.round ? `This plan or one before it was to end the stage, so this is round ${run.round} of ${EXIT_ROUNDS}, after which it is the owner's question: the next plan repairs the cause, never the check.` : `The next plan of this stage does what it still lacks; the one that is to finish it says so ("stage": {..., "ends": true}).`} ${draft}.${guideSaid('run')}`;
     if (s.exitChecks && !open)
-      return `${head} the director runs the exit checks of stage ${s.id} on the delivered branch by itself: \`./director collect\` shows what came of it.${guideSaid('run')}`;
+      return `${head} the director runs the exit checks of stage ${s.id} on the delivered branch by itself: \`./director collect\` shows what came of it.${run?.why ? ` The last try judged nothing (${run.why}); it is made again after a minute, ${M.EXIT_TRIES} times in all, and then it is the owner's question.` : ''}${guideSaid('run')}`;
     return `${head} stage ${s.id} is open${s.exitChecks ? ` (${open})` : ' until the owner closes it'}. Read the account in \`./director report\`. The stage ends when: "${clip(s.exit, 300)}". For what it still lacks, the next plan of this stage. ${draft}. ${
-      closesAlone(s)
+      closesAlone(s) && this.get('plan')?.spec.delivery
         ? 'When the plan of this stage is complete the director runs its exit checks and closes it'
         : `When the condition is met, closing it is the owner's: ask it with \`./director question --text "Stage ${s.id}: <the evidence>. Close it?" --recommend "close it, because ..."\`, which stops nothing`
     }.${guideSaid('run')}`;

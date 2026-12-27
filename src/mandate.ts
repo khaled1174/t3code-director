@@ -537,13 +537,76 @@ export const REMIND_AT = [1, 4, 10];
 /** Said beside `ownerFixes` in the request to the decider. The long form is in skills/director-review. */
 export const FIXES_NOTE =
   'the owner decided that each of these earlier findings be put right, and the task named beside it does that: such a task is in_stage by their word, whatever stage the finding is from. Judge whether it does that and no more';
-/** What judges a stage's exit checks, as code knows it: the same reading as for a task's checks. */
-export function exitJudges(checks: { argv: string[] }[], project: Project): string[] {
-  const out = new Set<string>();
+/** What judges a stage's exit checks: the same reading as for a task's checks. `guess`: what code can only guess, for the decider. */
+export function exitJudges(
+  checks: { id: string; argv: string[] }[],
+  project: Project
+): { known: string[]; guess: { check: string; name: string; at: string[]; why: string }[] } {
+  const known = new Set<string>(),
+    guess: { check: string; name: string; at: string[]; why: string }[] = [];
   for (const c of checks) {
     const j = judges(c.argv, project);
-    for (const p of j.known) out.add(p);
-    if (j.finds) for (const f of [...project.files, ...project.writes]) if (TEST_PATH.test(f)) out.add(f);
+    for (const p of j.known) known.add(p);
+    if (j.finds) for (const f of [...project.files, ...project.writes]) if (TEST_PATH.test(f)) known.add(f);
+    for (const u of j.unsure) guess.push({ check: c.id, ...u });
   }
-  return [...out];
+  return { known: [...known], guess };
+}
+/** Programs that say yes to everything. */
+const YES = /^(true|:|echo|printf|tee)$/;
+/**
+ * A command that ends well whatever the project is: it proves nothing, and a stage must not close on it. Known forms only: such a program, a
+ * line of shell whose end is one (`npm test || true`, `npm test; echo done`, `npm test | tee log`), and a package script that is such a line.
+ */
+export function neverFails(argv: string[], root?: string, depth = 0): boolean {
+  let words = [...argv];
+  while (words.length > 1 && (/^[A-Za-z_]\w*=/.test(words[0]) || /^(env|exec|time|command)$/.test(words[0])))
+    words = words.slice(1);
+  const program = basename(words[0] ?? '');
+  if (YES.test(program) || (program === 'exit' && (words[1] ?? '0') === '0')) return true;
+  if (depth > 3) return false;
+  if (SHELL.test(program)) {
+    const i = words.findIndex(w => /^-[a-z]*c$/.test(w));
+    return (
+      i > 0 && shellNeverFails(words[i + 1] ?? '', /^-[a-z]*e/.test(words[i]) || words.includes('-e'), root, depth + 1)
+    );
+  }
+  const inline = inlineAt(words);
+  if (inline > 0 && !(words[inline + 1] ?? '').trim()) return true;
+  if (root && /^(npm|pnpm|yarn)$/.test(program)) {
+    const rest = words.slice(1).filter(w => !w.startsWith('-')),
+      name = /^run(-script)?$/.test(rest[0] ?? '') ? rest[1] : rest[0];
+    try {
+      const line = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts?.[name];
+      return typeof line === 'string' && shellNeverFails(line, false, root, depth + 1);
+    } catch {}
+  }
+  return false;
+}
+/** The end of a line decides, unless the shell stops at the first failure (`set -e`): then every part of it must be one that never fails. */
+function shellNeverFails(line: string, stops: boolean, root: string | undefined, depth: number): boolean {
+  const one = (part: string): boolean => {
+      const last = part.split(/(?<!\|)\|(?!\|)/).at(-1)!, // of a pipe, the last command
+        words = [...last.matchAll(/"([^"]*)"|'([^']*)'|[^\s"']+/g)].map(m => m[1] ?? m[2] ?? m[0]);
+      return !words.length || neverFails(words, root, depth);
+    },
+    // `a || b && c` from the left: a chain ends well when what is tried last does.
+    chain = (part: string) =>
+      part
+        .split(/(&&|\|\|)/)
+        .reduce(
+          (ok: boolean | null, w, i, all) =>
+            i % 2 ? ok : ok === null ? one(w) : all[i - 1] === '||' ? ok || one(w) : ok && one(w),
+          null
+        ) === true,
+    parts = line
+      .split(/;|\n/)
+      .map(p => p.trim())
+      .filter(Boolean);
+  if (!parts.length) return true;
+  return stops || /\bset -[a-z]*e/.test(line)
+    ? parts.filter(p => !/^set /.test(p)).every(chain)
+    : /&$/.test(parts.at(-1)!) && !/&&$/.test(parts.at(-1)!)
+      ? true
+      : chain(parts.at(-1)!);
 }

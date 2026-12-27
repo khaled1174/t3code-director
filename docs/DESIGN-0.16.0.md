@@ -63,8 +63,10 @@ when the stage's plan is complete, nothing of it waits, and its work is committe
   until they answer; the answer starts the count again.
 - **They judge nothing** (a program that does not start, a time limit for the first time, a check that writes in the project): tried again after a
   minute, 3 times in all, then the same question. A run cut by a crash is not a try.
-- **Same protection.** What judges them must be under `protectedPaths` of every plan of the stage. Before the engine closes, it looks once more:
-  a judge that Git does not show, or one that a plan the owner approved changed without protecting it, makes the closing theirs.
+- **Same reading, same protection.** They are read as a task's checks are (`judges`). What code knows to judge them must be under `protectedPaths` of
+  every plan of the stage; what it can only guess is given to the decider with each plan. A command that can never fail (`npm test || true`) is refused
+  with the main plan. Before the engine closes, it looks once more: a judge that Git does not show, one that a plan the owner approved changed
+  without protecting it, or a package script that can never fail, makes the closing theirs.
 
 ## Where the next plan starts
 
@@ -78,7 +80,8 @@ base is not a stop. Nothing merges, nothing is pushed to the base, no history is
 
 A complete plan, a closed stage, an exit check that failed, an answer and a decision each wake it. One with a move in front of it is reminded after
 10, 40 and 100 minutes (`REMIND_AT`); with the last the owner is told, once. This now covers the middle of a plan and a decision that came
-back, where 0.15 told both at ten minutes. The relay stays while the mandate is active and a stage is open. With nothing in flight it reads one number of the
+back, where 0.15 told both at ten minutes. A clock runs only while the thing can be done: not while the owner stopped the work or the mandate is
+suspended, and not before an allowance returns. A stage whose checks cannot run says why in the report and in the manager's next move. The relay stays while the mandate is active and a stage is open. With nothing in flight it reads one number of the
 database between steps, and takes a step (local, no T3) once a minute.
 
 ## Bounds, and where the owner sees them

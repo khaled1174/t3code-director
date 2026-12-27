@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describePlan } from '../src/director.ts';
 import { describeMainPlan, EXIT_ROUNDS, normalizeMainPlan } from '../src/mainplan.ts';
-import { REMIND_AT } from '../src/mandate.ts';
+import { neverFails, REMIND_AT } from '../src/mandate.ts';
 import { ownerText, tellOwner } from '../src/tell.ts';
 import * as G from '../src/delivery.ts';
 import { closePr, ghCalls, mergePr, prs, scratch, sendReview, sendWork, setBase, sh } from './delivery-lab.ts';
@@ -99,6 +99,63 @@ test("1a: exitChecks and ownerSees are read as a task's checks are, are part of 
     assert.equal(x.d.mandate()!.state, 'active', 'a draft changes nothing');
   }));
 
+test('1d: an exit check that can never fail is refused with the main plan, and one behind a package script does not close its stage', async () => {
+  const sh_ = (line: string, flag = '-c') => ['bash', flag, line];
+  for (const argv of [
+    ['true'],
+    ['echo', 'done'],
+    ['env', 'CI=1', 'true'],
+    ['node', '-e', ''],
+    sh_('npm test || true'),
+    sh_('npm test; echo done'),
+    sh_('npm test | tee log.txt'),
+    sh_('npm test\nexit 0'),
+    sh_('cd app && npm test || exit 0'),
+    sh_('echo a && echo b')
+  ])
+    assert.equal(neverFails(argv), true, argv.join(' '));
+  for (const argv of [
+    [process.execPath, 'tests/exit.js', 'S1'],
+    ['node', '-e', 'process.exit(1)'],
+    ['npm', 'test'],
+    sh_('npm test'),
+    sh_('npm test && echo done'),
+    sh_('echo go; npm test'),
+    sh_('set -e; npm test; echo done'),
+    sh_('npm test; echo done', '-ec'),
+    sh_('npm test || exit 1'),
+    sh_('false || npm test'),
+    ['exit', '1']
+  ])
+    assert.equal(neverFails(argv), false, argv.join(' '));
+  assert.throws(
+    () =>
+      normalizeMainPlan({
+        ...MAIN3,
+        stages: [{ ...MAIN3.stages[0], exitChecks: [{ id: 'E', argv: sh_('npm test || true') }] }]
+      }),
+    /E can never fail .*so it proves nothing/
+  );
+  await within(
+    async x => {
+      writeFileSync(
+        join(x.project, 'package.json'),
+        JSON.stringify({ scripts: { accept: 'node nothing.js || true' } })
+      );
+      sh(x.project, 'add', '-A');
+      sh(x.project, 'commit', '-q', '-m', 'a script');
+      x.d.put('delivery', x.d.deliveryRecord().root, {
+        ...x.d.deliveryRecord(),
+        head: sh(x.project, 'rev-parse', 'HEAD')
+      });
+      await collect(x);
+      assert.deepEqual([stages(x)[0], runsOf(x)[0].passed], [null, true]);
+      assert.match(runsOf(x)[0].his, /ends well whatever the project is/);
+    },
+    { main: { ...MAIN3, stages: [{ ...MAIN3.stages[0], exitChecks: [{ id: 'E', argv: ['npm', 'run', 'accept'] }] }] } }
+  );
+});
+
 test('1b: the summary says plainly which stages close without the owner, on which commands, and after how many failures they are asked', () => {
   const m = normalizeMainPlan({
       ...MAIN3,
@@ -177,10 +234,10 @@ test('2: with no mandate, in shadow, suspended or revoked, a spent task, a finis
           true,
           name
         );
-        assert.throws(
-          () => x.d.ask({ text: 'which one', recommend: 'the first' }),
-          name === 'suspended' ? /./ : /no mandate is in force/
-        );
+        // A question can be written down while the mandate is suspended: it goes out when the mandate is back.
+        const ask = () => x.d.ask({ text: 'which one', recommend: 'the first' });
+        if (name === 'suspended') assert.equal(ask().id, 'Q1');
+        else assert.throws(ask, /no mandate is in force/);
         x.d.accept('T1', 'as it is');
         assert.equal(t(x, 'T1').verification.kind, 'owner-accepted');
         assert.equal('via' in t(x, 'T1').acceptance, false);
@@ -191,14 +248,13 @@ test('2: with no mandate, in shadow, suspended or revoked, a spent task, a finis
           await collect(x);
         }
         assert.deepEqual(stages(x), [null, null, null], name);
-        for (const k of ['review-list', 'question', 'exit-run']) assert.equal(x.d.all(k).length, 0, `${name}: ${k}`);
+        for (const k of ['review-list', 'exit-run', ...(name === 'suspended' ? [] : ['question'])])
+          assert.equal(x.d.all(k).length, 0, `${name}: ${k}`);
         assert.equal(letters(x).length, 0, name);
         assert.equal(x.d.stageOpen(), name === 'suspended', name);
       },
       { grant: false }
-    ).catch(e => {
-      if (name !== 'suspended' || !/Missing expected exception/.test(e.message)) throw e;
-    });
+    );
 });
 
 // ------------------------------------------------------------------ 3. the review list
@@ -442,6 +498,12 @@ test('4c: taken, and it does not fit on what was done since, or its checks fail 
     clean(x);
     assert.equal(t(x, 'T1').held, true);
     assert.match(entry(x).returned, /its machine checks fail/);
+    assert.deepEqual(
+      [entry(x).risk, /the empty input is wrong/.test(entry(x).finding)],
+      ['security', true],
+      'what the review found is kept'
+    );
+    assert.match(cli(x, 'list').stdout, /أخذتها من قبل وعادت/);
   });
 });
 
@@ -560,6 +622,30 @@ test('4g: work that looks like a secret is not kept beside the branch either: de
     await doTask(x, 'S1');
   }));
 
+test('4h: stopped while the work was moved, and somebody changed a file meanwhile: nothing is thrown away, and delivery says so', () =>
+  within(async x => {
+    await go(x, 'one', [step('T1'), step('S1')]);
+    await useUp(x, 'T1', 'security');
+    // As a stop between the commit that keeps the work and the files going back leaves it.
+    const rec = x.d.deliveryRecord(),
+      kept = rec.aside.T1;
+    sh(x.project, 'checkout', kept.commit, '--', '.');
+    writeFileSync(join(x.project, 'SPEC.md'), 'written by the owner\n');
+    writeFileSync(join(x.project, 'mine.txt'), 'mine');
+    x.d.put('delivery', rec.root, { ...rec, dirtyBy: 'T1', aside: { T1: { ...kept, state: 'moving' } } });
+    await collect(x);
+    const b = x.d.deliveryRecord().blocked;
+    assert.equal(b.cause, 'aside_failed');
+    assert.match(b.detail.join('\n'), /neither the branch's nor T1's.*SPEC\.md, mine\.txt[\s\S]*git show/);
+    assert.equal(readFileSync(join(x.project, 'SPEC.md'), 'utf8'), 'written by the owner\n');
+    assert.equal(notices(x, 'delivery_blocked').length, 1, 'told at once');
+    sh(x.project, 'checkout', 'HEAD', '--', 'SPEC.md');
+    rmSync(join(x.project, 'mine.txt'));
+    await x.d.deliver();
+    clean(x);
+    assert.equal(x.d.deliveryRecord().aside.T1.state, 'kept');
+  }));
+
 // ------------------------------------------------------------------ 5. questions
 test("5: a question has the manager's recommendation, stops nothing, is answered in the owner's words, and the answer wakes the manager", () =>
   within(async x => {
@@ -637,7 +723,10 @@ test("6b: checks that fail after a plan that was to end the stage: a bounded num
     assert.match(q.text, /failed on 3 delivered commits[\s\S]*S1\.txt is missing/);
     assert.equal(letters(x).length, 1);
     const back = await submit(x, good('try 4', { tasks: [step('S1')] }));
-    assert.match(back.d.criteria.in_stage.evidence, /failed 3 times and it is the owner's question now \(Q1\)/);
+    assert.match(
+      back.d.criteria.in_stage.evidence,
+      /did not pass in 3 rounds, or could not be judged, and it is the owner's question now \(Q1\)/
+    );
     assert.match(cli(x, 'report').stdout, /list --answer Q1 --owner-said[^\n]*main-plan --close S1/);
     x.d.answerQuestion('Q1', 'جرّبوا طريقة أخرى');
     // The same commit is looked at once more after an answer: what the check needs may have been put right.
@@ -773,6 +862,49 @@ test('6f: a check of a stage that left a process running stops everything, says 
     assert.equal(x.d.mandateOver(notices(x, 'exit_check_process')[0]), true);
     assert.equal(runsOf(x).length, 1, 'and the checks are run');
   }));
+
+test("6g: what code can only guess about an exit check is the decider's to look at, and a stage that stands says why and how out", async () => {
+  await within(
+    async x => {
+      writeFileSync(join(x.project, 'app.js'), 'process.exit(1)\n');
+      sh(x.project, 'add', '-A');
+      sh(x.project, 'commit', '-q', '-m', 'an app');
+      x.d.put('delivery', x.d.deliveryRecord().root, {
+        ...x.d.deliveryRecord(),
+        head: sh(x.project, 'rev-parse', 'HEAD')
+      });
+      x.d.setPlan(good('one', { tasks: [step('T1')] }));
+      await x.d.decide(x.adapter);
+      assert.match(
+        x.adapter.sends.at(-1).prompt,
+        /"unsure":\["the end of stage S1, its check \[runs\], by which the director closes the stage: app\.js is run by the check, and may be the work itself or what judges it; app\.js not protected"/
+      );
+    },
+    {
+      main: {
+        ...MAIN3,
+        stages: [{ ...MAIN3.stages[0], exitChecks: [{ id: 'runs', argv: [process.execPath, 'app.js'] }] }]
+      }
+    }
+  );
+  await within(
+    async x => {
+      writeFileSync(join(x.project, 'mine.txt'), 'x');
+      await collect(x);
+      x.d.setTeam(TEAM, 'the same');
+      await x.d.grantMandate({}, 'go on', x.adapter);
+      await collect(x);
+      assert.equal(runsOf(x).length, 0);
+      assert.match(x.d.nextStep(undefined), /delivery is stopped \(unattributed\).*deliver --status/s);
+      assert.match(cli(x, 'report').stdout, /فحوص نهاية المرحلة S1 لا تُشغَّل الآن: delivery is stopped \(unattributed\)/);
+      rmSync(join(x.project, 'mine.txt'));
+      await x.d.deliver();
+      await collect(x);
+      assert.equal(runsOf(x).length, 1);
+    },
+    { grant: false }
+  );
+});
 
 // ------------------------------------------------------------------ 7. where the next plan starts
 const pr = (over: any = {}) => ({ delivery: { mode: 'pr', base: 'main', ...over } });
@@ -964,6 +1096,38 @@ test("8b: in the middle of a plan too: a task that waits for the manager, or a s
       ]
     );
     assert.equal(x.d.owedToOwner().filter((e: any) => e.type === 'manager_idle').length, 1);
+  }));
+
+test('8e: a reminder is timed from when the thing can be done: not while the owner stopped the work, nor before an allowance returns', () =>
+  within(async x => {
+    const idle = () => x.d.all('inbox').filter((e: any) => e.type === 'manager_idle').length;
+    await go(x, 'one', [step('T1')]);
+    await doTask(x, 'T1');
+    await collect(x);
+    x.d.pause();
+    x.clock.t += 50 * x.d.idleMs;
+    await collect(x);
+    x.d.resume();
+    await collect(x);
+    assert.equal(idle(), 0, 'the pause does not count');
+    x.clock.t += x.d.idleMs + 1;
+    await collect(x);
+    assert.equal(idle(), 1);
+    await go(x, 'two', [step('T2')]);
+    await x.d.dispatch('T2', null, x.adapter);
+    const a = x.d.get('attempt', t(x, 'T2').executionId),
+      retryAt = new Date(x.clock.t + 5 * 3600_000).toISOString();
+    x.adapter.finish(a, { taskId: 'T2', attemptId: a.id, status: 'blocked_external', reason: 'quota', retryAt });
+    for (let i = 0; i < 29; i++) {
+      await collect(x);
+      x.clock.t += x.d.idleMs;
+    }
+    assert.equal(idle(), 1, 'nothing can be done before the allowance is back');
+    for (let i = 0; i < 4; i++) {
+      x.clock.t += x.d.idleMs;
+      await collect(x);
+    }
+    assert.equal(idle(), 2);
   }));
 
 test('8c: what must not wait is told at once: a suspension, a stopped delivery, a run T3 does not show', () =>
@@ -1200,6 +1364,8 @@ test(
       async x => {
         if (!entry(x).decided) x.d.decideEntry('L1', 'keep', 'خذها');
         await collect(x);
+        // A machine check of a task cut in the middle is the manager's to run again, as in every version.
+        if (t(x, 'T1').reason === 'check_interrupted') x.d.retry('T1');
         await collect(x);
       },
       (x, label) => {

@@ -5,6 +5,8 @@
  * after it and the condition that ends it. The owner approves it once; a plan belongs to the current stage or is refused; working out of
  * order is a decision of its own, in the owner's words, good for one plan.
  */
+import { neverFails } from './mandate.ts';
+
 /** v0.16.0: `exitChecks` are the machine checks that prove the exit condition; `ownerSees`: the owner looks before it closes, whatever they say. */
 export type ExitCheck = { id: string; argv: string[]; timeoutMs?: number };
 export type Stage = {
@@ -104,6 +106,10 @@ function exitFields(s: any, id: string): Pick<Stage, 'exitChecks' | 'ownerSees'>
         (c.timeoutMs !== undefined && (!Number.isInteger(c.timeoutMs) || c.timeoutMs < 1 || c.timeoutMs > 600000))
       )
         throw bad(`${c.id}: argv is the program and its arguments, and timeoutMs is 1 to 600000`);
+      if (neverFails(c.argv))
+        throw bad(
+          `${c.id} can never fail (${JSON.stringify(c.argv)}), so it proves nothing and the stage would close whatever is there`
+        );
     }
     if (new Set(list.map((c: any) => c.id)).size !== list.length) throw bad('an id is used twice');
   }
