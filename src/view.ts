@@ -802,6 +802,25 @@ export function exitPair(t: any, d?: Director): L | null {
   // An exit with no English yet is shown in the engine's own words, never dropped.
   return L(ar.replace('ID', id), (en ?? ar).replace('ID', id));
 }
+/**
+ * A stage as the page says it everywhere: by its position in the main plan. Where its id is not that number, the id follows in brackets,
+ * because the id is what the manager records. A stage the main plan does not hold is said by the id alone.
+ */
+function stageSaid(main: any, id: unknown): string {
+  const at = Array.isArray(main?.stages) ? main.stages.findIndex((s: any) => s.id === id) : -1;
+  return at < 0 ? String(id) : String(id) === String(at + 1) ? String(at + 1) : `${at + 1} (${id})`;
+}
+const stagePos = (main: any, id: unknown) => {
+  const at = Array.isArray(main?.stages) ? main.stages.findIndex((s: any) => s.id === id) : -1;
+  return at < 0
+    ? null
+    : {
+        index: at + 1,
+        of: main.stages.length,
+        id: str(main.stages[at].id, 40),
+        title: str(main.stages[at].title, 300)
+      };
+};
 /** Reasons the manager moves on first (a retry once the cause is gone); every other stop is the owner's to decide. */
 const MANAGER_FIRST = [
   'quota',
@@ -1075,7 +1094,7 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
           );
         if (stage && !stage.closed)
           say.push({
-            ...L(`أقفل المرحلة ${stage.id}`, `Close stage ${stage.id}`),
+            ...L(`أقفل المرحلة ${stageSaid(main, stage.id)}`, `Close stage ${stageSaid(main, stage.id)}`),
             note: L(
               'إقفال المرحلة قرارك: قلها إن تحقق شرطها',
               'closing the stage is yours: say it if its condition is met'
@@ -1101,8 +1120,9 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
     }
   }
   // 0.15 and 0.16: read when the record has them, and nothing at all is said when it has not.
-  const stageOf = (x: any, en = false) =>
-    x?.stage != null ? ` (${en ? 'stage' : 'المرحلة'} ${String(x.stage).slice(0, 40)})` : '';
+  const mainNow = d.mainPlan(),
+    stageOf = (x: any, en = false) =>
+      x?.stage != null ? ` (${en ? 'stage' : 'المرحلة'} ${stageSaid(mainNow, String(x.stage).slice(0, 40))})` : '';
   for (const q of d.all('question').filter(q => q && !q.answered))
     out.push({
       kind: 'question',
@@ -1259,6 +1279,9 @@ function summary(p: Project, now: number): any {
             title: cur.title,
             state: cur.state,
             stageId: cur.stage?.id ?? null,
+            stage: stagePos(main, cur.stage?.id),
+            // Each task of the open plan and its state now, for the small cells of the home card.
+            tasks: tasks.map(t => ({ id: str(t.id, 60), state: stateNow(b, t) })),
             total: tasks.filter(t => t.state !== 'abandoned').length,
             done: tasks.filter(t => t.state === 'verified_done').length,
             accepted: tasks.filter(t => t.state === 'accepted').length,
@@ -1340,6 +1363,7 @@ function planCard(d: Reader, b: Base, pl: PlanRow, now: number): any {
     state: pl.state,
     current: pl.current,
     stageId: pl.stage?.id ?? null,
+    stage: stagePos(d.mainPlan(), pl.stage?.id),
     closes: pl.stage?.closes ?? null,
     prepared: pl.prepared,
     approved: pl.approved,
@@ -1594,37 +1618,7 @@ export function shapePlan(p: Project, key: string, now = Date.now()): any {
         },
         tasks = d.tasksOf(pl.tip),
         dl = d.get('delivery', pl.root),
-        passed = new Map(d.rows('evidence', ['attemptId', 'passed']).map(e => [e.attemptId, e.passed])),
-        // For the steps of each task: how many checks a run had, how many failed and how long they took, counted in SQLite (the file list
-        // beside them is never read); and the result a version kept on the attempt itself (0.14).
-        checksOf = new Map(
-          d.db
-            .prepare(
-              `SELECT json_extract(records.value,'$.attemptId') att,
-                 (SELECT count(*) FROM json_each(records.value,'$.results')) n,
-                 (SELECT count(*) FROM json_each(records.value,'$.results') r
-                   WHERE json_extract(r.value,'$.exitCode') IS NOT 0 OR json_extract(r.value,'$.timedOut')) bad,
-                 (SELECT sum(coalesce(json_extract(r.value,'$.ms'),json_extract(r.value,'$.elapsedMs')))
-                   FROM json_each(records.value,'$.results') r) ms
-               FROM records WHERE kind='evidence' ORDER BY rowid`
-            )
-            .all()
-            .map(r => [
-              String(r.att),
-              { n: Number(r.n), bad: Number(r.bad), ms: typeof r.ms === 'number' ? r.ms : null }
-            ])
-        ),
-        kept = new Map(
-          d.db
-            .prepare(
-              `SELECT id, json_extract(records.value,'$.result.status') st,
-                 CASE WHEN json_type(records.value,'$.result.findings')='array' THEN (SELECT count(*) FROM json_each(records.value,'$.result.findings') f
-                   WHERE json_extract(f.value,'$.severity')='blocking') END bl
-               FROM records WHERE kind='attempt' AND json_type(records.value,'$.result')='object'`
-            )
-            .all()
-            .map(r => [String(r.id), { status: str(r.st, 20), blocking: typeof r.bl === 'number' ? r.bl : null }])
-        ),
+        { checksOf, kept, passed } = stepFacts(p),
         waited = ownerWaits(b, pl),
         items: any[] = [];
       for (const a of mine)
@@ -1958,6 +1952,40 @@ function storyOf(
   }
   return groups;
 }
+/** Read once per change of the record and shared by every plan screen: on a record of 110 MB this is the costly part (every evidence row). */
+const stepFacts = (p: Project) =>
+  cached(p, 'stepFacts', d => {
+    // For the steps of each task: how many checks a run had, how many failed and how long they took, counted in SQLite (the file list
+    // beside them is never read); and the result a version kept on the attempt itself (0.14).
+    const checksOf = new Map(
+        d.db
+          .prepare(
+            `SELECT json_extract(e.value,'$.attemptId') att, json_extract(e.value,'$.passed') passed, count(r.key) n,
+                 sum(json_extract(r.value,'$.exitCode') IS NOT 0 OR coalesce(json_extract(r.value,'$.timedOut'),0)) bad,
+                 sum(coalesce(json_extract(r.value,'$.ms'),json_extract(r.value,'$.elapsedMs'))) ms
+               FROM records e LEFT JOIN json_each(e.value,'$.results') r
+               WHERE e.kind='evidence' GROUP BY e.rowid ORDER BY e.rowid`
+          )
+          .all()
+          .map(r => [
+            String(r.att),
+            { n: Number(r.n), bad: Number(r.bad), ms: typeof r.ms === 'number' ? r.ms : null, passed: r.passed }
+          ])
+      ),
+      passed = new Map([...checksOf].map(([k, v]) => [k, v.passed])),
+      kept = new Map(
+        d.db
+          .prepare(
+            `SELECT id, json_extract(records.value,'$.result.status') st,
+                 CASE WHEN json_type(records.value,'$.result.findings')='array' THEN (SELECT count(*) FROM json_each(records.value,'$.result.findings') f
+                   WHERE json_extract(f.value,'$.severity')='blocking') END bl
+               FROM records WHERE kind='attempt' AND json_type(records.value,'$.result')='object'`
+          )
+          .all()
+          .map(r => [String(r.id), { status: str(r.st, 20), blocking: typeof r.bl === 'number' ? r.bl : null }])
+      );
+    return { checksOf, kept, passed };
+  });
 const blockingOf = (f: unknown): number | null =>
   Array.isArray(f) ? f.filter((x: any) => x?.severity === 'blocking').length : null;
 const verdictOf = (r: any) =>
@@ -2173,13 +2201,16 @@ const TYPES: Record<string, string> = {
   js: 'text/javascript; charset=utf-8'
 };
 const CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const asset = (name: string) => readFileSync(join(HERE, name), 'utf8');
+/** The page's fonts: IBM Plex Sans Arabic (SIL Open Font License 1.1, src/view/plex-OFL.txt), Arabic and Latin subsets in the two weights used. */
+export const FONTS = ['plex-arabic-400.woff2', 'plex-arabic-600.woff2', 'plex-latin-400.woff2', 'plex-latin-600.woff2'];
 export type Served = { url: string; port: number; server: Server; projects: Project[]; close: () => Promise<void> };
 export async function serve(o: { files: string[]; port?: number; trust?: boolean; pollMs?: number }): Promise<Served> {
   const ps = projectsOf(o.files, { trust: o.trust }),
     streams = new Set<ServerResponse>(),
-    files = { 'index.html': asset('index.html'), 'view.css': asset('view.css'), 'view.js': asset('view.js') };
+    files = { 'index.html': asset('index.html'), 'view.css': asset('view.css'), 'view.js': asset('view.js') },
+    fonts = new Map(FONTS.map(f => [f, readFileSync(join(HERE, f))]));
   let port = 0,
     version = 0;
   const look = () => {
@@ -2189,7 +2220,13 @@ export async function serve(o: { files: string[]; port?: number; trust?: boolean
     return changed;
   };
   look();
-  const send = (res: ServerResponse, code: number, type: string, body: string, extra: Record<string, string> = {}) => {
+  const send = (
+    res: ServerResponse,
+    code: number,
+    type: string,
+    body: string | Buffer,
+    extra: Record<string, string> = {}
+  ) => {
     res.writeHead(code, {
       'Content-Type': type,
       'Content-Security-Policy': CSP,
@@ -2229,6 +2266,9 @@ export async function serve(o: { files: string[]; port?: number; trust?: boolean
     if (path.length === 1 && (a === '' || a === 'index.html')) return send(res, 200, TYPES.html, files['index.html']);
     if (path.length === 1 && (a === 'view.css' || a === 'view.js'))
       return send(res, 200, TYPES[a.split('.')[1]], files[a]);
+    // The fonts are four files named here; no other file of the folder is ever served.
+    if (path.length === 1 && fonts.has(a))
+      return send(res, 200, 'font/woff2', fonts.get(a)!, { 'Cache-Control': 'max-age=86400' });
     if (a !== 'api') return send(res, 404, 'text/plain; charset=utf-8', 'not found');
     if (b === 'events' && path.length === 2) {
       res.writeHead(200, {
@@ -2349,13 +2389,16 @@ export function bundle(ps: Project[], now = Date.now()): any {
 const sha = (s: string) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
 /** The page with its data inside: one file, nothing fetched, the same content policy by hash. `<` never appears in the data block. */
 export function snapshotHtml(data: any): string {
-  const css = asset('view.css'),
+  // The fonts go inside the file as data, so that the picture on another device is the one the owner saw here.
+  const css = asset('view.css').replace(/url\((plex-[a-z]+-\d+\.woff2)\)/g, (_m, f) =>
+      FONTS.includes(f) ? `url(data:font/woff2;base64,${readFileSync(join(HERE, f)).toString('base64')})` : 'url()'
+    ),
     js = asset('view.js'),
     block = JSON.stringify(data)
       .replace(/</g, '\\u003c')
       .replace(/\u2028/g, '\\u2028')
       .replace(/\u2029/g, '\\u2029'),
-    csp = `default-src 'none'; script-src ${sha(js)}; style-src ${sha(css)}; base-uri 'none'; form-action 'none'`;
+    csp = `default-src 'none'; script-src ${sha(js)}; style-src ${sha(css)}; font-src data:; base-uri 'none'; form-action 'none'`;
   if (/<\/script/i.test(js) || /<\/style/i.test(css))
     throw new Error('the page cannot be inlined: it holds a closing tag');
   return (
