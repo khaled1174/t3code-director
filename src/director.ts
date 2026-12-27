@@ -20,6 +20,8 @@ import { fingerprint, executeCheck, groupAlive, gitState, excluded as NEVER_READ
 import * as G from './delivery.ts';
 import { currentStage, normalizeMainPlan, stageProblem } from './mainplan.ts';
 import type { MainPlan, MainPlanRecord, Stage } from './mainplan.ts';
+import * as M from './mandate.ts';
+import type { Mandate } from './mandate.ts';
 
 export type Session = {
   threadId: string;
@@ -122,6 +124,12 @@ export type SessionSnapshot = {
   /** v0.14.0: what T3 lets the session's agent do without asking (`runtimeMode`), one of ACCESS; null when T3 did not say, or said something else. */
   access?: string | null;
 };
+/** Who approved a plan: the owner in a terminal or in the chat, or (v0.15.0) the mandate, by a decision. */
+export type Approval =
+  { via: 'terminal' | 'chat'; said?: string } | { via: 'mandate'; decision: string; said?: undefined };
+/** An approval as its event keeps it: the owner's words, or the mandate's decision; never one in the other's place. */
+const approvalSaid = (by: Approval) =>
+  by.via === 'mandate' ? { decision: by.decision } : by.said ? { ownerSaid: by.said.slice(0, 500) } : {};
 /** v0.14.0: T3's access modes. `full-access` runs every command and edit without asking: no isolation at all. */
 export const ACCESS = ['approval-required', 'auto-accept-edits', 'auto', 'full-access'];
 export const knownAccess = (x: unknown): string | null => (typeof x === 'string' && ACCESS.includes(x) ? x : null);
@@ -726,6 +734,8 @@ export function renderPrompt(o: {
   map?: string;
   /** v0.12.1: the skills an execute send carries, each with the text approved with the plan; one <skill name="NAME"> part each, after <task>. */
   skills?: { name: string; text: string }[];
+  /** v0.15.0: the task went on under the owner's mandate: no sentence says that the owner approved it. */
+  mandate?: boolean;
 }): string {
   const execute = o.kind === 'execute';
   const where = 'the project folder named in the task (`workspace`)';
@@ -740,8 +750,11 @@ export function renderPrompt(o: {
         : '')
     : `You are the independent reviewer of one approved task of this project, which another session implemented in ${where}. The project director, the engine that runs this project for its owner, sent this message; your verdict decides whether the work counts as done. Review only: change no project source, because the verdict must be about the files exactly as they are at sourceHash. Examine the actual files and checks, and never pass a criterion you could not support.`;
   const rules = [
-    'Work only in the project folder named in the task; scratch files may go in the system temporary folder. The owner approved this task for this project and nothing else.',
-    'Leave publishing, spending, Git changes, credentials and unrelated data alone: none of them is part of what the owner approved.',
+    'Work only in the project folder named in the task; scratch files may go in the system temporary folder. ' +
+      (o.mandate
+        ? "This task, for this project and nothing else, was approved under the owner's mandate."
+        : 'The owner approved this task for this project and nothing else.'),
+    `Leave publishing, spending, Git changes, credentials and unrelated data alone: none of them is part of what ${o.mandate ? 'was' : 'the owner'} approved.`,
     "If the project's guard refuses a command (\"Blocked by the project guard\"), do not reach the same effect another way (a script, another command): the guard is the owner's limit. Do the work without it, or report blocked_external with the guard's reason.",
     ...(execute && o.delivery
       ? ['The director commits your work after it is verified, so leave Git alone: no commit, stage, branch or push.']
@@ -800,12 +813,16 @@ export function renderPrompt(o: {
     ...part('rules', rules.map(r => '- ' + r).join('\n')),
     ...part('task', JSON.stringify(o.contract)),
     ...(execute
-      ? (o.skills ?? []).flatMap(s => [`<skill name="${s.name}">`, `${SKILL_HEAD}\n${s.text.trimEnd()}`, '</skill>'])
+      ? (o.skills ?? []).flatMap(s => [
+          `<skill name="${s.name}">`,
+          `${o.mandate ? SKILL_HEAD.replace('approved by the owner with the plan', 'approved with the plan') : SKILL_HEAD}\n${s.text.trimEnd()}`,
+          '</skill>'
+        ])
       : []),
     ...part(
       'manager_guidance',
       o.guidance &&
-        `The manager wrote this guidance for this task in the plan the owner approved. ${STEERS}\n${o.guidance}`
+        `The manager wrote this guidance for this task in the ${o.mandate ? 'approved plan' : 'plan the owner approved'}. ${STEERS}\n${o.guidance}`
     ),
     ...part(
       'manager_direction',
@@ -1712,6 +1729,10 @@ export class Director {
       if (forNext && !this.get('team', 'next') && this.get('team', 'main')?.chosenFor === null)
         this.put('team', 'main', { tasks: {}, chosenFor: hash });
       this.put('team', forNext ? 'next' : 'main', t);
+      // v0.15.0: who works is still the owner's to change; the mandate is bound to their last word on it.
+      const m = this.liveMandate();
+      if (m && change.task === undefined)
+        this.put('mandate', 'main', { ...m, team: this.wholeTeam(t), models: this.boundModels() });
       this.event('team_changed', {
         scope: change.task ?? 'plan',
         ...(forNext ? { for: 'next plan' } : {}),
@@ -2052,6 +2073,7 @@ export class Director {
       };
       this.put('main-plan', 'main', rec);
       this.put('main-plan', 'draft', null);
+      if (old?.hash !== hash) this.endMandate('the main plan it was given for was replaced');
       this.event('main_plan_approved', {
         hash,
         replaces: old?.hash ?? null,
@@ -2083,6 +2105,7 @@ export class Director {
         rec = { ...m, stages: m.stages.map(x => (x.id === id ? { ...x, closed } : x)) };
       this.put('main-plan', 'main', rec);
       this.event('stage_closed', { stage: id, ...closed });
+      if (!currentStage(rec)) this.endMandate('every stage of the main plan is closed');
       return rec;
     });
   }
@@ -2170,6 +2193,7 @@ export class Director {
     const hash = digest(spec);
     this.messagesFit(spec, spec.tasks);
     this.tx(() => {
+      this.notDeciding();
       if (this.get('plan-history', hash)) throw new Error('plan hash already exists; replay refused');
       this.stageGate(spec, hash);
       const prior = this.get('plan'),
@@ -2202,9 +2226,12 @@ export class Director {
         const { tasks, ...whole } = team;
         if (Object.keys(tasks).length)
           this.event('team_task_choices_dropped', { tasks: Object.keys(tasks), from: prior?.hash ?? null, by: hash });
-        if (!next && prior && Object.keys(whole).length)
+        // v0.15.0: under a mandate the team on record stays, and is not asked for again.
+        const m = this.liveMandate();
+        if (!next && m) this.event('team_carried_over', { team: m.team, from: prior?.hash ?? null, by: hash });
+        else if (!next && prior && Object.keys(whole).length)
           this.event('team_not_carried_over', { team: whole, from: prior.hash, by: hash });
-        this.put('team', 'main', { ...this.strip(next), tasks: {}, chosenFor: hash });
+        this.put('team', 'main', { ...(!next && m ? m.team : this.strip(next)), tasks: {}, chosenFor: hash });
         this.put('team', 'next', null);
       }
       for (const s of spec.tasks)
@@ -2232,9 +2259,10 @@ export class Director {
           pr: null,
           blocked: null
         });
-      this.put('control', 'main', { paused: true, approved: null });
+      this.put('control', 'main', { paused: true, approved: null, ...this.stopKept() });
       this.put('amendment', 'main', null);
       this.event('plan_prepared', { hash });
+      this.wantDecision(hash, spec, draft ? prior.hash : null);
     });
     return hash;
   }
@@ -2284,8 +2312,11 @@ export class Director {
     );
     if (this.get('plan-history', hash)) throw new Error('plan hash already exists; replay refused');
     this.tx(() => {
+      this.notDeciding();
+      const was = this.amendment()?.hash ?? null;
       this.put('amendment', 'main', { hash, base: plan.hash, spec, added: input.tasks.map((t: TaskSpec) => t.id) });
       this.event('amendment_prepared', { hash, base: plan.hash, added: input.tasks.map((t: TaskSpec) => t.id) });
+      this.wantDecision(hash, spec, was === hash ? null : was);
     });
     return hash;
   }
@@ -2293,7 +2324,7 @@ export class Director {
     return this.get('amendment', 'main') ?? null;
   }
   /** The owner approved the additions. Every task keeps its state and its history; the record moves to the new hash as one step. */
-  applyAmendment(am: any, by: { via: 'terminal' | 'chat'; said?: string }) {
+  applyAmendment(am: any, by: Approval) {
     const plan = this.get('plan');
     if (!plan || plan.hash !== am.base || this.get('control')?.approved !== am.base)
       throw new Error('the plan changed since these additions were prepared; prepare them again');
@@ -2357,22 +2388,24 @@ export class Director {
       to: am.hash,
       added: am.added,
       via: by.via,
-      ...(by.said ? { ownerSaid: by.said.slice(0, 500) } : {})
+      ...approvalSaid(by)
     });
     this.event('plan_approved', {
       hash: am.hash,
       via: by.via,
       amends: am.base,
-      ...(by.said ? { ownerSaid: by.said.slice(0, 500) } : {})
+      ...approvalSaid(by)
     });
   }
   /** `by` records how the owner's approval reached the record: typed by them in a terminal, or relayed by the manager with their words. */
-  approve(hash: string, by: { via: 'terminal' | 'chat'; said?: string } = { via: 'terminal' }) {
+  // v0.15.0: or by the mandate, with the id of the decision; that road is taken by approveDecided alone, and checked again here.
+  approve(hash: string, by: Approval = { via: 'terminal' }) {
     // v0.10.0 (D3): a plan that names delivery is approved only on a repository it can be delivered from. Outside the transaction: it may fetch.
     const p = this.get('plan');
     if (
       p?.hash === hash &&
       p.spec.delivery &&
+      by.via !== 'mandate' && // the law read it a moment ago
       this.amendment()?.hash !== hash &&
       this.deliveryRecord()?.state !== 'active'
     ) {
@@ -2384,6 +2417,8 @@ export class Director {
     }
     this.tx(() => {
       const am = this.amendment();
+      if (by.via === 'mandate') this.mandateMay(hash, by.decision);
+      else this.answerDecisions(x => x.planHash === hash, 'approved');
       if (am && am.hash === hash) {
         this.applyAmendment(am, by);
         return;
@@ -2398,25 +2433,37 @@ export class Director {
           this.put('main-plan', 'main', { ...m, allowance: { ...m.allowance, usedBy: hash } });
       }
       this.put('control', 'main', { paused: false, approved: hash });
-      this.event('plan_approved', { hash, via: by.via, ...(by.said ? { ownerSaid: by.said.slice(0, 500) } : {}) });
+      this.event('plan_approved', { hash, via: by.via, ...approvalSaid(by) });
     });
   }
   pause() {
     this.tx(() => {
-      this.put('control', 'main', { ...this.get('control'), paused: true });
+      this.put('control', 'main', {
+        ...this.get('control'),
+        paused: true,
+        ...(this.get('mandate') ? { ownerStop: true } : {})
+      });
       this.event('paused', {});
     });
   }
   resume() {
     this.tx(() => {
-      if (this.get('control')?.approved !== this.get('plan')?.hash) throw new Error('plan not approved');
-      this.put('control', 'main', { ...this.get('control'), paused: false });
+      const { ownerStop, ...c } = this.get('control') ?? {};
+      // v0.15.0: a pause under a mandate also holds a plan that waits for its decision; lifting it approves nothing.
+      if (c.approved !== this.get('plan')?.hash) {
+        if (!ownerStop) throw new Error('plan not approved');
+        this.put('control', 'main', c);
+      } else this.put('control', 'main', { ...c, paused: false });
       this.event('resumed', {});
     });
   }
   revoke() {
     this.tx(() => {
-      this.put('control', 'main', { paused: true, approved: null });
+      this.put('control', 'main', {
+        paused: true,
+        approved: null,
+        ...(this.get('mandate') ? { ownerStop: true } : {})
+      });
       this.event('revoked', {});
     });
   }
@@ -2513,7 +2560,8 @@ export class Director {
       this.db.prepare('DELETE FROM lease WHERE id=1 AND token=?').run(token);
     }
   }
-  async sessionFor(id: string, role: Session['role'], adapter: Adapter) {
+  // v0.15.0 `deciding`: for the decider, which is asked before any plan is approved, so no plan's state or list of models applies to it.
+  async sessionFor(id: string, role: Session['role'], adapter: Adapter, deciding = false) {
     const b = this.binding(),
       s = this.get('session', id);
     if (!s?.active || s.role !== role) throw new Error(`inactive or wrong ${role} session`);
@@ -2537,8 +2585,8 @@ export class Director {
       );
     if (s.model && live.model !== s.model) throw new Error('session model changed; update its explicit registration');
     const allowed = this.get('plan')?.spec.allowedModels;
-    if (allowed?.length && !allowed.includes(live.model)) throw new Error('model not approved');
-    this.active();
+    if (!deciding && allowed?.length && !allowed.includes(live.model)) throw new Error('model not approved');
+    if (!deciding) this.active();
     if (!this.get('session', id)?.active) throw new Error('session retired');
     return {
       ...s,
@@ -2675,6 +2723,11 @@ export class Director {
     // repair, a review that would read files mid-write, the same task again, or the first task of another plan).
     await this.earlierWriters(adapter, this.get('session', threadId)?.workspace);
     const s = await this.sessionFor(threadId, kind === 'execute' ? 'executor' : 'reviewer', adapter);
+    // v0.15.0: work that goes on under the mandate goes on only while the mandate is in force and the sessions are isolated, read now.
+    if (this.underMandate()) {
+      const why = await this.mandateHolds(adapter);
+      if (why) throw new Error(`${why}. Nothing was sent`);
+    }
     const changed = () =>
       new Error(
         `${id} changed while this send was being prepared (now ${this.task(id).state}); nothing was sent. Read ./director report`
@@ -2822,6 +2875,7 @@ export class Director {
         },
         format,
         guidance: t.guidance,
+        ...(this.mandated(t) ? { mandate: true } : {}),
         direction,
         checks:
           kind === 'review' && evidence?.results?.length
@@ -2890,6 +2944,8 @@ export class Director {
       if (this.get('plan')?.hash !== plan.hash || JSON.stringify(this.task(id)) !== seen) throw changed();
       eligible(t);
       chosen();
+      if (this.underMandate() && this.mandate()?.state !== 'active')
+        throw new Error(`${this.mandateHoldSaid()}. Nothing was sent`);
       this.put('attempt', a.id, a);
       this.put('outbox', a.id, { ...a, state: 'prepared' });
       // v0.14.0: the access this send found, for the report, which never asks T3.
@@ -3297,6 +3353,10 @@ export class Director {
       });
     }
     for (const a of this.all('attempt').filter(a => UNSETTLED.includes(a.state))) {
+      if (a.kind === 'decide') {
+        await this.gatherDecision(a, adapter);
+        continue;
+      }
       if (a.state !== 'running') {
         let receipt;
         try {
@@ -3566,8 +3626,8 @@ export class Director {
         )
       );
     }
-    const hash = this.get('plan')?.hash,
-      all = this.currentTasks();
+    let hash = this.get('plan')?.hash;
+    const all = this.currentTasks();
     if (all.length && all.every(t => SETTLED.includes(t.state)))
       this.eventOnce(`plan-complete:${hash}`, { type: 'plan_complete', reason: null });
     // v0.10.0: commit what settled; at completion (pr) push and open the pull request. Outside every transaction; never un-completes the plan.
@@ -3575,7 +3635,9 @@ export class Director {
     // v0.13.2 (B.3): an episode of shortage whose runs now cover the plan (an accept, tasks added with their runs) ends here, before any notice goes.
     // v0.13.3 (A.4): and one begins here, under either lead, told once (shortStep).
     this.shortStep();
+    if (this.get('mandate')) await this.mandateStep(adapter, !!options.advance);
     await this.deliverNotifications(adapter, options.notify ?? 'all', options.whenIdle);
+    hash = this.get('plan')?.hash; // tasks added under the mandate in this very step gave the plan its new hash
     // Manager lead: gather evidence (deterministic, no model), tell the manager, and stop there. Starting work is the manager's act.
     if (options.collect && !options.advance && !this.get('control')?.paused && this.get('control')?.approved === hash) {
       const reported = this.currentTasks().find(t => t.state === 'reported_done' && !t.checkEvidence);
@@ -3588,6 +3650,8 @@ export class Director {
       }
       this.nudgeIdleManager(hash);
     }
+    // v0.15.0: held by the mandate: no error every cycle; mandateStep looks again and says when it goes on.
+    if (options.advance && this.underMandate() && this.mandate()?.state !== 'active') return this.status();
     if (options.advance && !this.get('control')?.paused && this.get('control')?.approved === hash) {
       const tasks = this.currentTasks(),
         unsettled =
@@ -3644,6 +3708,7 @@ export class Director {
    * holds: the plan hash inside its id, or the attempt or evidence it names. `null` means nothing in the record places it.
    */
   planOf(e: any): string | null {
+    if (e.mandate) return this.get('plan')?.hash ?? null; // v0.15.0: about the mandate; mandateOver says when it is over
     if (e.planHash) return e.planHash;
     const id = String(e.id ?? ''),
       current = this.get('plan')?.hash ?? null,
@@ -3681,7 +3746,7 @@ export class Director {
               ((/^plan-complete:/.test(String(e.id)) && !String(e.id).endsWith(':' + current)) ||
                 !this.currentTasks().every(t => SETTLED.includes(t.state)))
             ? 'superseded'
-            : this.shortOver(e) || this.deliveryOver(e)
+            : this.shortOver(e) || this.deliveryOver(e) || this.mandateOver(e)
               ? 'ended'
               : null; // v0.13.2 (B.3): a shortage episode that is over is not told to the manager either; v0.13.3 (A.3): nor a delivery stop's occurrence
     if (!why) return false;
@@ -4385,14 +4450,18 @@ export class Director {
   }
   /** `whenIdle`: a manager that is in its own turn will collect the event itself; a message now would only queue behind that turn and arrive stale. */
   async deliverNotifications(adapter: Adapter, notify: Notify = 'all', whenIdle = false) {
-    if (this.get('control')?.paused || this.get('control')?.approved !== this.get('plan')?.hash) return;
+    const off = () => this.get('control')?.paused || this.get('control')?.approved !== this.get('plan')?.hash,
+      waits = (e: any) => ['pending', 'unknown'].includes(e.notification),
+      // v0.15.0: what a decision came to is told while its plan is not approved yet, unless the owner paused the work.
+      told = (e: any) => !off() || (!!e.mandate && !this.ownerStopped());
+    if (off() && !this.all('inbox').some(e => waits(e) && told(e))) return;
     const b = this.binding();
     if (notify === 'none') {
-      for (const e of this.all('inbox').filter(e => e.notification === 'pending'))
+      for (const e of this.all('inbox').filter(e => e.notification === 'pending' && told(e)))
         this.put('inbox', e.id, { ...e, notification: 'manager_present' });
       return;
     }
-    for (const e of this.all('inbox').filter(e => ['pending', 'unknown'].includes(e.notification))) {
+    for (const e of this.all('inbox').filter(e => waits(e) && told(e))) {
       // A notice about a plan that has since been replaced is history. It stays in the record; it does not wake the manager, and above all
       // it is never sent with a "your move" worked out from the tasks of the plan that replaced it.
       if (this.stale(e)) continue;
@@ -4436,12 +4505,7 @@ export class Director {
         live.archived
       )
         throw new Error('manager identity changed');
-      if (
-        this.get('control')?.paused ||
-        this.get('control')?.approved !== this.get('plan')?.hash ||
-        this.binding().manager.threadId !== b.manager.threadId
-      )
-        continue;
+      if (!told(e) || this.binding().manager.threadId !== b.manager.threadId) continue;
       // The check of the manager session went over the network. A plan approved meanwhile (another process) makes this notice history too.
       const now = this.get('inbox', e.id);
       if (!now || !['pending', 'unknown'].includes(now.notification) || this.stale(now)) continue;
@@ -4525,6 +4589,8 @@ export class Director {
         });
         return this.get('attempt', a.id);
       }
+      if (resolution === 'finished' && a.kind === 'decide')
+        throw new Error('a decision cannot be asserted by the owner here; resolve it as stopped, and approve the plan');
       if (resolution === 'finished' && a.kind !== 'execute')
         throw new Error('a review verdict cannot be asserted by the owner; resolve it as stopped to review again');
       if (resolution === 'not-delivered' && a.state === 'running')
@@ -4583,6 +4649,20 @@ export class Director {
                   state: 'unknown',
                   why: ['the run was not found in its session, so the sub-agents it may have started are not known']
                 };
+      }
+      if (a.kind === 'decide') {
+        const verified = !options.unverified && gate?.state === 'quiet',
+          basis = verified ? 'platform' : 'owner';
+        this.tx(() => {
+          this.decisionTryEnds(
+            { ...this.get('attempt', a.id), runId, resolution: { as: resolution, reason, verified, basis } },
+            resolution === 'not-delivered' ? 'not_sent' : `owner_${resolution}`,
+            'the owner settled its run'
+          );
+          this.put('outbox', a.id, { ...this.get('outbox', a.id), state: 'owner_resolved' });
+          this.event('owner_resolution', { attemptId: a.id, taskId: null, resolution, reason, verified, basis });
+        });
+        return this.get('attempt', a.id);
       }
       this.tx(() => {
         const t = this.task(a.taskId),
@@ -4913,7 +4993,9 @@ export class Director {
           ...(['pending', 'unknown'].includes(e.notification) ? { notification: 'superseded' } : {}),
           ...(!e.ownerNotified ? { ownerNotified: 'withdrawn' } : {})
         });
-      this.put('control', 'main', { paused: true, approved: null });
+      const added = this.amendment()?.hash;
+      this.answerDecisions(x => [plan.hash, added].includes(x.planHash), 'refused');
+      this.put('control', 'main', { paused: true, approved: null, ...this.stopKept() });
       this.event('plan_abandoned', { hash: plan.hash, reason, tasks: open.map(t => t.id) });
     });
   }
@@ -5247,27 +5329,30 @@ export class Director {
    */
   // v0.13.3 (A.3): and a delivery stop's notice whose occurrence is over (deliveryOver), read from the record as it is at this moment.
   ownerNoticeEnded(e: any): boolean {
-    const short = this.shortOver(e);
-    if (!short && !this.deliveryOver(e)) return false;
+    const short = this.shortOver(e),
+      over = this.mandateOver(e);
+    if (!short && !over && !this.deliveryOver(e)) return false;
     this.tx(() => {
       const now = this.get('inbox', e.id);
       if (!now || now.ownerNotified) return;
       this.put('inbox', e.id, { ...now, ownerNotified: 'ended' });
       this.event(
         'owner_notice_withdrawn',
-        short
-          ? {
-              eventId: e.id,
-              reason: 'runs_short',
-              episode: now.episode ?? null,
-              why: 'its shortage episode ended before it was sent'
-            }
-          : {
-              eventId: e.id,
-              reason: 'delivery_blocked',
-              occurrence: now.occurrence ?? null,
-              why: 'the delivery stop it tells of no longer stands (cleared, or another occurrence began) when it was handed over'
-            }
+        over
+          ? { eventId: e.id, reason: e.reason, why: 'what it tells of was over before it was sent' }
+          : short
+            ? {
+                eventId: e.id,
+                reason: 'runs_short',
+                episode: now.episode ?? null,
+                why: 'its shortage episode ended before it was sent'
+              }
+            : {
+                eventId: e.id,
+                reason: 'delivery_blocked',
+                occurrence: now.occurrence ?? null,
+                why: 'the delivery stop it tells of no longer stands (cleared, or another occurrence began) when it was handed over'
+              }
       );
     });
     return true;
@@ -5285,6 +5370,8 @@ export class Director {
         'Your move: there is no plan yet: draft one and submit it with `./director plan --file <file>`.' +
         guideSaid('start')
       );
+    const decided = this.get('mandate') ? this.decisionMove(e) : null;
+    if (decided) return decided;
     if (c?.approved !== plan.hash) {
       if (tasks.length && tasks.every(x => CLOSED.includes(x.state)) && tasks.some(x => x.state === 'abandoned'))
         return (
@@ -5359,6 +5446,9 @@ export class Director {
         `Your move: ${unchecked.id}'s report is in and its machine checks have not run yet: \`./director collect --task ${unchecked.id}\` runs them and prints the brief.` +
         guideSaid('run')
       );
+    // v0.15.0: nothing is sent under a mandate that does not stand; the exits are the owner's.
+    const stands = this.underMandate() ? this.mandateHoldSaid() : null;
+    if (stands) return `Your move: nothing is sent now: ${stands}.${guideSaid('stops')}`;
     if (held) return `Your move: ${this.runsSaid(runs!)}`;
     if (t?.state === 'reported_done' && t.checkEvidence)
       return `Your move: read \`./director brief --task ${t.id}\`, judge the evidence against the goal, then request the independent review with \`./director verify --task ${t.id}\`. The director attaches the check results to it; a direction, if you write one, is on the form in prompts/direction-review.md.${guideSaid('verify')}`;
@@ -5535,6 +5625,7 @@ export class Director {
         ? this.unacceptable(t, { source: false }) === null
         : false,
       advisories: t.advisories ?? [],
+      ...(this.get('mandate') ? { mandate: this.mandateNow() } : {}),
       runs: this.runs(),
       next: this.nextStep(id)
     };
@@ -5549,6 +5640,1034 @@ export class Director {
       this.put('session', threadId, { ...s, model, ...(access === undefined ? {} : this.seenAccess(access)) });
       this.event('session_model_changed', { threadId, from: s.model ?? null, to: model ?? null });
     });
+  }
+  // ------------------------------------------------------------------ v0.15.0: the mandate (docs/DESIGN-0.15.0.md)
+  // Records: `mandate/main`; `decision-wanted/<hash of the plan or of the additions>`, from the moment it is submitted; `decision/<id>`, once
+  // it is taken. The decider's run is an attempt of kind `decide` whose `planHash` is null (`decides` names the plan): it is a run like any
+  // other for "one run at a time", receipts and the owner's `resolve`, and no plan's count of runs holds it.
+  mandate(): Mandate | null {
+    return this.get('mandate') ?? null;
+  }
+  liveMandate(): Mandate | null {
+    const m = this.mandate();
+    return m && M.LIVE.includes(m.state) ? m : null;
+  }
+  /** The team as chosen for a whole plan, without the choices for single tasks. */
+  private wholeTeam(raw: any): Record<string, unknown> {
+    const { tasks, ...whole } = this.strip(raw);
+    return whole;
+  }
+  /** Every approval on record, oldest first, read without parsing every other event. */
+  private approvals(): any[] {
+    return this.db
+      .prepare(`SELECT value FROM records WHERE kind='event' AND value LIKE '%"type":"plan_approved"%' ORDER BY rowid`)
+      .all()
+      .map(r => JSON.parse(String(r.value)))
+      .filter(e => e.type === 'plan_approved');
+  }
+  private lastApproval(hash: string, all = this.approvals()): any {
+    return all.findLast(e => e.hash === hash) ?? null;
+  }
+  /** The plan the owner approved last, in their own words or by their own hand. */
+  private lastOwnerPlan(): any {
+    const e = this.approvals().findLast(e => e.via !== 'mandate');
+    return e ? this.get('plan-history', e.hash) : null;
+  }
+  private boundModels(): string[] {
+    return [
+      ...new Set<string>([
+        ...this.all('session')
+          .filter(s => s.active && s.model)
+          .map(s => s.model),
+        ...(this.lastOwnerPlan()?.allowedModels ?? [])
+      ])
+    ].sort();
+  }
+  /** Who approved this task: the decision's id when the mandate did, null when the owner did. An approval of the whole plan by the owner is about every task. */
+  mandated(t: any, all?: any[]): string | null {
+    if (!this.get('mandate')) return null;
+    all ??= this.approvals();
+    for (const h of this.chain(t.planHash)) {
+      const e = this.lastApproval(h, all);
+      if (e && (!e.amends || t.addedBy === h)) return e.via === 'mandate' ? e.decision : null;
+    }
+    return null;
+  }
+  /** Does any part of the plan in force go on by the mandate alone? */
+  underMandate(): boolean {
+    if (!this.get('mandate')) return false;
+    const all = this.approvals();
+    return this.currentTasks().some(t => this.mandated(t, all));
+  }
+  private ownerStopped(): boolean {
+    const c = this.get('control');
+    return !!c?.ownerStop || (!!c?.paused && !!c.approved && c.approved === this.get('plan')?.hash);
+  }
+  /** A pause of the owner outlasts the plan it was said in, under a mandate: the next plan would otherwise go on without them. */
+  private stopKept() {
+    return this.get('mandate') && this.get('control')?.ownerStop ? { ownerStop: true } : {};
+  }
+  private endMandate(why: string) {
+    const m = this.liveMandate();
+    if (!m) return;
+    this.put('mandate', 'main', { ...m, state: 'ended', at: this.stamp(), why });
+    this.event('mandate_ended', { mandate: m.id, why });
+    const now = this.decisionTarget()?.hash;
+    this.answerDecisions(x => !x.shadow && x.planHash !== now, 'refused');
+  }
+  /** The owner's answer to the decisions that wait for one (all in shadow; otherwise the ones that were made the owner's question, or went back). */
+  private answerDecisions(which: (x: any) => boolean, owner: 'approved' | 'refused') {
+    for (const x of this.all('decision').filter(x => !x.owner && which(x)))
+      if (owner === 'approved' || x.shadow || x.outcome === 'owner') this.put('decision', x.id, { ...x, owner });
+  }
+  /** Reads what the active sessions may do without asking, now, and keeps it for the report. A session that cannot be read throws. */
+  private async readAccess(adapter: Adapter) {
+    const seen: { threadId: string; role: string; access: string | null }[] = [];
+    for (const s of this.all('session').filter(s => s.active)) {
+      let access: string | null;
+      try {
+        access = knownAccess((await adapter.inspect(s.threadId)).access);
+      } catch (e: any) {
+        throw new Error(
+          `the access of session ${s.threadId} could not be read (${String(e.message).slice(0, 300)}), and the mandate goes on only while it can. Nothing was done; give the command again`
+        );
+      }
+      this.tx(() => {
+        const now = this.get('session', s.threadId);
+        if (now) this.put('session', s.threadId, { ...now, ...this.seenAccess(access) });
+      });
+      seen.push({ threadId: s.threadId, role: s.role, access });
+    }
+    return seen;
+  }
+  /**
+   * The condition of every step under the mandate, read from T3 now. Lost, the mandate is suspended and the owner told once; back again, it
+   * goes on by itself. Null when the condition holds.
+   */
+  private async isolation(adapter: Adapter): Promise<string | null> {
+    const m = this.mandate();
+    if (!m || !['active', 'suspended'].includes(m.state)) return null;
+    const bad = m.machineIsolated ? [] : M.accessProblems(await this.readAccess(adapter));
+    this.tx(() => {
+      const now = this.mandate();
+      if (!now || now.id !== m.id) return;
+      if (bad.length && now.state === 'active') {
+        const n = (now.suspensions ?? 0) + 1;
+        this.put('mandate', 'main', {
+          ...now,
+          state: 'suspended',
+          at: this.stamp(),
+          why: bad.join('; '),
+          suspensions: n
+        });
+        this.event('mandate_suspended', { mandate: m.id, why: bad });
+        this.eventOnce(`mandate-suspended:${m.id}:${n}`, {
+          taskId: null,
+          type: 'needs_owner',
+          reason: 'mandate_suspended',
+          mandate: true,
+          n,
+          detail: bad
+        });
+      } else if (bad.length && now.why !== bad.join('; ')) this.put('mandate', 'main', { ...now, why: bad.join('; ') });
+      else if (!bad.length && now.state === 'suspended') {
+        const { why, ...rest } = now;
+        this.put('mandate', 'main', { ...rest, state: 'active', at: this.stamp() });
+        this.event('mandate_resumed', { mandate: m.id });
+        this.eventOnce(`mandate-resumed:${m.id}:${now.suspensions}`, {
+          taskId: null,
+          type: 'decision',
+          reason: 'mandate_resumed',
+          mandate: true
+        });
+      }
+    });
+    return bad.length ? bad.join('; ') : null;
+  }
+  /** Why nothing is sent for a plan that goes on under the mandate, from the record; null when the mandate stands. */
+  mandateHoldSaid(): string | null {
+    const m = this.mandate();
+    if (!m || m.state === 'active') return null;
+    const own = `the owner approves this plan (\`./director approve --hash ${this.get('plan')?.hash} --owner-said "<their words>"\`), grants the mandate again, or abandons the plan`;
+    return m.state === 'suspended'
+      ? `the mandate is suspended (${m.why}), and it goes on by itself once those sessions are isolated again. Otherwise ${own}`
+      : `this plan went on under the mandate, which ${m.state === 'revoked' ? 'the owner revoked' : m.state === 'shadow' ? 'is in shadow now' : `has ended (${m.why})`}: ${own}`;
+  }
+  private async mandateHolds(adapter: Adapter): Promise<string | null> {
+    const m = this.mandate();
+    if (m && ['active', 'suspended'].includes(m.state)) await this.isolation(adapter);
+    return this.mandateHoldSaid();
+  }
+  /**
+   * The owner's words, recorded: the mandate is given (or, in shadow, tried). `machineIsolated`: they said that the agents run on a machine of
+   * their own. `knowing`: they were shown the findings that are open in the current stage, and give it all the same.
+   */
+  grantMandate(
+    o: { shadow?: boolean; machineIsolated?: boolean; knowing?: boolean },
+    said: string,
+    adapter: Adapter
+  ): Promise<{ mandate: Mandate; asks: string[]; notIsolated: string[]; open: string[] }> {
+    return this.lease(async () => {
+      if (typeof said !== 'string' || !said.trim())
+        throw new Error("a mandate is the owner's to give: pass the owner's words with --owner-said");
+      const refuse = (why: string): never => {
+        throw new Error(`no mandate can be given yet: ${why}. Nothing was recorded`);
+      };
+      const main = this.mainPlan(),
+        stage = main ? currentStage(main) : null,
+        team = this.wholeTeam(this.team()),
+        approved = this.lastOwnerPlan();
+      if (!main) refuse('no main plan is approved, and it is what the plans are held to (./director main-plan --file)');
+      if (!stage) refuse('every stage of the main plan is closed');
+      if (!Object.keys(team).length)
+        refuse("no team is recorded (./director team … --owner-said, in the owner's words)");
+      if (!approved?.delivery)
+        refuse(
+          'the plan the owner approved last names no delivery, so there is none for the mandate to be bound to. The owner approves one plan that delivers on a branch first'
+        );
+      const seen = await this.readAccess(adapter),
+        bad = M.accessProblems(seen);
+      if (bad.length && !o.machineIsolated && !o.shadow)
+        refuse(
+          `the agents are not isolated: ${bad.join('; ')}. Set both sessions to "auto" in T3; or, only if the owner says that the agents run on a machine of their own, add --machine-isolated with the same words`
+        );
+      const open = this.dangers(stage!.id),
+        d = approved.delivery,
+        at = this.stamp(),
+        rec: Mandate = {
+          id: randomUUID(),
+          state: o.shadow ? 'shadow' : 'active',
+          mainPlan: main!.hash,
+          said: said.trim().slice(0, 500),
+          at,
+          grantedAt: at,
+          ...(o.machineIsolated ? { machineIsolated: true } : {}),
+          delivery: {
+            mode: d.mode,
+            ...(d.mode === 'pr' ? { remote: d.remote, base: d.base ?? null, draft: !!d.draft } : {})
+          },
+          team,
+          models: this.boundModels(),
+          ...(o.knowing && open.length ? { known: open.map(x => x.review) } : {})
+        };
+      this.tx(() => {
+        const old = this.mandate(),
+          now = this.decisionTarget()?.hash;
+        if (this.mainPlan()?.hash !== main!.hash) refuse('the main plan changed while this command ran');
+        this.put('mandate', 'main', rec);
+        this.event(o.shadow ? 'mandate_shadow' : 'mandate_granted', {
+          mandate: rec.id,
+          replaces: old?.id ?? null,
+          mainPlan: rec.mainPlan,
+          delivery: rec.delivery,
+          machineIsolated: !!rec.machineIsolated,
+          known: rec.known ?? [],
+          ownerSaid: rec.said
+        });
+        this.answerDecisions(x => !x.shadow && x.planHash !== now, 'refused');
+      });
+      return {
+        mandate: rec,
+        asks: M.accessAsks(seen),
+        notIsolated: bad,
+        open: open.filter(x => !rec.known?.includes(x.review)).map(x => x.said)
+      };
+    });
+  }
+  revokeMandate(said: string): Mandate {
+    if (typeof said !== 'string' || !said.trim())
+      throw new Error("a mandate is the owner's to take back: pass the owner's words with --owner-said");
+    return this.tx(() => {
+      const m = this.liveMandate();
+      if (!m) throw new Error('no mandate is in force');
+      const rec: Mandate = { ...m, state: 'revoked', said: said.trim().slice(0, 500), at: this.stamp() };
+      delete rec.why;
+      this.put('mandate', 'main', rec);
+      this.event('mandate_revoked', { mandate: m.id, ownerSaid: rec.said });
+      const now = this.decisionTarget()?.hash;
+      this.answerDecisions(x => !x.shadow && x.planHash !== now, 'refused');
+      return rec;
+    });
+  }
+  /** What waits for an approval now: tasks added to the plan in force, or a plan never approved. */
+  decisionTarget(): { hash: string; spec: any; added: string[] | null; base: string | null } | null {
+    const p = this.get('plan'),
+      approved = this.get('control')?.approved,
+      am = this.amendment();
+    if (!p) return null;
+    if (approved === p.hash) return am && am.base === p.hash ? am : null;
+    if (this.lastApproval(p.hash) || this.currentTasks().every(t => CLOSED.includes(t.state))) return null;
+    return { hash: p.hash, spec: p.spec, added: null, base: null };
+  }
+  private lastDecision(hash: string): any {
+    return this.all('decision').findLast(x => x.planHash === hash) ?? null;
+  }
+  /** The decider's run in flight, or null. */
+  decidingRun(): any {
+    return this.all('attempt').find(a => a.kind === 'decide' && UNSETTLED.includes(a.state)) ?? null;
+  }
+  private notDeciding() {
+    const a = this.decidingRun();
+    if (a)
+      throw new Error(
+        `the plan in the record is being decided (attempt ${a.id}, session ${a.threadId}), and it does not change under the decision. Nothing was recorded: ./director collect first; if that run never ends, its exit is in ./director report`
+      );
+  }
+  /** Inside the transaction that records a plan or additions: they wait for a decision from now on. `replaces`: the version they take the place of. */
+  private wantDecision(hash: string, spec: any, replaces: string | null) {
+    if (!this.get('mandate')) return;
+    // A question the owner has not answered passes to the version that takes its place: it is not decided around them.
+    const held =
+      !!replaces &&
+      (!!this.get('decision-wanted', replaces)?.held ||
+        this.all('decision').some(x => x.planHash === replaces && x.outcome === 'owner' && !x.owner && !x.shadow));
+    if (replaces) this.answerDecisions(x => x.planHash === replaces, 'refused');
+    if (!this.liveMandate()) return;
+    this.put('decision-wanted', hash, {
+      id: hash,
+      planHash: hash,
+      stage: spec.stage?.id ?? null,
+      at: this.stamp(),
+      state: 'wanted',
+      tries: 0,
+      ...(held ? { held: true } : {})
+    });
+  }
+  /** The blocking findings of a stage that were never put right and put security or data at risk, or did not say what they put at risk. */
+  private dangers(stage: string): { review: string; said: string }[] {
+    const replaced = new Set(this.all('plan-history').map(p => p.amends)),
+      out: { review: string; said: string }[] = [];
+    for (const t of this.all('task')) {
+      const spec = this.get('plan-history', t.planHash);
+      if (spec?.stage?.id !== stage || replaced.has(t.planHash) || t.state === 'verified_done') continue;
+      const listed = Array.isArray(t.lastReview?.findings) ? t.lastReview.findings : [],
+        blocking = listed.filter((f: any) => f?.severity === 'blocking'),
+        risks = new Set<string>([
+          ...(t.lastFail?.by === 'review' ? (t.lastFail.risks ?? ['unsaid']) : []),
+          ...blocking.map((f: any) => f.risk ?? 'unsaid')
+        ]);
+      risks.delete('other');
+      if (!risks.size) continue;
+      out.push({
+        review: t.lastFail?.reviewAttemptId ?? t.lastReview?.attemptId ?? `${t.planHash}:${t.id}`,
+        said: `${t.id} of "${spec.title}" (${t.state}): ${[...risks].sort().join(', ')}${blocking[0]?.claim ? `: ${clip(blocking[0].claim, 200)}` : ''}`
+      });
+    }
+    return out;
+  }
+  /** The findings of a stage that did not block and name security or data: facts for the decider. */
+  private openFindings(stage: string) {
+    const replaced = new Set(this.all('plan-history').map(p => p.amends)),
+      all = this.all('task')
+        .filter(t => this.get('plan-history', t.planHash)?.stage?.id === stage && !replaced.has(t.planHash))
+        .flatMap(t =>
+          (t.advisories ?? [])
+            .filter((f: any) => ['security', 'data_loss'].includes(f?.risk))
+            .map((f: any) => ({ task: t.id, risk: f.risk, claim: clip(f.claim, 600), evidence: clip(f.evidence, 600) }))
+        );
+    return { list: all.slice(-30), more: Math.max(0, all.length - 30) };
+  }
+  /**
+   * The law, as far as code can hold it. A criterion the decider also judges is here only when code found it broken. Reads the repository
+   * and, for a pull request, its remote; so never inside a transaction.
+   */
+  private law(x: { hash: string; spec: any; added: string[] | null }): M.Verdicts {
+    const m = this.mandate()!,
+      main = this.mainPlan(),
+      stage = main ? currentStage(main) : null,
+      out: M.Verdicts = {},
+      fail = (k: M.Criterion, why: string[]) => {
+        if (why.length) out[k] = { verdict: 'fail', by: 'code', evidence: why.join('\n') };
+        return why.length > 0;
+      };
+    fail('in_stage', [
+      ...(main?.hash === m.mainPlan ? [] : ['the mandate was given for another main plan']),
+      ...(stage && x.spec.stage?.id === stage.id
+        ? []
+        : [
+            x.spec.stage
+              ? `the plan is for stage ${x.spec.stage.id}, and the main plan is at ${stage ? `stage ${stage.id}` : 'its end'}: a plan out of the order is the owner's to approve`
+              : `the plan names no stage of the main plan, which is at stage ${stage?.id ?? '(none)'}`
+          ])
+    ]);
+    const repo = x.added ? [] : (this.deliveryPreflight({ fetch: true })?.problems ?? []);
+    fail('reversible', [
+      ...M.deliveryProblems(x.spec.delivery, m.delivery),
+      ...repo.map(p => `delivery cannot start from this repository: ${p}`)
+    ]);
+    const tasks = x.added ? x.spec.tasks.filter((t: any) => x.added!.includes(t.id)) : x.spec.tasks,
+      size = this.decisionPrompt(x, 'x'.repeat(36), out).length;
+    if (
+      !fail('checked', [
+        ...M.uncheckedWork(x.spec, tasks, this.binding().root, matcher(x.spec.protectedPaths ?? []), !!x.added),
+        ...(size > T3_MESSAGE_MAX - 4000 // what the settled criteria add
+          ? [
+              `the plan is too long for the decider to read whole (about ${size} characters, and T3 takes ${T3_MESSAGE_MAX}): split it`
+            ]
+          : [])
+      ])
+    )
+      out.checked = {
+        verdict: 'pass',
+        by: 'code',
+        evidence: clip(
+          `each task has a machine check, and the files its checks name are under protectedPaths; maxRuns ${x.spec.maxRuns} covers the worst case. Tasks: ${tasks.map((t: any) => t.id).join(', ')}. Protected: ${x.spec.protectedPaths.join(', ')}`,
+          1500
+        )
+      };
+    const open = stage ? this.dangers(stage.id).filter(d => !m.known?.includes(d.review)) : [];
+    if (
+      !fail(
+        'no_open_danger',
+        open.map(
+          d =>
+            `${d.said}: it was never put right. The owner approves this plan, or grants the mandate knowing of it (--knowing)`
+        )
+      )
+    )
+      out.no_open_danger = {
+        verdict: 'pass',
+        by: 'code',
+        evidence: `no blocking finding of security, data loss or unsaid risk is open in stage ${stage?.id}${m.known?.length ? `, apart from ${m.known.length} the owner knew of at the grant` : ''}`
+      };
+    const team = this.wholeTeam(x.added ? this.teams().main : this.ownTeam()),
+      models = this.all('session').filter(s => s.active),
+      named: string[] = x.spec.allowedModels ?? [];
+    fail('as_agreed', [
+      ...(Object.keys(team).length ? [] : ['no team is on record for this plan']),
+      ...(digest(team) === digest(m.team)
+        ? []
+        : [
+            "the team on record for this plan is not the one the mandate is bound to: who works is changed with ./director team, in the owner's words"
+          ]),
+      ...models
+        .filter(s => !m.models.includes(s.model))
+        .map(
+          s =>
+            `session ${s.threadId} runs ${s.model ?? 'a model that is not on record'}, which the owner did not choose: record their choice with ./director team … --owner-said`
+        ),
+      ...named
+        .filter(n => !m.models.includes(n))
+        .map(n => `allowedModels names ${n}, which is not in the team: take it out`),
+      ...(named.length
+        ? models
+            .filter(s => s.model && !named.includes(s.model))
+            .map(s => `allowedModels leaves out ${s.model}, the model of the ${s.role} session ${s.threadId}`)
+        : [])
+    ]);
+    return out;
+  }
+  private decisionPrompt(
+    x: { hash: string; spec: any; added: string[] | null },
+    attemptId: string,
+    settled: M.Verdicts
+  ) {
+    const main = this.mainPlan(),
+      stage = main ? currentStage(main) : null,
+      m = this.mandate()!,
+      { tasks, skillTexts, amends, ...rest } = x.spec,
+      open = stage ? this.openFindings(stage.id) : { list: [], more: 0 },
+      mine = (t: any) => !x.added || x.added.includes(t.id);
+    return M.renderDecision({
+      marker: `[DIRECTOR:${x.hash}:${M.DECISION}:${attemptId}]`,
+      contract: {
+        taskId: M.DECISION,
+        attemptId,
+        kind: 'decide',
+        projectId: this.binding().projectId,
+        workspace: this.binding().root,
+        planHash: x.hash,
+        mainPlan: main && {
+          title: main.title,
+          source: main.source,
+          departures: main.departures,
+          stages: main.stages.map(({ closed, ...s }) => ({ ...s, closed: !!closed }))
+        },
+        stage: stage && {
+          id: stage.id,
+          title: stage.title,
+          usable: stage.usable,
+          exit: stage.exit,
+          closes: x.spec.stage?.closes ?? null
+        },
+        plan: { ...rest, tasks: tasks.filter(mine), ...(skillTexts ? { skillTexts } : {}) },
+        ...(x.added
+          ? { addsTo: tasks.filter((t: any) => !mine(t)).map((t: any) => ({ id: t.id, goal: clip(t.goal, 600) })) }
+          : {}),
+        agreed: { team: m.team, models: m.models, delivery: M.boundSaid(m.delivery) },
+        openFindings: open.list,
+        ...(open.more ? { openFindingsMore: open.more } : {}),
+        settled: Object.fromEntries(Object.entries(settled).map(([k, v]) => [k, v!.evidence]))
+      },
+      format: {
+        taskId: M.DECISION,
+        attemptId,
+        status: 'decided',
+        planHash: x.hash,
+        criteria: Object.fromEntries(
+          M.JUDGED.map(k => [k, { verdict: 'pass|fail', evidence: 'what you read and what it says' }])
+        )
+      }
+    });
+  }
+  /** Inside a transaction: one decision on record, its request closed, and whoever has to act told. */
+  private recordDecision(x: { hash: string; stage: string | null }, criteria: M.Verdicts, o: any): any {
+    const m = this.mandate()!,
+      n = this.all('decision').filter(d => d.planHash === x.hash).length + 1,
+      d = {
+        id: `${x.hash.slice(0, 12)}-${n}`,
+        planHash: x.hash,
+        stage: x.stage,
+        at: this.stamp(),
+        criteria,
+        grant: m.id,
+        mainPlan: m.mainPlan,
+        ...o
+      };
+    this.put('decision', d.id, d);
+    this.put('decision-wanted', x.hash, { ...this.get('decision-wanted', x.hash), state: 'decided', stuck: null });
+    this.event('decision_taken', {
+      decision: d.id,
+      planHash: x.hash,
+      outcome: d.outcome,
+      shadow: !!d.shadow,
+      failed: M.failedOf(criteria).map(([k, v]) => `${k} (${v.by})`)
+    });
+    this.tellDecision(d);
+    return d;
+  }
+  private tellDecision(d: any) {
+    const to = (type: string, reason: string) =>
+      this.eventOnce(`decision:${d.id}:${d.outcome}`, {
+        taskId: null,
+        type,
+        reason,
+        mandate: true,
+        decides: d.planHash,
+        detail: M.reasons(d.criteria).map(l => clip(l, 1500))
+      });
+    if (d.owner) return;
+    if (d.shadow) return;
+    if (d.outcome === 'back') to('decision', 'mandate_back');
+    if (d.outcome === 'owner') to('needs_owner', d.noJudgement ? 'mandate_no_judgement' : 'mandate_decision');
+  }
+  /** Asks for the decision on what waits for one: the law's code first, then the decider's run. A manager's act; the relay never does it by itself. */
+  decide(adapter: Adapter) {
+    return this.lease(() => this.decideNow(adapter));
+  }
+  private async decideNow(adapter: Adapter): Promise<{ state: string; decision?: any; run?: any; why?: string }> {
+    const m = this.liveMandate(),
+      x = this.decisionTarget();
+    if (!m) throw new Error('no mandate is in force: the owner approves each plan (./director approve --owner-said)');
+    if (!x) throw new Error('nothing waits for a decision: no plan and no added tasks wait for approval');
+    if (this.ownerStopped())
+      throw new Error('the owner stopped the work, and nothing is decided until they say so: ./director resume');
+    const last = this.lastDecision(x.hash);
+    if (last?.outcome === 'go' && !last.shadow && !last.owner) {
+      await this.approveDecided(adapter);
+      return this.get('control')?.approved === x.hash
+        ? { state: 'approved', decision: last }
+        : { state: 'waiting', decision: this.lastDecision(x.hash), why: this.mandateHoldSaid() ?? undefined };
+    }
+    // The same text is not judged twice: that would be asking until the answer pleases. A decision in shadow decided nothing.
+    const judged = last && !last.noJudgement && !(last.shadow && m.state !== 'shadow');
+    if (judged && !(last.outcome === 'back' && M.failedOf(last.criteria).every(([, v]) => v.by === 'code')))
+      throw new Error(
+        `this very plan was decided already (${last.id}, ${last.held ? "the owner's question" : `outcome ${last.outcome}`})${M.failedOf(last.criteria).length ? `: ${M.reasons(last.criteria).join('; ')}` : ''}. Submit a changed version, or the owner approves it`
+      );
+    if (last?.noJudgement && last.grant === m.id)
+      throw new Error(
+        `the decider gave no judgement in ${M.DECIDER_TRIES} runs, and it is the owner's question now: ./director report names the exits`
+      );
+    const free = () => {
+      if (this.all('attempt').some(a => UNSETTLED.includes(a.state)))
+        throw new Error(
+          'another run is pending or running; the decider is asked between runs: ./director collect first'
+        );
+      if (this.all('check-job').some(j => ['prepared', 'started'].includes(j.state)))
+        throw new Error('a machine check is running; the decider is asked after it');
+    };
+    free();
+    const was = this.get('decision-wanted', x.hash),
+      want = {
+        id: x.hash,
+        planHash: x.hash,
+        stage: x.spec.stage?.id ?? null,
+        at: this.stamp(),
+        state: 'wanted',
+        ...was,
+        // A new grant, and a decision already taken, start the count of the decider's tries again.
+        tries: was?.grant === m.id && was.after === (last?.id ?? null) ? was.tries : 0,
+        grant: m.id,
+        after: last?.id ?? null
+      },
+      shadow = m.state === 'shadow';
+    if (want.retryAt && this.now() < Date.parse(want.retryAt))
+      throw new Error(`the decider's allowance returns at ${want.retryAt}: give the command again then`);
+    if (!shadow) {
+      const why = await this.isolation(adapter);
+      if (why) return { state: 'suspended', why: this.mandateHoldSaid() ?? why };
+    }
+    const settled = this.law(x),
+      same = () => {
+        const now = this.decisionTarget(),
+          mm = this.liveMandate();
+        if (
+          now?.hash !== x.hash ||
+          mm?.id !== m.id ||
+          mm.state !== (shadow ? 'shadow' : 'active') ||
+          this.ownerStopped()
+        )
+          throw new Error('the plan or the mandate changed while this command ran; nothing was sent. Give it again');
+        free();
+      },
+      who = { hash: x.hash, stage: x.spec.stage?.id ?? null };
+    if (want.held && !shadow)
+      return this.tx(() => {
+        same();
+        return {
+          state: 'owner',
+          decision: this.recordDecision(who, settled, { outcome: 'owner', held: true })
+        };
+      });
+    if (M.failedOf(settled).length)
+      return this.tx(() => {
+        same();
+        return {
+          state: 'back',
+          decision: this.recordDecision(who, settled, { outcome: 'back', ...(shadow ? { shadow } : {}) })
+        };
+      });
+    const why: string[] = [];
+    let s: any = null;
+    for (const c of this.all('session').filter(s => s.active && s.role === 'reviewer'))
+      try {
+        s ??= await this.sessionFor(c.threadId, 'reviewer', adapter, true);
+      } catch (e: any) {
+        why.push(`${c.threadId}: ${String(e.message).slice(0, 480)}`);
+      }
+    if (!s)
+      throw new Error(
+        `no reviewer session can take the decision: ${why.join('; ') || 'none is registered'}. The plan is recorded and waits: ./director decide when one can`
+      );
+    const id = randomUUID(),
+      prompt = this.decisionPrompt(x, id, settled),
+      a = {
+        id,
+        planHash: null,
+        decides: x.hash,
+        taskId: null,
+        threadId: s.threadId,
+        workspace: s.workspace,
+        kind: 'decide',
+        marker: prompt.split('\n')[0],
+        prompt,
+        state: 'prepared',
+        runId: null,
+        createdAt: this.stamp(),
+        before: s.before,
+        access: s.access
+      };
+    this.tx(() => {
+      same();
+      this.put('attempt', id, a);
+      this.put('outbox', id, a);
+      this.put('decision-wanted', x.hash, {
+        ...want,
+        state: 'sent',
+        tries: want.tries + 1,
+        attemptId: id,
+        settled,
+        retryAt: null,
+        ...(shadow ? { shadow } : {})
+      });
+      this.event('decision_asked', { attemptId: id, planHash: x.hash, try: want.tries + 1 });
+    });
+    try {
+      const receipt = await adapter.send(s.threadId, prompt, a.marker);
+      if (receipt.threadId !== s.threadId || !receipt.runId) throw new Error('invalid receipt');
+      this.tx(() => {
+        this.put('attempt', id, { ...a, runId: receipt.runId, state: 'running' });
+        this.put('outbox', id, { ...a, ...receipt, state: 'delivered' });
+      });
+    } catch (e: any) {
+      const error = String(e.message).slice(0, 500);
+      this.tx(() => {
+        if (e?.notSent === true) this.decisionTryEnds({ ...a, error }, 'not_sent', `nothing was sent: ${error}`);
+        else {
+          this.put('attempt', id, { ...a, state: 'unknown' });
+          this.put('outbox', id, { ...a, state: 'unknown', error });
+          this.event('delivery_unknown', { attemptId: id });
+        }
+      });
+    }
+    const run = this.get('attempt', id);
+    return { state: run.state === 'terminal' ? 'failed' : 'sent', run, ...(run.error ? { why: run.error } : {}) };
+  }
+  /** Inside a transaction: a run of the decider ended and judged nothing. Asked again by the manager, a bounded number of times, then the owner's. */
+  private decisionTryEnds(a: any, outcome: string, why: string, retryAt: string | null = null) {
+    this.put('attempt', a.id, { ...a, state: 'terminal', outcome, result: null, stuck: null });
+    if (outcome === 'not_sent') this.put('outbox', a.id, { ...this.get('outbox', a.id), state: 'not_sent' });
+    const want = this.get('decision-wanted', a.decides),
+      said = clip(why, 500);
+    this.event('decision_run_failed', { attemptId: a.id, planHash: a.decides, try: want.tries, why: said });
+    const waits = this.decisionTarget()?.hash === a.decides && !!this.liveMandate();
+    if (!waits || want.shadow) {
+      this.put('decision-wanted', a.decides, { ...want, state: 'closed', last: said });
+      this.shadowOver(a);
+      return;
+    }
+    if (want.tries >= M.DECIDER_TRIES) {
+      const none = Object.fromEntries(
+        M.JUDGED.map(k => [
+          k,
+          {
+            verdict: 'fail',
+            by: 'decider',
+            evidence: `no judgement in ${want.tries} runs of the decider; the last: ${said}`
+          }
+        ])
+      );
+      this.recordDecision(
+        { hash: a.decides, stage: want.stage },
+        { ...want.settled, ...none },
+        { outcome: 'owner', noJudgement: true, attemptId: a.id }
+      );
+      return;
+    }
+    this.put('decision-wanted', a.decides, { ...want, state: 'wanted', last: said, lastAt: this.now(), retryAt });
+    this.eventOnce(`decision-failed:${a.id}`, {
+      attemptId: a.id,
+      taskId: null,
+      type: 'decision',
+      reason: 'mandate_retry',
+      mandate: true,
+      decides: a.decides,
+      detail: [said]
+    });
+  }
+  /** Shadow: the owner may have approved the plan while its decider still ran, and the manager waits for that run to end. */
+  private shadowOver(a: any) {
+    if (this.get('control')?.approved === this.get('plan')?.hash && !this.get('control')?.paused)
+      this.eventOnce(`decision-over:${a.id}`, {
+        attemptId: a.id,
+        taskId: null,
+        type: 'decision',
+        reason: 'mandate_run_over',
+        mandate: true
+      });
+  }
+  /** One look at the decider's run: its receipt, whether it is over, its answer. What cannot be told becomes the owner's question, never a silent wait. */
+  private async gatherDecision(a: any, adapter: Adapter) {
+    const young = this.now() - (Date.parse(a.createdAt) || 0) < this.stallMs;
+    const stuck = (why: string, now = false) =>
+      this.tx(() => {
+        const cur = this.get('attempt', a.id),
+          st = cur.stuck?.why === why ? cur.stuck : { why, since: this.now() };
+        this.put('attempt', a.id, { ...cur, stuck: st });
+        if (now || this.now() - st.since >= this.stallMs)
+          this.eventOnce(`decision-stuck:${a.id}:${digest(why).slice(0, 12)}`, {
+            attemptId: a.id,
+            taskId: null,
+            type: 'needs_owner',
+            reason: 'decision_unsettled',
+            mandate: true,
+            detail: [why]
+          });
+      });
+    if (a.state !== 'running') {
+      let receipt: any;
+      try {
+        receipt = await adapter.reconcile(a.threadId, a.marker);
+      } catch {
+        return stuck('T3 could not be read');
+      }
+      if (receipt?.threadId !== a.threadId || !receipt.runId) {
+        if (young) return;
+        let proof: Absence = 'unknown';
+        try {
+          proof = (await adapter.absence?.(a.threadId, a.marker, a.before)) ?? 'unknown';
+        } catch {}
+        if (proof === 'absent')
+          return this.tx(() =>
+            this.decisionTryEnds(this.get('attempt', a.id), 'not_sent', 'T3 shows that the message never arrived')
+          );
+        return stuck('T3 does not show whether the message arrived', true);
+      }
+      a = { ...a, state: 'running', runId: receipt.runId };
+      this.tx(() => {
+        this.put('attempt', a.id, a);
+        this.put('outbox', a.id, { ...this.get('outbox', a.id), ...receipt, state: 'delivered' });
+      });
+    }
+    const w = await this.writers(a, adapter),
+      obs = w?.obs;
+    if (!w || !obs) return stuck('T3 could not be read');
+    if (obs.runId !== a.runId || obs.status === 'unknown') {
+      if (obs.reason === 'idle_without_result' && young) return;
+      return stuck(`T3 does not show how the run ended (${obs.reason ?? 'not shown'})`);
+    }
+    if (obs.status === 'waiting') return stuck('the session asks a question and waits for the answer in T3', true);
+    if (obs.status === 'running' && obs.platformStatus)
+      return stuck(`T3 shows the session in a status the record does not know (${obs.platformStatus})`);
+    if (obs.status !== 'running' && w.state === 'unknown') return stuck(w.why.join('; ').slice(0, 500));
+    if (obs.status === 'running' || w.state === 'working') {
+      if (this.get('attempt', a.id).stuck) this.put('attempt', a.id, { ...this.get('attempt', a.id), stuck: null });
+      return;
+    }
+    const r = obs.result;
+    this.tx(() => {
+      const cur = this.get('attempt', a.id);
+      if (!UNSETTLED.includes(cur.state)) return;
+      if (
+        obs.status !== 'completed' ||
+        r?.taskId !== M.DECISION ||
+        r.attemptId !== a.id ||
+        r.status === 'blocked_external' ||
+        (r.planHash !== undefined && r.planHash !== a.decides)
+      )
+        return this.decisionTryEnds(
+          cur,
+          obs.status,
+          r?.status === 'blocked_external'
+            ? `the decider could not work: ${clip(r.reason ?? 'no reason given', 300)}`
+            : obs.unreadableReport
+              ? 'its answer was written and could not be read'
+              : obs.status === 'completed'
+                ? 'it ended with no answer about this plan'
+                : `the run ${obs.status === 'interrupted' ? 'was interrupted' : 'failed'}${obs.reason ? ` (${obs.reason})` : ''}`,
+          retryTime(obs.retryAt ?? r?.retryAt)
+        );
+      this.takeDecision(cur, r);
+    });
+  }
+  /** Inside a transaction: the run ends and its decision is on record, in one step. The outcome is computed here from the five; the reply's own opinion of the whole is not read. */
+  private takeDecision(a: any, r: any) {
+    const want = this.get('decision-wanted', a.decides),
+      m = this.mandate()!,
+      judged = M.readVerdicts(r.criteria),
+      criteria: M.Verdicts = { ...want.settled, ...judged },
+      failed = M.failedOf(criteria),
+      shadow = !!want.shadow || m.state === 'shadow',
+      mine = this.lastApproval(a.decides),
+      before = this.all('decision').some(
+        d =>
+          d.grant === m.id &&
+          d.stage === want.stage &&
+          !!d.shadow === shadow &&
+          !d.noJudgement &&
+          M.failedOf(d.criteria).some(([, v]) => v.by === 'decider')
+      );
+    this.put('attempt', a.id, {
+      ...a,
+      state: 'terminal',
+      outcome: 'completed',
+      stuck: null,
+      result: { status: clip(r.status, 40), criteria: judged }
+    });
+    const whole = M.CRITERIA.every(k => criteria[k]?.verdict === 'pass');
+    this.recordDecision({ hash: a.decides, stage: want.stage }, criteria, {
+      attemptId: a.id,
+      outcome: !this.liveMandate() ? 'owner' : whole ? 'go' : failed.length && !before ? 'back' : 'owner',
+      ...(shadow ? { shadow } : {}),
+      ...(mine ? { owner: 'approved' } : {})
+    });
+    if (shadow || mine) this.shadowOver(a);
+  }
+  /** Inside the approval's transaction: may this decision approve this plan now? The last word before the mandate acts, whoever calls. */
+  private mandateMay(hash: string, decision: string) {
+    const d = this.get('decision', decision),
+      m = this.mandate();
+    if (
+      m?.state !== 'active' ||
+      this.ownerStopped() ||
+      this.decisionTarget()?.hash !== hash ||
+      d?.planHash !== hash ||
+      d.outcome !== 'go' ||
+      d.shadow ||
+      d.mainPlan !== m.mainPlan ||
+      !M.CRITERIA.every(k => d.criteria[k]?.verdict === 'pass')
+    )
+      throw new Error('the mandate does not approve this plan');
+  }
+  /** A plan all five conditions passed goes on: the isolation and the law's code are read again now, and the approval is the mandate's. Safe to call at any time. */
+  private async approveDecided(adapter: Adapter) {
+    const x = this.decisionTarget(),
+      d = x && this.lastDecision(x.hash);
+    if (!x || d?.outcome !== 'go' || d.shadow || d.owner || this.ownerStopped()) return;
+    if (!['active', 'suspended'].includes(this.mandate()?.state ?? '')) return;
+    if (
+      this.all('attempt').some(a => UNSETTLED.includes(a.state)) ||
+      this.all('check-job').some(j => ['prepared', 'started'].includes(j.state))
+    )
+      return;
+    if (await this.isolation(adapter)) return;
+    const now = this.law(x),
+      failed = M.failedOf(now);
+    if (failed.length) {
+      this.tx(() => {
+        const back = {
+          ...d,
+          criteria: { ...d.criteria, ...Object.fromEntries(failed) },
+          outcome: 'back',
+          was: 'go',
+          changedAt: this.stamp()
+        };
+        this.put('decision', d.id, back);
+        this.event('decision_undone', { decision: d.id, planHash: x.hash, failed: M.reasons(now) });
+        this.tellDecision(back);
+      });
+      return;
+    }
+    this.approve(x.hash, { via: 'mandate', decision: d.id });
+    this.eventOnce(`mandate-approved:${d.id}`, {
+      taskId: null,
+      type: 'decision',
+      reason: 'mandate_approved',
+      mandate: true
+    });
+  }
+  private accessLookAt = -Infinity;
+  /** The relay's part, and `collect`'s: takes up a suspended mandate, approves what was decided, reminds. It starts no run unless the engine leads. */
+  private async mandateStep(adapter: Adapter, advance: boolean) {
+    const m = this.liveMandate();
+    if (!m || this.ownerStopped()) return;
+    const x = this.decisionTarget();
+    try {
+      if (
+        m.state === 'suspended' &&
+        (x || this.currentTasks().some(t => !CLOSED.includes(t.state))) &&
+        this.now() - this.accessLookAt >= this.stallMs / 2
+      ) {
+        this.accessLookAt = this.now();
+        await this.isolation(adapter);
+      }
+      if (this.mandate()?.state === 'active') await this.approveDecided(adapter);
+    } catch (e: any) {
+      if (e?.upgraded) throw e;
+      // T3 or the repository could not be read: looked at again at the next cycle; the reminder below says that it stands.
+    }
+    const now = this.decisionTarget(),
+      want = now && this.get('decision-wanted', now.hash),
+      d = now && this.lastDecision(now.hash);
+    if (!now || this.decidingRun() || d?.outcome === 'owner' || this.mandate()?.state === 'suspended') return;
+    if (this.all('attempt').some(a => UNSETTLED.includes(a.state))) return;
+    if (advance && !d && !(want?.lastAt && this.now() - want.lastAt < this.stallMs)) {
+      try {
+        await this.decideNow(adapter);
+        return;
+      } catch (e: any) {
+        if (e?.upgraded) throw e;
+      }
+    }
+    if (d?.shadow || this.mandate()?.state === 'shadow') return;
+    // A manager that ended its turn on a plan that came back, or that was never sent to the decider, is reminded once.
+    const key = `${now.hash}:${d?.id ?? want?.tries ?? 0}:${d?.outcome ?? 'wanted'}`,
+      old = this.get('stall', 'decision'),
+      since = old?.key === key ? old.since : this.now();
+    if (old?.key !== key) this.put('stall', 'decision', { key, since });
+    if (this.now() - since >= this.idleMs)
+      this.eventOnce(`manager-idle:decision:${key}`, {
+        taskId: null,
+        type: 'manager_idle',
+        reason: 'manager_idle',
+        mandate: true,
+        decides: now.hash
+      });
+  }
+  /** A notice about the mandate whose need is over: not told to the manager or to the owner. */
+  mandateOver(e: any): boolean {
+    if (!e?.mandate) return false;
+    const m = this.mandate();
+    if (e.reason === 'mandate_suspended') return m?.state !== 'suspended' || m.suspensions !== e.n;
+    if (e.reason === 'mandate_resumed') return m?.state !== 'active';
+    if (e.reason === 'decision_unsettled') return !UNSETTLED.includes(this.get('attempt', e.attemptId)?.state);
+    if (e.decides) return this.decisionTarget()?.hash !== e.decides || !this.liveMandate();
+    return false;
+  }
+  /** A relay has something to wait for before the plan is approved: a decision under way, or one the manager has not acted on. */
+  decisionPending(): boolean {
+    if (!this.get('mandate') || this.ownerStopped()) return false;
+    if (this.decidingRun()) return true;
+    const x = this.decisionTarget();
+    return (
+      !!x && ['active', 'suspended'].includes(this.mandate()!.state) && this.lastDecision(x.hash)?.outcome !== 'owner'
+    );
+  }
+  /** Notices about the mandate that the manager or the owner has still to be given. */
+  mandateOwes(): boolean {
+    if (!this.get('mandate') || this.ownerStopped()) return false;
+    return (
+      this.all('inbox').some(
+        e => e.mandate && ['pending', 'unknown'].includes(e.notification) && !this.mandateOver(e)
+      ) || this.owedToOwner().some(e => e.mandate && !this.mandateOver(e))
+    );
+  }
+  /** What a manager can do now about a decision; null when the ordinary move applies. */
+  private decisionMove(e?: any): string | null {
+    const run = this.decidingRun(),
+      m = this.liveMandate(),
+      x = this.decisionTarget();
+    // In shadow the owner is asked at once; only what is sent after their yes waits for that run.
+    if (run && !(x && this.get('decision-wanted', run.decides)?.shadow))
+      return run.stuck && (this.now() - run.stuck.since >= this.stallMs || /asks a question/.test(run.stuck.why))
+        ? `Your move: the decider's run in session ${run.threadId} needs the owner (${run.stuck.why}); \`./director report\` names the exit. Nothing else is sent before it.${guideSaid('stops')}`
+        : `Your move: wait for the decider's run in session ${run.threadId}${run.runId ? ` (t3_thread_wait runId=${run.runId})` : ''}, then \`./director collect\`. Nothing else is sent while it is in flight.${guideSaid('run')}`;
+    if (!m || !x || m.state === 'shadow') return null;
+    // Work of the plan in force goes on beside additions that wait.
+    if (x.added && !e?.decides && !this.currentTasks().every(t => SETTLED.includes(t.state))) return null;
+    if (this.ownerStopped())
+      return `Your move: the owner stopped the work, and nothing is decided until they say so; when they do: \`./director resume\`.${guideSaid('run')}`;
+    const d = this.lastDecision(x.hash),
+      want = this.get('decision-wanted', x.hash),
+      show = x.added ? 'the summary `./director amend` printed' : 'its summary (`./director plan-show`)',
+      again = x.added ? '`./director amend --file <file>`' : '`./director plan --file <file>`',
+      why = d ? M.reasons(d.criteria).join('; ') : '';
+    if (m.state === 'suspended' && d?.outcome !== 'owner')
+      return `Your move: nothing goes on now: the mandate is suspended (${m.why}). Tell the owner once; it goes on by itself when those sessions are isolated again.${guideSaid('stops')}`;
+    if (!d)
+      return `Your move: ${x.added ? 'the added tasks wait' : 'the plan waits'} for the decision under the owner's mandate: \`./director decide\`.${want?.last ? ` The last run of the decider judged nothing: ${want.last}.` : ''}${want?.retryAt ? ` Its allowance returns at ${want.retryAt}.` : ''}${guideSaid('start')}`;
+    if (d.outcome === 'go')
+      return `Your move: every condition of the mandate holds, and the approval is being made: \`./director collect\`.${guideSaid('run')}`;
+    if (d.outcome === 'back')
+      return `Your move: the decision came back: ${why}. Put it right and submit the changed version with ${again}${M.failedOf(d.criteria).every(([, v]) => v.by === 'code') ? '; when the cause was outside the plan and is gone, `./director decide` asks again' : ''}. Do not change words to pass: if you think the decision is wrong, show the owner the plan and the reasons.${guideSaid('start')}`;
+    return `Your move: this plan is the owner's question: ${why || 'their question on the version before it is still open'}. Show them ${show} with these reasons; when they say yes, record it with \`./director approve --hash ${x.hash} --owner-said "<their words>"\`; when they want it changed, submit the changed version, which is theirs to approve too.${guideSaid('start')}`;
+  }
+  /** The mandate for a reader: its state, what went on under it, the last decision, and in shadow how often it said what the owner said. */
+  mandateNow(): any {
+    const m = this.mandate();
+    if (!m) return null;
+    const by = this.approvals().filter(e => e.via === 'mandate'),
+      d = this.all('decision').at(-1),
+      x = this.decisionTarget(),
+      run = this.decidingRun();
+    return {
+      state: m.state,
+      since: m.at,
+      ownerSaid: m.said,
+      ...(m.why ? { why: m.why } : {}),
+      machineIsolated: !!m.machineIsolated,
+      delivery: M.boundSaid(m.delivery),
+      plans: by.filter(e => !e.amends).length,
+      additions: by.filter(e => e.amends).length,
+      lastDecision: d
+        ? {
+            id: d.id,
+            planHash: d.planHash,
+            stage: d.stage,
+            at: d.at,
+            outcome: d.outcome,
+            shadow: !!d.shadow,
+            owner: d.owner ?? null,
+            criteria: d.criteria,
+            // In shadow the two are compared, so what it said is shown once the owner has answered.
+            ...(d.shadow && !d.owner ? { outcome: null, criteria: {}, hidden: true } : {})
+          }
+        : null,
+      shadow: M.agreement(this.all('decision')),
+      waits: x ? { hash: x.hash, added: x.added, request: this.get('decision-wanted', x.hash) } : null,
+      deciding: run ? { attemptId: run.id, session: run.threadId, runId: run.runId, stuck: run.stuck ?? null } : null
+    };
   }
   // ------------------------------------------------------------------ v0.10.0: delivery (docs/DESIGN-0.10.0.md)
   // Every Git and gh command is in src/delivery.ts. Here: when each runs, with the intent recorded before and the result after, and
@@ -5992,7 +7111,14 @@ export class Director {
           : String(v.kind ?? 'unknown');
     const c = G.commit(
       cwd,
-      G.commitMessage({ taskId: t.id, goal: t.goal, checks: v.machineChecks ?? 0, review, plan: p.hash })
+      G.commitMessage({
+        taskId: t.id,
+        goal: t.goal,
+        checks: v.machineChecks ?? 0,
+        review,
+        plan: p.hash,
+        ...(this.mandated(t) ? { mandate: this.mandated(t)! } : {})
+      })
     );
     if (!c.ok) {
       this.tx(() =>
@@ -6402,6 +7528,14 @@ export class Director {
     const lines = [
       `Plan: ${p.spec.title}`,
       `Plan hash: ${p.hash}${rec.root && rec.root !== p.hash ? ` (first approved as ${rec.root})` : ''}`,
+      ...(() => {
+        const by = this.currentTasks().filter(t => this.mandated(t));
+        return by.length
+          ? [
+              `Approved under the owner's mandate, not by the owner in person: ${by.length === this.currentTasks().length ? 'this plan' : by.map(t => t.id).join(', ')}`
+            ]
+          : [];
+      })(),
       ''
     ];
     for (const t of this.currentTasks()) {
@@ -6630,6 +7764,9 @@ export class Director {
       control: this.get('control'),
       plan: this.get('plan'),
       ...(this.mainPlan() ? { mainPlan: this.mainPlan() } : {}),
+      ...(this.get('mandate')
+        ? { mandate: this.mandate(), decisions: this.all('decision'), decisionsWanted: this.all('decision-wanted') }
+        : {}),
       team: this.team(),
       ...(delivery ? { delivery } : {}),
       map: this.mapCounts(),

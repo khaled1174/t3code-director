@@ -349,6 +349,8 @@ export function commitMessage(o: {
   checks: number;
   review: string;
   plan: string;
+  /** v0.15.0: the decision by which the owner's mandate, and not the owner, approved this task. */
+  mandate?: string;
 }): string {
   const goal = String(o.goal).trim(),
     first = goal.split('\n')[0].trim();
@@ -364,6 +366,7 @@ export function commitMessage(o: {
     '',
     `Director-Plan: ${o.plan.slice(0, 12)}`,
     `Director-Task: ${o.taskId}`,
+    ...(o.mandate ? [`Director-Mandate: ${o.mandate}`] : []),
     ''
   ].join('\n');
 }

@@ -30,6 +30,16 @@ export function ownerText(d: Director, e: any): string {
     return `التسليم متوقف${e.taskId ? ` عند ${e.taskId}` : ''}: ${String((e.detail ?? [])[0] ?? '').slice(0, 200)}. بعد إصلاح السبب: ./director deliver`;
   if (e.reason === 'runs_short')
     return `الخطة واقفة: الباقي من التشغيلات لا يكفي لإتمامها (${String((e.detail ?? [])[0] ?? '').slice(0, 80)})، ولا يُصرف شيء حتى تقرر. افتح جلسة المدير: المخارج في ./director report.`;
+  // v0.15.0: the stops of a mandate; the exits are in the report.
+  const why = String((e.detail ?? [])[0] ?? '').slice(0, 200);
+  if (e.reason === 'mandate_suspended')
+    return `التفويض معلّق: ${why}. لا تُرسل خطته شيئًا، ويكمل وحده إذا عاد عزل الجلسات. المخارج في ./director report.`;
+  if (e.reason === 'mandate_decision')
+    return `خطة تنتظر قرارك: لم يُجِزها التفويض${why ? ` (${why})` : ''}. افتح جلسة المدير ليعرضها عليك.`;
+  if (e.reason === 'mandate_no_judgement')
+    return 'خطة تنتظر قرارك: لم يُصدر المقرِّر حكمًا بعد كل محاولاته. افتح جلسة المدير؛ المخارج في ./director report.';
+  if (e.reason === 'decision_unsettled')
+    return `المقرِّر واقف في جلسة المراجع: ${why}. افتحها في T3؛ المخارج في ./director report.`;
   if (e.type === 'manager_idle')
     return `الخطة واقفة عند ${e.taskId ?? 'مهمة'} ولا شيء يعمل. المدير قد يكون ينتظر ردك في جلسته.`;
   if (e.reason === 'input_required') {
