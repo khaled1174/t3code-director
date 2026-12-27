@@ -65,7 +65,7 @@ No default and no choice carries over from an earlier plan; «اختر أنت» 
 ## Your first real run
 
 - **Start in `branch` delivery mode.** In the plan, `"delivery": {"mode": "branch"}`: the engine commits each verified task on one branch and pushes nothing. Move to a pull request once you have seen a plan through.
-- **After the install, look once:** the version line (`./director help` says `Project Director v0.13.14`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
+- **After the install, look once:** the version line (`./director help` says `Project Director v0.13.15`); `guides/` in the manager folder (`start.md`, `team.md`, `stops.md`, `map-and-skills.md`); `./director report` itself; and, once a plan has open tasks, whether the relay is running (the last line of the report then says `المتابعة التلقائية: تعمل`, or that it is stopped and which command starts it).
 - **`./director report` is the truth; a notification is only a nudge.** A notification outside T3 tells you once that something waits for you; what it is and what you can do is in the report. When the two seem to disagree, the report is right.
 - **When the install stops on a failed test,** nothing was changed: it stops before the package is touched. Run the same line again (one test of the suite can fail by chance; see the limits below). If it fails again, send the log it names.
 - **The limits that stay:**
@@ -123,7 +123,9 @@ The manager may wait for a run within its turn, or end its turn. In the second c
 - **It runs on its own.** Any command the manager runs on an approved, unfinished plan makes sure one relay is running; if it has died, the next command restarts it. It stops when the plan is complete.
 - **It does not wake a manager that is already active.** If the manager's session is in a running turn, the event waits: the manager will collect it with `collect`, and a message sent now would queue behind its turn and arrive late. That is why waiting within the turn and the relay work safely together.
 - `./director report` shows its status, and `./director watch --stop` stops it. Its log is in `instance/relay.log`.
-- **Not verified in a live trial:** that a process started by a command from inside a T3 session stays alive after that command ends. If it does not stay alive, a manager that is waiting within its turn is unaffected, and a manager that has ended its turn needs a message from you to continue.
+- **On macOS it is run by the system, not by the session (since 0.13.15).** T3 closes a Claude session about two minutes after its turn ended and kills what the session started, a detached process too; before 0.13.15 that ended the relay just when it was needed. The relay is now started through `launchd`: nothing is installed, nothing starts at login, and it still stops when the plan is complete. Its environment is that of the command that started it.
+- **`./director watch --check` says whether macOS can do it**, by running a short job the same way. Run it in a terminal, at the screen: macOS may ask whether `node` may read a folder or a network volume. The install script runs it for each manager. When macOS cannot, the session starts the relay as before, the report says so, and the manager waits inside its turn.
+- **On other systems** the relay is started by the session, and T3 may end it with the session.
 
 `./director watch` run from a terminal still works for anyone who wants it, and `watch --lead engine` restores the old automatic sequence.
 

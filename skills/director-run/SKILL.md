@@ -31,6 +31,8 @@ You lead; the engine records and checks. Nothing starts unless you send it. Per 
 
 You may wait in your turn or end it; both are safe. A relay keeps running beside you: your own `./director` commands start it, it uses no model, and it stops when the plan is done. While you are in a turn it stays silent, because you will collect for yourself. When you have ended your turn and something needs you (evidence is ready, a verdict arrived, a session is asking the owner), it wakes you with a `[DIRECTOR-EVENT ...]` message that ends with "Your move:" and the exact command. That line is guidance from the record, not new authority. `./director report` says whether the relay is running; if it says stopped, any `./director collect` brings it back. Use the event IDs to read status and avoid acting twice.
 
+Ending your turn is safe only when macOS runs the relay (v0.13.15); `./director report` says which it is. When your session runs it, T3 ends it together with an idle Claude session, about two minutes after your turn, and nothing wakes you: wait inside your turn, and tell the owner once that `./director watch --check`, run in a terminal, says what is missing.
+
 ## Sessions, pauses and quota
 
 The project is fixed; its sessions change. Validate a new session's live project/environment/workspace through session-add, and retire obsolete destinations. Retirement is not remote cancellation. Never replace a worker while its run or descendants are unproven stopped. A refusal that names an unverified or unreadable T3 version is a stop for the owner (update Project Director or use a verified T3), never a reason to send outside the record or to wrap `t3`. Late results belong to their original task and attempt.

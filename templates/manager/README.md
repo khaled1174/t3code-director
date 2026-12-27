@@ -51,6 +51,7 @@ If you move the work from Claude to Codex or the reverse, the manager first tell
 ./director report                 # where we have reached, and the output for each stop
 ./director brief --task T1        # everything recorded about a task
 ./director team                   # who works now
+./director watch --check          # macOS: can the relay run outside the T3 session? run it once, in a terminal
 ./director watch --stop           # stop the automatic relay
 ```
 

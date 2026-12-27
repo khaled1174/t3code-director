@@ -1,6 +1,6 @@
 #!/bin/bash
-# Installs Project Director 0.13.14 on this machine. Run it in Terminal from the folder that holds it and the patch:
-#   bash install-0.13.14.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]
+# Installs Project Director 0.13.15 on this machine. Run it in Terminal from the folder that holds it and the patch:
+#   bash install-0.13.15.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]
 # PACKAGE_FOLDER is the installed package; each MANAGER_FOLDER is a manager that uses it (any number, including none).
 # Order: check the managers (read only) -> copy the package aside, patch the copy and run npm test THERE -> only if the tests pass:
 # check the managers again, stop idle relays, mark the package as being upgraded (.upgrading), hold the managers' records, back up, patch
@@ -27,11 +27,13 @@
 # never through the manager folder's ./director (which may have lost its execute bit); then the process is read, and "stopped" is said only
 # once it is gone. One still running after ten seconds is named with its pid and what was tried, and the install stops before the package
 # is touched.
+# v0.13.15: at the end, on macOS, each named manager's `watch --check` asks launchd to run a short job, as it will run the relay, while the owner
+# is at the screen to answer macOS. What it finds is said; it does not change what was installed.
 # The managers share one package folder, so that folder is not touched until the new code has passed its tests on this machine.
 # It stops at the first step that fails and says so. PD_HERE overrides the folder that holds the patch (default: this script's folder).
 set -euo pipefail
-TARGET="0.13.14"
-usage() { printf '%s\n' "usage: bash install-0.13.14.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]" "  PACKAGE_FOLDER  the installed Project Director package" "  MANAGER_FOLDER  a manager folder that uses it (none, one or more)"; }
+TARGET="0.13.15"
+usage() { printf '%s\n' "usage: bash install-0.13.15.sh PACKAGE_FOLDER [MANAGER_FOLDER ...]" "  PACKAGE_FOLDER  the installed Project Director package" "  MANAGER_FOLDER  a manager folder that uses it (none, one or more)"; }
 if [ "$#" -lt 1 ] || [ -z "$1" ]; then usage; exit 2; fi
 PKG="$1"; shift
 # From here "$@" holds the manager folders; it is only expanded when there is at least one (bash 3.2 with set -u).
@@ -246,6 +248,16 @@ if [ -n "${NOTWHOLE:-}" ]; then
   exit 1
 fi
 
+NOLAUNCH=""
+if [ "$#" -gt 0 ] && [ "$(uname)" = "Darwin" ]; then
+  say ""; say "== 7. Can macOS run each manager's relay, outside the T3 session? (the installed version is already in place)"
+  for M in "$@"; do
+    [ -f "$M/instance/state.sqlite" ] || { say "$M: no record yet, nothing to check"; continue; }
+    say "$M:"; node --experimental-strip-types --no-warnings "$PKG/src/cli.ts" watch --check --state "$M/instance/state.sqlite" || NOLAUNCH="$NOLAUNCH $M"
+  done
+fi
+
 say ""; say "DONE: Project Director $TARGET is installed, its tests passed on this machine before it was installed, and the $# named manager folder(s) are refreshed."
 say "Next: tell each manager session to re-read CONSTRAINTS.md and AGENTS.md (the text is in the chat). A CONSTRAINTS.md the owner already edited is kept; refresh put this version's text beside it as CONSTRAINTS.md.new."
+[ -z "$NOLAUNCH" ] || say "macOS cannot run the relay yet for:$NOLAUNCH (what is missing is said above). Those managers work as before and wait inside their turn."
 said_stopped

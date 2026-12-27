@@ -1,6 +1,6 @@
 {
   "name": "project-director",
-  "version": "0.13.14",
+  "version": "0.13.15",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -13,7 +13,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test": "DIRECTOR_LAUNCHCTL=off node --experimental-strip-types --test tests/*.test.ts",
     "director": "node --experimental-strip-types src/cli.ts",
     "demo": "node --experimental-strip-types examples/demo.ts",
     "test:property": "PROP_RUNS=300 node --experimental-strip-types --test tests/properties.test.ts",

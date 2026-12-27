@@ -83,7 +83,13 @@ export function lab() {
     })
   );
   // The self-starting relay is off for the scripted tests and switched on by the tests that are about it.
-  const env: Record<string, any> = { ...process.env, T3_BIN: t3, FAKE_T3_WORLD: world, DIRECTOR_NO_RELAY: '1' };
+  const env: Record<string, any> = {
+    ...process.env,
+    T3_BIN: t3,
+    FAKE_T3_WORLD: world,
+    DIRECTOR_NO_RELAY: '1',
+    DIRECTOR_LAUNCHCTL: 'off'
+  };
   const run = (cmd: string, ...args: string[]) => spawnSync(cmd, args, { encoding: 'utf8', env });
   const write = (change: (w: any) => void) => {
     const w = JSON.parse(readFileSync(world, 'utf8'));

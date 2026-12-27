@@ -918,3 +918,13 @@ package versions before building (`.github/workflows/release.yml`, "Align packag
    `OrchestratorMcpPrompt`). Estimated at `plan` and `amend` with 14,000 characters of room; checked exactly at the send.
 4. **Manager:** AGENTS.md boundary and reporting line; a section in guides/start.md; director-plan, director-run; tool-docs.
 5. **Tests:** tests/v0.13.14.test.ts A–J.
+
+## 27 December 2026 — v0.13.15: the relay is run by launchd
+
+1. **Cause:** T3 Code v0.1.18, read only: `DEFAULT_IDLE_TIMEOUT_MS` (two minutes) in `ProviderSessionManager.ts`; `trackDescendants`,
+   `killClaudeDescendant` and `CLAUDE_CLI_MARKER_ENV` in `ClaudeAdapter.ts`. The same rule is in 0.1.16 and 0.1.17. A strong inference
+   from that code and from 30 `relay_died` events; reproduced here by closing a scripted session the same way (test A).
+2. **Engine:** `src/launchd.ts` (the job's description, start, removal); `ensureRelay`, `startByLaunchd`, `checkLaunchd` and `probe` in
+   `src/cli.ts`; `relay.json` says who started the relay (`by`); event `relay_launchd`. `DIRECTOR_LAUNCHCTL` names another launchctl or `off`.
+3. **Install script:** step 7, `watch --check` for each named manager, on macOS only; it does not change the result of the install.
+4. **Tests:** tests/v0.13.15.test.ts A-F here; G and H on macOS with the real launchd.

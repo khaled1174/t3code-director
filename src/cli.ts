@@ -17,6 +17,7 @@ import {
 import { spawn, spawnSync } from 'node:child_process';
 import { resolve, dirname, basename, join, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { homedir } from 'node:os';
 import {
   Director,
   describePlan,
@@ -37,6 +38,7 @@ import {
   GUIDES,
   guideSaid
 } from './director.ts';
+import { hasLaunchd, labelOf, launch, remove, sleepSync, T3_MARK } from './launchd.ts';
 import { currentStage, describeMainPlan, describeStage } from './mainplan.ts';
 import { sourcePolicy } from './evidence.ts';
 import type { Resolution, Notify } from './director.ts';
@@ -94,7 +96,7 @@ function scaffold(dir: string): string {
 }
 // v0.13.1 (A): what new and refresh place, and the order, are decided whole in src/furnish.ts before anything is written.
 const furnish = (dir: string) => placeAll(dir, PACKAGE);
-const VERSION = '0.13.14';
+const VERSION = '0.13.15';
 const relayFile = (state: string) => join(dirname(state), 'relay.json');
 /** D3 at submission: what stands in the way of delivery is shown with the summary, as warnings; approval refuses it. No network here. */
 function deliveryWarnings(d: Director, out: (s: string) => void = console.error) {
@@ -107,16 +109,23 @@ function deliveryWarnings(d: Director, out: (s: string) => void = console.error)
 const TEAM_LOST = (added: string[]) =>
   `NOTE: who worked on this plan is no longer on record: a choice made for the next plan was written over it by an earlier version. ${added.join(', ')} will be sent with no sub-agents unless the owner says who works on ${added.length > 1 ? 'them' : 'it'}. Ask the owner, and after the approval record the answer per task: ./director team --task <id> --subagents "..." --owner-said "..."${guideSaid('team')}`;
 // Written whole or not at all: a reader that caught the file half-written saw "no relay" while one was starting.
-const writeRelay = (state: string, pid: number) => {
+// v0.13.15: `by` says who started it: launchd, or the session that ran the command (which T3 may end with the session).
+const writeRelay = (
+  state: string,
+  pid: number,
+  by = process.env.DIRECTOR_RELAY_BY === 'launchd' ? 'launchd' : 'session'
+) => {
   const tmp = `${relayFile(state)}.${process.pid}.tmp`;
-  writeFileSync(tmp, JSON.stringify({ pid, startedAt: new Date().toISOString() }));
+  writeFileSync(tmp, JSON.stringify({ pid, startedAt: new Date().toISOString(), by }));
   renameSync(tmp, relayFile(state));
 };
 /**
  * v0.13.9: the relay on file and whether its process is alive. A clean stop removes the file, so a file whose process is gone means the
  * relay was killed from outside (a signal it cannot catch) and woke nobody from then on.
  */
-function relayOnFile(state: string): { pid: number; startedAt: string | null; alive: boolean } | null {
+function relayOnFile(
+  state: string
+): { pid: number; startedAt: string | null; alive: boolean; by: 'launchd' | 'session' } | null {
   let r: any;
   try {
     r = JSON.parse(readFileSync(relayFile(state), 'utf8'));
@@ -130,15 +139,20 @@ function relayOnFile(state: string): { pid: number; startedAt: string | null; al
   } catch {
     alive = false;
   }
-  return { pid: r.pid, startedAt: typeof r.startedAt === 'string' ? r.startedAt : null, alive };
+  return {
+    pid: r.pid,
+    startedAt: typeof r.startedAt === 'string' ? r.startedAt : null,
+    alive,
+    by: r.by === 'launchd' ? 'launchd' : 'session'
+  };
 }
 // v0.13.9: said once per dead relay, by the command that finds it, and kept as an event. The file is left for the new relay to replace.
 function noteRelayDeath(state: string, d: Director) {
   const was = relayOnFile(state);
   if (!was || was.alive || d.all('event').some((e: any) => e.type === 'relay_died' && e.pid === was.pid)) return;
-  d.event('relay_died', { pid: was.pid, startedAt: was.startedAt, foundAt: new Date().toISOString() });
+  d.event('relay_died', { pid: was.pid, startedAt: was.startedAt, by: was.by, foundAt: new Date().toISOString() });
   console.error(
-    `NOTE: the relay (pid ${was.pid}${was.startedAt ? `, started ${was.startedAt}` : ''}) was killed without a clean stop: from then on nothing woke you and the owner's notifications were not sent. A new one starts now. Until the cause is known, wait inside your turn for a run in flight, then collect.`
+    `NOTE: the relay (pid ${was.pid}${was.startedAt ? `, started ${was.startedAt}` : ''}) was killed without a clean stop: from then on nothing woke you and the owner's notifications were not sent.${was.by === 'session' ? ' It was started by your session, and T3 ends what a Claude session started when it closes that session, about two minutes after a turn.' : ''} A new one starts now.${hasLaunchd() ? ' Unless ./director report says that macOS runs it,' : ' From now on,'} wait inside your turn for a run in flight, then collect.`
   );
 }
 function relayPid(state: string): number | null {
@@ -181,26 +195,148 @@ const unfinished = (d: Director) => {
 function ensureRelay(state: string, d: Director) {
   noteRelayDeath(state, d);
   if (process.env.DIRECTOR_NO_RELAY || !(unfinished(d) || owes(d)) || relayPid(state)) return;
+  const argv = cliArgv('watch', '--relay', '--state', state),
+    failed = launchdFailure(d);
+  // v0.13.15: launchd first, so that the relay outlives the session. A start that failed is not tried again by every command.
+  if (hasLaunchd() && !(failed && Date.now() - Date.parse(failed.at) < LAUNCHD_RETRY_MS)) {
+    const why = startByLaunchd(state, labelOf(state), argv, () => !!relayPid(state), LAUNCHD_START_MS);
+    if (why === null) return;
+    d.event('relay_launchd', { ok: false, why, at: new Date().toISOString() });
+    console.error(
+      `NOTE: macOS did not start the relay (${why}), so your session starts it, and T3 may end it with the session. Wait inside your turn for a run in flight. The owner can see what is missing with ./director watch --check in a terminal.`
+    );
+    if (relayPid(state)) return;
+  }
   const log = openSync(join(dirname(state), 'relay.log'), 'a');
   try {
-    const child = spawn(
-      process.execPath,
-      [
-        '--experimental-strip-types',
-        '--no-warnings',
-        fileURLToPath(import.meta.url),
-        'watch',
-        '--relay',
-        '--state',
-        state
-      ],
-      { detached: true, stdio: ['ignore', log, log], cwd: dirname(state) }
-    );
+    const child = spawn(argv[0], argv.slice(1), { detached: true, stdio: ['ignore', log, log], cwd: dirname(state) });
     child.unref();
-    if (child.pid) writeRelay(state, child.pid);
+    if (child.pid) writeRelay(state, child.pid, 'session');
   } finally {
     closeSync(log);
   }
+}
+const LAUNCHD_START_MS = 10000,
+  LAUNCHD_RETRY_MS = 30 * 60000;
+const cliArgv = (...args: string[]) => [
+  process.execPath,
+  '--experimental-strip-types',
+  '--no-warnings',
+  fileURLToPath(import.meta.url),
+  ...args
+];
+/** The running relay, for the report: who runs it, and what that means for a manager that ends its turn. */
+const relayBy = (state: string, d: Director) => {
+  if (relayOnFile(state)?.by === 'launchd') return 'تعمل، ويشغّلها macOS: تبقى إذا أنهى المدير دوره وأقفل T3 جلسته';
+  const failed = hasLaunchd() ? launchdFailure(d) : null;
+  return `تعمل من جلسة المدير، وT3 ينهيها إذا أقفل جلسة Claude بعد دورها بدقيقتين تقريبًا؛ فلينتظر المدير داخل دوره${failed ? ` (لم يشغّلها macOS: ${failed.why}) ← المالك: ./director watch --check` : ''}`;
+};
+/** The last word on launchd for this manager, when it was a failure. */
+const launchdFailure = (d: Director) => {
+  const last = d
+    .all('event')
+    .filter((e: any) => e.type === 'relay_launchd')
+    .sort((x: any, y: any) => String(x.at).localeCompare(String(y.at)))
+    .pop();
+  return last && !last.ok ? (last as any as { at: string; why: string }) : null;
+};
+/** Starts a job of this command by launchd and waits until `up` says it runs. null, or why it does not; what does not come up is taken out. */
+function startByLaunchd(state: string, label: string, argv: string[], up: () => boolean, ms: number): string | null {
+  const why = launch({
+    label,
+    argv,
+    env: { ...process.env, DIRECTOR_RELAY_BY: 'launchd' },
+    cwd: dirname(state),
+    log: join(dirname(state), 'relay.log')
+  });
+  if (why !== null) return why;
+  for (const end = Date.now() + ms; Date.now() < end; sleepSync(100)) if (up()) return null;
+  if (up()) return null;
+  remove(label);
+  return `it was accepted and nothing ran within ${ms / 1000} seconds; macOS may be asking at the screen whether node may read these folders`;
+}
+/**
+ * v0.13.15: `watch --check`, for the owner: a short job started by launchd as the relay is, that says what it can reach. A folder on a network
+ * volume or in Documents needs a permission that the terminal and T3 may have and node started by macOS may not.
+ */
+function checkLaunchd(state: string, d: Director) {
+  if (!hasLaunchd()) {
+    console.log(
+      'This is not macOS: the relay is started by the command that needs it, and T3 may end it with the session'
+    );
+    return;
+  }
+  const file = join(dirname(state), 'relay-check.json'),
+    label = `${labelOf(state)}.check`,
+    ms = flag('wait') ? Number(flag('wait')) * 1000 : 60000;
+  rmSync(file, { force: true });
+  console.log(
+    `Asking macOS to run a short check. If it asks whether "node" may read a folder or a network volume, allow it (waiting up to ${ms / 1000} seconds)...`
+  );
+  let said: any = null;
+  const why = startByLaunchd(
+    state,
+    label,
+    cliArgv('watch', '--probe', '--state', state),
+    () => {
+      try {
+        said = JSON.parse(readFileSync(file, 'utf8'));
+      } catch {}
+      return !!said;
+    },
+    ms
+  );
+  remove(label);
+  rmSync(file, { force: true });
+  const bad = why
+    ? [why]
+    : [
+        ...(said.parent !== 1 ? [`its parent is process ${said.parent}, not launchd`] : []),
+        ...(said.mark ? ["it carries T3's mark"] : []),
+        ...(said.project ? [`the project folder: ${said.project}`] : []),
+        ...(said.t3 ? [`the T3 command: ${said.t3}`] : [])
+      ];
+  d.event('relay_launchd', {
+    ok: !bad.length,
+    ...(bad.length ? { why: bad.join('; ') } : {}),
+    at: new Date().toISOString()
+  });
+  if (bad.length)
+    throw new Error(
+      `macOS cannot run the relay for this manager: ${bad.join('; ')}. Allow node (${process.execPath}) in System Settings, Privacy & Security, Files and Folders (or Full Disk Access), then run ./director watch --check again. Until then the manager's session starts the relay, and it waits inside its turn`
+    );
+  console.log(
+    'OK: macOS runs it, outside any T3 session; it reads the program, this record and the project, and T3 answers. The relay starts this way from the next command that needs one'
+  );
+}
+/** The other side of --check, run by launchd. */
+function probe(state: string, d: Director) {
+  const root = d.get('binding')?.root,
+    reach = (f: () => void) => {
+      try {
+        f();
+        return null;
+      } catch (e: any) {
+        return String(e.message).split('\n')[0].slice(0, 200);
+      }
+    },
+    file = join(dirname(state), 'relay-check.json');
+  const said = {
+    pid: process.pid,
+    parent: process.ppid,
+    mark: !!process.env[T3_MARK],
+    project: root ? reach(() => void readdirSync(root)) : null,
+    t3: reach(() => {
+      const r = spawnSync(process.env.T3_BIN ?? join(homedir(), '.t3', 'bin', 't3'), ['--version'], {
+        encoding: 'utf8',
+        timeout: 20000
+      });
+      if (r.error) throw r.error;
+      if (r.status !== 0) throw new Error((r.stderr || `exit ${r.status}`).trim());
+    })
+  };
+  writeFileSync(`${file}.tmp`, JSON.stringify(said));
+  renameSync(`${file}.tmp`, file);
 }
 // What the owner can do next for each reason. A state with no listed exit is a bug.
 const EXIT: Record<string, string> = {
@@ -581,6 +717,7 @@ Manager loop
                                          each with whether its path is gone or its file changed as of now
   map --forget ID --reason WHY           remove a wrong note (recorded). Nothing is ever added by hand
 Relay: wakes a manager that ended its turn. Started automatically by the manager's commands; exits when the plan is done
+  watch --check                          macOS: can the relay run outside the T3 session? The owner runs it once, in a terminal
   watch --stop | watch [--lead manager|engine] [--interval SECONDS] [--ticks N] [--notify decisions|exceptions|all]
   tick [--collect | --advance] [--notify ...]
 Owner
@@ -894,7 +1031,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
       t3Note() +
       (!unfinished(d) || process.env.DIRECTOR_NO_RELAY
         ? ''
-        : `\nالمتابعة التلقائية: ${relayPid(state) ? 'تعمل' : relayOnFile(state) ? `قُتلت دون توقف نظيف (العملية ${relayOnFile(state)!.pid}${relayOnFile(state)!.startedAt ? ` التي بدأت ${relayOnFile(state)!.startedAt}` : ''})، فلم يوقظ أحد المدير ولم تُرسل إشعارات المالك منذ ذلك الحين؛ تبدأ متابعة جديدة مع أمر المدير التالي` : 'متوقفة (تبدأ من جديد مع أمر المدير التالي: collect أو dispatch أو verify أو retry أو resume أو accept أو resolve أو checks أو spend أو approve؛ report وbrief لا تبدآنها)'}`);
+        : `\nالمتابعة التلقائية: ${relayPid(state) ? relayBy(state, d) : relayOnFile(state) ? `قُتلت دون توقف نظيف (العملية ${relayOnFile(state)!.pid}${relayOnFile(state)!.startedAt ? ` التي بدأت ${relayOnFile(state)!.startedAt}` : ''})، فلم يوقظ أحد المدير ولم تُرسل إشعارات المالك منذ ذلك الحين؛ تبدأ متابعة جديدة مع أمر المدير التالي` : 'متوقفة (تبدأ من جديد مع أمر المدير التالي: collect أو dispatch أو verify أو retry أو resume أو accept أو resolve أو checks أو spend أو approve؛ report وbrief لا تبدآنها)'}`);
     const sent = (x: any) =>
       console.log(
         JSON.stringify(
@@ -1401,6 +1538,14 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
             process.kill(pid, 'SIGTERM');
             console.log(`Relay ${pid} stopped`);
           } else console.log('No relay is running');
+          break;
+        }
+        if (has('check')) {
+          checkLaunchd(state, d);
+          break;
+        }
+        if (has('probe')) {
+          probe(state, d);
           break;
         }
         const relay = has('relay'),

@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.14, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.13.15, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,16 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.13.15 — the relay outlives the manager's session, 27 December 2026
+
+The relay wakes a manager that ended its turn, and it kept dying with nothing in its log: 30 times on record in two projects. T3's code explains it (read at v0.1.18, `ClaudeAdapter.ts` and `ProviderSessionManager.ts`): an idle Claude session is closed after about two minutes, and T3 then kills what the session started. It finds a detached process by its parent or by the mark `T3CODE_CLAUDE_CLI` in its environment. The relay was started by the manager's own commands, so it died just when it was needed.
+
+1. **macOS runs it.** The relay is started through `launchd`, so it is no child of the session and does not carry the mark. Nothing is installed and nothing starts at login; it still ends with the plan and with `watch --stop`. It gets the environment of the command that started it, because a plan's checks may run in it.
+2. **When macOS does not start it,** the session does, as before. That is said once, kept as an event, shown by the report, and not tried again for half an hour.
+3. **`./director watch --check`** runs a short job the same way and says what it cannot reach. The install script runs it for each manager at the end, with the owner at the screen.
+
+**Established locally** (`tests/v0.13.15.test.ts`): a session closed as T3 closes it kills the old relay, and the new one lives and wakes the manager. `launchctl` is a script in those tests; two more use the real one and run on macOS only. **Not yet seen:** a manager woken in T3 itself after its session was closed. **On Linux and Windows** nothing changes.
 
 ### v0.13.14 — the main plan, 26 December 2026
 
