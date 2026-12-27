@@ -873,7 +873,8 @@ console.log('written');`;
 test("texts: the manager is told what the gate does, what its stop means, where to look, and what the owner's exits are", () => {
   const agents = readFileSync(join(root, 'templates', 'manager', 'AGENTS.md'), 'utf8'),
     docs = readFileSync(join(root, 'templates', 'manager', 'tool-docs.md'), 'utf8'),
-    cli = readFileSync(join(root, 'src', 'cli.ts'), 'utf8');
+    // v0.17.0: the table of exits moved, unchanged, from src/cli.ts to src/tell.ts (the interface reads it too).
+    cli = readFileSync(join(root, 'src', 'cli.ts'), 'utf8') + readFileSync(join(root, 'src', 'tell.ts'), 'utf8');
   const stops = readFileSync(join(root, 'templates', 'manager', 'guides', 'stops.md'), 'utf8'); // v0.13.0: the method's new home
   assert.match(stops, /Before a run is taken as over, the record proves that nobody is still writing for it/);
   assert.match(stops, /that needs the whole history of the run read, not only the latest messages/);

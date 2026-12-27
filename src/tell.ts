@@ -100,3 +100,67 @@ export const PR_STATE: Record<string, string> = { open: 'مفتوح', closed: '�
 // which branch it was merged and that the director does not count it as delivered.
 export const prSaid = (s: any) =>
   `${s.pr}${s.prState === 'merged' ? ` (مدموج في ${s.prMergedInto ?? 'فرع لم يذكره gh'} عند آخر قراءة؛ ${s.prDelivered ? `فيه كل ما تحقق منه المدير${s.prForeign ? `، ومعه تثبيت لم يتحقق منه المدير (${String(s.prForeign).slice(0, 12)})` : ''}` : 'لا يعدّه المدير مُسلَّمًا'})` : s.prState && PR_STATE[s.prState] ? ` (${PR_STATE[s.prState]} عند آخر قراءة)` : ''}`;
+
+// v0.17.0: moved here unchanged from src/cli.ts, so that the report and the interface (src/view.ts) give one answer.
+// What the owner can do next for each reason. A state with no listed exit is a bug.
+export const EXIT: Record<string, string> = {
+  delivery_unknown:
+    'اقرأ الجلسة في T3 أولًا: إن وصلت المهمة → resolve --task ID --as stopped|finished --reason "…"؛ إن لم تصل → --as not-delivered (يُقبل فقط إذا أثبت T3 الغياب، وإلا أضف --unverified فيُسجَّل قرارك أنت)',
+  newer_or_missing_run: 'resolve --task ID --as finished|stopped --reason "…"',
+  run_unknown: 'resolve --task ID --as finished|stopped --reason "…"',
+  idle_without_result: 'resolve --task ID --as finished|stopped --reason "…"',
+  subagents_unknown:
+    'لم يستطع السجل أن يثبت أن أحدًا لم يعد يكتب في المشروع لهذه المهمة، والسبب في التفاصيل: جلسة وكيل فرعي لم تُقرأ، أو سجل جلسة المنسّق أطول مما يُقرأ أو لم يُجب T3 عند قراءته، أو قائمة الوكلاء في التقرير ليست قائمة جلسات. يُعاد النظر تلقائيًا في كل دورة. افتح جلسة المنسّق وجلسات وكلائه في T3: إن كان وكيل يعمل أو يسأل فانتظر، والمتابعة تكمل وحدها؛ إن انتهى الجميع → resolve --task ID --as finished --reason "..." (يُقرأ التقرير وتبدأ الفحوص)، أو --as stopped إن توقف العمل. يُسجَّل ذلك قرارك أنت لا تحققًا من T3، ويُرفض ما دام T3 يُظهر أحدًا يعمل',
+  ended_without_result:
+    'انتهى دور المنسّق بلا تقرير ولم يوقظه T3 بعد. افتح جلسته وجلسات وكلائه الفرعيين في T3: إن كان وكيل فرعي ما زال يعمل فانتظر، والمتابعة تكمل تلقائيًا حين يصل التقرير؛ إن انتهى العمل ولم يُكتب تقرير → resolve --task ID --as finished|stopped --reason "…"',
+  team_unavailable:
+    'وكيل أو موديل أو مستوى جهد اخترته غير متاح للمنسّق. قل للمدير ماذا يستخدم بدله (يسجّله بـteam)، ثم retry --task ID',
+  input_required: 'الوكيل توقف ينتظر إجابتك داخل جلسته في T3. افتح الجلسة وأجب؛ المتابعة تكمل تلقائيًا بعدها',
+  unrecognized_status:
+    'T3 يعرض حالة لا يعرفها المحرك (في التفاصيل) وقد طال بقاؤها. افتح الجلسة: إن كانت تعمل فانتظر؛ إن توقفت → resolve --task ID --as stopped|finished --reason "…"',
+  run_unavailable: 'T3 غير مقروء الآن؛ يُعاد تلقائيًا، وإن طال: resolve',
+  receipt_unavailable: 'T3 غير مقروء الآن؛ يُعاد تلقائيًا، وإن طال: resolve',
+  transport_unavailable: 'retry --task ID بعد عودة T3',
+  source_drift: 'accept --task ID --reason "…" بعد مراجعة الملفات المذكورة، أو abandon',
+  protected_changed: 'accept --task ID --reason "…" بعد مراجعة الفرق، أو abandon',
+  git_changed:
+    'المنفّذ غيّر Git (commit أو فرع) والمطلوب ألا يمسّه. راجع ما في التفاصيل: accept --task ID --reason "…" إن قبلته (تُعاد الفحوص والمراجعة)، أو أعِد Git كما كان بيدك ثم accept، أو abandon',
+  review_inconclusive: 'retry --task ID بعد تمكين المراجع من التحقق',
+  repair_limit: 'abandon --reason "…" ثم خطة جديدة بحدود أو مهمة أضيق',
+  repair_limit_acceptable:
+    'إن قبل المالك العمل كما هو وملاحظة المراجع مسجّلة: accept --task ID --reason "…" (الفحوص الآلية ناجحة)؛ أو abandon --reason "…" ثم خطة جديدة بحدود أو مهمة أضيق',
+  run_limit: 'abandon --reason "…" ثم خطة جديدة',
+  run_limit_acceptable:
+    'إن قبل المالك العمل كما هو وملاحظة المراجع مسجّلة: accept --task ID --reason "…" (الفحوص الآلية ناجحة)؛ أو abandon --reason "…" ثم خطة جديدة',
+  delivery_blocked:
+    'التسليم (Git) متوقف للسبب المذكور، ولم يضِع عمل ولم تتغير حالة أي مهمة بسببه. يصلح المالك السبب بيده (المحرّك لا يرمي عملًا ولا يعيد كتابة التاريخ)، ثم: ./director deliver — يثبّت أو يدفع ما بقي ويعيد المهمة إلى ما كانت عليه',
+  quota: 'retry --task ID بعد توفر الحصة',
+  external: 'retry --task ID بعد زوال العائق الخارجي',
+  check_environment: 'retry --task ID بعد إصلاح بيئة الفحص',
+  check_interrupted: 'retry --task ID',
+  check_process_unresolved: 'انتظر سكون عملية الفحص ثم tick',
+  cancelled: 'retry --task ID',
+  invalid_or_failed_result: 'retry --task ID',
+  invalid_result: 'retry --task ID',
+  provider_error: 'retry --task ID'
+};
+/** The exit for a stopped task, with `ID` where its id goes; '' when it has none to show. A reason the table does not know (a worker's own words) is still retryable once quiescent. */
+export function exitHint(t: any, d?: Director): string {
+  if (t.state === 'abandoned') return '';
+  // v0.13.3 (B.2): whether accept is offered is one answer (acceptOffer), the same the run line gives.
+  const hint =
+    (t.reason === 'repair_limit' && d?.acceptOffer(t)
+      ? EXIT.repair_limit_acceptable
+      : t.reason === 'run_limit' && d?.acceptOffer(t)
+        ? EXIT.run_limit_acceptable
+        : undefined) ??
+    EXIT[t.reason] ??
+    (t.state === 'delivery_unknown'
+      ? EXIT.delivery_unknown + ' (إن لم تُحسم تلقائيًا)'
+      : ['blocked_external', 'awaiting_owner'].includes(t.state)
+        ? t.quiescent
+          ? 'retry --task ID'
+          : 'ينتظر سكون عمل جارٍ؛ إن طال: resolve --task ID'
+        : '');
+  return hint;
+}

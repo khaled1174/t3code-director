@@ -46,7 +46,7 @@ import { CliAdapter } from './t3.ts';
 import { guardState, guardTask, guardReadiness } from './guard.ts';
 import { furnish as placeAll, decide, pending } from './furnish.ts';
 // v0.13.3 (A.5): the notify pass and its texts, moved unchanged to src/tell.ts so that the tests run the very pass `watch` runs.
-import { tellOwner, ownerCommand, prSaid, PR_STATE } from './tell.ts';
+import { tellOwner, ownerCommand, prSaid, PR_STATE, exitHint } from './tell.ts';
 
 const args = process.argv.slice(2),
   command = args.shift();
@@ -338,66 +338,10 @@ function probe(state: string, d: Director) {
   writeFileSync(`${file}.tmp`, JSON.stringify(said));
   renameSync(`${file}.tmp`, file);
 }
-// What the owner can do next for each reason. A state with no listed exit is a bug.
-const EXIT: Record<string, string> = {
-  delivery_unknown:
-    'اقرأ الجلسة في T3 أولًا: إن وصلت المهمة → resolve --task ID --as stopped|finished --reason "…"؛ إن لم تصل → --as not-delivered (يُقبل فقط إذا أثبت T3 الغياب، وإلا أضف --unverified فيُسجَّل قرارك أنت)',
-  newer_or_missing_run: 'resolve --task ID --as finished|stopped --reason "…"',
-  run_unknown: 'resolve --task ID --as finished|stopped --reason "…"',
-  idle_without_result: 'resolve --task ID --as finished|stopped --reason "…"',
-  subagents_unknown:
-    'لم يستطع السجل أن يثبت أن أحدًا لم يعد يكتب في المشروع لهذه المهمة، والسبب في التفاصيل: جلسة وكيل فرعي لم تُقرأ، أو سجل جلسة المنسّق أطول مما يُقرأ أو لم يُجب T3 عند قراءته، أو قائمة الوكلاء في التقرير ليست قائمة جلسات. يُعاد النظر تلقائيًا في كل دورة. افتح جلسة المنسّق وجلسات وكلائه في T3: إن كان وكيل يعمل أو يسأل فانتظر، والمتابعة تكمل وحدها؛ إن انتهى الجميع → resolve --task ID --as finished --reason "..." (يُقرأ التقرير وتبدأ الفحوص)، أو --as stopped إن توقف العمل. يُسجَّل ذلك قرارك أنت لا تحققًا من T3، ويُرفض ما دام T3 يُظهر أحدًا يعمل',
-  ended_without_result:
-    'انتهى دور المنسّق بلا تقرير ولم يوقظه T3 بعد. افتح جلسته وجلسات وكلائه الفرعيين في T3: إن كان وكيل فرعي ما زال يعمل فانتظر، والمتابعة تكمل تلقائيًا حين يصل التقرير؛ إن انتهى العمل ولم يُكتب تقرير → resolve --task ID --as finished|stopped --reason "…"',
-  team_unavailable:
-    'وكيل أو موديل أو مستوى جهد اخترته غير متاح للمنسّق. قل للمدير ماذا يستخدم بدله (يسجّله بـteam)، ثم retry --task ID',
-  input_required: 'الوكيل توقف ينتظر إجابتك داخل جلسته في T3. افتح الجلسة وأجب؛ المتابعة تكمل تلقائيًا بعدها',
-  unrecognized_status:
-    'T3 يعرض حالة لا يعرفها المحرك (في التفاصيل) وقد طال بقاؤها. افتح الجلسة: إن كانت تعمل فانتظر؛ إن توقفت → resolve --task ID --as stopped|finished --reason "…"',
-  run_unavailable: 'T3 غير مقروء الآن؛ يُعاد تلقائيًا، وإن طال: resolve',
-  receipt_unavailable: 'T3 غير مقروء الآن؛ يُعاد تلقائيًا، وإن طال: resolve',
-  transport_unavailable: 'retry --task ID بعد عودة T3',
-  source_drift: 'accept --task ID --reason "…" بعد مراجعة الملفات المذكورة، أو abandon',
-  protected_changed: 'accept --task ID --reason "…" بعد مراجعة الفرق، أو abandon',
-  git_changed:
-    'المنفّذ غيّر Git (commit أو فرع) والمطلوب ألا يمسّه. راجع ما في التفاصيل: accept --task ID --reason "…" إن قبلته (تُعاد الفحوص والمراجعة)، أو أعِد Git كما كان بيدك ثم accept، أو abandon',
-  review_inconclusive: 'retry --task ID بعد تمكين المراجع من التحقق',
-  repair_limit: 'abandon --reason "…" ثم خطة جديدة بحدود أو مهمة أضيق',
-  repair_limit_acceptable:
-    'إن قبل المالك العمل كما هو وملاحظة المراجع مسجّلة: accept --task ID --reason "…" (الفحوص الآلية ناجحة)؛ أو abandon --reason "…" ثم خطة جديدة بحدود أو مهمة أضيق',
-  run_limit: 'abandon --reason "…" ثم خطة جديدة',
-  run_limit_acceptable:
-    'إن قبل المالك العمل كما هو وملاحظة المراجع مسجّلة: accept --task ID --reason "…" (الفحوص الآلية ناجحة)؛ أو abandon --reason "…" ثم خطة جديدة',
-  delivery_blocked:
-    'التسليم (Git) متوقف للسبب المذكور، ولم يضِع عمل ولم تتغير حالة أي مهمة بسببه. يصلح المالك السبب بيده (المحرّك لا يرمي عملًا ولا يعيد كتابة التاريخ)، ثم: ./director deliver — يثبّت أو يدفع ما بقي ويعيد المهمة إلى ما كانت عليه',
-  quota: 'retry --task ID بعد توفر الحصة',
-  external: 'retry --task ID بعد زوال العائق الخارجي',
-  check_environment: 'retry --task ID بعد إصلاح بيئة الفحص',
-  check_interrupted: 'retry --task ID',
-  check_process_unresolved: 'انتظر سكون عملية الفحص ثم tick',
-  cancelled: 'retry --task ID',
-  invalid_or_failed_result: 'retry --task ID',
-  invalid_result: 'retry --task ID',
-  provider_error: 'retry --task ID'
-};
-// Every blocked task gets its exit printed. A reason the table does not know (a worker's own words) is still retryable once quiescent.
+// v0.17.0: the table of exits (EXIT) and the choice of one for a task (exitHint) live in src/tell.ts, so that the interface gives the very
+// exit the report gives. Every blocked task gets its exit printed. A reason the table does not know is still retryable once quiescent.
 function exit(t: any, d?: Director) {
-  if (t.state === 'abandoned') return '';
-  // v0.13.3 (B.2): whether accept is offered is one answer (acceptOffer), the same the run line gives.
-  const hint =
-    (t.reason === 'repair_limit' && d?.acceptOffer(t)
-      ? EXIT.repair_limit_acceptable
-      : t.reason === 'run_limit' && d?.acceptOffer(t)
-        ? EXIT.run_limit_acceptable
-        : undefined) ??
-    EXIT[t.reason] ??
-    (t.state === 'delivery_unknown'
-      ? EXIT.delivery_unknown + ' (إن لم تُحسم تلقائيًا)'
-      : ['blocked_external', 'awaiting_owner'].includes(t.state)
-        ? t.quiescent
-          ? 'retry --task ID'
-          : 'ينتظر سكون عمل جارٍ؛ إن طال: resolve --task ID'
-        : '');
+  const hint = exitHint(t, d);
   return hint
     ? `\n   ← ${hint.replace('ID', t.id)}${guideLine(t.reason === 'team_unavailable' ? 'team' : 'stops')}`
     : '';
@@ -722,6 +666,7 @@ Relay: wakes a manager that ended its turn. Started automatically by the manager
   tick [--collect | --advance] [--notify ...]
 Owner
   status [--json] | report | pause | resume | revoke
+  view [--also FOLDER[,FOLDER]] [--port N] | view --snapshot FILE   a local page that only reads: what waits for the owner, what runs, where the time went
   notify [--on [--command JSON-ARRAY] | --off] --owner-said "WORDS" | notify --test | notify
                                          tell the owner outside T3 when they are needed (macOS: a system notification). Off by default
   resolve --task ID|--attempt ID --as not-delivered|stopped|finished --reason WHY [--unverified]
@@ -756,6 +701,30 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
     return;
   }
   const state = resolve(required('state'));
+  // v0.17.0: the interface. It only reads, so it opens no record the way a command does: src/view.ts opens each one read only, without
+  // creating a file beside it, and refuses a copied manager folder by the rule below.
+  if (command === 'view') {
+    const { serve, snapshot } = await import('./view.ts'),
+      files = [state, ...list('also').map(f => resolve(f))],
+      out = flag('snapshot');
+    if (has('snapshot')) {
+      if (!out) throw new Error('view --snapshot FILE: name the file to write');
+      const s = snapshot({ files, out: resolve(out) });
+      console.log(
+        `Snapshot written: ${s.file} (${s.projects} manager${s.projects === 1 ? '' : 's'}, ${Math.ceil(s.bytes / 1024)} KB). It holds what the page shows of the record(s): keep it as private as they are.`
+      );
+      return;
+    }
+    const port = flag('port');
+    if (has('port') && !/^\d{1,5}$/.test(port ?? '')) throw new Error('view --port N: a port number');
+    const v = await serve({ files, ...(port ? { port: Number(port) } : {}) });
+    console.log(`Project Director view: ${v.url}\nRead only, on this machine only (127.0.0.1). Ctrl-C stops it.`);
+    await new Promise<void>(done => {
+      for (const sig of ['SIGINT', 'SIGTERM'] as const) process.once(sig, () => done());
+    });
+    await v.close();
+    return;
+  }
   if (command === 'refresh') {
     const home = dirname(state),
       dir = basename(home) === 'instance' ? dirname(home) : home;
