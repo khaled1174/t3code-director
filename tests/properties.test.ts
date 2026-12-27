@@ -3136,8 +3136,11 @@ test(
             await engine(async () => {
               if (d.all('attempt').some((a: any) => FLIES.includes(a.state))) await settle();
               else if (c.ownerStop || (c.paused && c.approved)) d.resume();
-              else if (m.state !== 'active') await owner('grant');
-              else if (d.deliveryRecord()?.blocked) await d.deliver();
+              else if (m.state !== 'active') {
+                // Without a mandate no team carries over to the next plan, and the grant is refused until the owner says it again.
+                if (!d.team().coordinator) d.setTeam(M.TEAM, said);
+                await owner('grant');
+              } else if (d.deliveryRecord()?.blocked) await d.deliver();
               else if (waits.length) {
                 const w = waits[0];
                 if (w.kind === 'held') d.decideEntry(w.id, i % 2 ? 'keep' : 'fix', said);

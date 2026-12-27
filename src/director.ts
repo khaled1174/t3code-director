@@ -7620,6 +7620,10 @@ export class Director {
         !s ||
         !!this.roundsQuestion(s.id) ||
         !!this.exitRunNow(s)?.his ||
+        // Its plan is complete, and only an entry of a plan before it keeps the stage from its checks.
+        (tasks.length > 0 &&
+          tasks.every(finished) &&
+          this.all('review-list').some(e => e.held && !e.decided && e.stage === s.id)) ||
         this.dangers(s.id).some(d => !m.known?.includes(d.review))
       );
     };

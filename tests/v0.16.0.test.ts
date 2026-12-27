@@ -3,7 +3,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describePlan } from '../src/director.ts';
@@ -646,6 +646,24 @@ test('4h: stopped while the work was moved, and somebody changed a file meanwhil
     assert.equal(x.d.deliveryRecord().aside.T1.state, 'kept');
   }));
 
+test('4i: an entry whose plan was abandoned still holds its stage until the owner decides on it', () =>
+  within(async x => {
+    await go(x, 'one', [step('T1', { checks: [{ id: 'AC1', argv: [process.execPath, 'tests/exit.js', 'NEVER'] }] })]);
+    for (let n = 1; n < 4; n++) {
+      await sendWork(x, 'T1', { 'T1.txt': `${n}` });
+      await collect(x);
+    }
+    x.d.abandon('another way');
+    await go(x, 'two', [step('S1')]);
+    await doTask(x, 'S1');
+    assert.deepEqual([stages(x)[0], runsOf(x).filter((r: any) => r.passed).length], [null, 0]);
+    assert.deepEqual(letters(x).at(-1).waits, ['entry:L1:1']);
+    assert.match(cli(x, 'report').stdout, /فحوص نهاية المرحلة S1 لا تُشغَّل الآن: L1 waits for the owner/);
+    assert.equal(x.d.decideEntry('L1', 'keep', 'لا داعي').result, 'left_out');
+    await collect(x);
+    assert.equal(stages(x)[0], 'mandate');
+  }));
+
 // ------------------------------------------------------------------ 5. questions
 test("5: a question has the manager's recommendation, stops nothing, is answered in the owner's words, and the answer wakes the manager", () =>
   within(async x => {
@@ -763,9 +781,11 @@ test('6c: a stage the owner sees first, and one without exit checks, are theirs 
   );
   await within(
     async x => {
+      notifyOn(x as any);
       await go(x, 'one', [step('T1')]);
       await doTask(x, 'T1');
       assert.equal(x.d.all('exit-run').length, 0);
+      assert.equal(x.d.owedToOwner().length, 0, 'a complete plan is no message of its own');
       assert.match(x.d.nextStep(undefined), /stage S1 is open until the owner closes it.*question --text "Stage S1/s);
     },
     { main: MAIN }
@@ -1276,9 +1296,22 @@ const sweep = async (
   judge: (x: World, label: string) => void
 ) => {
   let points = 0;
-  for (let n = 1; ; n++) {
-    const x = await make();
-    try {
+  // The road to the start is long: it is made once, and its folder and its scripted T3 are put back for each stop.
+  const x = await make(),
+    saved = `${x.root}-start`,
+    sends = [...x.adapter.sends],
+    seen = new Map(x.adapter.observations),
+    clock = x.clock.t;
+  x.d.close();
+  cpSync(x.root, saved, { recursive: true });
+  try {
+    for (let n = 1; ; n++) {
+      rmSync(x.root, { recursive: true, force: true });
+      cpSync(saved, x.root, { recursive: true });
+      x.adapter.sends = [...sends];
+      x.adapter.observations = new Map(seen);
+      x.clock.t = clock;
+      x.again();
       const over = dieAt(x.d, n);
       try {
         await road(x);
@@ -1301,9 +1334,11 @@ const sweep = async (
         }
       }
       judge(x, `stopped at write ${n}`);
-    } finally {
-      x.cleanup();
+      x.d.close();
     }
+  } finally {
+    rmSync(saved, { recursive: true, force: true });
+    x.cleanup();
   }
 };
 test(
