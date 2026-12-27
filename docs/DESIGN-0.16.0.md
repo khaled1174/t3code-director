@@ -49,7 +49,7 @@ The line: **what stops everything, or gets worse with time, is told at once. Wha
 
 The message goes when no move is left that is not the owner's (`othersMove`), when the engine closes a stage, and at the end of the main plan. A
 question with no next plan is taken, after ten minutes, as the manager waiting for the answer. A plan the mandate did not pass is told by itself, as
-in 0.15, and within the message when both come in one step. "The plan is complete" is no longer told to the owner under a mandate.
+in 0.15, and within the message when both come in one step; added tasks it did not pass wait while the plan in force has work left. "The plan is complete" is no longer told to the owner under a mandate.
 
 ## A stage
 

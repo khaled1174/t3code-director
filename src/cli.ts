@@ -1044,7 +1044,8 @@ Manager loop
   map [--json]                           the project map: notes that verified tasks left about the code, sent to later tasks as memory,
                                          each with whether its path is gone or its file changed as of now
   map --forget ID --reason WHY           remove a wrong note (recorded). Nothing is ever added by hand
-Relay: wakes a manager that ended its turn. Started automatically by the manager's commands; exits when the plan is done
+Relay: wakes a manager that ended its turn. Started automatically by the manager's commands; exits when the plan is done,
+                                         or, under a mandate, when every stage is closed
   watch --check                          macOS: can the relay run outside the T3 session? The owner runs it once, in a terminal
   watch --stop | watch [--lead manager|engine] [--interval SECONDS] [--ticks N] [--notify decisions|exceptions|all]
   tick [--collect | --advance] [--notify ...]

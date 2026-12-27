@@ -28,6 +28,7 @@ import {
   good,
   letters,
   notices,
+  reply,
   reviewFails,
   step,
   submit,
@@ -564,7 +565,6 @@ test('4e: an entry of finished work can be put right too, by an addition; and wh
     assert.equal(runsOf(x).length, 0);
     x.d.prepareAmendment({ tasks: [step('S1', { answers: ['L1'] })] });
     await x.d.decide(x.adapter);
-    const { reply } = await import('./mandate-lab.ts');
     reply(x);
     await collect(x);
     await doTask(x, 'S1');
@@ -680,7 +680,10 @@ test('6a: the engine runs the exit checks once for each delivered commit and clo
   within(async x => {
     await go(x, 'one', [step('T1')]);
     await doTask(x, 'T1');
-    for (let i = 0; i < 3; i++) await collect(x);
+    for (let i = 0; i < 3; i++) {
+      x.clock.t += x.d.stallMs + 1;
+      await collect(x);
+    }
     // It fails, as it should while the stage takes more than one plan, and that is no round.
     const [run] = runsOf(x);
     assert.equal(runsOf(x).length, 1);
@@ -922,7 +925,6 @@ test('7a: a pull request stands on the last one, says so, and nothing touches th
         /from director\/the-first\S+, the last plan's branch, whose work is not in main yet/
       );
       await x.d.decide(x.adapter);
-      const { reply } = await import('./mandate-lab.ts');
       reply(x);
       await collect(x);
       await doTask(x, 'S1');
@@ -1606,6 +1608,27 @@ test('12a: a plan the mandate did not pass is in the same message when something
     assert.equal(heard(x as any).length, 1);
     assert.match(heard(x as any)[0].text, /أسئلة: 1؛ خطة لم يُجِزها التفويض/);
     assert.match(cli(x, 'list').stdout, /خطة لم يُجِزها التفويض: in_stage: not needed[\s\S]*approve --hash [0-9a-f]{64}/);
+  }));
+
+test('12c: added tasks the mandate did not pass are asked about when the plan in force has nothing left to do', () =>
+  within(async x => {
+    notifyOn(x as any);
+    await go(x, 'one', [step('T1'), step('T2')]);
+    for (const id of ['A1', 'A2']) {
+      x.d.prepareAmendment({ tasks: [step(id)] });
+      await x.d.decide(x.adapter);
+      reply(x, verdicts({ in_stage: FAIL('not needed') }));
+      await collect(x);
+    }
+    assert.equal(notices(x, 'mandate_decision').length, 1);
+    assert.equal(x.d.owedToOwner().length, 0, 'T1 and T2 can go on');
+    await doTask(x, 'T1');
+    assert.equal(x.d.owedToOwner().length, 0);
+    await doTask(x, 'T2');
+    assert.deepEqual(
+      x.d.owedToOwner().map((e: any) => e.reason),
+      ['mandate_decision']
+    );
   }));
 
 test("12b: every new stop has its exit in the report's table, and the manager's texts name what this version adds", () => {

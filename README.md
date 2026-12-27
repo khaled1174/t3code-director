@@ -48,7 +48,7 @@ The owner can also approve a **checks-only** task when every acceptance criterio
 
 ### The project keeps its order
 
-For a project of several plans, the manager records your stages once: what you can use after each, and what ends it. A plan for a later stage is refused until you decide otherwise in your own words, and every report opens with the stage and what works today. See [the main plan](docs/GUIDE.md#the-main-plan).
+For a project of several plans, the manager records your stages once: what you can use after each, and what ends it. A plan for a later stage is refused until you decide otherwise in your own words, and every report opens with the stage and what works today. Under a mandate a stage that has machine checks for its end closes when they pass and the next one begins; what waits for you comes in one message and one list. See [the main plan](docs/GUIDE.md#the-main-plan).
 
 ### Delivery and control
 

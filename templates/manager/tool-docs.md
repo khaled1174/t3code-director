@@ -165,6 +165,7 @@ A command that meets `instance busy` (the relay holds the record for a moment) w
 - A new version is submitted the same way. A closed stage stays closed in it while its text is the same.
 - The engine checks the stage a plan names, not whether its tasks serve it: that is yours to judge and the owner's to see in the summary.
 - With no main plan nothing is refused, and every plan summary carries a NOTE that says so.
+- Under a mandate (v0.16.0) a stage with `exitChecks` is run and closed by the engine; `./director main-plan` prints what the last run said. `./director list` has what waits for the owner, `./director question` puts yours there (`guides/stops.md`; `.claude/skills/director-run/SKILL.md`).
 
 `plan` also refuses a task whose first message would be longer than T3 takes (120,000 characters), and names the task. A repair's findings are cut at the end of a sentence when they would carry the message over it.
 

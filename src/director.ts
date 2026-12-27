@@ -5184,13 +5184,16 @@ export class Director {
     // is the state `awaiting_owner` (raised when a run's result is read: a protected file, a commit, drift under a review).
     // A stop that belongs to a plan since replaced is not something the owner can act on any more.
     const current = this.get('plan')?.hash ?? null,
-      open = !this.currentTasks().every(finished);
+      open = !this.currentTasks().every(finished),
+      // v0.16.0: under a mandate, a question about added tasks waits while the plan in force goes on without them.
+      later = !!this.alone() && this.othersMove() ? ['mandate_decision', 'mandate_no_judgement'] : [];
     // v0.13.3 (A.5, departure 2 of docs/DESIGN-0.13.3.md): a shortage or a delivery stop is owed even when it was noted before the owner
     // turned notifying on: its notice is checked when it is handed over and sent only while its need stands. Every other kind keeps 0.5.0's rule.
     return this.all('inbox').filter(
       e =>
         ['needs_owner', 'awaiting_owner', 'plan_complete', 'manager_idle', 'letter'].includes(e.type) &&
         !(e.nth && !e.last) && // v0.16.0: under a mandate the manager is reminded first
+        !later.includes(e.reason) &&
         !e.ownerNotified &&
         !['superseded', 'unattributed'].includes(e.notification) &&
         this.planOf(e) === current &&
