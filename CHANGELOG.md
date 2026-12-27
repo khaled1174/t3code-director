@@ -37,7 +37,7 @@ The field-trial project drifted from its own specification while every plan in i
 4. **A task too long for T3 is refused with the plan.** T3 takes at most 120,000 characters in one message; the trial met that at the send, twice. A repair's findings are cut at the end of a sentence when they would carry the message over it.
 5. **The field-trial page corrected.** It did not say that the engine built by then had not yet run a real agent.
 
-**Limits.** The engine checks the stage a plan names, not whether its tasks serve that stage: that stays with the manager and the owner. A project with no main plan is not refused anything; its plan summaries carry a NOTE. **Established locally only** (`tests/v0.13.14.test.ts`), not yet with a live manager.
+**Limits.** The engine checks the stage a plan names, not whether its tasks serve that stage: that stays with the manager and the owner. A project with no main plan is not refused anything; its plan summaries carry a NOTE. **Established locally** (`tests/v0.13.14.test.ts`). Live, on 27 December 2026: installed over 0.13.12 on the owner's Mac (1,006 tests, 966 passed, none failed), and two managers recorded their projects' stages, which the owner approved. A refusal out of order has not been seen live yet.
 
 ### v0.13.13 — a project threat model and a verification recipe, 25 December 2026
 
