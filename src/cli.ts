@@ -709,6 +709,10 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
       out = flag('snapshot');
     if (has('snapshot')) {
       if (!out) throw new Error('view --snapshot FILE: name the file to write');
+      // A large record takes seconds to read whole: said before, on stderr, so that what stdout says stays the one line of the result.
+      console.error(
+        `Writing the snapshot of ${files.length} manager${files.length === 1 ? '' : 's'}: every plan and task is read once…`
+      );
       const s = snapshot({ files, out: resolve(out) });
       console.log(
         `Snapshot written: ${s.file} (${s.projects} manager${s.projects === 1 ? '' : 's'}, ${Math.ceil(s.bytes / 1024)} KB). It holds what the page shows of the record(s): keep it as private as they are.`

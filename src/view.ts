@@ -171,6 +171,12 @@ const inodeOf = (f: string) => {
     return -1;
   }
 };
+/**
+ * What a connection was opened on. Shared: the three files themselves (a `-wal` or `-shm` that was replaced is another file, and the
+ * connection still reads the old one). Still: the record's size and time.
+ */
+const openedAs = (file: string, shared: boolean) =>
+  shared ? [file, file + '-wal', file + '-shm'].map(inodeOf).join(':') : stat(file);
 const sizeOf = (f: string) => {
   try {
     return statSync(f).size;
@@ -193,7 +199,7 @@ function open(p: Project): void {
   const wal = sizeOf(p.file + '-wal'),
     shm = sizeOf(p.file + '-shm');
   // Taken before the record is opened: a write that lands between the two is seen as a change at the next look, never missed.
-  p.opened = wal >= 0 && shm >= 0 ? String(inodeOf(p.file)) : stat(p.file);
+  p.opened = openedAs(p.file, wal >= 0 && shm >= 0);
   try {
     if (wal > 0 && shm < 0) {
       p.problem = {
@@ -240,7 +246,10 @@ function open(p: Project): void {
 function broken(p: Project, e: any) {
   close(p);
   p.cache.clear();
-  p.problem = /locked|busy/i.test(String(e?.message))
+  const locked = /locked|busy/i.test(String(e?.message));
+  // A lock passes without the record changing: the next look counts as a change, so the page is told and reads again.
+  if (locked) p.sig = '';
+  p.problem = locked
     ? {
         state: 'locked',
         text: L(
@@ -307,7 +316,7 @@ function relayOf(file: string): { pid: number; startedAt: string | null; by: str
 export function refresh(p: Project): boolean {
   const before = p.sig;
   if (p.reader && p.mode === 'still' && sizeOf(p.file + '-wal') >= 0 && sizeOf(p.file + '-shm') >= 0) close(p);
-  if (p.reader && p.opened !== (p.mode === 'shared' ? String(inodeOf(p.file)) : stat(p.file))) close(p);
+  if (p.reader && p.opened !== openedAs(p.file, p.mode === 'shared')) close(p);
   if (!p.reader) open(p);
   let data = '';
   if (p.reader)
@@ -380,6 +389,21 @@ function readBase(d: Reader, file: string) {
     .get();
   const sessions = d.all('session'),
     roleOf = new Map<string, any>(sessions.map(s => [s.threadId, s]));
+  // The state of every task of every plan, by the plan's hash: a plan whose tasks are all settled is complete, whatever else was recorded.
+  const statesOf = new Map<string, string[]>();
+  for (const r of d.db.prepare("SELECT id, json_extract(value,'$.state') st FROM records WHERE kind='task'").all()) {
+    const hash = String(r.id).split(':')[0];
+    statesOf.set(hash, [...(statesOf.get(hash) ?? []), String(r.st)]);
+  }
+  // What the engine recorded when a run ended is the notice that carries the run's own id (completeAttempt); older records and other
+  // notices about the run are found by `attemptId`.
+  const ownOf = new Map<string, any>(),
+    toldOf = new Map<string, any[]>();
+  for (const e of inbox) {
+    if (typeof e.attemptId !== 'string') continue;
+    if (e.attemptId === e.id) ownOf.set(e.id, e);
+    toldOf.set(e.attemptId, [...(toldOf.get(e.attemptId) ?? []), e]);
+  }
   // The end of a run as the engine saw it: `writers.at` (0.13.x), else the first result the engine recorded for it (older records).
   const firstResult = new Map<string, string>();
   for (const e of inbox)
@@ -425,6 +449,9 @@ function readBase(d: Reader, file: string) {
     history,
     sessions,
     roleOf,
+    statesOf,
+    ownOf,
+    toldOf,
     blind,
     accessKnown,
     relay: relayOf(file)
@@ -501,6 +528,9 @@ function plansOf(b: Base): PlanRow[] {
         .at(-1),
       ab = chain.flatMap(h => evOf('plan_abandoned', h)).at(-1),
       mine = b.attempts.filter(a => chain.includes(a.planHash)),
+      states = b.statesOf.get(t.hash) ?? [],
+      // Complete is what the tasks say: all settled. An older record, or one whose notice was lost, has no `plan_complete` for it.
+      settled = !!approved && states.some(x => SETTLED.includes(x)) && states.every(x => CLOSED.includes(x)),
       times = [
         ms(prepared),
         ms(approved?.at),
@@ -512,7 +542,7 @@ function plansOf(b: Base): PlanRow[] {
         ? 'abandoned'
         : !approved
           ? 'draft'
-          : done
+          : done || settled
             ? 'complete'
             : !current
               ? 'replaced'
@@ -555,11 +585,23 @@ export type Span = { a: number; b: number | null; cat: string; why?: string; ref
 function ownerWaits(b: Base, pl: PlanRow): Span[] {
   const out: Span[] = [],
     inChain = (h: unknown) => typeof h === 'string' && pl.chain.includes(h);
+  // A plan or an addition that the mandate passed waited for the mandate's decision, not for the owner.
+  const cat = (ap: PlanRow['approved']) => (ap?.via === 'mandate' ? 'decider' : 'owner');
   if (pl.prepared)
-    out.push({ a: ms(pl.prepared)!, b: ms(pl.approved?.at) ?? ms(pl.abandoned?.at), cat: 'owner', why: 'plan' });
+    out.push({
+      a: ms(pl.prepared)!,
+      b: ms(pl.approved?.at) ?? ms(pl.abandoned?.at),
+      cat: cat(pl.approved),
+      why: 'plan'
+    });
   for (const a of pl.amendments)
     if (a.prepared)
-      out.push({ a: ms(a.prepared)!, b: ms(a.approved?.at) ?? ms(pl.abandoned?.at), cat: 'owner', why: 'amendment' });
+      out.push({
+        a: ms(a.prepared)!,
+        b: ms(a.approved?.at) ?? ms(pl.abandoned?.at),
+        cat: cat(a.approved),
+        why: 'amendment'
+      });
   // A stop for the owner ends at the next thing recorded for that task: the owner's decision, a new send, or the plan's end.
   const acts = b.events.filter(e =>
       [
@@ -614,7 +656,7 @@ function checkSpans(b: Base, pl: PlanRow): { a: number; b: number; attemptId: st
   }
   return out;
 }
-const RANK = ['work', 'unwatched', 'checks', 'owner', 'other'];
+const RANK = ['work', 'unwatched', 'checks', 'decider', 'owner', 'other'];
 /**
  * Where the time of one plan went, as stretches in order. At each moment the first that holds: an agent was running; a run whose end the
  * relay was not there to see; the machine checks ran; the owner was waited for (and why); otherwise "other" (the record does not say).
@@ -661,6 +703,11 @@ function planSplit(b: Base, pl: PlanRow, now: number) {
 // What waits for the owner. He acts on it, so each line is taken from the record in force and the engine's own answers, never from a guess.
 // ---------------------------------------------------------------------------------------------------------------------------------------
 /** An address from the record is a link only when it is a web address. */
+/** The state of a pull request as the page says it; null for one it has no words for. */
+const prStateOf = (v: unknown) => {
+  const x = String(v ?? '').toLowerCase();
+  return ['open', 'closed', 'merged'].includes(x) ? x : null;
+};
 const webUrl = (u: unknown) => (/^https?:\/\//i.test(String(u ?? '')) ? str(u, 300) : null);
 /** A text of ours in the two languages of the page. A text from the record is never one of these: it is sent as it is, once. */
 export type L = { ar: string; en: string };
@@ -669,10 +716,12 @@ const L = (ar: string, en: string): L => ({ ar, en });
 export type Say = L & { note?: L };
 export type Wait = {
   kind: string;
+  /** What it is about, from the record: the task, the plan, the id of the question. Two waits never share one. */
+  key: string;
   tier: 'owner' | 'manager';
   title: L;
-  /** Texts from the record (an agent's words, a title, a stage's condition), each with our label when it has one. */
-  body: { label?: L; text: string }[];
+  /** Texts from the record (an agent's words, a title, a stage's condition), each with our label when it has one; `ours` is a text of ours instead. */
+  body: { label?: L; text?: string; ours?: L }[];
   since: string | null;
   /** What the owner does himself, outside the chat: merge, fix Git by hand, answer in the T3 session. */
   does: L[];
@@ -736,8 +785,62 @@ const WHY: Record<string, L> = {
   check_process_unresolved: L(
     'لم يثبت أن عملية الفحص الآلي انتهت',
     'it is not proven that the machine checks’ process has ended'
-  )
+  ),
+  no_eligible_session: L('لا جلسة يمكن أن تُرسل إليها', 'there is no session it can be sent to'),
+  runs_short: L('التشغيلات الباقية لا تكفي الخطة', 'the runs left cannot cover the plan'),
+  manager_idle: L(
+    'لا شيء يعمل، والمدير قد يكون ينتظر ردّك',
+    'nothing is running, and the manager may be waiting for your reply'
+  ),
+  checks_failed: L('فشل فحص آلي', 'a machine check failed'),
+  checks_only: L('ثُبّتت بفحوصها الآلية وحدها، بلا مراجع', 'verified by its machine checks alone, with no reviewer'),
+  delegated_work: L('وكلاء فرعيون ما زالوا يعملون', 'sub-agents are still working'),
+  abandoned: L('أُلغيت مع الخطة', 'abandoned with the plan'),
+  // 0.15: what the engine tells about a decision under the mandate.
+  mandate_back: L('عادت الخطة إلى المدير بقرار التفويض', 'the mandate’s decision sent the plan back to the manager'),
+  mandate_decision: L('خطة لم يُجِزها التفويض، والقرار للمالك', 'a plan the mandate did not pass; the owner decides'),
+  mandate_no_judgement: L('المقرِّر لم يحكم، والقرار للمالك', 'the decider gave no judgement; the owner decides'),
+  mandate_approved: L('أُجيزت الخطة بالتفويض', 'the plan was passed by the mandate'),
+  mandate_suspended: L('عُلّق التفويض', 'the mandate was suspended'),
+  mandate_resumed: L('عاد التفويض', 'the mandate is back'),
+  mandate_retry: L('يُعاد سؤال المقرِّر', 'the decider is asked again'),
+  mandate_run_over: L('انتهى تشغيل المقرِّر بلا حكم', 'the decider’s run ended with no judgement'),
+  decision_unsettled: L('لم يثبت ما جرى لتشغيل المقرِّر', 'it is not established what became of the decider’s run')
 };
+/** Why delivery (Git) stopped, in words; the engine's own lines follow as it wrote them. */
+const CAUSE: Record<string, L> = {
+  preflight: L('المستودع ليس في الحال التي يحتاجها التسليم', 'the repository is not in the state delivery needs'),
+  branch_failed: L('تعذّر إنشاء فرع التسليم', 'the delivery branch could not be created'),
+  head_moved: L('تحرّك Git من غير المحرك', 'Git was moved by someone other than the engine'),
+  abandoned_work: L('في المشروع عمل مهمة أُلغيت', 'the project holds the work of an abandoned task'),
+  unattributed: L('في المشروع تغييرات لا تُنسب إلى مهمة', 'the project holds changes that belong to no task'),
+  error: L('خطأ أثناء التسليم', 'an error during delivery'),
+  commit_failed: L('فشل التثبيت في Git', 'the commit failed'),
+  secret: L('في التغييرات ملفات تبدو أسرارًا', 'the changes include files that look like secrets'),
+  hook_changed_commit: L('خطّاف في Git غيّر ما ثُبّت', 'a Git hook changed what was committed'),
+  hook_changed_files: L('خطّاف في Git غيّر ملفات بعد التثبيت', 'a Git hook changed files after the commit'),
+  push_failed: L('فشل الدفع إلى المستودع البعيد', 'the push to the remote failed'),
+  push_destination: L('وجهة الدفع ليست كما سُجّلت', 'the push destination is not what was recorded'),
+  pr_base: L('طلب الدمج على فرع أساس آخر', 'the pull request is against another base branch'),
+  pr_closed: L('طلب الدمج أُغلق دون دمج', 'the pull request was closed without merging'),
+  pr_merged: L('طلب الدمج دُمج والفرع تحرّك بعده', 'the pull request was merged and the branch moved after it'),
+  pr_branch: L('فرع طلب الدمج ليس كما تركه المحرك', 'the pull request’s branch is not as the engine left it'),
+  pr_unverified: L('طلب دمج لم يفتحه المحرك', 'a pull request the engine did not open')
+};
+const causeOf = (c: unknown): L =>
+  (typeof c === 'string' && Object.hasOwn(CAUSE, c) && CAUSE[c]) || L('سبب آخر', 'another cause');
+/** The five conditions of the mandate (0.15), in words. */
+const CRIT: Record<string, L> = {
+  in_stage: L('تخدم المرحلة الحالية', 'it serves the current stage'),
+  reversible: L('يمكن التراجع عنها', 'it can be undone'),
+  checked: L('عملها تحكم عليه فحوص محمية', 'its work is judged by protected checks'),
+  no_open_danger: L('لا خطر مفتوح قبلها', 'no open danger stands before it'),
+  as_agreed: L('لا تغيّر ما اتُّفق عليه', 'it changes nothing that was agreed')
+};
+const critOf = (k: string): L => (Object.hasOwn(CRIT, k) && CRIT[k]) || L('شرط آخر', 'another condition');
+/** A reason of the engine's in words; null when it is not one (an agent's own words, or nothing). */
+const whyOf = (r: unknown): L | null => (typeof r === 'string' && Object.hasOwn(WHY, r) ? WHY[r] : null);
+export const WORDS_FOR = { reasons: Object.keys(WHY), causes: Object.keys(CAUSE), criteria: Object.keys(CRIT) };
 /**
  * The English of the engine's table of exits (EXIT in src/tell.ts, which is Arabic), key for key. The commands in them are the same.
  * A test fails when EXIT has a key that this table lacks.
@@ -889,7 +992,10 @@ function taskWait(d: Reader, b: Base, t: any, planKey: string): Wait {
       )
     );
   else if (t.reason === 'team_unavailable')
-    does.push(L('قل للمدير أي وكيل أو موديل يستخدم بدله', 'Tell the manager which agent or model to use instead'));
+    say.push({
+      ...L('استخدم بدله: …', 'Use this one instead: …'),
+      note: L('أكملها باسم الوكيل أو الموديل الذي تختاره', 'finish it with the agent or model you choose')
+    });
   else if (tier === 'manager')
     hint = known
       ? L(
@@ -924,6 +1030,7 @@ function taskWait(d: Reader, b: Base, t: any, planKey: string): Wait {
       : str(t.reason, 1200);
   return {
     kind: 'task',
+    key: `task:${planKey}:${t.id}`,
     tier,
     title: L(`${t.id}: ${why.ar}`, `${t.id}: ${why.en}`),
     body: text ? [{ text }] : [],
@@ -936,7 +1043,42 @@ function taskWait(d: Reader, b: Base, t: any, planKey: string): Wait {
     planKey
   };
 }
-function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
+/** A decision under the mandate (0.15) as the page says it: the conditions that did not hold, each in words, with what the record gives for it. */
+function decisionBody(x: any): Wait['body'] {
+  const failed = Object.entries(x?.criteria ?? {}).filter(([, c]: any) => c?.verdict === 'fail');
+  return failed.map(([k, c]: any) => ({
+    label: L(`لم يتحقق شرط «${critOf(k).ar}»`, `Not met, “${critOf(k).en}”`),
+    text: str(c.evidence, 600) ?? '—'
+  }));
+}
+/**
+ * Where a plan or an addition that waits for approval stands under a mandate in force. The owner is asked only when the decision is theirs;
+ * otherwise it is with the decider or back with the manager, and the page says which. null: no mandate decides it (none, shadow, revoked, ended).
+ */
+function underMandate(d: Reader, b: Base, hash: string) {
+  const m = d.get('mandate');
+  if (!m || !['active', 'suspended'].includes(m.state)) return null;
+  const last =
+      d
+        .all('decision')
+        .filter(x => x && x.planHash === hash && !x.shadow)
+        .at(-1) ?? null,
+    run = b.attempts.find(a => a.kind === 'decide' && UNSETTLED.includes(a.state)) ?? null;
+  return {
+    last,
+    state: (last?.outcome === 'owner' && !last.owner
+      ? 'owner'
+      : run
+        ? 'deciding'
+        : last?.outcome === 'back'
+          ? 'back'
+          : last?.outcome === 'go'
+            ? 'passed'
+            : 'wanted') as 'owner' | 'deciding' | 'back' | 'passed' | 'wanted',
+    since: (run?.createdAt ?? last?.at ?? null) as string | null
+  };
+}
+function waitsOf(d: Reader, b: Base, all: PlanRow[]): { waits: Wait[]; deciding: any } {
   const out: Wait[] = [],
     cur = all.find(p => p.current) ?? null,
     lastOf = (type: string, hash?: string) =>
@@ -944,10 +1086,57 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
     orChange = L('أو قل ما تغيّره فيها', 'or say what to change in it'),
     texts = (...x: (string | null | [L, string | null])[]) =>
       x.flatMap(v => (Array.isArray(v) ? (v[1] ? [{ label: v[0], text: v[1] }] : []) : v ? [{ text: v }] : []));
+  let deciding: any = null;
+  /** A plan or an addition that waits for approval: the owner's, or the mandate's (and then said as what is happening, or as one wait). */
+  const asked = (what: 'plan' | 'amendment', hash: string, plain: Wait) => {
+    const u = underMandate(d, b, hash);
+    if (!u) return void out.push(plain);
+    if (u.state === 'owner')
+      return void out.push({
+        ...plain,
+        kind: 'decision',
+        key: `decision:${String(u.last.id).slice(0, 60)}`,
+        title:
+          what === 'plan'
+            ? L('خطة لم يُجِزها التفويض، والقرار لك', 'A plan the mandate did not pass; the decision is yours')
+            : L('إضافة لم يُجِزها التفويض، والقرار لك', 'An addition the mandate did not pass; the decision is yours'),
+        body: [
+          ...plain.body,
+          ...(decisionBody(u.last).length
+            ? decisionBody(u.last)
+            : [{ label: L('السبب', 'Why'), ours: L('المقرِّر لم يحكم', 'the decider gave no judgement') }])
+        ],
+        since: str(u.last.at, 40) ?? plain.since
+      });
+    if (u.state === 'back')
+      out.push({
+        kind: 'decision_back',
+        key: `back:${String(u.last.id).slice(0, 60)}`,
+        tier: 'manager',
+        title:
+          what === 'plan'
+            ? L('عادت الخطة إلى المدير بقرار التفويض', 'The plan went back to the manager by the mandate’s decision')
+            : L(
+                'عادت الإضافة إلى المدير بقرار التفويض',
+                'The addition went back to the manager by the mandate’s decision'
+              ),
+        body: [...plain.body, ...decisionBody(u.last)],
+        since: str(u.last.at, 40),
+        does: [],
+        say: [],
+        hint: L(
+          'الخطوة للمدير: يصحّحها ويعرضها من جديد. لا شيء ينتظرك فيها',
+          'The manager’s move: it puts it right and submits it again. Nothing in it waits for you'
+        ),
+        ...(plain.planKey ? { planKey: plain.planKey } : {})
+      });
+    deciding = { what, state: u.state, since: u.since, planKey: plain.planKey ?? null };
+  };
   const draft = d.mainPlanDraft();
   if (draft)
     out.push({
       kind: 'main_plan',
+      key: `main_plan:${short(draft.hash)}`,
       tier: 'owner',
       title: L('خطة رئيسية تنتظر موافقتك', 'A main plan waits for your approval'),
       body: texts(str(draft.title, 300)),
@@ -966,8 +1155,9 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
       abandoned =
         tasks.length > 0 && tasks.every(t => CLOSED.includes(t.state)) && tasks.some(t => t.state === 'abandoned');
     if (!approved && !abandoned)
-      out.push({
+      asked('plan', b.plan.hash, {
         kind: 'plan',
+        key: `plan:${cur.key}`,
         tier: 'owner',
         title: L('خطة تنتظر موافقتك', 'A plan waits for your approval'),
         body: texts(cur.title),
@@ -980,8 +1170,9 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
     const am = d.amendment();
     if (am) {
       const added = list(am.added, 12, 40);
-      out.push({
+      asked('amendment', am.hash, {
         kind: 'amendment',
+        key: `amendment:${short(am.hash)}`,
         tier: 'owner',
         title: L(
           `إضافة إلى الخطة تنتظر موافقتك: ${added.join('، ')}`,
@@ -997,6 +1188,7 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
     if (approved && b.control.paused && tasks.some(t => !CLOSED.includes(t.state)))
       out.push({
         kind: 'paused',
+        key: `paused:${cur.key}`,
         tier: 'owner',
         title: L(
           'الخطة متوقفة مؤقتًا، ولا يُرسل شيء حتى تُستأنف',
@@ -1012,9 +1204,13 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
     if (dl?.blocked)
       out.push({
         kind: 'delivery',
+        key: `delivery:${cur.key}`,
         tier: 'owner',
         title: L('التسليم (Git) متوقف، ولم يضِع عمل', 'Delivery (Git) is stopped; no work was lost'),
-        body: texts([str(dl.blocked.cause, 80), ...list(dl.blocked.detail, 3, 500)].filter(Boolean).join('\n')),
+        body: [
+          { label: L('السبب', 'Why'), ours: causeOf(dl.blocked.cause) },
+          ...texts(list(dl.blocked.detail, 3, 500).join('\n'))
+        ],
         since: str(dl.blocked.at, 40),
         does: [L('أصلح السبب بيدك في المستودع', 'Fix the cause yourself, in the repository')],
         say: [
@@ -1029,11 +1225,46 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
     if (approved) {
       for (const t of tasks.filter(t => stopped(b, t) && !(t.reason === 'delivery_blocked' && dl?.blocked)))
         out.push(taskWait(d, b, t, cur.key));
+      // The engine told the owner that a task has no session to go to, and left the task as it was: it waits until that task is sent.
+      const told = new Set<string>();
+      for (const e of [...b.inbox].reverse()) {
+        if (e.type !== 'needs_owner' || e.reason !== 'no_eligible_session' || typeof e.taskId !== 'string') continue;
+        if (!cur.chain.includes(e.planHash) || told.has(e.taskId)) continue;
+        told.add(e.taskId);
+        const t = tasks.find(x => x.id === e.taskId),
+          after = ms(e.time) ?? 0;
+        if (!t || CLOSED.includes(t.state) || stopped(b, t)) continue;
+        if (b.attempts.some(a => a.taskId === t.id && cur.chain.includes(a.planHash) && (ms(a.createdAt) ?? 0) > after))
+          continue;
+        out.push({
+          kind: 'session',
+          key: `session:${cur.key}:${t.id}`,
+          tier: 'owner',
+          title: L(`${t.id}: ${WHY.no_eligible_session.ar}`, `${t.id}: ${WHY.no_eligible_session.en}`),
+          body: texts(list(e.detail, 5, 400).join('\n') || null),
+          since: str(e.time, 40),
+          does: [
+            L(
+              'افتح في T3 جلسة لهذا المشروع للدور الناقص، أو أعد للجلسة الموجودة ما يمنعها',
+              'Open a session in T3 for this project for the role that is missing, or clear what keeps the present one out'
+            )
+          ],
+          say: [
+            {
+              ...L('سجّل الجلسة الجديدة وأرسل المهمة', 'Register the new session and send the task'),
+              note: L('بعد أن تفتحها', 'once you have opened it')
+            }
+          ],
+          taskId: t.id,
+          planKey: cur.key
+        });
+      }
       const runs = d.runs();
       if (runs?.short && tasks.some(t => !CLOSED.includes(t.state)) && (runs.left === 0 || !d.spent())) {
         const c = d.acceptChoice(runs);
         out.push({
           kind: 'runs',
+          key: `runs:${cur.key}`,
           tier: 'owner',
           title: L(
             `التشغيلات الباقية لا تكفي الخطة: الباقي ${runs.left} من ${runs.max}، والمطلوب ${runs.needed}`,
@@ -1073,11 +1304,19 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
         const main = d.mainPlan(),
           stage = main?.stages.find((s: any) => s.id === cur.stage?.id),
           pr = dl?.pr,
-          merged = String(pr?.state ?? '').toLowerCase() === 'merged',
+          prState = String(pr?.state ?? '').toLowerCase(),
           does: L[] = [],
           say: Say[] = [];
         let link: string | null = null;
-        if (dl && webUrl(pr?.url) && !merged) {
+        if (dl && webUrl(pr?.url) && prState === 'closed') {
+          link = webUrl(pr.url);
+          does.push(
+            L(
+              'طلب الدمج أُغلق دون دمج، والعمل ما زال على فرعه: أعد فتحه وادمجه إن أردت العمل، أو قل للمدير ما يُفعل به',
+              'The pull request was closed without merging, and the work is still on its branch: reopen it and merge it if you want the work, or tell the manager what to do with it'
+            )
+          );
+        } else if (dl && webUrl(pr?.url) && prState !== 'merged') {
           link = webUrl(pr.url);
           does.push(
             L(
@@ -1104,6 +1343,7 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
         if (does.length || say.length)
           out.push({
             kind: 'complete',
+            key: `complete:${cur.key}`,
             tier: 'owner',
             title: L('اكتملت الخطة، ولا خطة بعدها', 'The plan is complete, and no plan follows it'),
             body: texts(
@@ -1126,6 +1366,7 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
   for (const q of d.all('question').filter(q => q && !q.answered))
     out.push({
       kind: 'question',
+      key: `question:${String(q.id).slice(0, 60)}`,
       tier: 'owner',
       title: L(`سؤال من المدير${stageOf(q)}`, `A question from the manager${stageOf(q, true)}`),
       body: texts(str(q.text, 1500), [L('توصية المدير', 'The manager recommends'), str(q.recommend, 800)]),
@@ -1139,6 +1380,7 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
     const id = str(r.taskId, 60);
     out.push({
       kind: 'review',
+      key: `review:${String(r.id).slice(0, 60)}`,
       tier: 'owner',
       title: L(
         `للمراجعة: ${id ?? 'مهمة'}${stageOf(r)}${RISK[r.risk] ? `، ${RISK[r.risk].ar}` : ''}`,
@@ -1165,6 +1407,7 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
   if (m?.state === 'suspended')
     out.push({
       kind: 'mandate',
+      key: 'mandate',
       tier: 'owner',
       title: L(
         'التفويض معلّق، والخطة لا تُرسل شيئًا حتى يعود',
@@ -1180,25 +1423,7 @@ function waitsOf(d: Reader, b: Base, all: PlanRow[]): Wait[] {
       ],
       say: []
     });
-  for (const x of d.all('decision').filter(x => x && x.outcome === 'owner' && !x.owner && !x.shadow))
-    out.push({
-      kind: 'decision',
-      tier: 'owner',
-      title: L(
-        `خطة لم يُجِزها التفويض${stageOf(x)}، والقرار لك`,
-        `A plan the mandate did not pass${stageOf(x, true)}; the decision is yours`
-      ),
-      body: texts(
-        Object.entries(x.criteria ?? {})
-          .filter(([, c]: any) => c?.verdict === 'fail')
-          .map(([k, c]: any) => `${k}: ${str(c.evidence, 400) ?? ''}`)
-          .join('\n')
-      ),
-      since: str(x.at, 40),
-      does: [],
-      say: [{ ...L('موافق على الخطة', 'I approve the plan'), note: orChange }]
-    });
-  return out;
+  return { waits: out, deciding };
 }
 const RISK: Record<string, L> = {
   security: L('خطر أمني', 'a security risk'),
@@ -1217,7 +1442,8 @@ const findingText = (f: any): string | null =>
 // The screens.
 // ---------------------------------------------------------------------------------------------------------------------------------------
 const roleName = (b: Base, a: any) => ({
-  role: a.kind === 'review' ? 'reviewer' : a.kind === 'execute' ? 'executor' : String(a.kind).slice(0, 20),
+  role:
+    a.kind === 'review' ? 'reviewer' : a.kind === 'execute' ? 'executor' : a.kind === 'decide' ? 'decider' : 'other',
   model: str(b.roleOf.get(a.threadId)?.model, 80),
   session: tail(a.threadId)
 });
@@ -1236,9 +1462,11 @@ function summary(p: Project, now: number): any {
       tasks = cur ? d.tasksOf(cur.tip) : [],
       main = d.mainPlan(),
       at = main ? main.stages.findIndex((s: any) => !s.closed) : -1,
-      flying = b.attempts.filter(a => UNSETTLED.includes(a.state) && (!cur || cur.chain.includes(a.planHash))),
+      flying = b.attempts.filter(
+        a => UNSETTLED.includes(a.state) && (!cur || cur.chain.includes(a.planHash) || a.kind === 'decide')
+      ),
       checking = d.all('check-job').filter(j => ['prepared', 'started'].includes(j.state)).length,
-      waits = waitsOf(d, b, all),
+      { waits, deciding } = waitsOf(d, b, all),
       unfinished =
         !!cur && b.control.approved === b.plan?.hash && !b.control.paused && tasks.some(t => !CLOSED.includes(t.state)),
       stamps = (x: unknown[]) => (x.filter(v => typeof v === 'string') as string[]).sort().at(-1) ?? null,
@@ -1308,6 +1536,8 @@ function summary(p: Project, now: number): any {
         : { state: 'off', needed: unfinished },
       waits: waits.filter(w => w.tier === 'owner'),
       stops: waits.filter(w => w.tier === 'manager'),
+      // Under a mandate: a plan or an addition that the mandate decides, and where that stands. Not a wait for the owner.
+      ...(deciding ? { deciding } : {}),
       // An approved plan with open work, nothing in flight and nothing waiting for the owner: time is passing and the record does not say why.
       idle: unfinished && !flying.length && !checking && !waits.length ? { since: lastWork } : null,
       // A plan that ended (complete or abandoned) with none after it: nothing runs, by the record.
@@ -1444,7 +1674,7 @@ export function shapeProject(p: Project, now = Date.now()): any {
               state: str(dl.state, 20),
               commits: Object.values(dl.tasks ?? {}).filter((x: any) => x?.commit).length,
               pr: webUrl(dl.pr?.url),
-              prState: str(dl.pr?.state, 20)
+              prState: prStateOf(dl.pr?.state)
             }
           : null,
         reviewList: d.all('review-list').map(r => ({
@@ -1538,6 +1768,12 @@ function eventRow(e: any): any {
             ? e[k].slice(0, 200)
             : e[k];
   for (const k of EVENT_TEXTS) if (typeof e[k] === 'string') o[k] = e[k].slice(0, 800);
+  // A reason of the engine's is said in words; only an agent's or the owner's own words go as they are.
+  if (whyOf(e.reason)) {
+    delete o.reason;
+    o.why = whyOf(e.reason);
+  }
+  if (e.cause != null) o.cause = causeOf(e.cause);
   for (const k of ['hash', 'amends', 'commit', 'attemptId', 'head'])
     if (typeof e[k] === 'string') o[k] = e[k].slice(0, 12);
   if (e.type === 'team_changed' && e.change && typeof e.change === 'object')
@@ -1737,7 +1973,7 @@ export function shapePlan(p: Project, key: string, now = Date.now()): any {
                 branch: str(dl.branch, 200),
                 base: str(dl.base, 100),
                 pr: webUrl(dl.pr?.url),
-                prState: str(dl.pr?.state, 20)
+                prState: prStateOf(dl.pr?.state)
               }
             : pl.delivery,
           from: pl.from,
@@ -1747,12 +1983,13 @@ export function shapePlan(p: Project, key: string, now = Date.now()): any {
         items: items.filter(i => i.a !== null).sort((x, y) => x.a - y.a),
         // What runs now and whether anything watches it, on the plan in force only.
         live: pl.current
-          ? (({ running, checking, relay, idle, ended }) => ({
+          ? (({ running, checking, relay, idle, ended, deciding }) => ({
               running,
               checking,
               relay,
               idle,
               ended,
+              ...(deciding ? { deciding } : {}),
               plan: { state: pl.state }
             }))(summary(p, now))
           : null,
@@ -1795,9 +2032,14 @@ export type Step = {
   unwatched?: boolean;
   role?: string;
   model?: string | null;
-  /** What it came to. `asked`: it stopped with the agent's own words (in `reason`). `stopped`: with a reason of the engine's. `none`: no result on record. */
-  result: 'running' | 'reported' | 'asked' | 'stopped' | 'pass' | 'fail' | 'not_sent' | 'none';
+  /**
+   * What it came to, by the engine's own notice for the run. `asked`: it stopped with the agent's own words (in `reason`). `stopped`: with a
+   * reason of the engine's (in `why`, in words). `settled`: the owner settled it (`resolved` says as what); a review so settled gave no
+   * verdict. `none`: no result on record. A review is `pass` or `fail` only when the engine took it as one.
+   */
+  result: 'running' | 'reported' | 'asked' | 'stopped' | 'settled' | 'pass' | 'fail' | 'not_sent' | 'none';
   reason?: string | null;
+  why?: L;
   /** A review that failed: how many of its findings block. null when this version of the record kept no findings for that round; never 0 for "not kept". */
   blocking?: number | null;
   resolved?: string | null;
@@ -1816,6 +2058,53 @@ export type Group =
       was: string | null;
       via: string | null;
     };
+type Outcome = Pick<Step, 'result' | 'reason' | 'why' | 'blocking' | 'resolved'>;
+const STOPS = [...STOPPED, 'needs_owner'];
+/**
+ * What a run came to, said once for the row, the panel and the task's own page. It is the engine's own notice for that run that says it
+ * (the task's state when the run ended): `verified_done` is a pass; `needs_fix`, or a stop at the repair limit, is a review that failed; any
+ * other stop is a stop, with its reason, whatever the reviewer's reply said (a pass the engine refused is not a pass). A run the owner
+ * settled has no verdict. What a version kept of the reply (the task's last review, the attempt's result) only adds the count of findings.
+ */
+function outcomeOf(
+  b: Base,
+  a: any,
+  t: any,
+  kept: Map<string, { status: string | null; blocking: number | null }>
+): Outcome {
+  if (UNSETTLED.includes(a.state)) return { result: 'running' };
+  if (a.outcome === 'not_sent') return { result: 'not_sent' };
+  const told: any[] = b.toldOf.get(a.id) ?? [],
+    own =
+      b.ownOf.get(a.id) ??
+      told.find(e => ['verified_done', 'needs_fix', 'reported_done', 'accepted', ...STOPPED].includes(e.type)) ??
+      null,
+    stop = (own && STOPS.includes(own.type) ? own : null) ?? told.find(e => STOPS.includes(e.type)) ?? null,
+    settled = a.resolution_as ? { result: 'settled' as const, resolved: str(a.resolution_as, 20) } : null,
+    said = (e: any): Outcome =>
+      whyOf(e.reason)
+        ? { result: 'stopped', why: whyOf(e.reason)! }
+        : typeof e.reason === 'string' && e.reason
+          ? { result: a.kind === 'review' ? 'stopped' : 'asked', reason: str(e.reason, 1200) }
+          : { result: 'stopped' };
+  if (a.kind === 'review') {
+    if (own?.type === 'verified_done') return { result: 'pass' };
+    if (
+      own &&
+      (['needs_fix', 'accepted'].includes(own.type) || (STOPS.includes(own.type) && own.reason === 'repair_limit'))
+    ) {
+      const k =
+        kept.get(a.id) ??
+        (t?.lastReview?.attemptId === a.id
+          ? { status: str(t.lastReview.status, 20), blocking: blockingOf(t.lastReview.findings) }
+          : null);
+      return { result: 'fail', blocking: k && k.status !== 'pass' ? k.blocking : null };
+    }
+    return settled ?? (stop ? said(stop) : { result: 'none' });
+  }
+  if (told.some(e => e.type === 'reported_done')) return { result: 'reported' };
+  return settled ?? (stop ? said(stop) : { result: 'none' });
+}
 function storyOf(
   b: Base,
   pl: PlanRow,
@@ -1829,8 +2118,7 @@ function storyOf(
   let prev: Step | null = null,
     failed = false;
   for (const a of mine.filter(x => x.taskId === t.id && ms(x.createdAt) !== null)) {
-    const told: any[] = b.inbox.filter(e => e.attemptId === a.id),
-      running = UNSETTLED.includes(a.state),
+    const running = UNSETTLED.includes(a.state),
       common = {
         i: 0,
         attemptId: a.id,
@@ -1839,62 +2127,22 @@ function storyOf(
         ...(running ? { running: true } : {}),
         endBy: a.endBy,
         ...(a.unwatched ? { unwatched: true } : {}),
-        ...roleName(b, a),
-        ...(a.resolution_as ? { resolved: str(a.resolution_as, 20) } : {})
+        ...roleName(b, a)
       },
-      stop = told.find(e => [...STOPPED, 'needs_owner'].includes(e.type));
+      o = outcomeOf(b, a, t, kept);
     if (a.kind === 'review') {
-      // The result of a review: kept on the attempt (0.14), else on the task for its last round only, else what the engine told the manager.
-      const own =
-          kept.get(a.id) ??
-          (t.lastReview?.attemptId === a.id
-            ? { status: str(t.lastReview.status, 20), blocking: blockingOf(t.lastReview.findings) }
-            : null),
-        pass = own ? own.status === 'pass' : told.some(e => e.type === 'verified_done'),
-        fail = own ? own.status === 'fail' : told.some(e => e.type === 'needs_fix') || !!stop,
-        step: Step = {
-          ...common,
-          type: 'review',
-          result: running
-            ? 'running'
-            : a.outcome === 'not_sent'
-              ? 'not_sent'
-              : pass
-                ? 'pass'
-                : fail
-                  ? 'fail'
-                  : stop
-                    ? 'stopped'
-                    : 'none',
-          ...(fail && !pass ? { blocking: own ? own.blocking : null } : {}),
-          ...(stop && !pass ? { reason: str(stop.reason, 300) } : {})
-        };
+      const step: Step = { ...common, type: 'review', ...o };
       failed = step.result === 'fail';
       flat.push((prev = step));
       continue;
     }
     const type: Step['type'] = !prev ? 'execute' : failed ? 'repair' : prev.result === 'asked' ? 'answer' : 'retry',
-      asked = !!stop && typeof stop.reason === 'string' && !Object.hasOwn(WHY, stop.reason),
-      step: Step = {
-        ...common,
-        type: a.kind === 'execute' ? type : 'retry',
-        result: running
-          ? 'running'
-          : a.outcome === 'not_sent'
-            ? 'not_sent'
-            : told.some(e => e.type === 'reported_done') || a.resolution_as === 'finished'
-              ? 'reported'
-              : asked
-                ? 'asked'
-                : stop
-                  ? 'stopped'
-                  : 'none',
-        ...(stop && !told.some(e => e.type === 'reported_done') ? { reason: str(stop.reason, 1200) } : {})
-      };
+      step: Step = { ...common, type: a.kind === 'execute' ? type : 'retry', ...o };
     failed = false;
     flat.push((prev = step));
     const c = ev.get(a.id);
-    if (c) {
+    // A run with no machine check has no checks step: nothing ran, so nothing passed and nothing failed.
+    if (c && c.n > 0) {
       // The checks of this run: after its end, for as long as the checks themselves took.
       const chk: Step = {
         ...common,
@@ -1961,7 +2209,8 @@ const stepFacts = (p: Project) =>
         d.db
           .prepare(
             `SELECT json_extract(e.value,'$.attemptId') att, json_extract(e.value,'$.passed') passed, count(r.key) n,
-                 sum(json_extract(r.value,'$.exitCode') IS NOT 0 OR coalesce(json_extract(r.value,'$.timedOut'),0)) bad,
+                 coalesce(sum(r.key IS NOT NULL AND (json_extract(r.value,'$.exitCode') IS NOT 0 OR coalesce(json_extract(r.value,'$.timedOut'),0)
+                   OR json_extract(r.value,'$.spawnError') IS NOT NULL)),0) bad,
                  sum(coalesce(json_extract(r.value,'$.ms'),json_extract(r.value,'$.elapsedMs'))) ms
                FROM records e LEFT JOIN json_each(e.value,'$.results') r
                WHERE e.kind='evidence' GROUP BY e.rowid ORDER BY e.rowid`
@@ -2017,6 +2266,45 @@ const verdictOf = (r: any) =>
           : null
       }
     : null;
+const TEXTS = `SELECT id, json_extract(value,'$.taskId') task, substr(json_extract(value,'$.prompt'),1,${PROMPT_MAX}) prompt,
+    length(json_extract(value,'$.prompt')) n, json_extract(value,'$.direction') direction, json_extract(value,'$.team.how') how,
+    json_extract(value,'$.result') result, json_extract(value,'$.resolution') resolution
+  FROM records WHERE kind='attempt'`,
+  // The check results of every round, with a bounded end of each output. The file list beside them is never read.
+  EVIDENCE = `SELECT json_extract(e.value,'$.taskId') task, json_extract(e.value,'$.attemptId') att, json_extract(e.value,'$.passed') passed,
+    (SELECT json_group_array(json_object('id',json_extract(r.value,'$.id'),'exitCode',json_extract(r.value,'$.exitCode'),
+      'timedOut',json_extract(r.value,'$.timedOut'),'ms',coalesce(json_extract(r.value,'$.ms'),json_extract(r.value,'$.elapsedMs')),
+      'spawnError',json_extract(r.value,'$.spawnError'),
+      'out',substr(json_extract(r.value,'$.stdout'),-2000),'outN',length(json_extract(r.value,'$.stdout')),
+      'err',substr(json_extract(r.value,'$.stderr'),-2000),'errN',length(json_extract(r.value,'$.stderr'))))
+     FROM json_each(e.value,'$.results') r) results
+  FROM records e WHERE e.kind='evidence'`;
+/** The bounded part of each prompt, cut in SQLite: the whole text never leaves the record. */
+const attemptTexts = (d: Reader, id: string) =>
+    new Map<string, any>(
+      d.db
+        .prepare(`${TEXTS} AND json_extract(value,'$.taskId')=?`)
+        .all(id)
+        .map(r => [String(r.id), r])
+    ),
+  evidenceRows = (d: Reader, id: string): any[] =>
+    d.db.prepare(`${EVIDENCE} AND json_extract(e.value,'$.taskId')=? ORDER BY e.rowid`).all(id);
+/** The same for every task at once: one pass over the runs and one over the evidence, where a pass per task read the whole record each time. */
+const taskFacts = (p: Project) =>
+  cached(p, 'taskFacts', d => {
+    const evidence = new Map<string, any[]>();
+    for (const r of d.db.prepare(`${EVIDENCE} ORDER BY e.rowid`).all())
+      evidence.set(String(r.task), [...(evidence.get(String(r.task)) ?? []), r]);
+    return {
+      texts: new Map<string, any>(
+        d.db
+          .prepare(TEXTS)
+          .all()
+          .map(r => [String(r.id), r])
+      ),
+      evidence
+    };
+  });
 export function shapeTask(p: Project, key: string, id: string, now = Date.now()): any {
   if (!p.reader) return null;
   const pl = plans(p).find(x => x.key === key);
@@ -2026,32 +2314,11 @@ export function shapeTask(p: Project, key: string, id: string, now = Date.now())
     if (!t) return null;
     const b = base(p),
       mine = b.attempts.filter(a => a.taskId === id && pl.chain.includes(a.planHash)),
-      // The bounded part of each prompt, cut in SQLite: the whole text never leaves the record.
-      texts = new Map(
-        d.db
-          .prepare(
-            `SELECT id, substr(json_extract(value,'$.prompt'),1,${PROMPT_MAX}) prompt, length(json_extract(value,'$.prompt')) n,
-               json_extract(value,'$.direction') direction, json_extract(value,'$.team.how') how, json_extract(value,'$.result') result,
-               json_extract(value,'$.resolution') resolution
-             FROM records WHERE kind='attempt' AND json_extract(value,'$.taskId')=?`
-          )
-          .all(id)
-          .map(r => [String(r.id), r])
-      ),
-      // The check results of every round, with a bounded end of each output. The file list beside them is never read.
-      evidence = d.db
-        .prepare(
-          `SELECT json_extract(e.value,'$.attemptId') att, json_extract(e.value,'$.passed') passed,
-             (SELECT json_group_array(json_object('id',json_extract(r.value,'$.id'),'exitCode',json_extract(r.value,'$.exitCode'),
-               'timedOut',json_extract(r.value,'$.timedOut'),'ms',coalesce(json_extract(r.value,'$.ms'),json_extract(r.value,'$.elapsedMs')),
-               'spawnError',json_extract(r.value,'$.spawnError'),
-               'out',substr(json_extract(r.value,'$.stdout'),-2000),'outN',length(json_extract(r.value,'$.stdout')),
-               'err',substr(json_extract(r.value,'$.stderr'),-2000),'errN',length(json_extract(r.value,'$.stderr'))))
-              FROM json_each(e.value,'$.results') r) results
-           FROM records e WHERE e.kind='evidence' AND json_extract(e.value,'$.taskId')=? ORDER BY e.rowid`
-        )
-        .all(id)
-        .filter(r => mine.some(a => a.id === r.att)),
+      { kept } = stepFacts(p),
+      // Asked for this task alone; a snapshot, which shapes every task, reads them all in one pass first (taskFacts).
+      all = p.cache.get('taskFacts') as ReturnType<typeof taskFacts> | undefined,
+      texts = all ? all.texts : attemptTexts(d, id),
+      evidence = (all ? (all.evidence.get(id) ?? []) : evidenceRows(d, id)).filter(r => mine.some(a => a.id === r.att)),
       checksOf = (att: string) => {
         const e = evidence.filter(r => r.att === att).at(-1);
         if (!e) return null;
@@ -2108,9 +2375,8 @@ export function shapeTask(p: Project, key: string, id: string, now = Date.now())
               : null,
           result: verdictOf(result),
           resultKept: !!result,
-          told: b.inbox
-            .filter(e => e.attemptId === a.id)
-            .map(e => ({ type: str(e.type, 40), time: str(e.time, 40), reason: str(e.reason, 300) })),
+          // What the run came to: the same answer the plan screen gives for it.
+          came: outcomeOf(b, a, t, kept),
           resolution:
             res && typeof res === 'object'
               ? { as: str(res.as, 20), basis: str(res.basis, 20), reason: str(res.reason, 800) }
@@ -2120,7 +2386,7 @@ export function shapeTask(p: Project, key: string, id: string, now = Date.now())
       if (a.kind === 'execute' || !rounds.length) rounds.push({ n: rounds.length + 1, runs: [row] });
       else rounds.at(-1).runs.push(row);
     }
-    const all = t.changedAll && typeof t.changedAll === 'object' ? t.changedAll : null,
+    const since = t.changedAll && typeof t.changedAll === 'object' ? t.changedAll : null,
       w = stopped(b, t) && pl.current ? taskWait(d, b, t, pl.key) : null,
       commit = d.get('delivery', pl.root)?.tasks?.[id];
     return {
@@ -2149,13 +2415,13 @@ export function shapeTask(p: Project, key: string, id: string, now = Date.now())
       reportCheck: t.reportCheck
         ? { unreported: list(t.reportCheck.unreported, 50, 300), notChanged: list(t.reportCheck.notChanged, 50, 300) }
         : null,
-      ...(all
+      ...(since
         ? {
             changedAll: {
-              names: list(all.files, 200, 300),
-              more: Number(all.more) || 0,
-              outsidePlan: list(all.outsidePlan, 100, 300),
-              unreported: list(all.unreported, 100, 300)
+              names: list(since.files, 200, 300),
+              more: Number(since.more) || 0,
+              outsidePlan: list(since.outsidePlan, 100, 300),
+              unreported: list(since.unreported, 100, 300)
             }
           }
         : {}),
@@ -2212,12 +2478,16 @@ export async function serve(o: { files: string[]; port?: number; trust?: boolean
     files = { 'index.html': asset('index.html'), 'view.css': asset('view.css'), 'view.js': asset('view.js') },
     fonts = new Map(FONTS.map(f => [f, readFileSync(join(HERE, f))]));
   let port = 0,
-    version = 0;
+    version = 0,
+    // A read that met a lock: the next look tells the page to read again, whether or not the record changed meanwhile.
+    again = false;
   const look = () => {
     let changed = false;
     for (const p of ps) changed = refresh(p) || changed;
-    if (changed) version++;
-    return changed;
+    if (changed || again) version++;
+    const tell = changed || again;
+    again = false;
+    return tell;
   };
   look();
   const send = (
@@ -2283,19 +2553,29 @@ export async function serve(o: { files: string[]; port?: number; trust?: boolean
       req.on('close', () => streams.delete(res));
       return;
     }
-    look();
+    // Timer ticks tell the streams; a look made for a request must not swallow a change they have not been told.
+    if (look()) for (const s of streams) s.write(`data: ${version}\n\n`);
+    const p = b === 'p' ? ps.find(x => x.slug === c) : undefined;
     try {
       if (b === 'home' && path.length === 2) return json(res, { v: version, ...shapeHome(ps) });
-      const p = ps.find(x => x.slug === c);
       if (b !== 'p' || !p) return json(res, null);
       if (path.length === 3) return json(res, { v: version, ...shapeProject(p) });
-      if (dd === 'plan' && path.length === 5) return json(res, shapePlan(p, e) ?? (p.reader ? null : shapeProject(p)));
-      if (dd === 'plan' && f === 'task' && path.length === 7) return json(res, shapeTask(p, e, g));
+      // A project that cannot be read answers each of its addresses with itself: the page then says why, on that screen.
+      if (dd === 'plan' && path.length === 5) return json(res, p.reader ? shapePlan(p, e) : shapeProject(p));
+      if (dd === 'plan' && f === 'task' && path.length === 7)
+        return json(res, p.reader ? shapeTask(p, e, g) : shapeProject(p));
       return json(res, null);
     } catch (err: any) {
-      // The record was written under the read, or is held: said once, and the page keeps what it showed.
-      if (/locked|busy/i.test(String(err?.message)))
+      // The record was written under the read, or is held: said once, the page keeps what it showed, and it is told to read again.
+      if (/locked|busy/i.test(String(err?.message))) {
+        again = true;
         return send(res, 503, 'application/json; charset=utf-8', '{"error":"locked"}');
+      }
+      // A record that opened and cannot be read further: its own screen says the cause, as the home screen does.
+      if (p) {
+        broken(p, err);
+        return json(res, shapeProject(p));
+      }
       return send(
         res,
         500,
@@ -2371,13 +2651,15 @@ export function bundle(ps: Project[], now = Date.now()): any {
   for (const p of ps) {
     const plansOut: any = {};
     try {
-      if (p.reader)
+      if (p.reader) {
+        taskFacts(p);
         for (const pl of plans(p)) {
           const plan = shapePlan(p, pl.key, now),
             tasks: any = {};
           for (const t of plan?.tasks ?? []) tasks[t.id] = shapeTask(p, pl.key, t.id, now);
           plansOut[pl.key] = { plan, tasks };
         }
+      }
       projects[p.slug] = { project: shapeProject(p, now), plans: plansOut };
     } catch (e) {
       broken(p, e);
