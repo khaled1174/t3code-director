@@ -2,7 +2,7 @@
 // through the very function `watch` calls and read what the owner's notify program received ("the receiver is the oracle").
 import { spawnSync } from 'node:child_process';
 import { basename } from 'node:path';
-import { byMandate, Director } from './director.ts';
+import { byMandate, Director, isHeld } from './director.ts';
 
 /** The program that tells the owner. Theirs if they gave one; on macOS a system notification; elsewhere none until they give one. */
 export function ownerCommand(cfg: any): string[] | null {
@@ -143,3 +143,106 @@ export const PR_STATE: Record<string, string> = { open: 'مفتوح', closed: '�
 // which branch it was merged and that the director does not count it as delivered.
 export const prSaid = (s: any) =>
   `${s.pr}${s.prState === 'merged' ? ` (مدموج في ${s.prMergedInto ?? 'فرع لم يذكره gh'} عند آخر قراءة؛ ${s.prDelivered ? `فيه كل ما تحقق منه المدير${s.prForeign ? `، ومعه تثبيت لم يتحقق منه المدير (${String(s.prForeign).slice(0, 12)})` : ''}` : 'لا يعدّه المدير مُسلَّمًا'})` : s.prState && PR_STATE[s.prState] ? ` (${PR_STATE[s.prState]} عند آخر قراءة)` : ''}`;
+
+// v0.17.0: moved here unchanged from src/cli.ts, so that the report and the interface (src/view.ts) give one answer.
+// What the owner can do next for each reason. A state with no listed exit is a bug.
+export const EXIT: Record<string, string> = {
+  delivery_unknown:
+    'اقرأ الجلسة في T3 أولًا: إن وصلت المهمة → resolve --task ID --as stopped|finished --reason "…"؛ إن لم تصل → --as not-delivered (يُقبل فقط إذا أثبت T3 الغياب، وإلا أضف --unverified فيُسجَّل قرارك أنت)',
+  newer_or_missing_run: 'resolve --task ID --as finished|stopped --reason "…"',
+  run_unknown: 'resolve --task ID --as finished|stopped --reason "…"',
+  idle_without_result: 'resolve --task ID --as finished|stopped --reason "…"',
+  subagents_unknown:
+    'لم يستطع السجل أن يثبت أن أحدًا لم يعد يكتب في المشروع لهذه المهمة، والسبب في التفاصيل: جلسة وكيل فرعي لم تُقرأ، أو سجل جلسة المنسّق أطول مما يُقرأ أو لم يُجب T3 عند قراءته، أو قائمة الوكلاء في التقرير ليست قائمة جلسات. يُعاد النظر تلقائيًا في كل دورة. افتح جلسة المنسّق وجلسات وكلائه في T3: إن كان وكيل يعمل أو يسأل فانتظر، والمتابعة تكمل وحدها؛ إن انتهى الجميع → resolve --task ID --as finished --reason "..." (يُقرأ التقرير وتبدأ الفحوص)، أو --as stopped إن توقف العمل. يُسجَّل ذلك قرارك أنت لا تحققًا من T3، ويُرفض ما دام T3 يُظهر أحدًا يعمل',
+  ended_without_result:
+    'انتهى دور المنسّق بلا تقرير ولم يوقظه T3 بعد. افتح جلسته وجلسات وكلائه الفرعيين في T3: إن كان وكيل فرعي ما زال يعمل فانتظر، والمتابعة تكمل تلقائيًا حين يصل التقرير؛ إن انتهى العمل ولم يُكتب تقرير → resolve --task ID --as finished|stopped --reason "…"',
+  team_unavailable:
+    'وكيل أو موديل أو مستوى جهد اخترته غير متاح للمنسّق. قل للمدير ماذا يستخدم بدله (يسجّله بـteam)، ثم retry --task ID',
+  input_required: 'الوكيل توقف ينتظر إجابتك داخل جلسته في T3. افتح الجلسة وأجب؛ المتابعة تكمل تلقائيًا بعدها',
+  unrecognized_status:
+    'T3 يعرض حالة لا يعرفها المحرك (في التفاصيل) وقد طال بقاؤها. افتح الجلسة: إن كانت تعمل فانتظر؛ إن توقفت → resolve --task ID --as stopped|finished --reason "…"',
+  run_unavailable: 'T3 غير مقروء الآن؛ يُعاد تلقائيًا، وإن طال: resolve',
+  receipt_unavailable: 'T3 غير مقروء الآن؛ يُعاد تلقائيًا، وإن طال: resolve',
+  transport_unavailable: 'retry --task ID بعد عودة T3',
+  source_drift: 'accept --task ID --reason "…" بعد مراجعة الملفات المذكورة، أو abandon',
+  protected_changed: 'accept --task ID --reason "…" بعد مراجعة الفرق، أو abandon',
+  git_changed:
+    'المنفّذ غيّر Git (commit أو فرع) والمطلوب ألا يمسّه. راجع ما في التفاصيل: accept --task ID --reason "…" إن قبلته (تُعاد الفحوص والمراجعة)، أو أعِد Git كما كان بيدك ثم accept، أو abandon',
+  review_inconclusive: 'retry --task ID بعد تمكين المراجع من التحقق',
+  repair_limit: 'abandon --reason "…" ثم خطة جديدة بحدود أو مهمة أضيق',
+  repair_limit_acceptable:
+    'إن قبل المالك العمل كما هو وملاحظة المراجع مسجّلة: accept --task ID --reason "…" (الفحوص الآلية ناجحة)؛ أو abandon --reason "…" ثم خطة جديدة بحدود أو مهمة أضيق',
+  run_limit: 'abandon --reason "…" ثم خطة جديدة',
+  run_limit_acceptable:
+    'إن قبل المالك العمل كما هو وملاحظة المراجع مسجّلة: accept --task ID --reason "…" (الفحوص الآلية ناجحة)؛ أو abandon --reason "…" ثم خطة جديدة',
+  delivery_blocked:
+    'التسليم (Git) متوقف للسبب المذكور، ولم يضِع عمل ولم تتغير حالة أي مهمة بسببه. يصلح المالك السبب بيده (المحرّك لا يرمي عملًا ولا يعيد كتابة التاريخ)، ثم: ./director deliver — يثبّت أو يدفع ما بقي ويعيد المهمة إلى ما كانت عليه',
+  quota: 'retry --task ID بعد توفر الحصة',
+  external: 'retry --task ID بعد زوال العائق الخارجي',
+  check_environment: 'retry --task ID بعد إصلاح بيئة الفحص',
+  check_interrupted: 'retry --task ID',
+  check_process_unresolved: 'انتظر سكون عملية الفحص ثم tick',
+  cancelled: 'retry --task ID',
+  invalid_or_failed_result: 'retry --task ID',
+  invalid_result: 'retry --task ID',
+  provider_error: 'retry --task ID',
+  // v0.15.0: the stops of a mandate. HASH is the plan (or the added tasks) that waits; ID is the decider's run.
+  mandate_decision:
+    'القرار للمالك: اعرض عليه ملخص الخطة (plan-show) والأسباب أعلاه؛ إن وافق: approve --hash HASH --owner-said "…"؛ وإن أراد تغييرًا: نسخة معدّلة بـ plan --file (أو amend) تُعرض عليه أيضًا؛ وإن لم يُردها: abandon --reason "…" --owner-said "…"',
+  mandate_no_judgement:
+    'لم يُصدر المقرِّر حكمًا بعد كل المحاولات، فالقرار للمالك: approve --hash HASH --owner-said "…" إن وافق على الخطة بنفسه؛ أو، بعد زوال السبب، mandate --grant --owner-said "…" بكلماته ثم decide',
+  mandate_suspended:
+    'أعِد للجلستين عزلهما في T3 (auto) ويكمل العمل وحده؛ أو mandate --grant --machine-isolated --owner-said "…" إن قال المالك إن الوكلاء على جهاز خاص بهم؛ أو approve --hash HASH --owner-said "…" إن وافق على الخطة بنفسه',
+  mandate_not_active:
+    'مضت هذه الخطة بالتفويض، والتفويض ليس ساريًا الآن، فلا يُرسل شيء. القرار للمالك: approve --hash HASH --owner-said "…"، أو mandate --grant --owner-said "…"، أو abandon --reason "…"',
+  mandate_back:
+    'على المدير أن يصلح ما ذُكر ويقدّم نسخة معدّلة: plan --file (أو amend --file)؛ وإن كان السبب خارج الخطة وزال: decide. وإن رأى المالك أن الخطة صحيحة كما هي: approve --hash HASH --owner-said "…"',
+  mandate_applying:
+    'أجاز القرار الخطة ولا يمكن تنفيذ اعتمادها للسبب المذكور، ويُعاد وحده في كل دورة. أصلح السبب (جلسة لا يقرؤها T3: افتحها، أو session-retire ثم session-add) ثم collect؛ أو approve --hash HASH --owner-said "…" إن وافق المالك على الخطة بنفسه',
+  mandate_waits:
+    'تنتظر القرار: decide (يطلبه المدير)؛ أو approve --hash HASH --owner-said "…" إن وافق المالك على الخطة بنفسه',
+  mandate_publish:
+    'اكتمل العمل وثُبّت هنا، ولا يُدفع شيء للسبب المذكور. القرار للمالك: approve --hash HASH --owner-said "…" إن وافق على الخطة بنفسه، أو mandate --grant --owner-said "…"، ثم deliver؛ أو يبقى العمل على فرعه هنا',
+  mandate_stopped: 'أوقف المالك العمل، فلا يُقرَّر شيء حتى يقول: resume',
+  decision_unsettled:
+    'افتح جلسة المراجع في T3: إن كانت تسأل فأجب، وإن كانت تعمل فانتظر؛ وإن توقفت أو لم تعد تُقرأ → resolve --attempt ID --as stopped --reason "…" (وإن لم تصلها الرسالة: --as not-delivered)، ثم decide',
+  // v0.16.0: what waits for the owner under a mandate. ENTRY is an entry of ./director list, QUESTION a question, STAGE a stage.
+  held: 'محجوزة لقرار المالك: استُنفدت إصلاحاتها وفحوصها الآلية ناجحة، وبقية المهام تمضي. list --decide ENTRY --keep --owner-said "…" ليأخذ عملها كما هو، أو --fix ليُعاد في مهمة جديدة؛ أو abandon --reason "…" لإنهاء الخطة كلها',
+  held_failing:
+    'محجوزة لقرار المالك: استُنفدت إصلاحاتها وفحوصها الآلية لا تنجح، وبقية المهام تمضي. list --decide ENTRY --fix --owner-said "…" ليُعاد عملها في مهمة جديدة، أو --keep لتُترك خارج الخطة مع ما يعتمد عليها؛ أو abandon --reason "…"',
+  taking_back:
+    'أخذها المالك كما هي: يعيد المحرّك عملها إلى المشروع ويشغّل فحوصها الآلية وحده ← collect. إن فشلت أو تعارض عملها مع ما بعده عادت إلى قائمته',
+  question: 'سؤال من المدير للمالك: list --answer QUESTION --owner-said "…"',
+  exit_rounds:
+    'لم تنجح فحوص نهاية المرحلة بعد كل الجولات، أو لم يمكن الحكم بها: list --answer QUESTION --owner-said "…" فيُكمل المدير بجولات جديدة؛ أو main-plan --close STAGE --evidence "…" --owner-said "…" إن رأى المالك أنها انتهت؛ أو خطة رئيسية معدّلة',
+  stage_close:
+    'نجحت فحوص المرحلة وإقفالها للمالك: main-plan --close STAGE --evidence "…" --owner-said "…"؛ وإن أراد عملًا آخر فيها فهو الخطة التالية للمرحلة',
+  exit_check_process:
+    'فحص من فحوص نهاية المرحلة ترك عملية ما زالت تعمل. أوقفها بيدك (رقم مجموعتها في الإشعار) أو انتظر انتهاءها، ثم tick أو collect؛ تُعاد الفحوص وحدها',
+  list_fix:
+    'قرر المالك إصلاحها ولم تأخذها مهمة بعد: على المدير أن يضيف مهمة فيها "answers": ["ENTRY"] في الخطة التالية أو بـ amend',
+  manager_next:
+    'اكتملت الخطة والمرحلة مفتوحة: على المدير أن يكتب الخطة التالية (plan --file). إن سكت: افتح جلسته؛ أو pause، أو mandate --revoke --owner-said "…"'
+};
+/** The exit for a stopped task, with `ID` where its id goes; '' when it has none to show. A reason the table does not know (a worker's own words) is still retryable once quiescent. */
+export function exitHint(t: any, d?: Director): string {
+  if (t.state === 'abandoned') return '';
+  // v0.13.3 (B.2): whether accept is offered is one answer (acceptOffer), the same the run line gives.
+  const hint =
+    (isHeld(t)
+      ? (d?.acceptOffer(t) ? EXIT.held : EXIT.held_failing).replace(/ENTRY/g, t.entry)
+      : t.reason === 'repair_limit' && d?.acceptOffer(t)
+        ? EXIT.repair_limit_acceptable
+        : t.reason === 'run_limit' && d?.acceptOffer(t)
+          ? EXIT.run_limit_acceptable
+          : undefined) ??
+    (Object.hasOwn(EXIT, t.reason ?? '') ? EXIT[t.reason] : undefined) ??
+    (t.state === 'delivery_unknown'
+      ? EXIT.delivery_unknown + ' (إن لم تُحسم تلقائيًا)'
+      : ['blocked_external', 'awaiting_owner'].includes(t.state)
+        ? t.quiescent
+          ? 'retry --task ID'
+          : 'ينتظر سكون عمل جارٍ؛ إن طال: resolve --task ID'
+        : '');
+  return hint;
+}
