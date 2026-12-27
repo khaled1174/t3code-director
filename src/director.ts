@@ -1692,11 +1692,13 @@ export class Director {
         forNext = !live && change.task === undefined;
       if (forNext && !next) {
         const { tasks, chosenFor, ...whole } = main;
-        if (this.get('plan') && (Object.keys(whole).length || Object.keys(tasks ?? {}).length))
+        if (!this.liveMandate() && this.get('plan') && (Object.keys(whole).length || Object.keys(tasks ?? {}).length))
           this.event('team_not_carried_over', { team: whole, tasks: Object.keys(tasks ?? {}), from: hash, by: null });
       }
+      // v0.15.0: under a mandate the team on record carries over, so a change of one part of it leaves the rest as the owner chose it.
+      const m = this.liveMandate();
       const t: any = forNext
-        ? { ...(next ?? {}), tasks: {} }
+        ? { ...(next ?? (m ? m.team : {})), tasks: {} }
         : { ...main, tasks: { ...(main.tasks ?? {}) }, chosenFor: hash };
       if (change.task !== undefined) {
         if (change.coordinator !== undefined || change.reviewer !== undefined)
@@ -1730,7 +1732,6 @@ export class Director {
         this.put('team', 'main', { tasks: {}, chosenFor: hash });
       this.put('team', forNext ? 'next' : 'main', t);
       // v0.15.0: who works is still the owner's to change; the mandate is bound to their last word on it.
-      const m = this.liveMandate();
       if (m && change.task === undefined)
         this.put('mandate', 'main', { ...m, team: this.wholeTeam(t), models: this.boundModels() });
       this.event('team_changed', {
@@ -2419,8 +2420,19 @@ export class Director {
       const am = this.amendment();
       if (by.via === 'mandate') this.mandateMay(hash, by.decision);
       else this.answerDecisions(x => x.planHash === hash, 'approved');
+      // v0.15.0: told in the same step as it is done: stopped between the two, the manager would never hear of it.
+      const tell = () =>
+        by.via === 'mandate' &&
+        this.eventOnce(`mandate-approved:${by.decision}`, {
+          taskId: null,
+          type: 'decision',
+          reason: 'mandate_approved',
+          mandate: true,
+          approves: hash
+        });
       if (am && am.hash === hash) {
         this.applyAmendment(am, by);
+        tell();
         return;
       }
       if (this.get('plan')?.hash !== hash) throw new Error('plan hash mismatch');
@@ -2434,6 +2446,7 @@ export class Director {
       }
       this.put('control', 'main', { paused: false, approved: hash });
       this.event('plan_approved', { hash, via: by.via, ...approvalSaid(by) });
+      tell();
     });
   }
   pause() {
@@ -4985,6 +4998,7 @@ export class Director {
       for (const e of this.all('inbox').filter(
         e =>
           ['needs_owner', 'awaiting_owner'].includes(e.type) &&
+          e.reason !== 'mandate_suspended' && // about the sessions, not about this plan: the next plan would wait and nobody would know
           this.planOf(e) === plan.hash &&
           (['pending', 'unknown'].includes(e.notification) || !e.ownerNotified)
       ))
@@ -5069,7 +5083,10 @@ export class Director {
         !['superseded', 'unattributed'].includes(e.notification) &&
         this.planOf(e) === current &&
         !(e.type === 'plan_complete' && open) &&
-        (!cfg.since || String(e.time) >= cfg.since || ['runs_short', 'delivery_blocked'].includes(e.reason))
+        (!cfg.since ||
+          String(e.time) >= cfg.since ||
+          ['runs_short', 'delivery_blocked'].includes(e.reason) ||
+          (!!e.mandate && e.type === 'needs_owner')) // v0.15.0: the same: mandateOver says when its need is over
     );
   }
   // v0.12.4 (B): a receipt: the notice was sent (or tried) before this write; an upgrade that began since does not refuse its record.
@@ -5405,6 +5422,12 @@ export class Director {
           `Your move: ${am.added.join(', ')} ${am.added.length > 1 ? 'are' : 'is'} added to the plan and ${am.added.length > 1 ? 'wait' : 'waits'} for the owner's approval. Show them the summary \`./director amend\` printed; when they say yes, record it with \`./director approve --hash ${am.hash} --owner-said "<their words>"\`.` +
           guideSaid('start')
         );
+      const held = this.publishHeld();
+      if (held)
+        return `Your move: the plan is complete and its work is committed here, and nothing is pushed: ${held}.${guideSaid('stops')}`;
+      const stage = this.mandate()?.state === 'active' ? currentStage(this.mainPlan()!) : null;
+      if (stage)
+        return `Your move: the plan is complete, and the mandate goes on: stage ${stage.id} is open until the owner closes it. Read the account in \`./director report\`. When the stage's exit condition is met ("${clip(stage.exit, 300)}"), show the owner the evidence and ask whether to close it; that is theirs. When it is not, draft the next plan of this stage now, for what it still lacks, and submit it with \`./director plan --file <file>\`: it is decided under the mandate, with no question to the owner.${guideSaid('run')}`;
       return (
         'Your move: the plan is complete. Give the owner the final account from `./director report`, whose line for each task says how it was verified (machine checks and a review, a review only, checks only, or accepted by the owner): read the kind of verification from the record before you describe a result.' +
         guideSaid('run')
@@ -5693,6 +5716,15 @@ export class Director {
     }
     return null;
   }
+  /** A fingerprint of where a remote points now. The address itself is never kept or shown: it can hold a token. */
+  private repoOf(remote: string | undefined): string | undefined {
+    const url = remote && G.remoteUrl(this.binding().root, remote);
+    return url ? sha256(url).slice(0, 16) : undefined;
+  }
+  /** What the owner agreed to, as one value: a decision holds only while this is what its decider was shown. */
+  private agreedNow(m: Mandate): string {
+    return digest({ mainPlan: m.mainPlan, team: m.team, models: m.models, delivery: m.delivery });
+  }
   /** Does any part of the plan in force go on by the mandate alone? */
   underMandate(): boolean {
     if (!this.get('mandate')) return false;
@@ -5793,6 +5825,23 @@ export class Director {
       ? `the mandate is suspended (${m.why}), and it goes on by itself once those sessions are isolated again. Otherwise ${own}`
       : `this plan went on under the mandate, which ${m.state === 'revoked' ? 'the owner revoked' : m.state === 'shadow' ? 'is in shadow now' : `has ended (${m.why})`}: ${own}`;
   }
+  /**
+   * A pull request is work leaving the machine: a plan that went on under the mandate is pushed only while the mandate stands and the remote is
+   * the repository it was given for. Why it is held, or null. The commits on the branch here go on: they are how the work is kept.
+   */
+  publishHeld(): string | null {
+    const p = this.get('plan');
+    if (p?.spec.delivery?.mode !== 'pr' || !this.underMandate() || this.deliveryRecord()?.state !== 'active')
+      return null;
+    const m = this.mandate()!,
+      why =
+        this.mandateHoldSaid() ??
+        (this.repoOf(p.spec.delivery.remote) === m.delivery.repo
+          ? null
+          : `${m.delivery.remote} no longer names the repository it named when the owner gave the mandate: the owner puts its address back, or approves this plan themselves (\`./director approve --hash ${p.hash} --owner-said "<their words>"\`)`);
+    if (!why || !this.currentTasks().every(t => SETTLED.includes(t.state))) return null;
+    return this.owed(this.deliveryRecord(), sha256(this.prBody())).any ? why : null;
+  }
   private async mandateHolds(adapter: Adapter): Promise<string | null> {
     const m = this.mandate();
     if (m && ['active', 'suspended'].includes(m.state)) await this.isolation(adapter);
@@ -5844,7 +5893,9 @@ export class Director {
           ...(o.machineIsolated ? { machineIsolated: true } : {}),
           delivery: {
             mode: d.mode,
-            ...(d.mode === 'pr' ? { remote: d.remote, base: d.base ?? null, draft: !!d.draft } : {})
+            ...(d.mode === 'pr'
+              ? { remote: d.remote, base: d.base ?? null, draft: !!d.draft, repo: this.repoOf(d.remote) }
+              : {})
           },
           team,
           models: this.boundModels(),
@@ -5902,6 +5953,17 @@ export class Director {
   private lastDecision(hash: string): any {
     return this.all('decision').findLast(x => x.planHash === hash) ?? null;
   }
+  /**
+   * The decision that stands for this plan now. One in shadow decided nothing once the mandate is given for real; one that judged nothing, or
+   * that only came while no mandate was in force, is over when the owner gives the mandate again.
+   */
+  standing(hash: string): any {
+    const d = this.lastDecision(hash),
+      m = this.mandate();
+    if (!d || (d.shadow && m?.state !== 'shadow')) return null;
+    const empty = d.noJudgement || (d.outcome === 'owner' && !d.held && !M.failedOf(d.criteria).length);
+    return empty && d.grant !== m?.id ? null : d;
+  }
   /** The decider's run in flight, or null. */
   decidingRun(): any {
     return this.all('attempt').find(a => a.kind === 'decide' && UNSETTLED.includes(a.state)) ?? null;
@@ -5917,10 +5979,14 @@ export class Director {
   private wantDecision(hash: string, spec: any, replaces: string | null) {
     if (!this.get('mandate')) return;
     // A question the owner has not answered passes to the version that takes its place: it is not decided around them.
-    const held =
-      !!replaces &&
-      (!!this.get('decision-wanted', replaces)?.held ||
-        this.all('decision').some(x => x.planHash === replaces && x.outcome === 'owner' && !x.owner && !x.shadow));
+    // One that only came from a decider that never answered is over with a new grant, as `standing` says.
+    const asked = replaces ? this.standing(replaces) : null,
+      held =
+        !!replaces &&
+        (!!this.get('decision-wanted', replaces)?.held ||
+          (asked?.outcome === 'owner' && !asked.owner && !asked.shadow)),
+      until =
+        replaces && (this.get('decision-wanted', replaces)?.heldUntil ?? (asked?.noJudgement ? asked.grant : null));
     if (replaces) this.answerDecisions(x => x.planHash === replaces, 'refused');
     if (!this.liveMandate()) return;
     this.put('decision-wanted', hash, {
@@ -5930,7 +5996,7 @@ export class Director {
       at: this.stamp(),
       state: 'wanted',
       tries: 0,
-      ...(held ? { held: true } : {})
+      ...(held ? { held: true, ...(until ? { heldUntil: until } : {}) } : {})
     });
   }
   /** The blocking findings of a stage that were never put right and put security or data at risk, or did not say what they put at risk. */
@@ -5992,14 +6058,21 @@ export class Director {
     ]);
     const repo = x.added ? [] : (this.deliveryPreflight({ fetch: true })?.problems ?? []);
     fail('reversible', [
-      ...M.deliveryProblems(x.spec.delivery, m.delivery),
+      ...M.deliveryProblems(x.spec.delivery, m.delivery, {
+        amendment: !!x.added,
+        repo: m.delivery.mode === 'pr' ? this.repoOf(m.delivery.remote) : undefined
+      }),
       ...repo.map(p => `delivery cannot start from this repository: ${p}`)
     ]);
     const tasks = x.added ? x.spec.tasks.filter((t: any) => x.added!.includes(t.id)) : x.spec.tasks,
       size = this.decisionPrompt(x, 'x'.repeat(36), out).length;
     if (
       !fail('checked', [
-        ...M.uncheckedWork(x.spec, tasks, this.binding().root, matcher(x.spec.protectedPaths ?? []), !!x.added),
+        ...M.uncheckedWork(x.spec, tasks, this.binding().root, matcher(x.spec.protectedPaths ?? []), !!x.added, () =>
+          G.git(this.binding().root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
+            .out.split('\0')
+            .filter(Boolean)
+        ),
         ...(size > T3_MESSAGE_MAX - 4000 // what the settled criteria add
           ? [
               `the plan is too long for the decider to read whole (about ${size} characters, and T3 takes ${T3_MESSAGE_MAX}): split it`
@@ -6124,6 +6197,7 @@ export class Director {
         mainPlan: m.mainPlan,
         ...o
       };
+    if (o.attemptId && !o.noJudgement) d.agreed = this.get('decision-wanted', x.hash).agreed;
     this.put('decision', d.id, d);
     this.put('decision-wanted', x.hash, { ...this.get('decision-wanted', x.hash), state: 'decided', stuck: null });
     this.event('decision_taken', {
@@ -6162,20 +6236,28 @@ export class Director {
     if (!x) throw new Error('nothing waits for a decision: no plan and no added tasks wait for approval');
     if (this.ownerStopped())
       throw new Error('the owner stopped the work, and nothing is decided until they say so: ./director resume');
-    const last = this.lastDecision(x.hash);
+    const last = this.standing(x.hash);
     if (last?.outcome === 'go' && !last.shadow && !last.owner) {
       await this.approveDecided(adapter);
+      const now = this.lastDecision(x.hash);
       return this.get('control')?.approved === x.hash
         ? { state: 'approved', decision: last }
-        : { state: 'waiting', decision: this.lastDecision(x.hash), why: this.mandateHoldSaid() ?? undefined };
+        : {
+            state: now.outcome === 'back' ? 'back' : 'waiting',
+            decision: now,
+            why: (this.mandate()?.state === 'suspended' && this.mandateHoldSaid()) || undefined
+          };
     }
-    // The same text is not judged twice: that would be asking until the answer pleases. A decision in shadow decided nothing.
-    const judged = last && !last.noJudgement && !(last.shadow && m.state !== 'shadow');
-    if (judged && !(last.outcome === 'back' && M.failedOf(last.criteria).every(([, v]) => v.by === 'code')))
+    // The same text is not judged twice: that would be asking until the answer pleases.
+    if (
+      last &&
+      !last.noJudgement &&
+      !(last.outcome === 'back' && M.failedOf(last.criteria).every(([, v]) => v.by === 'code'))
+    )
       throw new Error(
         `this very plan was decided already (${last.id}, ${last.held ? "the owner's question" : `outcome ${last.outcome}`})${M.failedOf(last.criteria).length ? `: ${M.reasons(last.criteria).join('; ')}` : ''}. Submit a changed version, or the owner approves it`
       );
-    if (last?.noJudgement && last.grant === m.id)
+    if (last?.noJudgement)
       throw new Error(
         `the decider gave no judgement in ${M.DECIDER_TRIES} runs, and it is the owner's question now: ./director report names the exits`
       );
@@ -6188,7 +6270,9 @@ export class Director {
         throw new Error('a machine check is running; the decider is asked after it');
     };
     free();
-    const was = this.get('decision-wanted', x.hash),
+    // `shadow` is of the run it was asked for, never of the next one.
+    const { shadow: _, ...was } = this.get('decision-wanted', x.hash) ?? ({} as any),
+      before = this.lastDecision(x.hash)?.id ?? null,
       want = {
         id: x.hash,
         planHash: x.hash,
@@ -6197,9 +6281,10 @@ export class Director {
         state: 'wanted',
         ...was,
         // A new grant, and a decision already taken, start the count of the decider's tries again.
-        tries: was?.grant === m.id && was.after === (last?.id ?? null) ? was.tries : 0,
+        tries: was.grant === m.id && was.after === before ? was.tries : 0,
         grant: m.id,
-        after: last?.id ?? null
+        after: before,
+        agreed: this.agreedNow(m)
       },
       shadow = m.state === 'shadow';
     if (want.retryAt && this.now() < Date.parse(want.retryAt))
@@ -6215,6 +6300,7 @@ export class Director {
         if (
           now?.hash !== x.hash ||
           mm?.id !== m.id ||
+          this.agreedNow(mm) !== want.agreed ||
           mm.state !== (shadow ? 'shadow' : 'active') ||
           this.ownerStopped()
         )
@@ -6222,7 +6308,7 @@ export class Director {
         free();
       },
       who = { hash: x.hash, stage: x.spec.stage?.id ?? null };
-    if (want.held && !shadow)
+    if (want.held && (!want.heldUntil || want.heldUntil === m.id) && !shadow)
       return this.tx(() => {
         same();
         return {
@@ -6346,9 +6432,12 @@ export class Director {
       detail: [said]
     });
   }
-  /** Shadow: the owner may have approved the plan while its decider still ran, and the manager waits for that run to end. */
+  /** The owner may have approved the plan, or taken the mandate back, while the decider still ran, and the manager waits for that run to end. */
   private shadowOver(a: any) {
-    if (this.get('control')?.approved === this.get('plan')?.hash && !this.get('control')?.paused)
+    if (
+      !this.liveMandate() ||
+      (this.get('control')?.approved === this.get('plan')?.hash && !this.get('control')?.paused)
+    )
       this.eventOnce(`decision-over:${a.id}`, {
         attemptId: a.id,
         taskId: null,
@@ -6363,9 +6452,10 @@ export class Director {
     const stuck = (why: string, now = false) =>
       this.tx(() => {
         const cur = this.get('attempt', a.id),
-          st = cur.stuck?.why === why ? cur.stuck : { why, since: this.now() };
-        this.put('attempt', a.id, { ...cur, stuck: st });
-        if (now || this.now() - st.since >= this.stallMs)
+          was = cur.stuck?.why === why ? cur.stuck : { why, since: this.now() },
+          owner = !!was.owner || now || this.now() - was.since >= this.stallMs;
+        this.put('attempt', a.id, { ...cur, stuck: { ...was, ...(owner ? { owner } : {}) } });
+        if (owner)
           this.eventOnce(`decision-stuck:${a.id}:${digest(why).slice(0, 12)}`, {
             attemptId: a.id,
             taskId: null,
@@ -6472,7 +6562,7 @@ export class Director {
       ...(shadow ? { shadow } : {}),
       ...(mine ? { owner: 'approved' } : {})
     });
-    if (shadow || mine) this.shadowOver(a);
+    if (shadow || mine || !this.liveMandate()) this.shadowOver(a);
   }
   /** Inside the approval's transaction: may this decision approve this plan now? The last word before the mandate acts, whoever calls. */
   private mandateMay(hash: string, decision: string) {
@@ -6486,6 +6576,7 @@ export class Director {
       d.outcome !== 'go' ||
       d.shadow ||
       d.mainPlan !== m.mainPlan ||
+      d.agreed !== this.agreedNow(m) ||
       !M.CRITERIA.every(k => d.criteria[k]?.verdict === 'pass')
     )
       throw new Error('the mandate does not approve this plan');
@@ -6493,7 +6584,7 @@ export class Director {
   /** A plan all five conditions passed goes on: the isolation and the law's code are read again now, and the approval is the mandate's. Safe to call at any time. */
   private async approveDecided(adapter: Adapter) {
     const x = this.decisionTarget(),
-      d = x && this.lastDecision(x.hash);
+      d = x && this.standing(x.hash);
     if (!x || d?.outcome !== 'go' || d.shadow || d.owner || this.ownerStopped()) return;
     if (!['active', 'suspended'].includes(this.mandate()?.state ?? '')) return;
     if (
@@ -6502,8 +6593,15 @@ export class Director {
     )
       return;
     if (await this.isolation(adapter)) return;
-    const now = this.law(x),
-      failed = M.failedOf(now);
+    const now = this.law(x);
+    if (d.agreed !== this.agreedNow(this.mandate()!))
+      now.as_agreed = {
+        verdict: 'fail',
+        by: 'code',
+        evidence:
+          'the owner changed what is agreed (the main plan, the team or the delivery) after the decider was asked, so it is asked again: ./director decide'
+      };
+    const failed = M.failedOf(now);
     if (failed.length) {
       this.tx(() => {
         const back = {
@@ -6520,12 +6618,6 @@ export class Director {
       return;
     }
     this.approve(x.hash, { via: 'mandate', decision: d.id });
-    this.eventOnce(`mandate-approved:${d.id}`, {
-      taskId: null,
-      type: 'decision',
-      reason: 'mandate_approved',
-      mandate: true
-    });
   }
   private accessLookAt = -Infinity;
   /** The relay's part, and `collect`'s: takes up a suspended mandate, approves what was decided, reminds. It starts no run unless the engine leads. */
@@ -6536,7 +6628,7 @@ export class Director {
     try {
       if (
         m.state === 'suspended' &&
-        (x || this.currentTasks().some(t => !CLOSED.includes(t.state))) &&
+        (x || this.currentTasks().some(t => !CLOSED.includes(t.state)) || this.publishHeld()) &&
         this.now() - this.accessLookAt >= this.stallMs / 2
       ) {
         this.accessLookAt = this.now();
@@ -6549,7 +6641,7 @@ export class Director {
     }
     const now = this.decisionTarget(),
       want = now && this.get('decision-wanted', now.hash),
-      d = now && this.lastDecision(now.hash);
+      d = now && this.standing(now.hash);
     if (!now || this.decidingRun() || d?.outcome === 'owner' || this.mandate()?.state === 'suspended') return;
     if (this.all('attempt').some(a => UNSETTLED.includes(a.state))) return;
     if (advance && !d && !(want?.lastAt && this.now() - want.lastAt < this.stallMs)) {
@@ -6558,6 +6650,9 @@ export class Director {
         return;
       } catch (e: any) {
         if (e?.upgraded) throw e;
+        // Not asked (no reviewer session is free, an allowance is out): the reason is for the report, and it is tried again after a while.
+        const w = this.get('decision-wanted', now.hash);
+        if (w) this.put('decision-wanted', now.hash, { ...w, last: clip(e.message, 500), lastAt: this.now() });
       }
     }
     if (d?.shadow || this.mandate()?.state === 'shadow') return;
@@ -6581,6 +6676,8 @@ export class Director {
     const m = this.mandate();
     if (e.reason === 'mandate_suspended') return m?.state !== 'suspended' || m.suspensions !== e.n;
     if (e.reason === 'mandate_resumed') return m?.state !== 'active';
+    if (e.approves)
+      return this.get('control')?.approved !== this.get('plan')?.hash || !this.chain().includes(e.approves);
     if (e.reason === 'decision_unsettled') return !UNSETTLED.includes(this.get('attempt', e.attemptId)?.state);
     if (e.decides) return this.decisionTarget()?.hash !== e.decides || !this.liveMandate();
     return false;
@@ -6589,10 +6686,9 @@ export class Director {
   decisionPending(): boolean {
     if (!this.get('mandate') || this.ownerStopped()) return false;
     if (this.decidingRun()) return true;
+    if (this.mandate()!.state === 'suspended' && this.publishHeld()) return true;
     const x = this.decisionTarget();
-    return (
-      !!x && ['active', 'suspended'].includes(this.mandate()!.state) && this.lastDecision(x.hash)?.outcome !== 'owner'
-    );
+    return !!x && ['active', 'suspended'].includes(this.mandate()!.state) && this.standing(x.hash)?.outcome !== 'owner';
   }
   /** Notices about the mandate that the manager or the owner has still to be given. */
   mandateOwes(): boolean {
@@ -6610,7 +6706,7 @@ export class Director {
       x = this.decisionTarget();
     // In shadow the owner is asked at once; only what is sent after their yes waits for that run.
     if (run && !(x && this.get('decision-wanted', run.decides)?.shadow))
-      return run.stuck && (this.now() - run.stuck.since >= this.stallMs || /asks a question/.test(run.stuck.why))
+      return run.stuck?.owner
         ? `Your move: the decider's run in session ${run.threadId} needs the owner (${run.stuck.why}); \`./director report\` names the exit. Nothing else is sent before it.${guideSaid('stops')}`
         : `Your move: wait for the decider's run in session ${run.threadId}${run.runId ? ` (t3_thread_wait runId=${run.runId})` : ''}, then \`./director collect\`. Nothing else is sent while it is in flight.${guideSaid('run')}`;
     if (!m || !x || m.state === 'shadow') return null;
@@ -6618,7 +6714,7 @@ export class Director {
     if (x.added && !e?.decides && !this.currentTasks().every(t => SETTLED.includes(t.state))) return null;
     if (this.ownerStopped())
       return `Your move: the owner stopped the work, and nothing is decided until they say so; when they do: \`./director resume\`.${guideSaid('run')}`;
-    const d = this.lastDecision(x.hash),
+    const d = this.standing(x.hash),
       want = this.get('decision-wanted', x.hash),
       show = x.added ? 'the summary `./director amend` printed' : 'its summary (`./director plan-show`)',
       again = x.added ? '`./director amend --file <file>`' : '`./director plan --file <file>`',
@@ -7036,6 +7132,7 @@ export class Director {
       // v0.12.4 (A): the gate decides whether anything reaches GitHub. A complete plan publishes; `deliver` with a task still open reads
       // (observe) and writes nothing. Only a reading that ends 'done' may clear a block: a failed reading ('unread') or a stop never does.
       if (dl.mode === 'pr' && all) {
+        if (this.publishHeld()) return; // v0.15.0: the report and `deliver` say why, and what the owner can do
         const r = this.publish(cwd, !!o.retry);
         if (r !== 'done') return;
       }
@@ -7665,6 +7762,7 @@ export class Director {
         };
       })(),
       blocked: rec?.blocked ?? null,
+      ...(this.publishHeld() ? { heldByMandate: this.publishHeld() } : {}),
       tree: repo
         ? {
             branch: G.branchOf(cwd),
@@ -7707,6 +7805,7 @@ export class Director {
       this.get('control')?.approved === p.hash &&
       rec?.state === 'active' &&
       !rec.blocked &&
+      !this.publishHeld() &&
       tasks.length > 0 &&
       tasks.every(t => SETTLED.includes(t.state)) &&
       !this.all('attempt').some(a => UNSETTLED.includes(a.state)) &&

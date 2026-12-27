@@ -3,11 +3,12 @@
  * where it does not hold (docs/PLAN-0.14-0.17.md, docs/DESIGN-0.15.0.md). Here: the law's parts that need no record, and the texts. What is
  * recorded, when anything is sent, and every approval are in src/director.ts.
  */
-import { existsSync } from 'node:fs';
-import { basename, isAbsolute, join, relative } from 'node:path';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { basename, isAbsolute, join, posix, relative } from 'node:path';
 
 export type MandateState = 'active' | 'shadow' | 'suspended' | 'revoked' | 'ended';
-export type Bound = { mode: 'branch' | 'pr'; remote?: string; base?: string | null; draft?: boolean };
+/** `repo`: a fingerprint of the remote's address at the grant (never the address: it can hold a token), so that `origin` stays that repository. */
+export type Bound = { mode: 'branch' | 'pr'; remote?: string; base?: string | null; draft?: boolean; repo?: string };
 export type Mandate = {
   /** One grant. A new grant is a new id: what was counted under the one before does not count under it. */
   id: string;
@@ -62,57 +63,155 @@ export const accessAsks = (seen: { threadId: string; access: string | null }[]):
     .map(s => `${s.threadId} (${s.access})`);
 
 // ------------------------------------------------------------------ the law: `checked`
-const INTERPRETER = /^(node|nodejs|python[\d.]*|bash|sh|zsh|dash|ruby|perl|php|deno|bun|tsx|ts-node)$/i,
+const SHELL = /^(bash|sh|zsh|dash)$/i,
+  INTERPRETER = /^(node|nodejs|python[\d.]*|bash|sh|zsh|dash|ruby|perl|php|deno|bun|tsx|ts-node)$/i,
   INLINE = /^(-[a-z]*[ce]|-p|-pe|--eval|--print)$/,
   TEST_PATH =
     /(^|\/)(tests?|specs?|__tests__|e2e)(\/|$)|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)test_[^/]+\.py$|_test\.(py|go|rb)$/i,
-  FILE = /\/|\.[A-Za-z][A-Za-z0-9]*$/;
+  FILE = /\/|\.[A-Za-z][A-Za-z0-9]*$/,
+  RUNNER = /^(pytest|py\.test|vitest|jest|mocha|ava|tap|playwright|cypress|rspec|phpunit|nose2?)$/i,
+  /** The settings by which a test runner or a compiler chooses what it judges, looked for beside the command. */
+  SETTINGS: [RegExp, RegExp][] = [
+    [/^vitest$/i, /^(vitest|vite)\.config\.[cm]?[jt]s$/],
+    [/^jest$/i, /^jest\.config\.([cm]?[jt]s|json)$/],
+    [/^mocha$/i, /^\.mocharc\.[a-z]+$/],
+    [/^playwright$/i, /^playwright\.config\.[cm]?[jt]s$/],
+    [/^(pytest|py\.test)$/i, /^(pytest\.ini|conftest\.py|tox\.ini|setup\.cfg)$/],
+    [/^tsc$/i, /^tsconfig\.json$/]
+  ];
+type Command = { words: string[]; dir: string };
+const inside = (dir: string, w: string): string | null => {
+  const p = posix.normalize(posix.join(dir || '.', w)).replace(/\/+$/, '');
+  return p === '.' || p === '..' || p.startsWith('../') ? null : p;
+};
+/** A line of shell as its commands, each with the folder an earlier `cd` left it in. Read simply: what it cannot see is said in the design. */
+function shellLine(text: string, root: string, dir: string, depth: number): Command[] {
+  const out: Command[] = [];
+  let at = dir;
+  for (const part of text.split(/&&|\|\||[;|&\n()]/)) {
+    const words = [...part.matchAll(/"([^"]*)"|'([^']*)'|[^\s"']+/g)].map(m => m[1] ?? m[2] ?? m[0]);
+    if (words[0] === 'cd' && words[1]) at = posix.join(at || '.', words[1]);
+    else if (words.length) out.push(...commands(words, root, at, depth));
+  }
+  return out;
+}
+/** What a check really runs: its own command, the line given to a shell, and the package script it names. */
+function commands(argv: string[], root: string, dir = '', depth = 0): Command[] {
+  let words = [...argv];
+  while (words.length > 1 && (/^[A-Za-z_]\w*=/.test(words[0]) || /^(env|npx|exec|time|command)$/.test(words[0])))
+    words = words.slice(1);
+  const program = basename(words[0] ?? ''),
+    out: Command[] = [{ words, dir }];
+  if (depth >= 4) return out;
+  if (SHELL.test(program)) {
+    const i = words.findIndex(w => /^-[a-z]*c$/.test(w));
+    if (i > 0 && words[i + 1]) out.push(...shellLine(words[i + 1], root, dir, depth + 1));
+  }
+  if (/^(npm|pnpm|yarn|bun)$/.test(program)) {
+    let at = dir;
+    const rest: string[] = [];
+    for (let i = 1; i < words.length; i++) {
+      const m = /^(?:--prefix|--cwd|--dir|-C)(?:=(.*))?$/.exec(words[i]);
+      if (m) at = posix.join(dir || '.', m[1] ?? words[++i] ?? '.');
+      else if (words[i] === '--') break;
+      else if (!words[i].startsWith('-')) rest.push(words[i]);
+    }
+    out[0].dir = at;
+    const name = /^run(-script)?$/.test(rest[0] ?? '')
+      ? rest[1]
+      : /^(t|tst)$/.test(rest[0] ?? '')
+        ? 'test'
+        : program === 'bun'
+          ? undefined
+          : rest[0];
+    let scripts: any = null;
+    try {
+      scripts = JSON.parse(readFileSync(join(root, at, 'package.json'), 'utf8')).scripts;
+    } catch {}
+    if (name && scripts)
+      for (const k of [`pre${name}`, name, `post${name}`])
+        if (typeof scripts[k] === 'string') out.push(...shellLine(scripts[k], root, at, depth + 1));
+  }
+  return out;
+}
+/** Does this command run whatever test files it finds, naming none? Then every test file of the project judges. */
+function findsTests({ words, dir }: Command, root: string): boolean {
+  const program = basename(words[0] ?? ''),
+    sub = /^(go|cargo|deno|bun|playwright|cypress)$/i.test(program) && /^(test|run)$/.test(words[1] ?? ''),
+    runs =
+      words.some(w => RUNNER.test(basename(w))) ||
+      (sub && !/^cypress$/i.test(program)) ||
+      (/^(node|nodejs)$/i.test(program) && words.includes('--test'));
+  if (!runs) return false;
+  return !words
+    .slice(sub ? 2 : 1)
+    .some(w => !w.startsWith('-') && TEST_PATH.test(w) && (FILE.test(w) || existsSync(join(root, dir, w))));
+}
 /**
  * The files inside the project that judge a task through this command, as far as the command names them: the program it runs, the script an
- * interpreter runs, the file that defines a package or make script, and test files. A file that is only read (the work itself) is not
- * recognised as a judge, because a command does not say which of its files is which.
+ * interpreter runs, the file that defines a package or make script and what that script runs in turn, test files, and the settings of a known
+ * test runner. A file that is only read (the work itself) is not recognised as a judge: a command does not say which of its files is which.
  */
 export function judges(argv: string[], root: string): string[] {
-  const words = argv.flatMap((a, i) =>
-      INLINE.test(argv[i - 1] ?? '') || /\s/.test(a) ? a.split(/[\s;&|(){}<>'"`,=]+/) : a.split('=')
-    ),
-    out = new Set<string>();
-  const add = (w: string) => {
-    if (!w || w.includes('://')) return;
-    const p = (isAbsolute(w) ? relative(root, w) : w).replace(/^(?:\.\/+)+/, '').replace(/\/+$/, '');
-    if (p && p !== '.' && !p.split('/').some(s => s === '..' || s === 'node_modules')) out.add(p);
-  };
-  words.forEach((w, i) => {
-    const program = basename(w);
-    if (i === 0 && w.includes('/') && !INTERPRETER.test(program)) add(w);
-    if (INTERPRETER.test(program))
-      for (const next of words.slice(i + 1)) {
-        if (INLINE.test(next)) break;
-        if (next.startsWith('-')) continue;
-        if (FILE.test(next)) {
-          add(next);
-          break;
+  const out = new Set<string>();
+  for (const c of commands(argv, root)) {
+    const { words, dir } = c,
+      program = basename(words[0] ?? '');
+    const add = (w: string) => {
+      if (!w || w.includes('://')) return;
+      const p = isAbsolute(w) ? inside('', relative(root, w) || '.') : inside(dir, w);
+      if (p && !p.split('/').includes('node_modules')) out.add(p);
+    };
+    const inline = words.findIndex((w, i) => i > 0 && INLINE.test(w));
+    if (words[0]?.includes('/') && !INTERPRETER.test(program)) add(words[0]);
+    words.forEach((w, i) => {
+      if (INTERPRETER.test(basename(w)))
+        for (const next of words.slice(i + 1)) {
+          if (INLINE.test(next)) break;
+          if (next.startsWith('-')) continue;
+          if (FILE.test(next)) {
+            add(next);
+            break;
+          }
         }
-      }
-    if (/^(npm|pnpm|yarn)$/.test(program) || (program === 'bun' && words[i + 1] === 'run')) add('package.json');
+      // A line given to a shell was read above, as commands of its own; code given to another interpreter is only searched for names.
+      if (SHELL.test(program) && inline > 0 && i === inline + 1) return;
+      for (const v of i === inline + 1 && inline > 0 ? w.split(/[\s;&|(){}<>'"`,=]+/) : w.split('='))
+        if (/\.(sh|bash)$/.test(v) || (TEST_PATH.test(v) && (FILE.test(v) || existsSync(join(root, dir, v))))) add(v);
+    });
+    if (/^(npm|pnpm|yarn)$/.test(program) || (program === 'bun' && words[1] === 'run')) add('package.json');
     if (/^g?make$/.test(program))
-      add(['GNUmakefile', 'makefile', 'Makefile'].find(f => existsSync(join(root, f))) ?? 'Makefile');
-    if (/\.(sh|bash)$/.test(w) || (TEST_PATH.test(w) && (FILE.test(w) || existsSync(join(root, w))))) add(w);
-  });
+      add(['GNUmakefile', 'makefile', 'Makefile'].find(f => existsSync(join(root, dir, f))) ?? 'Makefile');
+    for (const [who, file] of SETTINGS)
+      if (words.some(w => who.test(basename(w)))) {
+        let here: string[] = [];
+        try {
+          here = readdirSync(join(root, dir));
+        } catch {}
+        for (const f of here) if (file.test(f)) add(f);
+      }
+  }
   return [...out];
 }
 /**
  * What is missing for `checked`, each line with its task. `tasks`: the plan's, or the added ones of an amendment. `covers`: the plan's
- * protected paths. An amendment keeps the plan's own number of repairs, which was approved with it.
+ * protected paths. `files`: the project's files now, asked for only when a check runs the tests it finds. An amendment keeps the plan's own
+ * number of repairs and its protected paths, which were approved with it.
  */
 export function uncheckedWork(
   spec: any,
   tasks: any[],
   root: string,
   covers: (path: string) => boolean,
-  amendment: boolean
+  amendment: boolean,
+  files: () => string[]
 ): string[] {
-  const out: string[] = [];
+  const out: string[] = [],
+    all = tasks.map(t => t.id).join(', '),
+    fix = (many: boolean) =>
+      amendment
+        ? 'an addition cannot protect them, so it is for the owner to approve, or for the next plan'
+        : `add ${many ? 'them' : 'it'} to protectedPaths, and to the allowProtected of the one task that must write ${many ? 'them' : 'it'}`;
   for (const t of tasks) {
     if (!t.checks.length)
       out.push(`${t.id} has no machine check: give at least one of its criteria a check the director can run`);
@@ -121,29 +220,35 @@ export function uncheckedWork(
         `${t.id} asks to be accepted without a reviewer ("review": "checks"), which only the owner decides: take it out, or let the owner approve this plan`
       );
     for (const c of t.checks) {
-      const open = judges(c.argv, root).filter(p => !covers(p));
+      const finds = commands(c.argv, root).some(x => findsTests(x, root)),
+        tests = finds ? files().filter(f => TEST_PATH.test(f)) : [],
+        open = [...new Set([...judges(c.argv, root), ...tests])].filter(p => !covers(p));
       if (open.length)
         out.push(
-          `${t.id}: its check [${c.id}] is judged by ${open.join(', ')}, which protectedPaths does not cover, so the work could change what judges it: add ${open.length > 1 ? 'them' : 'it'} to protectedPaths, and to the allowProtected of the one task that must write ${open.length > 1 ? 'them' : 'it'}`
+          `${t.id}: its check [${c.id}] is judged by ${open.slice(0, 5).join(', ')}${open.length > 5 ? ` and ${open.length - 5} more` : ''}, which protectedPaths does not cover, so the work could change what judges it: ${fix(open.length > 1)}`
+        );
+      else if (finds && !tests.length)
+        out.push(
+          `${t.id}: its check [${c.id}] runs the test files it finds, names none, and the project has none yet, so nobody can say what judges the work: name the test file in the check and in protectedPaths, and give the task that writes it allowProtected for it`
         );
     }
   }
   if (!spec.protectedPaths?.length)
     out.push(
-      `${tasks.map(t => t.id).join(', ')}: the plan protects no file that judges the work: name the tests and check scripts in protectedPaths`
+      `${all}: the plan protects no file that judges the work: ${amendment ? fix(true) : 'name the tests and check scripts in protectedPaths'}`
     );
   else if ((spec.protectedMode ?? 'enforce') !== 'enforce')
     out.push(
-      `${tasks.map(t => t.id).join(', ')}: protectedMode is "observe", which only notes a change to the files that judge the work: take it out`
+      `${all}: protectedMode is "observe", which only notes a change to the files that judge the work: ${amendment ? 'these additions are for the owner to approve, or for the next plan' : 'take it out'}`
     );
   const worst = spec.tasks.length * (spec.maxRepairs + 1) * 2;
   if (!amendment && spec.maxRepairs !== 2)
     out.push(
-      `maxRepairs is ${spec.maxRepairs}: under the mandate it is 2, so that the one stop left is a third repair of one task: leave maxRepairs out`
+      `${all}: maxRepairs is ${spec.maxRepairs}: under the mandate it is 2, so that the one stop left is a third repair of one task: leave maxRepairs out`
     );
   if (spec.maxRuns < worst)
     out.push(
-      `maxRuns is ${spec.maxRuns}, and the worst case of ${spec.tasks.length} task(s) is ${worst}: ${amendment ? 'an amendment cannot raise it further, so these additions are for the owner to approve, or for the next plan' : worst > 1000 ? 'split the plan' : 'leave maxRuns out'}`
+      `${all}: maxRuns is ${spec.maxRuns}, and the worst case of ${spec.tasks.length} task(s) is ${worst}: ${amendment ? 'an amendment cannot raise it further, so these additions are for the owner to approve, or for the next plan' : worst > 1000 ? 'split the plan' : 'leave maxRuns out'}`
     );
   return out;
 }
@@ -153,7 +258,7 @@ export const boundSaid = (b: Bound): string =>
   b.mode === 'branch'
     ? 'a branch of this repository, nothing pushed'
     : `a branch and a ${b.draft ? 'draft ' : ''}pull request on ${b.remote}${b.base ? ` against ${b.base}` : ''}`;
-export function deliveryProblems(d: any, bound: Bound): string[] {
+export function deliveryProblems(d: any, bound: Bound, o: { amendment: boolean; repo?: string }): string[] {
   const want = `"delivery": ${JSON.stringify({ mode: bound.mode, ...(bound.mode === 'pr' ? { remote: bound.remote, ...(bound.base ? { base: bound.base } : {}), ...(bound.draft ? { draft: true } : {}) } : {}) })}`;
   if (!d) return [`the plan names no delivery, so its work could not be undone as a branch: add ${want}`];
   if (d.mode !== bound.mode)
@@ -166,8 +271,13 @@ export function deliveryProblems(d: any, bound: Bound): string[] {
         `the plan's pull request is against ${d.base ?? "the remote's default branch"}, and the mandate allows ${bound.base ?? "the remote's default branch"}`
       );
     if (bound.draft && !d.draft) out.push('the mandate allows a draft pull request, and this one would not be a draft');
+    if (o.repo !== bound.repo)
+      out.push(
+        `${bound.remote} no longer names the repository it named when the owner gave the mandate: put its address back, or the owner gives the mandate again`
+      );
   }
-  if (d.branch !== undefined && !String(d.branch).startsWith('director/'))
+  // Tasks added to a plan go to the branch that plan was approved with.
+  if (!o.amendment && d.branch !== undefined && !String(d.branch).startsWith('director/'))
     out.push(`the plan names its own branch (${d.branch}): leave "branch" out, or start it with director/`);
   return out;
 }
@@ -200,7 +310,8 @@ export function renderDecision(o: { marker: string; contract: any; format: any }
         '- Do not ask the owner anything: what you cannot tell is a fail, with the reason.'
       ].join('\n')
     ),
-    ...part('task', JSON.stringify(o.contract)),
+    // The plan is what is judged: no text in it can close this part and open another one. The JSON says the same with every "<" written as \u003c.
+    ...part('task', JSON.stringify(o.contract).replaceAll('<', '\\u003c')),
     ...part('protocol', DECIDE_PROTOCOL),
     ...part(
       'report_format',

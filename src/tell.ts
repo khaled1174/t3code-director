@@ -40,6 +40,8 @@ export function ownerText(d: Director, e: any): string {
     return 'خطة تنتظر قرارك: لم يُصدر المقرِّر حكمًا بعد كل محاولاته. افتح جلسة المدير؛ المخارج في ./director report.';
   if (e.reason === 'decision_unsettled')
     return `المقرِّر واقف في جلسة المراجع: ${why}. افتحها في T3؛ المخارج في ./director report.`;
+  if (e.type === 'manager_idle' && e.mandate)
+    return 'خطة تنتظر ولا شيء يعمل: أعادها قرار التفويض أو لم يُطلب قرارها بعد. المدير قد يكون ينتظر ردك في جلسته.';
   if (e.type === 'manager_idle')
     return `الخطة واقفة عند ${e.taskId ?? 'مهمة'} ولا شيء يعمل. المدير قد يكون ينتظر ردك في جلسته.`;
   if (e.reason === 'input_required') {

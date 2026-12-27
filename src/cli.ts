@@ -391,12 +391,18 @@ const EXIT: Record<string, string> = {
     'أعِد للجلستين عزلهما في T3 (auto) ويكمل العمل وحده؛ أو mandate --grant --machine-isolated --owner-said "…" إن قال المالك إن الوكلاء على جهاز خاص بهم؛ أو approve --hash HASH --owner-said "…" إن وافق على الخطة بنفسه',
   mandate_not_active:
     'مضت هذه الخطة بالتفويض، والتفويض ليس ساريًا الآن، فلا يُرسل شيء. القرار للمالك: approve --hash HASH --owner-said "…"، أو mandate --grant --owner-said "…"، أو abandon --reason "…"',
+  mandate_back:
+    'على المدير أن يصلح ما ذُكر ويقدّم نسخة معدّلة: plan --file (أو amend --file)؛ وإن كان السبب خارج الخطة وزال: decide. وإن رأى المالك أن الخطة صحيحة كما هي: approve --hash HASH --owner-said "…"',
+  mandate_waits:
+    'تنتظر القرار: decide (يطلبه المدير)؛ أو approve --hash HASH --owner-said "…" إن وافق المالك على الخطة بنفسه',
+  mandate_publish:
+    'اكتمل العمل وثُبّت هنا، ولا يُدفع شيء للسبب المذكور. القرار للمالك: approve --hash HASH --owner-said "…" إن وافق على الخطة بنفسه، أو mandate --grant --owner-said "…"، ثم deliver؛ أو يبقى العمل على فرعه هنا',
   mandate_stopped: 'أوقف المالك العمل، فلا يُقرَّر شيء حتى يقول: resume',
   decision_unsettled:
     'افتح جلسة المراجع في T3: إن كانت تسأل فأجب، وإن كانت تعمل فانتظر؛ وإن توقفت أو لم تعد تُقرأ → resolve --attempt ID --as stopped --reason "…" (وإن لم تصلها الرسالة: --as not-delivered)، ثم decide'
 };
 const mandateExit = (reason: string, hash?: string | null, id?: string) =>
-  `   ← ${EXIT[reason].replace(/HASH/g, hash ?? 'HASH').replace('ID', id ?? 'ID')}${guideLine('stops')}`;
+  `   ← ${EXIT[reason].replace(/HASH/g, hash ?? 'HASH').replace('--attempt ID', `--attempt ${id ?? 'ID'}`)}${guideLine('stops')}`;
 // Every blocked task gets its exit printed. A reason the table does not know (a worker's own words) is still retryable once quiescent.
 function exit(t: any, d?: Director) {
   if (t.state === 'abandoned') return '';
@@ -704,21 +710,22 @@ function mandateLines(d: Director): string[] {
       ...(n.deciding.stuck ? [mandateExit('decision_unsettled', null, n.deciding.attemptId)] : [])
     );
   if (m.state === 'suspended') out.push(mandateExit('mandate_suspended', x?.hash ?? plan));
+  else if (d.publishHeld()) out.push(`   ${d.publishHeld()}`, mandateExit('mandate_publish', plan));
   else if (m.state !== 'active' && d.underMandate() && d.currentTasks().some((t: any) => !CLOSED.includes(t.state)))
     out.push(mandateExit('mandate_not_active', plan));
   if (x && ['active', 'suspended'].includes(m.state) && !n.deciding) {
-    const mine = d
-      .all('decision')
-      .filter((y: any) => y.planHash === x.hash)
-      .at(-1);
+    const mine = d.standing(x.hash),
+      want = n.waits.request;
     if (d.get('control')?.ownerStop) out.push(mandateExit('mandate_stopped'));
     else if (mine?.outcome === 'owner')
       out.push(mandateExit(mine.noJudgement ? 'mandate_no_judgement' : 'mandate_decision', x.hash));
-    else if (mine?.outcome === 'back')
-      out.push('   ← على المدير أن يصلح ما ذُكر ويقدّم نسخة معدّلة: plan --file (أو amend)');
-    else if (!mine)
+    else if (mine?.outcome === 'back') out.push(mandateExit('mandate_back', x.hash));
+    else if (!mine && m.state === 'active')
       out.push(
-        `   ← تنتظر القرار: ./director decide${n.waits.request?.last ? ` (آخر محاولة لم تُصدر حكمًا: ${n.waits.request.last})` : ''}`
+        ...(want?.last
+          ? [`   لم يصدر حكم بعد: ${want.last}${want.retryAt ? `؛ تعود حصة المقرِّر ${at(want.retryAt)}` : ''}`]
+          : []),
+        mandateExit('mandate_waits', x.hash)
       );
   }
   return out;
@@ -765,7 +772,10 @@ function report(d: Director) {
     `تقدم الخطة المثبت: ${done.length}/${live.length}${weak ? ` (منها بمراجع فقط: ${weak})` : ''}${taken.length ? `؛ قبلها المالك بملاحظة قائمة: ${taken.length}` : ''}${dropped ? `؛ ملغاة: ${dropped}` : ''}`,
     ...(d.amendment()
       ? [
-          `إضافة مهام تنتظر موافقة المالك: ${d.amendment()!.added.join(', ')} ← approve --hash ${d.amendment()!.hash} --owner-said "…"${guideLine('start')}`
+          ['active', 'suspended'].includes(d.mandate()?.state ?? '') &&
+          d.standing(d.amendment()!.hash)?.outcome !== 'owner'
+            ? `إضافة مهام تنتظر القرار بالتفويض: ${d.amendment()!.added.join(', ')} ← في سطور التفويض أعلاه`
+            : `إضافة مهام تنتظر موافقة المالك: ${d.amendment()!.added.join(', ')} ← approve --hash ${d.amendment()!.hash} --owner-said "…"${guideLine('start')}`
         ]
       : []),
     ...runLines(d, s),
