@@ -404,8 +404,9 @@ export function preflight(
  */
 export const asideRef = (root: string, task: string) =>
   `refs/director/held/${root.slice(0, 12)}/${task.replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 40)}-${createHash('sha256').update(task).digest('hex').slice(0, 8)}`;
-/** Everything Git sees changed, as a commit on `ref` that follows HEAD. HEAD, the branch and the files stay as they are. */
+/** Everything Git sees changed, as a commit on `ref` that follows HEAD. HEAD, the branch and the files stay as they are. `.DS_Store` is Finder's, not the task's. */
 export function keepAside(cwd: string, ref: string, message: string): { commit: string } | Run {
+  git(cwd, ['reset', '--quiet', '--', ':(glob)**/.DS_Store']);
   const tree = indexTree(cwd),
     head = headOf(cwd);
   if (!tree || !head) return { ok: false, code: null, out: '', err: 'git write-tree gave nothing' };
@@ -419,7 +420,7 @@ export function strangers(cwd: string, a: string, b: string): string[] | null {
   const now = indexTree(cwd),
     x = now && treeDiff(cwd, now, `${a}^{tree}`),
     y = now && treeDiff(cwd, now, `${b}^{tree}`);
-  return x && y ? x.filter(p => y.includes(p)) : null;
+  return x && y ? x.filter(p => y.includes(p) && !/(^|\/)\.DS_Store$/.test(p)) : null;
 }
 /** The files as HEAD has them. Called only for work that a commit already keeps; what Git ignores is not touched, and HEAD does not move. */
 export function backToHead(cwd: string): Run {

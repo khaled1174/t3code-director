@@ -645,6 +645,24 @@ test('4h: stopped while the work was moved, and somebody changed a file meanwhil
     assert.equal(x.d.deliveryRecord().aside.T1.state, 'kept');
   }));
 
+test("4h: what Finder writes is nobody's work: it is not kept beside the branch, and does not stop the move", () =>
+  within(async x => {
+    await go(x, 'one', [step('T1'), step('S1')]);
+    const junk = join(x.project, '.DS_Store');
+    await useUp(x, 'T1', 'security', n => ({ 'T1.txt': `try ${n}`, '.DS_Store': `${n}` }));
+    const rec = x.d.deliveryRecord(),
+      kept = rec.aside.T1;
+    assert.equal(kept.state, 'kept');
+    assert.doesNotMatch(sh(x.project, 'ls-tree', '-r', '--name-only', kept.commit), /DS_Store/);
+    // Stopped while the work was moved, and Finder wrote again.
+    sh(x.project, 'checkout', kept.commit, '--', '.');
+    writeFileSync(junk, 'two');
+    x.d.put('delivery', rec.root, { ...rec, dirtyBy: 'T1', aside: { T1: { ...kept, state: 'moving' } } });
+    await collect(x);
+    clean(x);
+    assert.deepEqual([x.d.deliveryRecord().aside.T1.state, x.d.deliveryRecord().blocked], ['kept', null]);
+  }));
+
 test('4i: an entry whose plan was abandoned still holds its stage until the owner decides on it', () =>
   within(async x => {
     await go(x, 'one', [step('T1', { checks: [{ id: 'AC1', argv: [process.execPath, 'tests/exit.js', 'NEVER'] }] })]);
