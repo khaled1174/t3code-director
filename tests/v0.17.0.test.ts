@@ -26,7 +26,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Director } from '../src/director.ts';
 import { EXIT } from '../src/tell.ts';
-import { EXIT_EN, exitPair, FONTS } from '../src/view.ts';
+import { EXIT_EN, exitPair, FONTS, WORDS_FOR } from '../src/view.ts';
 import { plan } from './helpers.ts';
 import {
   projectsOf,
@@ -616,7 +616,8 @@ test('0.14 to 0.16: every kind is read when it is there, and nothing at all is s
     ps = look([m]);
     pr = shapeProject(ps[0], NOW);
     const kinds = pr.waits.map((x: any) => x.kind);
-    assert.deepEqual(kinds.sort(), ['decision', 'mandate', 'question', 'review']);
+    // The decision is about a plan that is approved already: it waits for nobody (the draft's own test is further down).
+    assert.deepEqual(kinds.sort(), ['mandate', 'question', 'review']);
     const of = (k: string) => pr.waits.find((x: any) => x.kind === k);
     assert.match(of('review').exit.en, /^list --decide r1 --fix\|--keep/);
     assert.match(body(of('review')), /slow on big files/);
@@ -629,7 +630,6 @@ test('0.14 to 0.16: every kind is read when it is there, and nothing at all is s
       { label: { ar: 'توصية المدير', en: 'The manager recommends' }, text: 'CSV' }
     ]);
     assert.equal(body(of('mandate')), 'the reviewer session is full-access');
-    assert.match(body(of('decision')), /as_agreed: changes the team/);
     assert.equal(pr.mandate.state, 'suspended');
     assert.deepEqual(
       pr.reviewList.map((r: any) => [r.id, r.risk, r.decided?.as ?? null, r.planKey]),
@@ -1256,6 +1256,8 @@ test('the command: view --snapshot writes the file for this manager and --also a
     const r = go('view', '--state', a.file, '--also', b.folder, '--snapshot', out);
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /Snapshot written: .*snap\.html \(2 managers/);
+    assert.match(r.stderr, /^Writing the snapshot of 2 managers/, 'said before the reading, apart from the result');
+    assert.equal(r.stdout.trim().split('\n').length, 1, 'stdout is the one line of the result');
     const data = JSON.parse(readFileSync(out, 'utf8').match(/id="snapshot">(.*?)<\/script>/s)![1]);
     assert.deepEqual(
       data.home.projects.map((p: any) => [p.slug, p.state]),
@@ -1625,6 +1627,7 @@ test('the steps of a task: a group for each round, each step named for what the 
     checks('y1', 'T2', [0]);
     ev(m, 'relay_died', at(402), { pid: 7, startedAt: at(290), foundAt: at(402) });
     run(m, 'y2', h, 'T2', 'review', at(403), at(410), { result: { status: 'fail', criteria: {}, findings: [] } });
+    note(m, 'y2', { attemptId: 'y2', taskId: 'T2', type: 'needs_fix', planHash: h, time: at(410) });
     run(m, 'z1', h, 'T3', 'execute', at(420), null);
     run(m, 'z2', h, 'T3', 'execute', at(430), null, { state: 'running', outcome: undefined });
     const ps = look([m]),
@@ -1758,8 +1761,50 @@ test('two languages on the page: every word of ours is in both tables, key for k
     assert.ok(`s_${s}` in W.ar, `a task state without a word: ${s}`);
   for (const s of ['execute', 'repair', 'answer', 'retry', 'checks', 'review', 'owner', 'wait'])
     assert.ok(`st_${s}` in W.ar, `a step without a word: ${s}`);
-  for (const s of ['running', 'reported', 'asked', 'stopped', 'pass', 'fail', 'not_sent', 'none'])
+  for (const s of ['running', 'reported', 'asked', 'stopped', 'settled', 'pass', 'fail', 'not_sent', 'none'])
     assert.ok(`r_${s}` in W.ar, `a result without a word: ${s}`);
+  for (const s of ['finished', 'stopped', 'not-delivered'])
+    assert.ok(`r_settled_${s}` in W.ar, `a settlement without a word: ${s}`);
+  // What the server names in words on the page's side: the mandate's conditions, a pull request's state, a session's access.
+  for (const k of WORDS_FOR.criteria) assert.ok(`crit_${k}` in W.ar, `a condition without a word: ${k}`);
+  for (const k of ['pr_open', 'pr_closed', 'pr_merged', 'acc_auto', 'acc_auto-accept-edits', 'acc_approval-required'])
+    assert.ok(k in W.ar, k);
+  // A value the page has no word for is said as unknown, never shown as its code.
+  assert.match(js, /const tv = \(prefix, v\) => word\(prefix \+ v\) \?\? word\(prefix \+ 'other'\) \?\? '';/);
+  for (const prefix of ['s_', 'p_', 'm_', 'ver_', 'res_', 'acc_', 'crit_', 'ev_'])
+    assert.ok(`${prefix}other` in W.ar, `${prefix}other`);
+  // Counted nouns are counted as Arabic counts them.
+  const tn = new Function(
+    'W',
+    `const t = (k, ...a) => W[k].replace(/\\{(\\d)\\}/g, (_m, i) => String(a[i] ?? ''));
+     ${js.match(/const tn = \(k, n, shown, \.\.\.more\) => .*;/)![0]}
+     return tn;`
+  )(W.ar);
+  assert.deepEqual(
+    [1, 2, 3, 10, 11, 40, 103].map(n => tn('tasks', n)),
+    ['مهمة واحدة', 'مهمتان', '3 مهام', '10 مهام', '11 مهمة', '40 مهمة', '103 مهام']
+  );
+  assert.deepEqual(
+    [tn('blocking', 3), tn('files', 3), tn('chars', 1), tn('chars', 1234, '1,234')],
+    ['3 ملاحظات مانعة', '3 ملفات', 'حرف واحد', '1,234 حرفًا']
+  );
+  assert.deepEqual(
+    [1, 2, 5, 40].map(n => tn('tasksOf', n, null, 0)),
+    ['0 من مهمة واحدة', '0 من مهمتين', '0 من 5 مهام', '0 من 40 مهمة']
+  );
+  assert.equal(W.ar.repairsUsed, 'الإصلاحات: {0} من {1} مسموحة');
+  assert.equal(W.en.repairsUsed, '{0} repairs used, {1} allowed');
+  assert.deepEqual(
+    [W.en.st_answer, W.en.exit, W.en.f_open, W.ar.f_open],
+    ['After the answer', 'The engine’s way out', 'Open', 'مفتوحة']
+  );
+  // A text of ours takes the page's direction; only a text from the record is laid out by its own first letter.
+  assert.doesNotMatch(js, /\{ dir: 'auto' \}, (x\.what|tx\()/);
+  assert.match(js, /h\('span\.what', null, ours\(x\.what\)\)/);
+  // "Copied" is said from what happened, and what is taken as the owner's is never the mandate's.
+  assert.match(js, /writeText\(ds\.copy\)\.then\(\(\) => said\(ds\.copy, null\), select\)/);
+  assert.match(js, /solo\.via === 'mandate' \? 'reasonOnRecord' : 'said'/);
+  assert.match(js, /unread \? h\('div\.warnline\.unread'/);
   // The language and the look are kept between visits, inside try and catch; the first visit is Arabic and dark.
   assert.match(js, /lang: pref\('lang', \['ar', 'en'\], 'ar'\), theme: pref\('theme', \['dark', 'light'\], 'dark'\)/);
   assert.match(js, /try \{\s*const v = localStorage\.getItem/);
@@ -1852,6 +1897,523 @@ test('home gives the open plan’s tasks with their state now, and a stage is sa
     });
     assert.deepEqual(shapeProject(ps[0], NOW).plans[0].stage, { index: 2, of: 2, id: 'R', title: 'Real' });
     assert.deepEqual(shapePlan(ps[0], h.slice(0, 12), NOW).plan.stage, { index: 2, of: 2, id: 'R', title: 'Real' });
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// What an independent review of the page found false: each is a statement the page made that the record does not make.
+// ---------------------------------------------------------------------------------------------------------------------------------------
+/** The steps of one task on the plan screen, and the same runs on the task's own screen. */
+function both(ps: any[], key: string, id: string) {
+  const steps = shapePlan(ps[0], key, NOW)
+      .tasks.find((t: any) => t.id === id)
+      .story.flatMap((g: any) => g.steps ?? []),
+    runs = shapeTask(ps[0], key, id, NOW).rounds.flatMap((r: any) => r.runs);
+  return { steps, runs };
+}
+test('a review is a pass or a fail only when the engine took it as one: a stop is a stop with its reason, on every screen', () => {
+  const m = manager();
+  try {
+    const h = m.d.setPlan(plan(6));
+    m.d.approve(h, chat);
+    const key = h.slice(0, 12),
+      round = (n: number, told: any, last: any = null, more: any = {}) => {
+        const id = `T${n}`;
+        run(m, `e${n}`, h, id, 'execute', at(n * 10), at(n * 10 + 2));
+        note(m, `e${n}`, { attemptId: `e${n}`, taskId: id, type: 'reported_done', planHash: h, time: at(n * 10 + 2) });
+        run(m, `r${n}`, h, id, 'review', at(n * 10 + 3), at(n * 10 + 5), more);
+        if (told) note(m, `r${n}`, { attemptId: `r${n}`, taskId: id, planHash: h, time: at(n * 10 + 5), ...told });
+        if (last) setTask(m, h, id, { lastReview: { attemptId: `r${n}`, ...last } });
+      };
+    // The provider failed: no verdict was given.
+    round(1, { type: 'blocked_external', reason: 'provider_error' });
+    // The reviewer said pass and the engine refused it: the reply is kept as a pass, and the task stopped.
+    round(2, { type: 'awaiting_owner', reason: 'review_inconclusive' }, { status: 'pass', criteria: {}, findings: [] });
+    round(3, { type: 'verified_done', reason: null }, { status: 'pass', criteria: {}, findings: [] });
+    round(
+      4,
+      { type: 'needs_fix', reason: null },
+      { status: 'fail', criteria: {}, findings: [{ severity: 'blocking', claim: 'x' }, { severity: 'non_blocking' }] }
+    );
+    round(5, { type: 'awaiting_owner', reason: 'repair_limit' });
+    // The owner settled it: no verdict.
+    round(6, null, null, { resolution: { as: 'finished', basis: 'owner' }, outcome: 'owner_finished' });
+    const ps = look([m]),
+      of = (n: number) => both(ps, key, `T${n}`),
+      review = (n: number) => [of(n).steps.at(-1), of(n).runs.at(-1).came];
+    for (const x of review(1)) {
+      assert.equal(x.result, 'stopped');
+      assert.deepEqual(x.why, { ar: 'خطأ من مزوّد الموديل', en: 'an error from the model’s provider' });
+      assert.ok(!('blocking' in x), 'it is not a review that failed');
+    }
+    for (const x of review(2)) {
+      assert.equal(x.result, 'stopped', 'a pass the engine refused is not a pass');
+      assert.match(x.why.en, /could not reach a verdict/);
+    }
+    for (const x of review(3)) assert.equal(x.result, 'pass');
+    for (const x of review(4)) assert.deepEqual([x.result, x.blocking], ['fail', 1]);
+    for (const x of review(5))
+      assert.deepEqual([x.result, x.blocking], ['fail', null], 'the count is unknown, never 0');
+    for (const x of review(6)) assert.deepEqual([x.result, x.resolved], ['settled', 'finished']);
+    // The same answer in both places, for every run of the plan.
+    for (let n = 1; n <= 6; n++) {
+      const { steps, runs } = of(n);
+      assert.deepEqual(
+        steps.filter((s: any) => s.type !== 'checks').map((s: any) => [s.attemptId, s.result, s.why ?? null]),
+        runs.map((r: any) => [r.attemptId, r.came.result, r.came.why ?? null])
+      );
+    }
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('a run the owner settled is said as settled; a task with no machine check has no checks step; a check that did not start failed', () => {
+  const m = manager();
+  try {
+    const h = m.d.setPlan(plan(3));
+    m.d.approve(h, chat);
+    const key = h.slice(0, 12);
+    run(m, 'e1', h, 'T1', 'execute', at(1), at(5), { resolution: { as: 'stopped', basis: 'owner' } });
+    note(m, 'stalled:e1', {
+      attemptId: 'e1',
+      taskId: 'T1',
+      type: 'needs_owner',
+      reason: 'delivery_unknown',
+      planHash: h,
+      time: at(3)
+    });
+    run(m, 'e2', h, 'T2', 'execute', at(10), at(15));
+    note(m, 'e2', { attemptId: 'e2', taskId: 'T2', type: 'reported_done', planHash: h, time: at(15) });
+    m.d.put('evidence', 'v2', { id: 'v2', taskId: 'T2', attemptId: 'e2', passed: true, sourceHash: 's', results: [] });
+    run(m, 'e3', h, 'T3', 'execute', at(20), at(25));
+    note(m, 'e3', { attemptId: 'e3', taskId: 'T3', type: 'reported_done', planHash: h, time: at(25) });
+    m.d.put('evidence', 'v3', {
+      id: 'v3',
+      taskId: 'T3',
+      attemptId: 'e3',
+      passed: false,
+      sourceHash: 's',
+      results: [
+        { id: 'A', exitCode: 0, ms: 5 },
+        { id: 'B', exitCode: null, spawnError: 'ENOENT', ms: 1 },
+        { id: 'C', exitCode: 2, ms: 3 }
+      ]
+    });
+    const ps = look([m]);
+    assert.deepEqual(
+      [both(ps, key, 'T1').steps[0].result, both(ps, key, 'T1').steps[0].resolved],
+      ['settled', 'stopped']
+    );
+    assert.deepEqual(
+      both(ps, key, 'T2').steps.map((s: any) => s.type),
+      ['execute'],
+      'no checks ran: no checks step, and never "-1/0"'
+    );
+    assert.deepEqual(both(ps, key, 'T3').steps[1].checks, { all: 3, failed: 2, ms: 9 });
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('the engine told the owner that a task has no session: it waits for the owner until that task is sent', () => {
+  const m = manager();
+  try {
+    const h = working(m),
+      tell = () =>
+        note(m, `no-session:${h}:T2:executor:1`, {
+          taskId: 'T2',
+          type: 'needs_owner',
+          reason: 'no_eligible_session',
+          detail: ['no active executor session registered for this workspace'],
+          planHash: h,
+          time: at(70)
+        });
+    let ps = look([m]),
+      p = shapeHome(ps, NOW).projects[0];
+    assert.deepEqual(p.waits, []);
+    assert.ok(p.idle, 'nothing waits and nothing runs');
+    done(ps);
+    tell();
+    ps = look([m]);
+    p = shapeHome(ps, NOW).projects[0];
+    assert.deepEqual(
+      p.waits.map((w: any) => [w.kind, w.taskId, w.since, body(w)]),
+      [['session', 'T2', at(70), 'no active executor session registered for this workspace']]
+    );
+    assert.match(p.waits[0].title.en, /^T2: there is no session it can be sent to$/);
+    assert.equal(p.idle, null, 'it is not a standstill nobody explains');
+    done(ps);
+    run(m, 'a9', h, 'T2', 'execute', at(80), null, { state: 'running', outcome: undefined });
+    ps = look([m]);
+    assert.deepEqual(shapeHome(ps, NOW).projects[0].waits, [], 'sent since: the notice is over');
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('under a mandate a draft is the mandate’s to decide: said as what is happening, one wait when it is the owner’s, and none for another plan', () => {
+  const m = manager();
+  try {
+    const old = m.d.setPlan({ ...plan(1), title: 'First draft' }),
+      h = m.d.setPlan({ ...plan(2), title: 'Second draft' });
+    ev(m, 'plan_prepared', at(1), { hash: h });
+    const key = h.slice(0, 12),
+      mandate = (state: string) => m.d.put('mandate', 'main', { state, mainPlan: 'x', said: 'go on', at: at(0) }),
+      decision = (id: string, planHash: string, outcome: string, more: any = {}) =>
+        m.d.put('decision', id, {
+          id,
+          planHash,
+          stage: null,
+          at: at(3),
+          outcome,
+          criteria: {
+            in_stage: { verdict: 'pass', by: 'code', evidence: 'yes' },
+            as_agreed: {
+              verdict: outcome === 'go' ? 'pass' : 'fail',
+              by: 'decider',
+              evidence: 'it names another model'
+            }
+          },
+          ...more
+        }),
+      home = () => {
+        const ps = look([m]),
+          p = shapeHome(ps, NOW).projects[0];
+        done(ps);
+        return p;
+      };
+    assert.deepEqual(
+      home().waits.map((w: any) => w.kind),
+      ['plan'],
+      'no mandate: the owner approves'
+    );
+    mandate('shadow');
+    assert.deepEqual(
+      home().waits.map((w: any) => w.kind),
+      ['plan'],
+      'in shadow the owner still approves'
+    );
+    mandate('active');
+    let p = home();
+    assert.deepEqual([p.waits, p.stops], [[], []], 'the draft does not wait for the owner');
+    assert.deepEqual(p.deciding, { what: 'plan', state: 'wanted', since: null, planKey: key });
+    run(m, 'dx', h, 'DECISION', 'decide', at(2), null, { state: 'running', outcome: undefined, threadId: 'review' });
+    p = home();
+    assert.deepEqual([p.deciding.state, p.deciding.since], ['deciding', at(2)]);
+    assert.deepEqual(
+      p.running.map((r: any) => [r.kind, r.role]),
+      [['decide', 'decider']]
+    );
+    assert.deepEqual(p.waits, []);
+    m.d.put('attempt', 'dx', { ...m.d.get('attempt', 'dx'), state: 'terminal', outcome: 'completed' });
+    // It came back to the manager: the manager's move, with the reasons in words.
+    decision('d1', h, 'back');
+    p = home();
+    assert.deepEqual(p.waits, []);
+    assert.deepEqual(
+      p.stops.map((w: any) => [w.kind, w.tier, w.planKey]),
+      [['decision_back', 'manager', key]]
+    );
+    assert.deepEqual(p.stops[0].body, [
+      { text: 'Second draft' },
+      {
+        label: { ar: 'لم يتحقق شرط «لا تغيّر ما اتُّفق عليه»', en: 'Not met, “it changes nothing that was agreed”' },
+        text: 'it names another model'
+      }
+    ]);
+    assert.equal(p.deciding.state, 'back');
+    // The owner's question: one wait for one thing.
+    decision('d2', h, 'owner');
+    p = home();
+    assert.deepEqual(
+      p.waits.map((w: any) => [w.kind, w.key, w.planKey, w.say[0].en]),
+      [['decision', 'decision:d2', key, 'I approve the plan']]
+    );
+    assert.equal(p.stops.length, 0);
+    assert.ok(!('deciding' in p));
+    // Answered, or about a plan that is no longer the one in the record: it waits for nobody.
+    m.d.put('decision', 'd2', { ...m.d.get('decision', 'd2'), owner: 'refused' });
+    decision('d0', old, 'owner');
+    p = home();
+    assert.deepEqual(p.waits, [], 'a decision about another plan waits for nobody');
+    // With the mandate gone the draft is the owner's again, as one wait.
+    mandate('revoked');
+    assert.deepEqual(
+      home().waits.map((w: any) => w.kind),
+      ['plan']
+    );
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('what the mandate did is the mandate’s: the time before its approval, and a task it set aside', () => {
+  const m = manager();
+  try {
+    const h = m.d.setPlan(plan(1));
+    ev(m, 'plan_prepared', at(0), { hash: h });
+    m.d.approve(h, chat);
+    ev(m, 'plan_approved', at(10), { hash: h, via: 'mandate' });
+    run(m, 'a1', h, 'T1', 'execute', at(11), at(20));
+    setTask(m, h, 'T1', {
+      state: 'accepted',
+      acceptance: { reason: 'set aside under the mandate', at: at(30), via: 'mandate', was: 'repair_limit' }
+    });
+    const ps = look([m]),
+      pl = shapePlan(ps[0], h.slice(0, 12), NOW);
+    assert.equal(pl.plan.split.totals.decider, 10 * 60000);
+    assert.ok(!('owner:plan' in pl.plan.split.totals), 'the owner was not waited for');
+    assert.equal(pl.tasks[0].story.find((g: any) => g.kind === 'owner').via, 'mandate');
+    assert.equal(shapeTask(ps[0], h.slice(0, 12), 'T1', NOW).acceptance.via, 'mandate');
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('a plan whose tasks are all settled is complete, with or without a notice of it', () => {
+  const m = manager();
+  try {
+    const h = m.d.setPlan(plan(2));
+    m.d.approve(h, chat);
+    setTask(m, h, 'T1', { state: 'verified_done' });
+    setTask(m, h, 'T2', { state: 'accepted' });
+    const h2 = m.d.setPlan({ ...plan(1), title: 'next' });
+    m.d.approve(h2, chat);
+    const ps = look([m]);
+    assert.deepEqual(
+      shapeProject(ps[0], NOW).plans.map((p: any) => p.state),
+      ['complete', 'running'],
+      'not "replaced": nothing was left unfinished'
+    );
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('every wait has a key of its own from the record; a closed pull request is said as closed', () => {
+  const m = manager();
+  try {
+    const h = m.d.setPlan(plan(1));
+    m.d.approve(h, chat);
+    m.d.put('plan', 'main', { hash: h, spec: { ...m.d.get('plan').spec, delivery: { mode: 'pr' } } });
+    setTask(m, h, 'T1', { state: 'verified_done' });
+    m.d.put('delivery', h, {
+      root: h,
+      mode: 'pr',
+      branch: 'director/x',
+      base: 'main',
+      state: 'done',
+      tasks: {},
+      pr: { url: 'https://example.test/pr/1', state: 'CLOSED' }
+    });
+    for (const id of ['q1', 'q2']) m.d.put('question', id, { id, stage: null, text: id, recommend: 'x', at: at(5) });
+    const ps = look([m]),
+      pr = shapeProject(ps[0], NOW),
+      keys = pr.waits.map((w: any) => w.key);
+    assert.deepEqual(keys, [`complete:${h.slice(0, 12)}`, 'question:q1', 'question:q2']);
+    assert.equal(new Set(keys).size, keys.length);
+    const c = pr.waits[0];
+    assert.match(c.does[0].en, /closed without merging/);
+    assert.doesNotMatch(c.does[0].en, /merge it yourself/);
+    assert.equal(c.link, 'https://example.test/pr/1');
+    assert.equal(pr.delivery.prState, 'closed');
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('a record that cannot be read says why on its own screens; one that was locked is read again when the lock passes', async () => {
+  const m = manager('good'),
+    bad = manager('bad');
+  working(m);
+  const hb = working(bad);
+  bad.d.db.prepare("UPDATE records SET value = '{not json' WHERE kind = 'event'").run();
+  const s = await serve({ files: [m.folder, bad.folder], port: 0, trust: true, pollMs: 40 });
+  try {
+    for (const path of [
+      'api/p/bad',
+      `api/p/bad/plan/${hb.slice(0, 12)}`,
+      `api/p/bad/plan/${hb.slice(0, 12)}/task/T1`
+    ]) {
+      const res = await fetch(s.url + path),
+        d = await res.json();
+      assert.equal(res.status, 200, path);
+      assert.equal(d.state, 'unreadable', path);
+      assert.match(d.problem.en, /^The record could not be read: /, path);
+    }
+    // A lock: the read fails once, the page is told, and the next read is whole again.
+    const res = await fetch(s.url + 'api/events'),
+      reader = res.body!.getReader(),
+      dec = new TextDecoder();
+    let got = '';
+    const until = async (re: RegExp, ms: number) => {
+      const stop = Date.now() + ms;
+      while (!re.test(got) && Date.now() < stop) {
+        const r = await Promise.race([reader.read(), new Promise<null>(ok => setTimeout(() => ok(null), 60))]);
+        if (r && !r.done) got += dec.decode(r.value);
+      }
+      return re.test(got);
+    };
+    assert.ok(await until(/data: \d+\n/, 2000));
+    const good = s.projects[0],
+      real = good.reader!.get.bind(good.reader);
+    let once = true;
+    good.reader!.get = (...a: [string, string?]) => {
+      if (once) {
+        once = false;
+        throw new Error('database is locked');
+      }
+      return real(...a);
+    };
+    good.cache.clear();
+    const locked = await (await fetch(s.url + 'api/home')).json();
+    assert.equal(locked.projects[0].state, 'locked');
+    const seen = got.match(/data: \d+/g)!.length;
+    assert.ok(
+      await until(new RegExp(`(data: \\d+\\n\\n[^]*){${seen + 1}}`), 3000),
+      'the page is told to read again, though the record did not change'
+    );
+    assert.equal((await (await fetch(s.url + 'api/home')).json()).projects[0].state, 'ok');
+    await reader.cancel();
+  } finally {
+    await s.close();
+    m.cleanup();
+    bad.cleanup();
+  }
+});
+
+test('a record is opened on its three files: a write-ahead file that was replaced is another file, and it is opened again', () => {
+  const m = manager();
+  try {
+    working(m);
+    const ps = look([m]),
+      p = ps[0];
+    assert.equal(p.mode, 'shared');
+    assert.deepEqual(
+      p.opened.split(':').map(Number),
+      ['', '-wal', '-shm'].map(x => statSync(m.file + x).ino)
+    );
+    const first = p.reader;
+    assert.equal(refresh(p), false);
+    assert.equal(p.reader, first, 'unchanged: the same connection');
+    copyFileSync(m.file + '-shm', m.file + '-shm.new');
+    renameSync(m.file + '-shm.new', m.file + '-shm');
+    refresh(p);
+    assert.notEqual(p.reader, first, 'opened again on the files that are there now');
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('the snapshot reads every task in one pass, and gives each task what its own screen gives', () => {
+  const m = manager();
+  try {
+    const h = working(m),
+      key = h.slice(0, 12);
+    let ps = look([m]);
+    const alone = ['T1', 'T2'].map(id => shapeTask(ps[0], key, id, NOW));
+    done(ps);
+    ps = look([m]);
+    const all = bundle(ps, NOW);
+    assert.deepEqual(
+      ['T1', 'T2'].map(id => all.projects[ps[0].slug].plans[key].tasks[id]),
+      alone
+    );
+    assert.equal(alone[0].rounds[0].runs[0].checks.results[0].out.text.endsWith('END-OF-OUTPUT'), true);
+    done(ps);
+  } finally {
+    m.cleanup();
+  }
+});
+
+test('no code of the engine reaches the page: every event, reason and delivery cause its source can write has words, in both languages', () => {
+  const src = ['director.ts', 'delivery.ts', 'cli.ts', 'mainplan.ts', 't3.ts', 'tell.ts', 'evidence.ts']
+      .map(f => readFileSync(join(ROOT, 'src', f), 'utf8'))
+      .join('\n'),
+    all = (re: RegExp, g = 1) => [...new Set([...src.matchAll(re)].map(x => x[g]))].sort(),
+    events = all(/\.event\(\s*(?:[a-z.]+ \? )?'([a-z_]+)'/g),
+    reasons = [
+      ...all(/\breason: '([a-z_]+)'/g),
+      ...all(/attention\(\s*(?:\{[^}]*\}|[^,()]+),\s*'([a-z_]+)'/g),
+      'invalid_or_failed_result',
+      'cancelled'
+    ],
+    causes = [
+      ...all(/delivery(?:Block|Hold)\(\s*(?:t,\s*)?'([a-z_]+)'/g),
+      ...all(/\b(?:block|stop)\('([a-z_]+)'/g),
+      // A cause chosen between two: both are causes.
+      ...[...src.matchAll(/deliveryBlock\([^,;[\]]*\? '([a-z_]+)' : '([a-z_]+)',/g)].flatMap(x => [x[1], x[2]]),
+      ...(src.match(/cause: ('[a-z_]+'(?: \| '[a-z_]+')+);/)?.[1].match(/[a-z_]+/g) ?? [])
+    ],
+    page = readFileSync(join(ROOT, 'src/view/view.js'), 'utf8'),
+    words = (lang: 'ar' | 'en') =>
+      new Set(
+        [
+          ...page
+            .split(`    ${lang}: {`)[1]
+            .split('\n    }')[0]
+            .matchAll(/^\s+'?([\w+-]+)'?: /gm)
+        ].map(x => x[1])
+      );
+  assert.ok(
+    events.length > 60 && events.includes('plan_approved') && events.includes('relay_died'),
+    'the list is read'
+  );
+  assert.ok(reasons.includes('repair_limit') && reasons.includes('no_eligible_session'));
+  assert.ok(causes.includes('unattributed') && causes.includes('pr_closed') && causes.includes('secret'));
+  for (const lang of ['ar', 'en'] as const) {
+    const w = words(lang);
+    assert.deepEqual(
+      events.filter(e => !w.has(`ev_${e}`)),
+      [],
+      `events with no ${lang} words`
+    );
+  }
+  assert.deepEqual(
+    [...new Set(reasons)].filter(r => !WORDS_FOR.reasons.includes(r)),
+    [],
+    'reasons with no words'
+  );
+  assert.deepEqual(
+    [...new Set(causes)].filter(c => !WORDS_FOR.causes.includes(c)),
+    [],
+    'delivery causes with no words'
+  );
+  // And what the page is given for them is words, never the code.
+  const m = manager();
+  try {
+    const h = working(m);
+    m.d.put('plan', 'main', { hash: h, spec: { ...m.d.get('plan').spec, delivery: { mode: 'branch' } } });
+    m.d.put('delivery', h, {
+      root: h,
+      mode: 'branch',
+      branch: 'director/x',
+      base: 'main',
+      state: 'active',
+      tasks: {},
+      blocked: { cause: 'hook_changed_files', detail: ['a hook changed files'], at: at(60) }
+    });
+    ev(m, 'retry_requested', at(55), { taskId: 'T1', reason: 'quota' });
+    const ps = look([m]),
+      w = shapeHome(ps, NOW).projects[0].waits.find((x: any) => x.kind === 'delivery'),
+      e = shapeTask(ps[0], h.slice(0, 12), 'T1', NOW).events.find((x: any) => x.type === 'retry_requested');
+    assert.deepEqual(w.body[0].ours, {
+      ar: 'خطّاف في Git غيّر ملفات بعد التثبيت',
+      en: 'a Git hook changed files after the commit'
+    });
+    assert.doesNotMatch(JSON.stringify(w), /hook_changed_files/);
+    assert.deepEqual([e.reason, e.why.en], [undefined, 'the agent is out of quota']);
     done(ps);
   } finally {
     m.cleanup();
