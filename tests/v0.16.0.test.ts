@@ -1705,7 +1705,7 @@ test('12c: added tasks the mandate did not pass are asked about when the plan in
   }));
 
 test("12b: every new stop has its exit in the report's table, and the manager's texts name what this version adds", () => {
-  const src = read('src/cli.ts');
+  const src = read('src/cli.ts') + read('src/tell.ts');
   for (const k of [
     'held',
     'held_failing',

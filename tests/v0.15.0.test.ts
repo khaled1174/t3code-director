@@ -1913,7 +1913,7 @@ test('12e: the short form and the long form of the decider say the same, and the
   assert.match(read('skills/director-run/SKILL.md'), /mandate_back|decision comes back/);
   assert.match(read('templates/manager/AGENTS.md'), /never (grant|give)[^.]*mandate/i);
   assert.match(read('docs/GUIDE.md'), /mandate --grant/);
-  const c = read('src/cli.ts');
+  const c = read('src/cli.ts') + read('src/tell.ts');
   for (const k of [
     'mandate_decision',
     'mandate_no_judgement',
