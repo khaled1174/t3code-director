@@ -181,17 +181,18 @@ export function treeDiff(cwd: string, a: string, b: string): string[] | null {
 /** Paths `git status` shows (tracked changes and untracked files, not ignored ones). */
 export const dirty = (cwd: string): string[] => changes(cwd).map(c => c.path);
 /** The same, with whether Git already tracks each path. */
-export function changes(cwd: string): { path: string; tracked: boolean }[] {
+export function changes(cwd: string): { path: string; tracked: boolean; fresh?: boolean }[] {
   const r = git(cwd, ['--no-optional-locks', 'status', '--porcelain', '-z', '--untracked-files=all']);
   if (!r.ok) return [{ path: `(git status failed: ${tail(r, 1)[0] ?? 'no output'})`, tracked: true }];
   const items = r.out.split('\0'),
-    out: { path: string; tracked: boolean }[] = [];
+    out: { path: string; tracked: boolean; fresh?: boolean }[] = [];
   for (let i = 0; i < items.length; i++) {
     const x = items[i];
     if (!x) continue;
     // Finder writes `.DS_Store` whenever somebody opens the folder: it is nobody's work and no reason to stop.
     if (/^\?\? (.*\/)?\.DS_Store$/.test(x)) continue;
-    out.push({ path: x.slice(3), tracked: !x.startsWith('??') });
+    // `fresh`: staged and not on the branch, as a new file is between `git add` and the commit.
+    out.push({ path: x.slice(3), tracked: !x.startsWith('??'), ...(x[0] === 'A' ? { fresh: true } : {}) });
     if (/^[RC]/.test(x)) i++;
   }
   return out;
@@ -645,10 +646,9 @@ export function ignoredHere(cwd: string, paths: string[], gone = false): { path:
       if (!f[i + 2].startsWith('!')) out.push({ path: f[i + 3], rule: `${f[i]}:${f[i + 1]} ${f[i + 2]}` });
     return out;
   };
-  // A folder under a rule that has tracked files is one where Git sees their changes.
   return ask([
     ...new Set(paths.filter(p => p && !isAbsolute(p) && !p.split('/').includes('..') && (gone || there(join(cwd, p)))))
-  ]).filter(x => !x.path.endsWith('/') || !git(cwd, ['ls-files', '-z', '--', x.path]).out);
+  ]);
 }
 /** Folders and files that hold what can be fetched or made again and that no check is about: dependencies, caches, logs. */
 const AGAIN =

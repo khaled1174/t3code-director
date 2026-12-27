@@ -8930,7 +8930,11 @@ export class Director {
     const { names, more } = listUpTo([...tracked, ...named].sort(), 100),
       files = [...names, ...[...many].map(([f, n]) => `${f}/ (${n} new files)`), ...caches.map(f => `${f} (a cache)`)];
     // v0.17.0: what somebody can have typed. New files of an output folder are what a build or a test run leaves, a reviewer's too.
-    const watched = [...tracked, ...fresh.filter(p => secretName(p) || G.secretPath(p))].sort();
+    const added = new Set(all.filter(c => c.fresh).map(c => c.path)),
+      watched = [
+        ...tracked.filter(p => !added.has(p)),
+        ...[...fresh, ...added].filter(p => secretName(p) || G.secretPath(p))
+      ].sort();
     if (more) return { files, more, digest: null, seen: null, watched };
     const now = [...tracked, ...fresh].sort().map(p => {
       try {

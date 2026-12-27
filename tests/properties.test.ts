@@ -3132,12 +3132,15 @@ test(
           await engine(() => M.collect(x));
           await engine(() => M.collect(x));
           // As the relay looks: it also times what waits for the manager in the middle of a plan.
-          await engine(() => x.d.tick(x.adapter, { collect: true, notify: 'decisions', whenIdle: true }));
+          for (let k = 0; k < 2; k++)
+            await engine(() => x.d.tick(x.adapter, { collect: true, notify: 'decisions', whenIdle: true }));
           notSilent();
           // The owner's policy, and a manager that does its part: to the end of the main plan, by the exits alone.
           rmSync(join(x.project, 'mine.txt'), { force: true });
           for (let i = 0; i < 120 && now(); i++) {
-            await engine(() => x.d.tick(x.adapter, { collect: true, notify: 'decisions', whenIdle: true }));
+            // Two looks: one that ran a task's checks ends there, and the next one starts the clock.
+            for (let k = 0; k < 2; k++)
+              await engine(() => x.d.tick(x.adapter, { collect: true, notify: 'decisions', whenIdle: true }));
             notSilent();
             if (!now()) break;
             const d = x.d,
