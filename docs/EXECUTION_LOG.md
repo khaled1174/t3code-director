@@ -961,3 +961,15 @@ package versions before building (`.github/workflows/release.yml`, "Align packag
 3. **Decisions the plan left open** are in the design: the line between at once and together, `"ends": true`, what `--keep` means for a task whose
    checks fail, and the work of a held task kept on a ref outside the branches.
 4. **Tests:** tests/v0.16.0.test.ts, more of tests/mandate-lab.ts, and the fifth property of tests/properties.test.ts with its owner policy.
+
+## 27 December 2026 — v0.17.0: the interface, and the four versions joined
+
+1. **Plan:** docs/PLAN-0.14-0.17.md, "0.17.0: the interface"; the design is docs/DESIGN-0.17.0.md. The owner rejected the first look (a log on
+   paper) and approved a mock of the present one before it was built.
+2. **Built beside the engine** on a branch of its own, from invented records in the plan's contract; then joined with 0.14 to 0.16 and read again
+   against records those versions wrote (`tests/view-lab.ts`).
+3. **Exits:** the table and the choice of one moved from `src/cli.ts` to `src/tell.ts`; their English is in `src/view.ts`, key for key.
+4. **Reviews:** each version was reviewed by an agent that had not written it: 3 blocking findings in 0.14, 4 in 0.15, 5 in 0.16, and 10 in two
+   reviews of the interface. All are repaired, with tests.
+5. **Release:** version 0.17.0; `docs/install/install-0.17.0.sh`, the steps unchanged. The page's fonts are text, because the upgrade is applied
+   with `patch`. 0.14.0, 0.15.0 and 0.16.0 were not released on their own.

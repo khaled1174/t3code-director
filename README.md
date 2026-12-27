@@ -50,6 +50,10 @@ The owner can also approve a **checks-only** task when every acceptance criterio
 
 For a project of several plans, the manager records your stages once: what you can use after each, and what ends it. A plan for a later stage is refused until you decide otherwise in your own words, and every report opens with the stage and what works today. Under a mandate a stage that has machine checks for its end closes when they pass and the next one begins; what waits for you comes in one message and one list. See [the main plan](docs/GUIDE.md#the-main-plan).
 
+### Look at every project at once
+
+`./director view` opens a local page, in English and Arabic, that only reads: what waits for you and the words to say, what runs now, each task's rounds with their time and outcome, where the time went, and what a mandate decided without you. It listens on this machine only and sends nothing out. See [the interface](docs/GUIDE.md#the-interface-0170).
+
 ### Delivery and control
 
 | Plan choice | What happens |
@@ -65,7 +69,7 @@ The v0.13.15 release records **973 passing tests, 42 skipped and zero failures**
 
 It has been used on real projects with T3 Code 0.1.13 and 0.1.16 to 0.1.18. The longest is a coding-swarm engine built from a 28-section specification. Its first 32 tasks were verified by checks and an independent review with no repairs, and the project still drifted: a merge gate the specification deferred was built before the first real agent ran. The main plan above is the answer to that. See the [field trial](docs/FIELD-TRIAL-2026-12.md) for the numbers, what went wrong and what it does not show.
 
-On 27 December 2026 the managers of two live projects recorded their stages and their owner approved them. A plan refused for being out of order has been seen in tests only. So has the relay that macOS runs since 0.13.15, which wakes a manager after T3 closed its session. Live operation on Linux and Windows and on newer Node major versions remains unverified. See the [changelog](CHANGELOG.md) for what each version established.
+On 27 December 2026 the managers of two live projects recorded their stages and their owner approved them, and the relay that macOS runs woke a manager after its turn had ended. A plan refused for being out of order has been seen in tests only. So have the mandate, the review list and stages that close by their checks: no real project has gone through them yet. Live operation on Linux and Windows and on newer Node major versions remains unverified. See the [changelog](CHANGELOG.md) for what each version established.
 
 ## Documentation
 

@@ -27,7 +27,7 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
 
-### v0.17.0 — the interface (unreleased)
+### v0.17.0 — the interface, 27 December 2026
 
 **Why.** The owner runs several projects while away, and time was lost with nobody seeing it: on one record a run ended while the relay was dead and 3 hours 29 minutes passed before a command saw it. The report says where a project stands; it does not show, at a glance and for every project, what waits for the owner, whether anything is watching a run, or where the time went.
 
@@ -39,7 +39,7 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 
 **After an independent review of the page** (it compared every screen with the four real records, 41 plans and 914 steps): statements the page made that the record does not make were repaired, each with a test. A review that gave no verdict was shown as "sent back" (5 real ones) and a pass the engine refused as "passed": a run's result is now the engine's own notice for it, the same on the row, in the panel and on the task's screen. A task with no machine check showed "checks failed, -1/0". "Nothing needs you" was said while a project could not be read. A task the engine had told the owner about (no session to send it to) was not listed. Arabic sentences of ours that begin with a task id were laid out left to right. Under a mandate a draft was listed as waiting for the owner while it was with the decider, and one decision made two waits. Also: a plan whose tasks are all settled is complete (6 real plans said "replaced"); a closed pull request is said as closed; a locked record comes back by itself and a damaged one says why on its own screen; no event type, reason or delivery cause of the engine is shown as its code; counted nouns follow Arabic counting; "Copied" is said only when it was; Back returns to where the reader was; the light theme's colours meet AA; the snapshot of the large record is written in about 1 second where it took 13.
 
-### v0.16.0 — the work goes on (unreleased)
+### v0.16.0 — the work goes on, 27 December 2026
 
 The third of four versions towards work that goes on without the owner. In the records read for it, 20 tasks stopped at their repair limit and the owner took all 20, and 85 hours were lost between the end of one plan and the summary of the next, 73 of them waiting for an answer. Under an active mandate a stage now runs to its end and the next one begins. Without an active one every behaviour is that of 0.15.
 
@@ -54,7 +54,7 @@ An independent review found five faults that would have mattered, repaired befor
 
 **Limits.** What is held for another reason than its repairs (a protected file, a commit by an agent) still stops at once. A weak exit check closes a stage that is not done: it is the owner's to read in the summary. A stage that spans plans without delivery is the owner's to close. **Established locally** (`tests/v0.16.0.test.ts`, with one main plan of three stages carried to its end with no owner act; and a property over random failures, answers and decisions). **Not yet seen live.**
 
-### v0.15.0 — the mandate (unreleased)
+### v0.15.0 — the mandate, 27 December 2026
 
 The second of four versions towards work that goes on without the owner (`docs/PLAN-0.14-0.17.md`). In the two projects read for it, 40 plans were approved nearly always with one word, work stood still 73 hours waiting for the owner, and the approvals did not prevent drift. So the owner can now say once what a plan may do, and code and an independent decider hold each plan to it. With no mandate on record nothing changes, and no prompt changes by a byte.
 
@@ -90,7 +90,7 @@ The relay wakes a manager that ended its turn, and it kept dying with nothing in
 2. **When macOS does not start it,** the session does, as before. That is said once, kept as an event, shown by the report, and not tried again for half an hour.
 3. **`./director watch --check`** runs a short job the same way and says what it cannot reach. The install script runs it for each manager at the end, with the owner at the screen.
 
-**Established locally** (`tests/v0.13.15.test.ts`): a session closed as T3 closes it kills the old relay, and the new one lives and wakes the manager. `launchctl` is a script in those tests; two more use the real one and run on macOS only. **Not yet seen:** a manager woken in T3 itself after its session was closed. **On Linux and Windows** nothing changes.
+**Established locally** (`tests/v0.13.15.test.ts`): a session closed as T3 closes it kills the old relay, and the new one lives and wakes the manager. `launchctl` is a script in those tests; two more use the real one and run on macOS only. **Seen live later the same day,** on the owner's Mac: macOS ran the relay from 13:30, a run of 42 minutes ended at 14:12, and the manager, whose turn was over, was woken at 14:18 after the machine checks and sent the review. **On Linux and Windows** nothing changes.
 
 ### v0.13.14 — the main plan, 26 December 2026
 
