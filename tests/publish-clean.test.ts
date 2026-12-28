@@ -130,7 +130,7 @@ test('publish-clean: the install script has no default folders and refuses witho
   assert.match(sh, /^HERE="\$\{PD_HERE:-\$\(cd "\$\(dirname "\$0"\)" && pwd\)\}"$/m);
   let r = spawnSync('bash', [install], { encoding: 'utf8' });
   assert.equal(r.status, 2, r.stderr);
-  assert.match(r.stdout, /^usage: bash install-0\.17\.0\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]/);
+  assert.match(r.stdout, /^usage: bash install-0\.17\.1\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]/);
   const dir = mkdtempSync(join(tmpdir(), 'pd-install-refusal-'));
   try {
     r = spawnSync('bash', [install, dir], { encoding: 'utf8' });

@@ -1144,7 +1144,7 @@ test("D2: the install script refuses while a manager's lease is held or a row ca
   const install = join(root, 'docs', 'install', 'install-0.17.1.sh');
   assert.ok(existsSync(install), 'docs/install/install-0.17.1.sh');
   const sh = readFileSync(install, 'utf8');
-  assert.match(sh, /^TARGET="0\.17\.0"$/m);
+  assert.match(sh, /^TARGET="0\.17\.1"$/m);
   assert.match(sh, /^HERE="\$\{PD_HERE:-/m);
   assert.match(sh, /diff -r "\$PKG\/skills" "\$S\/skills"/);
   const order = [

@@ -1089,12 +1089,12 @@ test('release: 0.12.4 is printed and installed', () => {
     ['--experimental-strip-types', '--no-warnings', join(ROOT, 'src', 'cli.ts'), 'help'],
     { encoding: 'utf8' }
   );
-  assert.match(help.stdout, /^Project Director v0\.17\.0 /);
+  assert.match(help.stdout, /^Project Director v0\.17\.1 /);
   const sh = readFileSync(join(ROOT, 'docs', 'install', 'install-0.17.1.sh'), 'utf8');
-  assert.match(sh, /^TARGET="0\.17\.0"$/m);
+  assert.match(sh, /^TARGET="0\.17\.1"$/m);
   assert.match(
     sh,
-    /^usage\(\) \{ printf '%s\\n' "usage: bash install-0\.17\.0\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]"/m
+    /^usage\(\) \{ printf '%s\\n' "usage: bash install-0\.17\.1\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]"/m
   );
   for (const old of [
     'install-0.13.2.sh',

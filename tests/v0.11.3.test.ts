@@ -338,7 +338,7 @@ test('F1: a holder killed with SIGKILL leaves a row the engine ignores: the next
 // before the managers are refreshed; every way out after the hold began ends the holder.
 test('F1: the install script: relays stopped, hold, backup, patch, compare, release, refresh; the holder ends on every exit', () => {
   const sh = text('docs/install/install-0.17.1.sh');
-  assert.match(sh, /^TARGET="0\.17\.0"$/m);
+  assert.match(sh, /^TARGET="0\.17\.1"$/m);
   for (const old of [
     'install-0.13.12.sh',
     'install-0.13.13.sh',
