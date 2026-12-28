@@ -142,6 +142,8 @@ export type Approval =
 /** An approval as its event keeps it: the owner's words, or the mandate's decision; never one in the other's place. */
 const approvalSaid = (by: Approval) =>
   by.via === 'mandate' ? { decision: by.decision } : by.said ? { ownerSaid: by.said.slice(0, 500) } : {};
+/** v0.17.1: the runs of one task that may end with no report, under a mandate, before they count against the plan's limit. */
+export const LOST_RUNS = 2;
 /** v0.14.0: T3's access modes. `full-access` runs every command and edit without asking: no isolation at all. */
 export const ACCESS = ['approval-required', 'auto-accept-edits', 'auto', 'full-access'];
 export const knownAccess = (x: unknown): string | null => (typeof x === 'string' && ACCESS.includes(x) ? x : null);
@@ -3964,13 +3966,29 @@ export class Director {
     if (obs.resultRunId)
       this.event('run_continued', { attemptId: a.id, taskId: a.taskId, from: a.runId, to: obs.resultRunId });
     const platform = obs.status === 'failed' && !r && (obs.reason === 'provider_error' || obs.reason === 'quota');
+    // v0.17.1 (the first trial): under a mandate a run that gave nothing to judge is no round of the work either: one that ended with no
+    // report (twice for one task at most, so a session that never reports still meets the limit), and a review sent back to be done again
+    // (the engine's own rule bounds that). The worst case of `maxRuns` holds none of them, and one of them stopped a plan with its owner away.
+    const lost = (x: any) => x.uncounted === 'no_report',
+      nothing = platform
+        ? obs.reason
+        : !this.alone()
+          ? null
+          : !own
+            ? this.all('attempt').filter(x => x.planHash === a.planHash && x.taskId === a.taskId && lost(x)).length <
+              LOST_RUNS
+              ? 'no_report'
+              : null
+            : a.kind === 'review' && next.state === 'reported_done'
+              ? 'unusable_review'
+              : null;
     this.put('attempt', a.id, {
       ...a,
       state: 'terminal',
       outcome: obs.status,
       result: own ? attemptResult(a.kind, t, r) : null,
       ...(obs.resultRunId ? { resultRunId: obs.resultRunId } : {}),
-      ...(platform ? { uncounted: obs.reason } : {})
+      ...(nothing ? { uncounted: nothing } : {})
     });
     this.saveTask(next);
     if (next.state === 'needs_fix' && next.repairs > this.get('plan').spec.maxRepairs) {
@@ -5279,7 +5297,7 @@ export class Director {
    * The run account of the current plan: used, left, and the fewest runs the open tasks still need if nothing more fails.
    * `short` means the plan cannot finish inside its limit even on a clean path, so the owner's decision is needed before more is spent.
    */
-  /** v0.9.0: runs that count against `maxRuns`. A run the platform failed before any result (`provider_error`, `quota`: a sign-in that
+  /** v0.9.0: runs that count against `maxRuns` (v0.17.1: and under a mandate not one that gave nothing to judge, see completeAttempt). A run the platform failed before any result (`provider_error`, `quota`: a sign-in that
    * lapsed, an outage, a usage limit) is not a round of the work, so it does not count: the worst case the limit is set to stays the worst case. */
   counted(plan: any) {
     return this.all('attempt').filter(a => a.planHash === plan.hash && a.outcome !== 'not_sent' && !a.uncounted).length;
