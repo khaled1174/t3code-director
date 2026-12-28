@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Director, NotSent, T3_MESSAGE_MAX, matcher, renderPrompt } from '../src/director.ts';
-import { DECIDE_PROTOCOL, judges, deliveryProblems, readVerdicts, uncheckedWork } from '../src/mandate.ts';
+import { DECIDE_PROTOCOL, judges, deliveryProblems, readVerdicts, trueName, uncheckedWork } from '../src/mandate.ts';
 import { ownerText } from '../src/tell.ts';
 import { prs, remoteSha, scratch, sendReview, sendWork, sh } from './delivery-lab.ts';
 import { promptContract } from './helpers.ts';
@@ -661,13 +661,32 @@ test('4f: a protected path that matches nothing protects nothing, and a judge th
     }
   }));
 
+test('4j: a disk that does not tell upper from lower case: the name is the one the disk, Git and the lists know', () => {
+  // macOS, played: every spelling opens, and a folder lists the names as they were written.
+  const files = ['Makefile', 'tests/a.test.js', 'Docs/x/B.js'],
+    there = (f: any) => {
+      const q = String(f).slice('/p/'.length).toLowerCase();
+      return files.some(x => x.toLowerCase() === q || x.toLowerCase().startsWith(q + '/'));
+    },
+    list = (d: string) => {
+      const at = d === '/p' ? '' : d.slice('/p/'.length) + '/';
+      return [...new Set(files.filter(x => x.startsWith(at)).map(x => x.slice(at.length).split('/')[0]))];
+    },
+    name = (p: string) => trueName('/p', p, there as any, list);
+  assert.equal(name('makefile'), 'Makefile');
+  assert.equal(name('Makefile'), 'Makefile');
+  assert.equal(name('Tests/A.test.js'), 'tests/a.test.js');
+  assert.equal(name('docs/X/b.js'), 'Docs/x/B.js');
+  assert.equal(name('GNUmakefile'), null);
+});
+
 test('4d: a plan too long for the decider to read whole goes back, and is never cut for it', () =>
   within(async x => {
     const tasks = Array.from({ length: 12 }, (_, i) => step(`T${i}`, { goal: 'g'.repeat(9900) }));
     const { r, d } = await submit(x, good('long', { tasks }));
     assert.equal(r.state, 'back');
     assert.match(d.criteria.checked.evidence, /too long for the decider to read whole .*split it/);
-    const fits = await submit(x, good('shorter', { tasks: tasks.slice(0, 11) }));
+    const fits = await submit(x, good('shorter', { tasks: tasks.slice(0, 10) })); // the message holds the project's path, which is long on a Mac
     assert.equal(fits.r.state, 'sent');
     assert.ok(deciders(x)[0].prompt.length <= T3_MESSAGE_MAX);
   }));

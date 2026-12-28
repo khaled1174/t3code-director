@@ -321,6 +321,32 @@ export type Judges = {
  * among what tasks are to write. A program outside the project is nothing its agents can change; what it is given is only a hint, and so is
  * a name inside code that the command itself carries, unless that code loads tests.
  */
+/**
+ * The path as the disk writes it, or null when nothing is there. A disk that does not tell `makefile` from `Makefile` (macOS by default)
+ * says that both exist; Git, the file lists and `protectedPaths` know one of them.
+ */
+export function trueName(
+  root: string,
+  p: string,
+  there = existsSync,
+  list = (d: string) => readdirSync(d)
+): string | null {
+  if (!there(join(root, p))) return null;
+  const same = (n: string) => n.normalize('NFC').toLowerCase(),
+    out: string[] = [];
+  for (const part of p.split('/')) {
+    let names: string[];
+    try {
+      names = list(join(root, ...out));
+    } catch {
+      return p; // a folder that opens and cannot be listed: the name as it was given
+    }
+    const found = names.includes(part) ? part : names.find(n => same(n) === same(part));
+    if (found === undefined) return p;
+    out.push(found);
+  }
+  return out.join('/');
+}
 export function judges(argv: string[], project: Project): Judges {
   const { root, files, writes, match } = project,
     known = new Set<string>(),
@@ -335,7 +361,7 @@ export function judges(argv: string[], project: Project): Judges {
     files.some(f => f.startsWith(p + '/')) ||
     writes.includes(p) ||
     writes.some(w => w.startsWith(p + '/') || (glob(w) && match([w])(p))) ||
-    existsSync(join(root, p));
+    trueName(root, p) === p;
   const find = (name: string, dir: string, folders: string[] = []): string[] => {
     if (isAbsolute(name)) {
       const p = inside('', relative(root, name) || '.');
@@ -347,6 +373,9 @@ export function judges(argv: string[], project: Project): Judges {
         const all = [...files, ...writes].filter(f => pattern(p, true).test(f));
         if (all.length) return [...new Set(all)];
       } else if (p && isThere(p)) return [p];
+      // The name the disk knows it by: macOS opens `Tests/A.js` for `tests/a.js`, and the lists hold the second.
+      const real = p && !glob(p) ? trueName(root, p) : null;
+      if (real) return [real];
     }
     const tail = name.replace(/^(?:\.{1,2}\/+)+/, ''),
       ends = glob(tail) ? (f: string) => pattern(tail, false).test(f) : (f: string) => f.endsWith('/' + tail);
