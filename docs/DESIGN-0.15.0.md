@@ -86,7 +86,8 @@ content that is committed is the one the reviewer could read, but not always the
 ## Decisions the plan left open
 
 - A second fail of the decider in a stage is the owner's question for the rest of that grant, also after they answered the first one.
-- A version that replaces an unanswered question is the owner's too: it is not decided around them.
+- A version that replaces an unanswered question is the owner's too: it is not decided around them. Since 0.17.1 only until they give the
+  mandate again, which is their answer: the version is then judged like any other.
 - The same text is not judged twice. Exceptions: only code failed it, no judgement was given, or it was judged in shadow.
 - A finding the owner accepted still holds its stage. They open it with `--knowing`, which names the findings they were shown.
 - In shadow the isolation is not required, since nothing goes on by it, and the grant says what is missing. What was decided is not shown before

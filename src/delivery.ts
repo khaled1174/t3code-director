@@ -405,7 +405,7 @@ export function preflight(
       on = { ...o.last, base };
       if (dl.mode === 'pr')
         warnings.push(
-          `it starts from ${o.last.branch}, the last plan's branch, because ${dl.remote}/${base} does not hold that work yet: its pull request stands on that branch and says so`
+          `it starts from ${o.last.branch}, the last plan's branch, because ${dl.remote}/${base} does not hold that work yet: its pull request stands on that branch and says so. Nothing waits for a merge: not the review, the push, the request or the next plan`
         );
       startRef = s.startRef;
       base = o.last.branch;

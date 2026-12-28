@@ -6139,22 +6139,25 @@ export class Director {
     return this.all('decision').findLast(x => x.planHash === hash) ?? null;
   }
   /**
-   * The decision that stands for this plan now. One in shadow decided nothing once the mandate is given for real; one that judged nothing, or
-   * that only came while no mandate was in force, is over when the owner gives the mandate again.
+   * The decision that stands for this plan now. One in shadow decided nothing once the mandate is given for real; one that judged nothing,
+   * that only carried an earlier question on (v0.17.1), or that only came while no mandate was in force, is over when the owner gives the
+   * mandate again.
    */
   standing(hash: string): any {
     const d = this.lastDecision(hash),
       m = this.mandate();
     if (!d || (d.shadow && m?.state !== 'shadow')) return null;
-    const empty = d.noJudgement || (d.outcome === 'owner' && !d.held && !M.failedOf(d.criteria).length);
+    const empty = d.noJudgement || (d.outcome === 'owner' && !M.failedOf(d.criteria).length);
     return empty && d.grant !== m?.id ? null : d;
   }
   /** Is this plan, or are these additions, a question the owner has not answered? */
   private openQuestion(hash: string): boolean {
-    const d = this.standing(hash);
+    const d = this.standing(hash),
+      m = this.liveMandate(),
+      want = this.get('decision-wanted', hash);
     return d
       ? d.outcome === 'owner' && !d.owner && !d.shadow
-      : !!this.liveMandate() && !!this.get('decision-wanted', hash)?.held;
+      : !!m && !!want?.held && (!want.heldUntil || want.heldUntil === m.id);
   }
   /** The decider's run in flight, or null. */
   decidingRun(): any {
@@ -6171,14 +6174,15 @@ export class Director {
   private wantDecision(hash: string, spec: any, replaces: string | null) {
     if (!this.get('mandate')) return;
     // A question the owner has not answered passes to the version that takes its place: it is not decided around them.
-    // One that only came from a decider that never answered is over with a new grant, as `standing` says.
+    // v0.17.1: until the owner gives the mandate again. That is their answer: the version is then judged like any other, not asked about
+    // once more (first trial: they approved the corrected main plan, gave the mandate again, and were asked a third time about a plan
+    // nobody had anything against).
     const asked = replaces ? this.standing(replaces) : null,
       held =
         !!replaces &&
         ((!!this.get('decision-wanted', replaces)?.held && !asked?.owner) ||
           (asked?.outcome === 'owner' && !asked.owner && !asked.shadow)),
-      until =
-        replaces && (this.get('decision-wanted', replaces)?.heldUntil ?? (asked?.noJudgement ? asked.grant : null));
+      until = replaces && (this.get('decision-wanted', replaces)?.heldUntil ?? asked?.grant ?? null);
     if (replaces) this.answerDecisions(x => x.planHash === replaces, 'refused');
     if (!this.liveMandate()) return;
     this.put('decision-wanted', hash, {
