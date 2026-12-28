@@ -62,6 +62,10 @@ class World implements Adapter {
   }
   /** How many times something happened that may legitimately cost the executor a repair: wrong or missing work, or a real blocking finding. */
   chargeable = 0;
+  written(task: string) {
+    const f = join(this.project, `result-${task}.txt`);
+    return existsSync(f) && readFileSync(f, 'utf8') === task;
+  }
   /** Review attempts whose answer the engine cannot use as a verdict. */
   unusable = new Set<string>();
   /**
@@ -760,7 +764,7 @@ async function apply(f: F, o: any, i: number) {
         (a: any) =>
           a.state === 'running' && ['subagents_unknown', 'ended_without_result'].includes(f.d.task(a.taskId).reason)
       ))
-      if (![...f.w.kids].some(([id, k]) => k.run === a.runId && k.working && !f.w.hidden.has(id)))
+      if (![...f.w.kids].some(([id, k]) => k.run === a.runId && k.working && !f.w.hidden.has(id))) {
         await engine(() =>
           f.d.resolveAttempt(
             a.id,
@@ -769,6 +773,9 @@ async function apply(f: F, o: any, i: number) {
             f.w
           )
         );
+        // The owner called a run finished whose work was never written: the checks then find a real defect, and charging it is right.
+        if (f.d.get('attempt', a.id)?.outcome === 'owner_finished' && !f.w.written(a.taskId)) f.w.chargeable++;
+      }
   }
   // Only a sub-agent named where the ordinary read sees it: the record knows it. One it never saw is beyond what it can know (see kids).
   else if (o.k === 'hide') {
