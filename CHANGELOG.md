@@ -38,7 +38,9 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 
 Also said now: only the coordinator's and the reviewer's sessions need an access other than `full-access`; the manager's own session stays as the owner had it.
 
-**Established locally** (`tests/v0.17.1.test.ts`, test `5i` of `tests/v0.15.0.test.ts`, which fails on 0.17.0, and the random tests of the mandate). **Not yet shown:** a main plan carried to its end on 0.17.1 with nothing asked after the two approvals. In the trial the owner accepted the last task himself, so no task has been set aside or held in a real project yet.
+**Established locally** (`tests/v0.17.1.test.ts`, test `5i` of `tests/v0.15.0.test.ts`, which fails on 0.17.0, and the random tests of the mandate). **Seen live the same day.** On the same project, 0.17.1 took a second main plan of two stages to its end: the owner approved it and gave the mandate at 12:02 UTC, and at 12:15 both stages were closed by their exit checks and both pull requests were open, with no question in between. Two decisions, two tasks, each verified at the first try.
+
+**Not yet shown:** the same on a larger project, or on one where work fails. In that run nothing needed a repair and no run was lost, so the repairs of points 2 and 3 are shown by tests only, and no task has been set aside or held in a real project yet.
 
 ### v0.17.0 — the interface, 27 December 2026
 
