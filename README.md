@@ -65,11 +65,11 @@ The engine checks session routing and detects changes to protected files. In enf
 
 ## Project evidence
 
-The v0.17.0 suite ran on Linux with **1,202 passing tests, 42 skipped and zero failures** (two of the skipped ones run on macOS only). Its first run on the owner's Mac found two: a disk that ignores upper and lower case, and a test that depended on the length of a path. Both are repaired and wait for the next run there. v0.13.15 passed on that Mac during its install.
+v0.17.0 passed on the owner's Mac during its install on 28 December 2026, with **1,205 passing tests, 40 skipped and zero failures**. The first tries there had found a disk that ignores upper and lower case, and two faults of the tests. @@171@@
 
 It has been used on real projects with T3 Code 0.1.13 and 0.1.16 to 0.1.18. The longest is a coding-swarm engine built from a 28-section specification. Its first 32 tasks were verified by checks and an independent review with no repairs, and the project still drifted: a merge gate the specification deferred was built before the first real agent ran. The main plan above is the answer to that. See the [field trial](docs/FIELD-TRIAL-2026-12.md) for the numbers, what went wrong and what it does not show.
 
-On 27 December 2026 the managers of two live projects recorded their stages and their owner approved them, and the relay that macOS runs woke a manager after its turn had ended. A plan refused for being out of order has been seen in tests only. So have the mandate, the review list and stages that close by their checks: no real project has gone through them yet. Live operation on Linux and Windows and on newer Node major versions remains unverified. See the [changelog](CHANGELOG.md) for what each version established.
+On 27 December 2026 the managers of two live projects recorded their stages and their owner approved them, and the relay that macOS runs woke a manager after its turn had ended. A plan refused for being out of order has been seen in tests only. The next day a small project went through the mandate for the first time: one stage closed by its checks and the next one was planned, approved and begun without its owner. It also stopped him four times without need, and v0.17.1 repairs what caused them. The review list has been seen in tests only. Live operation on Linux and Windows and on newer Node major versions remains unverified. See the [changelog](CHANGELOG.md) for what each version established.
 
 ## Documentation
 

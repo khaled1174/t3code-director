@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.17.0, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.17.1, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,19 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.17.1 — what the first mandate met, 28 December 2026
+
+**The trial.** One small real project, a main plan of two stages, the mandate given for real on 0.17.0. The engine closed the first stage on its exit checks and, in the same minute, the manager submitted the plan of the second; the decider passed it and its work began with no owner act. Both stages were delivered as pull requests that stand on each other. Before and after that, the owner was stopped four times when he need not have been. Each stop was read in the record:
+
+1. **Temporary files counted as work outside the project.** The decider failed a plan because its tests write in the system's temporary folder, and then the changed plan because the stage's own exit checks do, which the owner had approved. The decider is now told that the temporary folder does not count, that the exit checks are the owner's already, and to name every reason in one answer.
+2. **A question outlived its answer.** The owner approved a corrected main plan and gave the mandate again, and was then asked about the next version of the plan, which nobody had judged and nothing had failed: it only carried the old question. A mandate given again is now the answer to what was open. A text the decider failed is still not judged twice.
+3. **A run that ended with no report counted.** `maxRuns` was the worst case of the rounds, one lost run made it short, and the plan stopped with its last round unused. Under a mandate such a run no longer counts, twice for one task at most, and neither does a review with no verdict that is done again. Without a mandate every run counts as before.
+4. **The manager waited for a merge that nothing needs.** Its guide and the plan's summary now say that no step waits for an earlier pull request.
+
+Also said now: only the coordinator's and the reviewer's sessions need an access other than `full-access`; the manager's own session stays as the owner had it.
+
+**Established locally** (`tests/v0.17.1.test.ts`, test `5i` of `tests/v0.15.0.test.ts`, which fails on 0.17.0, and the random tests of the mandate). **Not yet shown:** a main plan carried to its end on 0.17.1 with nothing asked after the two approvals. In the trial the owner accepted the last task himself, so no task has been set aside or held in a real project yet.
 
 ### v0.17.0 — the interface, 27 December 2026
 

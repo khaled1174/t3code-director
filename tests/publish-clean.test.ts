@@ -122,8 +122,8 @@ test('publish-clean: LICENSE exists and package.json names the same licence', ()
 
 // The install script takes the package and the managers as arguments: with none it prints its usage, and a folder without a package is refused.
 test('publish-clean: the install script has no default folders and refuses without a package', () => {
-  const install = join(ROOT, 'docs', 'install', 'install-0.17.0.sh');
-  assert.ok(existsSync(install), 'docs/install/install-0.17.0.sh');
+  const install = join(ROOT, 'docs', 'install', 'install-0.17.1.sh');
+  assert.ok(existsSync(install), 'docs/install/install-0.17.1.sh');
   const sh = readFileSync(install, 'utf8');
   assert.doesNotMatch(sh, /PD_PKG|PD_M1|PD_M2/);
   assert.doesNotMatch(sh, /\/(Users|Volumes)\//);
