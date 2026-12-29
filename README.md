@@ -65,7 +65,7 @@ The engine checks session routing and detects changes to protected files. In enf
 
 ## Project evidence
 
-v0.17.1 passed on the owner's Mac during its install on 28 December 2026, with **1,210 passing tests, 40 skipped and zero failures**. The v0.17.2 suite ran on Linux with **1,215 passing tests, 42 skipped and zero failures**.
+v0.17.1 passed on the owner's Mac during its install on 28 December 2026, with **1,210 passing tests, 40 skipped and zero failures**. The v0.17.3 suite ran on Linux with **1,223 passing tests, 42 skipped and zero failures**.
 
 It has been used on real projects with T3 Code 0.1.13 and 0.1.16 to 0.1.18. The longest is a coding-swarm engine built from a 28-section specification. Its first 32 tasks were verified by checks and an independent review with no repairs, and the project still drifted: a merge gate the specification deferred was built before the first real agent ran. The main plan above is the answer to that. See the [field trial](docs/FIELD-TRIAL-2026-12.md) for the numbers, what went wrong and what it does not show.
 

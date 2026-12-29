@@ -37,7 +37,7 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 
 **How the owner decides.** At the repair limit the owner had taken the work with its finding on record every time the two records hold. `PRINCIPLES.md`, new in the manager folder and never touched by an update, holds what the owner usually chooses. It gives the manager no authority; the manager writes down the answer it expects before it asks, and says after ten questions how often it was right. A match shows that it knows the owner, not that the decision was right, because the owner answers with its recommendation in view.
 
-**Established locally** (`tests/v0.17.3.test.ts`). **Not yet shown:** whether the delegation text satisfies Codex's review on a real task, and whether the file changes what a manager recommends.
+**Established locally** (`tests/v0.17.3.test.ts`; the whole suite: 1,223 passed, 42 skipped, none failed), and read against the record of the task itself: its two refused runs named no file and left the project as it was. **Not yet shown:** whether the delegation text satisfies Codex's review on a real task, and whether the file changes what a manager recommends.
 
 ### v0.17.2 — the first night on two larger projects, 29 December 2026
 
