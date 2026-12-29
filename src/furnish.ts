@@ -153,6 +153,15 @@ export function decide(dir: string, pkg: string): Decided {
   // The notebook is the manager's own writing: created once, never replaced.
   if (kind(join(dir, 'notes.md')) === 'absent')
     ops.push({ kind: 'file', rel: 'notes.md', data: tpl('notes.md'), why: 'the notebook, created once' });
+  // v0.17.3: how the owner decides. A file of its own beside the constraints: this one is there to be edited, and an edited CONSTRAINTS.md is
+  // never updated again.
+  if (kind(join(dir, 'PRINCIPLES.md')) === 'absent')
+    ops.push({
+      kind: 'file',
+      rel: 'PRINCIPLES.md',
+      data: tpl('PRINCIPLES.md'),
+      why: 'how the owner decides, created once'
+    });
   // v0.13.0: the guides, read when their moment comes (AGENTS.md's index), by the same rule.
   ops.push({ kind: 'dir', rel: 'guides' });
   for (const name of fs

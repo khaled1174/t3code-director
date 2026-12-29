@@ -915,6 +915,10 @@ export const EXIT_EN: Record<string, string> = {
   run_limit: 'abandon --reason "…" then a new plan',
   run_limit_acceptable:
     'If the owner takes the work as it is, with the reviewer’s finding on record: accept --task ID --reason "…" (the machine checks pass); or abandon --reason "…" then a new plan',
+  repair_limit_knowing:
+    'If the owner takes the work as it is, with the reviewer’s finding on record: accept --task ID --reason "…" (the machine checks pass); but the finding is about security or data, so the mandate still holds the plans of this stage unless the owner also says that it goes on knowing of it: add --knowing; or abandon --reason "…" then a new plan with other limits or a narrower task',
+  run_limit_knowing:
+    'If the owner takes the work as it is, with the reviewer’s finding on record: accept --task ID --reason "…" (the machine checks pass); but the finding is about security or data, so the mandate still holds the plans of this stage unless the owner also says that it goes on knowing of it: add --knowing; or abandon --reason "…" then a new plan',
   delivery_blocked:
     'Delivery (Git) is stopped for the cause named; no work was lost and no task changed because of it. The owner fixes the cause by hand (the engine throws no work away and rewrites no history), then: ./director deliver — it commits or pushes what is left and gives the task back to where it was',
   quota: 'retry --task ID once the quota is back',
@@ -1090,13 +1094,26 @@ function taskWait(d: Reader, b: Base, t: any, planKey: string): Wait {
   let hint: L | undefined;
   if (t.reason === 'repair_limit' || t.reason === 'run_limit') {
     if (accept)
-      say.push({
-        ...L(`اقبل ${t.id} كما هي`, `Accept ${t.id} as it is`),
-        note: L(
-          'تبقى ملاحظة المراجع مسجّلة، والفحوص الآلية ناجحة',
-          'the reviewer’s finding stays on record; the machine checks pass'
-        )
-      });
+      say.push(
+        d.holdsMandate(t) // v0.17.3: both in one answer, or the mandate stops at the next plan
+          ? {
+              ...L(
+                `اقبل ${t.id} كما هي، ويستمر التفويض وأنا على علم بالملاحظة`,
+                `Accept ${t.id} as it is, and the mandate goes on: I know of the finding`
+              ),
+              note: L(
+                'الملاحظة أمنية أو تمس البيانات. القبول وحده يُبقي التفويض موقوفًا عن خطط هذه المرحلة',
+                'the finding is about security or data. Accepting alone leaves the mandate stopped for the plans of this stage'
+              )
+            }
+          : {
+              ...L(`اقبل ${t.id} كما هي`, `Accept ${t.id} as it is`),
+              note: L(
+                'تبقى ملاحظة المراجع مسجّلة، والفحوص الآلية ناجحة',
+                'the reviewer’s finding stays on record; the machine checks pass'
+              )
+            }
+      );
     say.push(ABANDON);
   } else if (['source_drift', 'protected_changed', 'git_changed'].includes(t.reason)) {
     does.push(L('راجع ما في التفاصيل قبل أن تقرر', 'Review what the detail names before you decide'));

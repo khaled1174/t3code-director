@@ -35,6 +35,8 @@ The relay that wakes the manager when its turn has ended runs on its own with it
 
 `CONSTRAINTS.md` in this folder is your file: when the manager stops and asks you (four cases only), what the mechanism safeguards, and what it decides and records itself. It reads it at the start of every session. Edit it whenever you like; `refresh` does not write over your edit, and it places the text of the new version beside it, as `CONSTRAINTS.md.new`, if it differs.
 
+`PRINCIPLES.md` is yours too (v0.17.3): what you usually choose, so that the manager chooses and recommends the same way. Change its lines to your own; an update never touches it, and it gives the manager no authority.
+
 ## What the manager reads, and when
 
 At the start of every session the manager reads `CONSTRAINTS.md` and `AGENTS.md`: its role, its boundaries (each with its reason), what is its to decide and what is yours, and how it talks to you. How to do each part of the work is in a file it reads when that moment comes, and `AGENTS.md` ends with a table that names each file and the moment: `guides/start.md` (starting a plan), `guides/team.md` (who works), `.claude/skills/director-run/SKILL.md` (the loop, task by task), `guides/stops.md` (a stop and its exits), `guides/map-and-skills.md` (the project map and the skills for the agents), and the plan, setup and verify skills. When `./director` prints the next move, it names the file for it. These files are replaced by `refresh` like the others; one the manager changed is kept beside the new one.

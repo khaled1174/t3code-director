@@ -181,6 +181,11 @@ export const EXIT: Record<string, string> = {
   run_limit: 'abandon --reason "…" ثم خطة جديدة',
   run_limit_acceptable:
     'إن قبل المالك العمل كما هو وملاحظة المراجع مسجّلة: accept --task ID --reason "…" (الفحوص الآلية ناجحة)؛ أو abandon --reason "…" ثم خطة جديدة',
+  // v0.17.3: the same two, where the finding would go on holding the mandate once it is accepted.
+  repair_limit_knowing:
+    'إن قبل المالك العمل كما هو وملاحظة المراجع مسجّلة: accept --task ID --reason "…" (الفحوص الآلية ناجحة)؛ لكن الملاحظة أمنية أو تمس البيانات، فيبقى التفويض موقوفًا عن خطط هذه المرحلة إلا إن قال المالك أيضًا إنه يستمر على علم بها: أضف --knowing؛ أو abandon --reason "…" ثم خطة جديدة بحدود أو مهمة أضيق',
+  run_limit_knowing:
+    'إن قبل المالك العمل كما هو وملاحظة المراجع مسجّلة: accept --task ID --reason "…" (الفحوص الآلية ناجحة)؛ لكن الملاحظة أمنية أو تمس البيانات، فيبقى التفويض موقوفًا عن خطط هذه المرحلة إلا إن قال المالك أيضًا إنه يستمر على علم بها: أضف --knowing؛ أو abandon --reason "…" ثم خطة جديدة',
   delivery_blocked:
     'التسليم (Git) متوقف للسبب المذكور، ولم يضِع عمل ولم تتغير حالة أي مهمة بسببه. يصلح المالك السبب بيده (المحرّك لا يرمي عملًا ولا يعيد كتابة التاريخ)، ثم: ./director deliver — يثبّت أو يدفع ما بقي ويعيد المهمة إلى ما كانت عليه',
   quota: 'retry --task ID بعد توفر الحصة',
@@ -238,9 +243,13 @@ export function exitHint(t: any, d?: Director): string {
     (isHeld(t)
       ? (d?.acceptOffer(t) ? EXIT.held : EXIT.held_failing).replace(/ENTRY/g, t.entry)
       : t.reason === 'repair_limit' && d?.acceptOffer(t)
-        ? EXIT.repair_limit_acceptable
+        ? d.holdsMandate(t)
+          ? EXIT.repair_limit_knowing
+          : EXIT.repair_limit_acceptable
         : t.reason === 'run_limit' && d?.acceptOffer(t)
-          ? EXIT.run_limit_acceptable
+          ? d.holdsMandate(t)
+            ? EXIT.run_limit_knowing
+            : EXIT.run_limit_acceptable
           : undefined) ??
     (Object.hasOwn(EXIT, t.reason ?? '') ? EXIT[t.reason] : undefined) ??
     (t.state === 'delivery_unknown'

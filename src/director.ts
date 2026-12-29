@@ -142,9 +142,12 @@ export type Approval =
 /** An approval as its event keeps it: the owner's words, or the mandate's decision; never one in the other's place. */
 const approvalSaid = (by: Approval) =>
   by.via === 'mandate' ? { decision: by.decision } : by.said ? { ownerSaid: by.said.slice(0, 500) } : {};
+/** v0.17.3: what the manager is told where `accept` is offered for a finding that would go on holding the mandate. */
+export const KNOWING_SAID =
+  'This finding puts security or data at risk (or does not say what it puts at risk), so after a plain accept the mandate still lets no next plan of this stage through. Ask the owner both in the same question: do they take the work as it is, and does the mandate go on knowing of this finding? Only when they say yes to both, in this chat, add --knowing to the accept.';
 /** v0.17.2: how long the relay may fail at its step before the owner is told. */
 export const OUTAGE_TELL_MS = 5 * 60000;
-/** v0.17.1: the runs of one task that may end with no report, under a mandate, before they count against the plan's limit. */
+/** v0.17.1: the runs of one task that may end with no report, under a mandate, before they count against the plan's limit. v0.17.3: and, counted apart, those blocked before anything was done. */
 export const LOST_RUNS = 2;
 /** v0.14.0: T3's access modes. `full-access` runs every command and edit without asking: no isolation at all. */
 export const ACCESS = ['approval-required', 'auto-accept-edits', 'auto', 'full-access'];
@@ -3917,6 +3920,21 @@ export class Director {
         time: new Date().toISOString()
       });
   }
+  /**
+   * v0.17.3: work that was stopped before it began: the coordinator reports blocked_external, names no file and no sub-agent, none was seen
+   * under its run, and the project is what it was when the run was sent. (The first case: Codex's own review refused a task twice, and those
+   * two runs took the round that a one-sentence repair needed.) What cannot be read is not proof, and then the run counts.
+   */
+  private blockedAtOnce(a: any, r: any, obs: Observation): boolean {
+    if (a.kind !== 'execute' || r?.status !== 'blocked_external' || !a.sourceHash) return false;
+    const none = (x: unknown) => x === undefined || x === null || (Array.isArray(x) && !x.length);
+    if (!none(r.files) || !none(r.subagents) || !none(obs.subagents) || !none(obs.subagentsUnknown)) return false;
+    try {
+      return this.source(a.workspace).hash === a.sourceHash;
+    } catch {
+      return false;
+    }
+  }
   completeAttempt(a: any, obs: Observation) {
     if (this.get('inbox', a.id)) return;
     let t = this.task(a.taskId);
@@ -3976,19 +3994,22 @@ export class Director {
     // v0.17.1 (the first trial): under a mandate a run that gave nothing to judge is no round of the work either: one that ended with no
     // report (twice for one task at most, so a session that never reports still meets the limit), and a review sent back to be done again
     // (the engine's own rule bounds that). The worst case of `maxRuns` holds none of them, and one of them stopped a plan with its owner away.
-    const lost = (x: any) => x.uncounted === 'no_report',
+    const spare = (why: string) =>
+        this.all('attempt').filter(x => x.planHash === a.planHash && x.taskId === a.taskId && x.uncounted === why)
+          .length < LOST_RUNS
+          ? why
+          : null,
       nothing = platform
         ? obs.reason
         : !this.alone()
           ? null
           : !own
-            ? this.all('attempt').filter(x => x.planHash === a.planHash && x.taskId === a.taskId && lost(x)).length <
-              LOST_RUNS
-              ? 'no_report'
-              : null
+            ? spare('no_report')
             : a.kind === 'review' && next.state === 'reported_done'
               ? 'unusable_review'
-              : null;
+              : this.blockedAtOnce(a, r, obs)
+                ? spare('not_started')
+                : null;
     this.put('attempt', a.id, {
       ...a,
       state: 'terminal',
@@ -4884,10 +4905,15 @@ export class Director {
     });
   }
   /** Owner accepts flagged source drift or a flagged protected-path change, with a reason. Checks and review run again on the accepted source. */
-  accept(id: string, reason: string): 'findings' | 'source' {
+  accept(id: string, reason: string, o: { knowing?: boolean } = {}): 'findings' | 'source' {
     return this.tx(() => {
       text(reason, 'reason');
       const t = this.task(id);
+      // v0.17.3: refused before anything changes, so that the word is never recorded for something it does not cover.
+      if (o.knowing && !(this.acceptOffer(t) && !isHeld(t) && this.holdsMandate(t)))
+        throw new Error(
+          `--knowing is for a finding that would hold the owner's mandate once ${id} is accepted, and there is none here. Nothing was changed: run it without --knowing`
+        );
       // v0.16.0: a task held under the mandate has its entry in the owner's list; taking it is one decision, made there, with their words.
       if (isHeld(t))
         throw new Error(
@@ -4898,7 +4924,9 @@ export class Director {
         t.state === 'needs_fix' ||
         (t.state === 'awaiting_owner' && ['repair_limit', 'run_limit'].includes(t.reason))
       ) {
+        const danger = this.holdsMandate(t);
         this.acceptFindings(t, reason);
+        if (o.knowing && danger) this.mandateKnows(t, danger, reason);
         return 'findings';
       }
       if (
@@ -5410,7 +5438,7 @@ export class Director {
     const c = this.acceptChoice(runs),
       t = c ? { id: c.id } : null;
     const take = t
-      ? ` (3) if the owner takes ${t.id} as it is, with the reviewer's finding on record: \`${isHeld(this.task(t.id)) ? `./director list --decide ${this.task(t.id).entry} --keep --owner-said "<their words>"` : `./director accept --task ${t.id} --reason "<their words>"`}\`; what depends on it can then start.${c!.rest > runs.left ? ` Accepting ${t.id} is allowed and does not end the shortage: after accepting ${t.id}, the other tasks still need at least ${c!.rest} runs and ${runs.left} are left.` : ''}`
+      ? ` (3) if the owner takes ${t.id} as it is, with the reviewer's finding on record: \`${isHeld(this.task(t.id)) ? `./director list --decide ${this.task(t.id).entry} --keep --owner-said "<their words>"` : `./director accept --task ${t.id} --reason "<their words>"`}\`; what depends on it can then start.${!isHeld(this.task(t.id)) && this.holdsMandate(this.task(t.id)) ? ` ${KNOWING_SAID}` : ''}${c!.rest > runs.left ? ` Accepting ${t.id} is allowed and does not end the shortage: after accepting ${t.id}, the other tasks still need at least ${c!.rest} runs and ${runs.left} are left.` : ''}`
       : " `accept` with the reviewer's finding on record does not apply to this state."; // v0.13.3 (B.2): the accept it means, named (a task stopped for drift is accepted another way, which its own line offers)
     return runs.left > 0
       ? `the run limit cannot cover what is left (${runs.left} of ${runs.max} runs left, at least ${runs.needed} needed), and nothing spends a run until the owner chooses. Tell the owner now, with exactly these exits and no other: (1) spend the remaining runs in order: record their choice with \`./director spend --owner-said "<their words>"\`, then go on; at the limit, \`./director abandon --reason "..."\` and a new plan for what is left; (2) \`./director abandon --reason "..."\` now and a new plan.${take}${guideSaid('stops')}`
@@ -5899,6 +5927,7 @@ export class Director {
       ownerMayAccept: ['needs_fix', 'awaiting_owner'].includes(t.state)
         ? this.unacceptable(t, { source: false }) === null
         : false,
+      ...(this.acceptOffer(t) && !isHeld(t) && this.holdsMandate(t) ? { acceptHoldsMandate: KNOWING_SAID } : {}),
       advisories: t.advisories ?? [],
       ...(this.get('mandate') ? { mandate: this.mandateNow() } : {}),
       runs: this.runs(),
@@ -6289,6 +6318,29 @@ export class Director {
       });
     }
     return out;
+  }
+  /**
+   * v0.17.3: the finding of this task that keeps a live mandate from every next plan of its stage for as long as it is open, accepted or not;
+   * null when there is none or the mandate was given knowing of it. The owner is asked for both in one question: whoever accepted such a
+   * finding was stopped a second time, minutes later, by the plan that was to put it right.
+   */
+  holdsMandate(t: any): { review: string; said: string } | null {
+    const m = this.liveMandate(),
+      stage = m && this.get('plan-history', t?.planHash)?.stage?.id,
+      review = t?.lastFail?.reviewAttemptId;
+    if (!m || !stage || !review || m.known?.includes(review)) return null;
+    return this.dangers(stage).find(d => d.review === review) ?? null;
+  }
+  /** v0.17.3: the owner accepted this finding and said that the mandate goes on all the same. Everything else the mandate is bound to stays. */
+  private mandateKnows(t: any, danger: { review: string }, said: string) {
+    const m = this.liveMandate()!;
+    this.put('mandate', 'main', { ...m, known: [...(m.known ?? []), danger.review] });
+    this.event('mandate_knows', {
+      mandate: m.id,
+      taskId: t.id,
+      review: danger.review,
+      ownerSaid: said.trim().slice(0, 500)
+    });
   }
   /** The findings of a stage that did not block and name security or data: facts for the decider. */
   private openFindings(stage: string) {

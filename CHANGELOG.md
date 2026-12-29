@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.17.2, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.17.3, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,18 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.17.3 — the day after, 29 December 2026
+
+**What was seen.** One of the two projects closed three stages under its mandate and began the fourth, then stopped on its owner three times in one morning over one task. Read in the record:
+
+1. **Codex's own safety review refused the task twice, before anything was done.** It takes an approval only from what the owner wrote in that session, and an approval the manager passes on is a tool's text. The rule is right, and the published source of Codex says the same. Director had not said so: the manager's guide now has the owner write one short delegation in the coordinator's session before the first task, and names the tasks that need a line of their own.
+2. **Those two runs took a round of the work.** The limit is set to the rounds, so a repair of one sentence had no run left. Under a mandate a run that was blocked before it did anything no longer counts, twice for one task at most: the report names no file and no sub-agent, and the project is what it was when the run was sent.
+3. **Accepting the finding would have stopped the owner again.** It was about security, so the mandate would have let no next plan of the stage through, the one that repairs it included, and the question did not say so. Now it does, and `accept --knowing` records both answers at once. A plain `accept` does what it did, and says what it leaves.
+
+**How the owner decides.** At the repair limit the owner had taken the work with its finding on record every time the two records hold. `PRINCIPLES.md`, new in the manager folder and never touched by an update, holds what the owner usually chooses. It gives the manager no authority; the manager writes down the answer it expects before it asks, and says after ten questions how often it was right. A match shows that it knows the owner, not that the decision was right, because the owner answers with its recommendation in view.
+
+**Established locally** (`tests/v0.17.3.test.ts`). **Not yet shown:** whether the delegation text satisfies Codex's review on a real task, and whether the file changes what a manager recommends.
 
 ### v0.17.2 — the first night on two larger projects, 29 December 2026
 

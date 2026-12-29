@@ -101,7 +101,7 @@ function scaffold(dir: string): string {
 }
 // v0.13.1 (A): what new and refresh place, and the order, are decided whole in src/furnish.ts before anything is written.
 const furnish = (dir: string) => placeAll(dir, PACKAGE);
-const VERSION = '0.17.2';
+const VERSION = '0.17.3';
 const relayFile = (state: string) => join(dirname(state), 'relay.json');
 /** D3 at submission: what stands in the way of delivery is shown with the summary, as warnings; approval refuses it. No network here. */
 function deliveryWarnings(d: Director, out: (s: string) => void = console.error) {
@@ -437,7 +437,7 @@ function runLines(d: Director, s: any): string[] {
       `   ← ${step ? 'وإن بقي لا يكفي: ' : ''}الباقي (${r.left}) لا يكفي لإتمام الخطة حتى بلا أي إصلاح جديد (يلزم ${r.needed} على الأقل). ${r.left > 0 ? 'لا يُصرف أي تشغيل حتى يقرر المالك. ' : ''}القرار للمالك، والمخارج المتاحة هي: ${r.left > 0 ? '(1) صرف الباقي بالترتيب: تُسجَّل كلماته بـ ./director spend --owner-said "…"، وعند الحد abandon --reason "…" وخطة جديدة لما بقي؛ (2) ' : ''}abandon --reason "…" الآن ثم خطة جديدة.${(() => {
         const c = d.acceptChoice(r);
         return c
-          ? ` (3) إن قبل المالك ${c.id} كما هي وملاحظة المراجع مسجّلة: ${isHeld(d.task(c.id)) ? `list --decide ${d.task(c.id).entry} --keep --owner-said "…"` : `accept --task ${c.id} --reason "…"`}، وبعدها يبدأ ما يعتمد عليها.${c.rest > r.left ? ` قبول ${c.id} مسموح ولا ينهي النقص: بعد قبول ${c.id} يبقى للمهام الأخرى ${c.rest} تشغيلات على الأقل، والباقي ${r.left}.` : ''}`
+          ? ` (3) إن قبل المالك ${c.id} كما هي وملاحظة المراجع مسجّلة: ${isHeld(d.task(c.id)) ? `list --decide ${d.task(c.id).entry} --keep --owner-said "…"` : `accept --task ${c.id} --reason "…"`}، وبعدها يبدأ ما يعتمد عليها.${!isHeld(d.task(c.id)) && d.holdsMandate(d.task(c.id)) ? ' الملاحظة أمنية أو تمس البيانات، فالقبول وحده يُبقي التفويض موقوفًا عن خطط هذه المرحلة: اسأله في السؤال نفسه هل يستمر التفويض على علم بها، وعندها أضف --knowing.' : ''}${c.rest > r.left ? ` قبول ${c.id} مسموح ولا ينهي النقص: بعد قبول ${c.id} يبقى للمهام الأخرى ${c.rest} تشغيلات على الأقل، والباقي ${r.left}.` : ''}`
           : ' لا يوجد accept بملاحظة المراجع لهذه الحالة.';
       })()}${guideLine('stops')}`
     );
@@ -911,7 +911,7 @@ Inside a manager folder use ./director (pinned to that folder). Otherwise pass -
 
 Set up
   new --dir FOLDER                       create a clean manager folder for one project
-  refresh [--check [--json]]             update an existing manager folder's instructions, skills and command (its notes.md is never touched);
+  refresh [--check [--json]]             update an existing manager folder's instructions, skills and command (its notes.md and PRINCIPLES.md are never touched);
                                          refused before any write when a path is in the way; a file already as this version ships it is not touched. --check writes nothing:
                                          the paths in the way (a read-only file it must change included), or what it would write; --json for a program
   adopt --project FOLDER --executor THREAD[,..] --reviewer THREAD[,..] [--manager THREAD] [--allow-worktree]
@@ -975,6 +975,7 @@ Owner
   resolve --task ID|--attempt ID --as not-delivered|stopped|finished --reason WHY [--unverified]
   accept --task ID --reason WHY          source drift or a protected-path change (verified again), or a reviewer's blocking finding on work
                                          whose machine checks pass (the task becomes "accepted", with the finding on record)
+         [--knowing]                     the owner said too that their mandate goes on knowing of this finding (security or data)
   abandon --reason WHY [--owner-said "WORDS"]    the words are needed when the plan is the owner's question under a mandate
           [--drop-work]                 the owner does not want what the plan committed either: under a mandate the next plan starts below it
                                          (needs the words). Without it the next plan goes on from that work
@@ -1912,13 +1913,21 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
         );
         break;
       }
-      case 'accept':
+      case 'accept': {
+        const took = d.accept(required('task'), required('reason'), { knowing: has('knowing') }),
+          holds = took === 'findings' && d.holdsMandate(d.task(required('task')));
         console.log(
-          d.accept(required('task'), required('reason')) === 'findings'
-            ? "Accepted by the owner with the reviewer's blocking finding kept on record. The task is `accepted`, not verified; tasks that depend on it can start"
+          took === 'findings'
+            ? "Accepted by the owner with the reviewer's blocking finding kept on record. The task is `accepted`, not verified; tasks that depend on it can start" +
+                (has('knowing') ? '. The mandate goes on knowing of this finding' : '')
             : 'Accepted; independent checks and review will run again on the accepted source'
         );
+        if (holds)
+          console.log(
+            `NOTE: the owner's mandate lets no plan of this stage through while this finding is open: ${holds.said}\nIf the owner says, in this chat, that it goes on knowing of it: ./director mandate --grant --knowing --owner-said "<their words>"`
+          );
         break;
+      }
       case 'git-init': {
         // v0.13.7: the owner's decision, like an approval: in a terminal, or by the manager with the owner's words from the chat.
         const said = flag('owner-said')?.trim();
