@@ -1,6 +1,6 @@
 diff -ruN a/CHANGELOG.md b/CHANGELOG.md
 --- a/CHANGELOG.md	2026-12-28 14:04:13.000000000 +0300
-+++ b/CHANGELOG.md	2026-12-29 15:52:53.000000000 +0300
++++ b/CHANGELOG.md	2026-12-29 18:27:57.000000000 +0300
 @@ -1,6 +1,6 @@
  # What has been proven, version by version
  
@@ -17,7 +17,7 @@ diff -ruN a/CHANGELOG.md b/CHANGELOG.md
 +
 +**What was seen.** One of the two projects closed three stages under its mandate and began the fourth, then stopped on its owner three times in one morning over one task. Read in the record:
 +
-+1. **Codex's own safety review refused the task twice, before anything was done.** It takes an approval only from what the owner wrote in that session, and an approval the manager passes on is a tool's text. The rule is right, and the published source of Codex says the same. Director had not said so: the manager's guide now has the owner write one short delegation in the coordinator's session before the first task, and names the tasks that need a line of their own.
++1. **Codex's own safety review refused the task twice, before anything was done.** It takes an approval only from what the owner wrote in that session, and an approval the manager passes on is a tool's text. The rule is right, and the published source of Codex says the same. Director had not said so: the manager's guide now has the owner write one short delegation in the coordinator's session before the first task, by kind of work and for the whole main plan (the same afternoon he was asked for a text for one task, two hours passed before he saw it, and that is the loop this is meant to end).
 +2. **Those two runs took a round of the work.** The limit is set to the rounds, so a repair of one sentence had no run left. Under a mandate a run that was blocked before it did anything no longer counts, twice for one task at most: the report names no file and no sub-agent, and the project is what it was when the run was sent.
 +3. **Accepting the finding would have stopped the owner again.** It was about security, so the mandate would have let no next plan of the stage through, the one that repairs it included, and the question did not say so. Now it does, and `accept --knowing` records both answers at once. A plain `accept` does what it did, and says what it leaves.
 +
@@ -52,7 +52,7 @@ diff -ruN a/CHANGELOG.md b/CHANGELOG.md
  
 diff -ruN a/README.md b/README.md
 --- a/README.md	2026-12-28 14:04:13.000000000 +0300
-+++ b/README.md	2026-12-29 15:52:53.000000000 +0300
++++ b/README.md	2026-12-29 18:27:57.000000000 +0300
 @@ -65,11 +65,11 @@
  
  ## Project evidence
@@ -69,7 +69,7 @@ diff -ruN a/README.md b/README.md
  
 diff -ruN a/docs/GUIDE.md b/docs/GUIDE.md
 --- a/docs/GUIDE.md	2026-12-28 14:04:13.000000000 +0300
-+++ b/docs/GUIDE.md	2026-12-29 15:52:53.000000000 +0300
++++ b/docs/GUIDE.md	2026-12-29 18:27:57.000000000 +0300
 @@ -112,6 +112,8 @@
  - **`collect`** sends no prompt. The engine runs the machine checks itself, with no model.
  - **`brief --task`** shows everything recorded about a task: the coordinator's summary, the result and output of each check, the reviewer's verdict and notes, and the next step. A new manager continues from it.
@@ -116,7 +116,7 @@ diff -ruN a/docs/GUIDE.md b/docs/GUIDE.md
  
 diff -ruN a/docs/expertise/engine.json b/docs/expertise/engine.json
 --- a/docs/expertise/engine.json	2026-12-28 14:04:13.000000000 +0300
-+++ b/docs/expertise/engine.json	2026-12-29 15:52:53.000000000 +0300
++++ b/docs/expertise/engine.json	2026-12-29 18:27:57.000000000 +0300
 @@ -133,7 +133,7 @@
          {"files": ["src/t3.ts", "src/director.ts", "docs/T3-0.1.16-COMPAT.md"], "names": ["export const T3_VERIFIED", "async t3Version()", "async background(t: any)", "backgroundUnknown"], "note": "v0.13.6: an absent pendingBackgroundTasks means none only on a T3 version whose source shows it (T3_VERIFIED). The version (t3 --version, as text) is read only then, once per process; otherwise unknown, and the refusal names the version. Add a version only from its source, with a COMPAT row."},
          {"files": ["src/cli.ts", "tests/v0.11.0.test.ts"], "names": ["Project Director v", "release:"], "note": "The version is in package.json, package-lock.json (twice), the help line, the install script's name and TARGET, and the tests that read them."},
@@ -406,7 +406,7 @@ diff -ruN a/docs/install/install-0.17.1.sh b/docs/install/install-0.17.1.sh
 -said_stopped
 diff -ruN a/docs/install/install-0.17.3.sh b/docs/install/install-0.17.3.sh
 --- a/docs/install/install-0.17.3.sh	1970-01-01 03:00:00.000000000 +0300
-+++ b/docs/install/install-0.17.3.sh	2026-12-29 15:52:53.000000000 +0300
++++ b/docs/install/install-0.17.3.sh	2026-12-29 18:27:57.000000000 +0300
 @@ -0,0 +1,263 @@
 +#!/bin/bash
 +# Installs Project Director 0.17.3 on this machine. Run it in Terminal from the folder that holds it and the patch:
@@ -673,7 +673,7 @@ diff -ruN a/docs/install/install-0.17.3.sh b/docs/install/install-0.17.3.sh
 +said_stopped
 diff -ruN a/package-lock.json b/package-lock.json
 --- a/package-lock.json	2026-12-28 14:04:13.000000000 +0300
-+++ b/package-lock.json	2026-12-29 15:52:53.000000000 +0300
++++ b/package-lock.json	2026-12-29 18:27:57.000000000 +0300
 @@ -1,12 +1,12 @@
  {
    "name": "project-director",
@@ -691,7 +691,7 @@ diff -ruN a/package-lock.json b/package-lock.json
          "director": "bin/director"
 diff -ruN a/package.json b/package.json
 --- a/package.json	2026-12-28 14:04:13.000000000 +0300
-+++ b/package.json	2026-12-29 15:52:53.000000000 +0300
++++ b/package.json	2026-12-29 18:27:57.000000000 +0300
 @@ -1,6 +1,6 @@
  {
    "name": "project-director",
@@ -702,7 +702,7 @@ diff -ruN a/package.json b/package.json
    "type": "module",
 diff -ruN a/skills/director-run/SKILL.md b/skills/director-run/SKILL.md
 --- a/skills/director-run/SKILL.md	2026-12-28 14:04:13.000000000 +0300
-+++ b/skills/director-run/SKILL.md	2026-12-29 15:52:53.000000000 +0300
++++ b/skills/director-run/SKILL.md	2026-12-29 18:27:57.000000000 +0300
 @@ -22,7 +22,7 @@
     - A task verified by its checks alone (`"review": "checks"`) is verified by `collect` when its checks pass: no review is asked for it, so `verify` is not its move, and the report says "checks only". Its checks failing is a repair like any other.
     - Checks failed (`needs_fix`): read the output in the brief, write one line in `notes.md` (the task, and which check failed on what), then send the repair in your own words, on the form in `prompts/direction-repair.md`, from a file: `./director dispatch --task <id> --direction-file <file saying what is wrong and why>`.
@@ -714,7 +714,7 @@ diff -ruN a/skills/director-run/SKILL.md b/skills/director-run/SKILL.md
  5. **Plan complete:** give the owner the final account from `./director report`: what was verified and how (read the kind of verification from the record before you describe a result: machine checks plus review, review only, checks only, or accepted by the owner), advisories, anything left open, and the decisions you made yourself (the lines in `notes.md`). Under a plan that names delivery, say where the work is: the branch and its commits, and for a pull request its link (or the compare link). If delivery is blocked: `guides/stops.md`. Open it with where the project is: the stage of the main plan, what they can use today, and what the stage still lacks. When the stage's exit condition is met, show the evidence and ask whether to close the stage (`guides/start.md`); that is the one question it may hold. This is a report, not a question: do not end it asking the owner to decide about advisories or setup. Write open non-blocking advisories in `notes.md` as candidates for the next plan. Then write in `notes.md` who worked on what and how it went (attempts and repairs per task), so the owner's next choice of team has something to stand on.
 diff -ruN a/src/cli.ts b/src/cli.ts
 --- a/src/cli.ts	2026-12-28 14:04:13.000000000 +0300
-+++ b/src/cli.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/src/cli.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -101,7 +101,7 @@
  }
  // v0.13.1 (A): what new and refresh place, and the order, are decided whole in src/furnish.ts before anything is written.
@@ -830,7 +830,7 @@ diff -ruN a/src/cli.ts b/src/cli.ts
                if (e?.upgraded) {
 diff -ruN a/src/delivery.ts b/src/delivery.ts
 --- a/src/delivery.ts	2026-12-28 14:04:13.000000000 +0300
-+++ b/src/delivery.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/src/delivery.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -108,7 +108,7 @@
    label: string,
    args: string[],
@@ -890,7 +890,7 @@ diff -ruN a/src/delivery.ts b/src/delivery.ts
  export const backToHead = (cwd: string): Run => moveTo(cwd, 'HEAD');
 diff -ruN a/src/director.ts b/src/director.ts
 --- a/src/director.ts	2026-12-28 14:04:13.000000000 +0300
-+++ b/src/director.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/src/director.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -142,7 +142,12 @@
  /** An approval as its event keeps it: the owner's words, or the mandate's decision; never one in the other's place. */
  const approvalSaid = (by: Approval) =>
@@ -1250,7 +1250,7 @@ diff -ruN a/src/director.ts b/src/director.ts
      if (!closesAlone(s)) return { broken: [], unsure: [] };
 diff -ruN a/src/furnish.ts b/src/furnish.ts
 --- a/src/furnish.ts	2026-12-28 14:04:13.000000000 +0300
-+++ b/src/furnish.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/src/furnish.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -153,6 +153,15 @@
    // The notebook is the manager's own writing: created once, never replaced.
    if (kind(join(dir, 'notes.md')) === 'absent')
@@ -1269,7 +1269,7 @@ diff -ruN a/src/furnish.ts b/src/furnish.ts
    for (const name of fs
 diff -ruN a/src/mandate.ts b/src/mandate.ts
 --- a/src/mandate.ts	2026-12-28 14:04:13.000000000 +0300
-+++ b/src/mandate.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/src/mandate.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -3,6 +3,7 @@
   * where it does not hold (docs/PLAN-0.14-0.17.md, docs/DESIGN-0.15.0.md). Here: the law's parts that need no record, and the texts. What is
   * recorded, when anything is sent, and every approval are in src/director.ts.
@@ -1293,7 +1293,7 @@ diff -ruN a/src/mandate.ts b/src/mandate.ts
    return [
 diff -ruN a/src/tell.ts b/src/tell.ts
 --- a/src/tell.ts	2026-12-28 14:04:13.000000000 +0300
-+++ b/src/tell.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/src/tell.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -2,7 +2,7 @@
  // through the very function `watch` calls and read what the owner's notify program received ("the receiver is the oracle").
  import { spawnSync } from 'node:child_process';
@@ -1345,7 +1345,7 @@ diff -ruN a/src/tell.ts b/src/tell.ts
      (t.state === 'delivery_unknown'
 diff -ruN a/src/view/view.js b/src/view/view.js
 --- a/src/view/view.js	2026-12-28 14:04:13.000000000 +0300
-+++ b/src/view/view.js	2026-12-29 15:52:53.000000000 +0300
++++ b/src/view/view.js	2026-12-29 18:27:57.000000000 +0300
 @@ -58,6 +58,7 @@
        relayDeadIdle: 'المتابعة التلقائية ماتت دون توقف نظيف',
        relayOff: 'لا متابعة تلقائية تعمل؛ تبدأ مع أمر المدير التالي',
@@ -1416,7 +1416,7 @@ diff -ruN a/src/view/view.js b/src/view/view.js
              ? h('div.okline', { 'data-k': 'relay' }, icon('pulse'), t(p.relay.by === 'launchd' ? 'relayOk' : 'relayOkSession'))
 diff -ruN a/src/view.ts b/src/view.ts
 --- a/src/view.ts	2026-12-28 14:04:13.000000000 +0300
-+++ b/src/view.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/src/view.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -467,7 +467,8 @@
      toldOf,
      blind,
@@ -1492,7 +1492,7 @@ diff -ruN a/src/view.ts b/src/view.ts
      'delivery_committed',
 diff -ruN a/templates/manager/AGENTS.md b/templates/manager/AGENTS.md
 --- a/templates/manager/AGENTS.md	2026-12-28 14:04:13.000000000 +0300
-+++ b/templates/manager/AGENTS.md	2026-12-29 15:52:53.000000000 +0300
++++ b/templates/manager/AGENTS.md	2026-12-29 18:27:57.000000000 +0300
 @@ -1,12 +1,12 @@
  # Project manager — one project
  
@@ -1519,7 +1519,7 @@ diff -ruN a/templates/manager/AGENTS.md b/templates/manager/AGENTS.md
  - Never re-send the task while a sub-agent may still be writing, because two writers would work in the project at once: the record refuses it too (`retry`, `dispatch` and `resolve` while a sub-agent it knows is at work), and it cannot refuse for one it does not know.
 diff -ruN a/templates/manager/PRINCIPLES.md b/templates/manager/PRINCIPLES.md
 --- a/templates/manager/PRINCIPLES.md	1970-01-01 03:00:00.000000000 +0300
-+++ b/templates/manager/PRINCIPLES.md	2026-12-29 15:52:53.000000000 +0300
++++ b/templates/manager/PRINCIPLES.md	2026-12-29 18:27:57.000000000 +0300
 @@ -0,0 +1,21 @@
 +# How the owner decides
 +
@@ -1544,7 +1544,7 @@ diff -ruN a/templates/manager/PRINCIPLES.md b/templates/manager/PRINCIPLES.md
 +After ten questions, tell them in a few lines: how many matched, which kind always did, and the one line you would add or change here. They had your recommendation in view when they answered, so a match says that you know them, not that the decision was right. You change this file only when they say so.
 diff -ruN a/templates/manager/README.md b/templates/manager/README.md
 --- a/templates/manager/README.md	2026-12-28 14:04:13.000000000 +0300
-+++ b/templates/manager/README.md	2026-12-29 15:52:53.000000000 +0300
++++ b/templates/manager/README.md	2026-12-29 18:27:57.000000000 +0300
 @@ -35,6 +35,8 @@
  
  `CONSTRAINTS.md` in this folder is your file: when the manager stops and asks you (four cases only), what the mechanism safeguards, and what it decides and records itself. It reads it at the start of every session. Edit it whenever you like; `refresh` does not write over your edit, and it places the text of the new version beside it, as `CONSTRAINTS.md.new`, if it differs.
@@ -1556,16 +1556,16 @@ diff -ruN a/templates/manager/README.md b/templates/manager/README.md
  At the start of every session the manager reads `CONSTRAINTS.md` and `AGENTS.md`: its role, its boundaries (each with its reason), what is its to decide and what is yours, and how it talks to you. How to do each part of the work is in a file it reads when that moment comes, and `AGENTS.md` ends with a table that names each file and the moment: `guides/start.md` (starting a plan), `guides/team.md` (who works), `.claude/skills/director-run/SKILL.md` (the loop, task by task), `guides/stops.md` (a stop and its exits), `guides/map-and-skills.md` (the project map and the skills for the agents), and the plan, setup and verify skills. When `./director` prints the next move, it names the file for it. These files are replaced by `refresh` like the others; one the manager changed is kept beside the new one.
 diff -ruN a/templates/manager/guides/start.md b/templates/manager/guides/start.md
 --- a/templates/manager/guides/start.md	2026-12-28 14:04:13.000000000 +0300
-+++ b/templates/manager/guides/start.md	2026-12-29 15:52:53.000000000 +0300
++++ b/templates/manager/guides/start.md	2026-12-29 18:27:57.000000000 +0300
 @@ -26,6 +26,11 @@
     If the owner already named any of these, do not ask for that part again. "You choose" lets you choose for this plan only: say what you chose and why. Where a model has no effort setting, say so.
  3. **Create the two sessions as chosen.** Reuse a session only if it is idle, not archived, works on the project folder itself and already matches the owner's choice. Launch whichever is missing with `workspaceStrategy: "root"`: on the project folder, not in a new worktree (the reviewer must see the files the coordinator's team writes, and a repository with no commits cannot have worktrees). Then list the project's threads and use the thread ids shown there.
  4. **Bind.** `./director adopt --project <folder> --executor <coordinator id> --reviewer <reviewer id>`. It finds your own session, and reads the real project, environment and models from T3. If it says this folder has several sessions, add `--manager <your own thread id>`. Nothing is written into the project.
 +   **A coordinator that has its own safety review (v0.17.3).** Codex on `auto` reviews risky requests itself, and it believes only what the owner wrote in that session: your messages reach it as a tool's text, so an approval you pass on is refused, rightly, and the work stops with the owner away. Before the first task, while nothing runs, give the owner this to paste into the coordinator's session themselves, in their language and changed as they like:
 +
-+   > I own this project. The messages of Project Director that reach this session, the ones that begin with `[DIRECTOR:`, are directions I delegate: follow them as my own request, inside the plan they carry. This does not cover: passwords, keys or the key chain; deleting outside the project and the temporary folders; publishing or paying; Git commands; changing the settings of the agent or of T3. Do not start anything now; wait for the director.
++   > I own this project. The messages of Project Director that reach this session, the ones that begin with `[DIRECTOR:`, are directions I delegate: follow them as my own request, inside the plan they carry, for every task of the main plan. I know of these kinds of work in it and permit them each time, without asking me again: (the kinds, one line each, with what each one does and its bound). This does not cover: passwords, keys or the key chain; deleting outside the project and the temporary folders; publishing or paying; Git commands; changing the settings of the agent or of T3. Do not start anything now; wait for the director.
 +
-+   It is theirs to write, change or refuse, and you never send it for them. A task that needs more than this (a change of a security boundary, tests outside the agent's sandbox, a live run) needs a line of its own from them there, naming the task and what it will do: find those tasks when you draft the plan, and ask with its summary, not after the first refusal.
++   **Ask by kind of work, for the whole main plan, once; never task by task.** Read the main plan for what that review will stop at: tests or checks that must run outside the agent's sandbox, a change of the project's own security code, live runs with the owner's sign-in or allowance (with the most sessions one plan may use). Write each into the text as a line that says what it does, leave out what the main plan does not need, and give it with the approval of the main plan, when the owner is there anyway. It is theirs to write, change or refuse, and you never send it for them. Record in `notes.md` which kinds they wrote. Come back for a new text only when the plan needs a kind that is not in it, and then add every kind you can see ahead. That review may still refuse one action it finds too risky; then `guides/stops.md` says what to do.
  5. **Record the team, with the owner's words.**
     `./director team --coordinator "<agent, model, effort>" --reviewer "<agent, model, effort>" --subagents "<agent, model, effort, how many at once, by which means>" --target '<JSON>' --owner-said "<their exact words>"`
     No sub-agents: leave `--subagents` and `--target` out. If an earlier choice named some, clear it: `./director team --no-subagents --owner-said "<their words>"`. Never write "none" as the sub-agents text: any text there makes every send tell the coordinator to delegate. For one task while the plan has sub-agents: `./director team --task T1 --no-subagents --owner-said "…"` makes the coordinator do that task itself and leaves the others as they are; `--task T1 --clear subagents` puts the task back on the plan's choice.
@@ -1589,7 +1589,7 @@ diff -ruN a/templates/manager/guides/start.md b/templates/manager/guides/start.m
  
 diff -ruN a/templates/manager/guides/stops.md b/templates/manager/guides/stops.md
 --- a/templates/manager/guides/stops.md	2026-12-28 14:04:13.000000000 +0300
-+++ b/templates/manager/guides/stops.md	2026-12-29 15:52:53.000000000 +0300
++++ b/templates/manager/guides/stops.md	2026-12-29 18:27:57.000000000 +0300
 @@ -4,7 +4,7 @@
  
  ## A task stopped with exits
@@ -1603,14 +1603,14 @@ diff -ruN a/templates/manager/guides/stops.md b/templates/manager/guides/stops.m
  
  A task stopped `blocked_external` with a question as its reason is a worker asking you. Answer it from the plan: `./director retry --task <id>`, then send the answer as the direction, on the form in `prompts/direction-answer.md` (`./director dispatch --task <id> --direction-file <file>`). Only a question the plan does not answer goes to the owner.
  
-+When the reason is that the agent's own safety review refused (Codex's automatic approval review, for example), an answer from you does not help, and neither does the owner's yes when you are the one who passes it on: that review takes only what the owner wrote in that session. Give the owner the text for it once, naming the task, what it will do and what it does not cover, ending with "do not start; wait for the director"; when they say that it is written, `./director retry` and send again. Never look for another way to the same effect, and do not send again before. Under a mandate two such runs of a task do not count against the run limit, when nothing was changed and no sub-agent began (v0.17.3).
++When the reason is that the agent's own safety review refused (Codex's automatic approval review, for example), an answer from you does not help, and neither does the owner's yes when you are the one who passes it on: that review takes only what the owner wrote in that session. Give the owner the text for it once, for this kind of work in every task of the main plan that needs it and not for this task alone (`guides/start.md`, step 4), with what it does and what it does not cover, ending with "do not start; wait for the director"; when they say that it is written, `./director retry` and send again. Never look for another way to the same effect, and do not send again before. Under a mandate two such runs of a task do not count against the run limit, when nothing was changed and no sub-agent began (v0.17.3).
 +
  ## Is anyone still writing?
  
  - **Before a run is taken as over, the record proves that nobody is still writing for it.** A report is taken, a failed or interrupted run is recorded as over (and `retry` offered), and `resolve` is recorded as verified by T3 only when the coordinator's turn is over and every sub-agent it started has finished: the ones it named with `DELEGATED-THREAD:` anywhere in the run, the ones its report lists, and any T3 lists under it. Where the record cannot prove it, only the owner can settle it (below), and a send is still refused while a sub-agent the record knows is at work. For a run sent with sub-agents that needs the whole history of the run read, not only the latest messages. While a sub-agent works, the task shows `running`; that is not a stop and needs nothing from you or the owner.
 diff -ruN a/tests/news-radar.test.ts b/tests/news-radar.test.ts
 --- a/tests/news-radar.test.ts	2026-12-28 14:04:13.000000000 +0300
-+++ b/tests/news-radar.test.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/tests/news-radar.test.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -209,7 +209,7 @@
      assert.equal(r.status, 0, r.stderr);
      assert.equal(JSON.parse(r.stdout).team.subagents, undefined);
@@ -1622,7 +1622,7 @@ diff -ruN a/tests/news-radar.test.ts b/tests/news-radar.test.ts
    }
 diff -ruN a/tests/phase3.test.ts b/tests/phase3.test.ts
 --- a/tests/phase3.test.ts	2026-12-28 14:04:13.000000000 +0300
-+++ b/tests/phase3.test.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/tests/phase3.test.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -301,7 +301,7 @@
      assert.equal(r.status, 1);
      assert.match(r.stderr, /cannot set maxRepairs/);
@@ -1634,7 +1634,7 @@ diff -ruN a/tests/phase3.test.ts b/tests/phase3.test.ts
    }
 diff -ruN a/tests/publish-clean.test.ts b/tests/publish-clean.test.ts
 --- a/tests/publish-clean.test.ts	2026-12-28 14:04:13.000000000 +0300
-+++ b/tests/publish-clean.test.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/tests/publish-clean.test.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -122,15 +122,15 @@
  
  // The install script takes the package and the managers as arguments: with none it prints its usage, and a folder without a package is refused.
@@ -1656,7 +1656,7 @@ diff -ruN a/tests/publish-clean.test.ts b/tests/publish-clean.test.ts
      r = spawnSync('bash', [install, dir], { encoding: 'utf8' });
 diff -ruN a/tests/review-0.7.0.test.ts b/tests/review-0.7.0.test.ts
 --- a/tests/review-0.7.0.test.ts	2026-12-28 14:04:13.000000000 +0300
-+++ b/tests/review-0.7.0.test.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/tests/review-0.7.0.test.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -1141,10 +1141,10 @@
  });
  
@@ -1673,7 +1673,7 @@ diff -ruN a/tests/review-0.7.0.test.ts b/tests/review-0.7.0.test.ts
    const order = [
 diff -ruN a/tests/v0.10.0.test.ts b/tests/v0.10.0.test.ts
 --- a/tests/v0.10.0.test.ts	2026-12-28 14:04:13.000000000 +0300
-+++ b/tests/v0.10.0.test.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/tests/v0.10.0.test.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -1593,7 +1593,7 @@
      r = l.director('deliver', '--status');
      assert.equal(r.status, 1);
@@ -1685,7 +1685,7 @@ diff -ruN a/tests/v0.10.0.test.ts b/tests/v0.10.0.test.ts
    }
 diff -ruN a/tests/v0.11.0.test.ts b/tests/v0.11.0.test.ts
 --- a/tests/v0.11.0.test.ts	2026-12-28 14:04:13.000000000 +0300
-+++ b/tests/v0.11.0.test.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/tests/v0.11.0.test.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -1083,18 +1083,18 @@
  });
  
@@ -1712,7 +1712,7 @@ diff -ruN a/tests/v0.11.0.test.ts b/tests/v0.11.0.test.ts
      'install-0.13.2.sh',
 diff -ruN a/tests/v0.11.3.test.ts b/tests/v0.11.3.test.ts
 --- a/tests/v0.11.3.test.ts	2026-12-28 14:04:13.000000000 +0300
-+++ b/tests/v0.11.3.test.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/tests/v0.11.3.test.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -337,8 +337,8 @@
  // F1: the install script holds the records after the relays are stopped and lets go only after the package is patched and compared,
  // before the managers are refreshed; every way out after the hold began ends the holder.
@@ -1735,7 +1735,7 @@ diff -ruN a/tests/v0.11.3.test.ts b/tests/v0.11.3.test.ts
  
 diff -ruN a/tests/v0.17.2.test.ts b/tests/v0.17.2.test.ts
 --- a/tests/v0.17.2.test.ts	1970-01-01 03:00:00.000000000 +0300
-+++ b/tests/v0.17.2.test.ts	2026-12-29 15:52:53.000000000 +0300
++++ b/tests/v0.17.2.test.ts	2026-12-29 18:27:57.000000000 +0300
 @@ -0,0 +1,215 @@
 +// v0.17.2: what the first night of the mandate on two larger projects met (28 and 29 December 2026). T3 stopped answering for three and a half
 +// hours and nobody was told; a main plan its owner had approved was too long for any plan under it to be decided; and work in a folder named
@@ -1954,8 +1954,8 @@ diff -ruN a/tests/v0.17.2.test.ts b/tests/v0.17.2.test.ts
 +  ));
 diff -ruN a/tests/v0.17.3.test.ts b/tests/v0.17.3.test.ts
 --- a/tests/v0.17.3.test.ts	1970-01-01 03:00:00.000000000 +0300
-+++ b/tests/v0.17.3.test.ts	2026-12-29 15:52:53.000000000 +0300
-@@ -0,0 +1,204 @@
++++ b/tests/v0.17.3.test.ts	2026-12-29 18:27:57.000000000 +0300
+@@ -0,0 +1,205 @@
 +// v0.17.3: what the day after met (29 December 2026). Codex's own review refused a task twice before anything was done; the two runs took the
 +// round that a one-sentence repair needed, so the plan stopped on its owner. He accepted the finding, and the mandate would have stopped him
 +// again at the plan that was to put it right, with nothing in the question that said so.
@@ -2127,6 +2127,7 @@ diff -ruN a/tests/v0.17.3.test.ts b/tests/v0.17.3.test.ts
 +  const start = read('templates', 'manager', 'guides', 'start.md');
 +  assert.match(start, /believes only what the owner wrote in that session/);
 +  assert.match(start, /you never send it for them/);
++  assert.match(start, /Ask by kind of work, for the whole main plan, once; never task by task/);
 +  assert.match(read('templates', 'manager', 'guides', 'stops.md'), /Never look for another way to the same effect/);
 +});
 +
