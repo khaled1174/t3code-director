@@ -169,6 +169,7 @@ test('3: PRINCIPLES.md says how the owner decides, and that it gives no authorit
   const start = read('templates', 'manager', 'guides', 'start.md');
   assert.match(start, /believes only what the owner wrote in that session/);
   assert.match(start, /you never send it for them/);
+  assert.match(start, /Ask by kind of work, for the whole main plan, once; never task by task/);
   assert.match(read('templates', 'manager', 'guides', 'stops.md'), /Never look for another way to the same effect/);
 });
 
