@@ -108,7 +108,7 @@ function run(
   label: string,
   args: string[],
   cwd: string,
-  o: { timeout?: number; input?: string } = {}
+  o: { timeout?: number; input?: string; env?: Record<string, string> } = {}
 ): Run {
   trace?.([label, ...args]);
   const r = spawnSync(bin, args, {
@@ -116,7 +116,7 @@ function run(
     encoding: 'utf8',
     timeout: o.timeout ?? 60000,
     maxBuffer: 8 * 1024 * 1024,
-    env: ENV(),
+    env: { ...ENV(), ...o.env },
     input: o.input,
     stdio: [o.input !== undefined ? 'pipe' : 'ignore', 'pipe', 'pipe']
   });
@@ -130,8 +130,24 @@ function run(
     ...(e?.code === 'ETIMEDOUT' ? { timedOut: true } : {})
   };
 }
-export const git = (cwd: string, args: string[], o: { timeout?: number; input?: string } = {}) =>
-  run('git', 'git', args, cwd, o);
+export const git = (
+  cwd: string,
+  args: string[],
+  o: { timeout?: number; input?: string; env?: Record<string, string> } = {}
+) => run('git', 'git', args, cwd, o);
+/**
+ * v0.17.2: one more setting for one call of Git, beside whatever the environment already gives. Some network shares (seen on SMB) change a
+ * file's change time when it is only read, and Git takes that for a change by default: held work could not go back into the project although
+ * every byte was the same. Size, time of writing and content are still compared.
+ */
+const noChangeTime = (): Record<string, string> => {
+  const n = Number(process.env.GIT_CONFIG_COUNT) || 0;
+  return {
+    GIT_CONFIG_COUNT: String(n + 1),
+    [`GIT_CONFIG_KEY_${n}`]: 'core.trustctime',
+    [`GIT_CONFIG_VALUE_${n}`]: 'false'
+  };
+};
 const ghBin = () => process.env.DIRECTOR_GH || 'gh';
 /**
  * v0.13.1 (C5): every call of gh names its host. `--repo OWNER/NAME` lets gh choose the host (an enterprise host configured in its
@@ -560,8 +576,9 @@ export function moveTo(cwd: string, to: string, from?: string): Run {
       err: way ? `in the way: ${way.slice(0, 20).join(', ')}` : 'git ls-files gave nothing'
     };
   // A file that was only touched is as it was: `read-tree` goes by the times on record. (Not ok when one did change; the move then says so.)
-  git(cwd, ['update-index', '-q', '--refresh']);
-  return git(cwd, ['read-tree', '-m', '-u', '--no-recurse-submodules', ...(from ? [from] : []), to]);
+  const env = noChangeTime();
+  git(cwd, ['update-index', '-q', '--refresh'], { env });
+  return git(cwd, ['read-tree', '-m', '-u', '--no-recurse-submodules', ...(from ? [from] : []), to], { env });
 }
 /** The files as HEAD has them. Called only for work that is staged and that a commit already keeps. */
 export const backToHead = (cwd: string): Run => moveTo(cwd, 'HEAD');

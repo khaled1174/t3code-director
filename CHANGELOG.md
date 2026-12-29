@@ -29,11 +29,12 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 
 ### v0.17.2 — the first night on two larger projects, 29 December 2026
 
-**What was seen.** Both larger projects of the owner took a mandate. In one, two tasks were repaired and verified without him, and a third that failed its third review with a security finding was held and put to him, as it should be. In the other, the first plan of a stage was decided and begun without him. Three things stopped the work or cost him time, each read in the record:
+**What was seen.** Both larger projects of the owner took a mandate. In one, two tasks were repaired and verified without him, and a third that failed its third review with a security finding was held and put to him, as it should be. In the other, the first plan of a stage was decided and begun without him. Four things stopped the work or cost him time, each read in the record:
 
 1. **T3 did not answer for three and a half hours, and nobody was told.** The relay wrote 128 errors in the record. The owner is now told once when the relay has failed at its step for five minutes, and once when it works again; `./director report` and the page say it meanwhile, and the record has one line for the start and one for the end. Notifications were also off in both projects: `mandate --grant` now says so, and the manager's guide has it ask first.
 2. **A main plan was approved under which no plan could be decided.** Its exit checks held 233,000 characters of programs, the decider was sent all of them twice, and T3 takes 120,000; the owner had to approve a second version and give the mandate again. The decider is now sent the exit checks of the current stage only, a long argument by its beginning and its hash, for the owner approved the whole of it; and a task's check that is the same command names it. The refused plan itself, measured again: about 420,000 characters before, 105,000 now.
 3. **Work in a folder named `build` was not in its own commit.** The engine takes that name for something built. A plan with delivery that is to write a new file there, where Git ignores it, is now refused when it is made, with the reason.
+4. **Held work could not go back into a project on a network share.** The share changes a file's change time when it is only read, Git takes that for a change, and the move stopped although every byte was the same. The engine no longer goes by that time when it moves a task's work; size, time of writing and content are compared as before.
 
 **Established locally** (`tests/v0.17.2.test.ts`, one of them with the real `watch` command against a T3 that fails and then answers). **Not yet shown:** a real silence of T3 told to a phone. Why T3 stopped answering is not known.
 

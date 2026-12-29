@@ -3,8 +3,9 @@
 // `build` was missing from its own commit.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { moveTo, setGitTrace } from '../src/delivery.ts';
 import { OUTAGE_TELL_MS } from '../src/director.ts';
 import { ARG_SHOWN } from '../src/mandate.ts';
 import { tellOwner } from '../src/tell.ts';
@@ -174,6 +175,41 @@ test('6: the real relay, against a T3 that fails and then answers: one message e
       relay(x, { ticks: 2 });
       assert.deepEqual(told(), ['relay_stuck', 'relay_back']);
       assert.doesNotMatch(cmd(x, 'report').stdout, /المتابع لا يقدر يعمل منذ/);
+    },
+    { grant: false }
+  ));
+
+test('7: on a disk that changes the change time of a file that is only read, work still moves, and a real change still stops it', () =>
+  within(
+    async x => {
+      const at = (f: string) => join(x.project, f);
+      writeFileSync(at('page.md'), 'one\n');
+      ok(x.project, 'add', 'page.md');
+      ok(x.project, 'commit', '-q', '-m', 'one');
+      writeFileSync(at('page.md'), 'two\n');
+      ok(x.project, 'commit', '-q', '-am', 'two');
+      // The share, played: right before Git moves the files, the change time of each is another one, and nothing else.
+      const share = (also = () => {}) =>
+        setGitTrace(argv => {
+          if (!argv.includes('read-tree')) return;
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1100); // Git compares whole seconds
+          const was = statSync(at('page.md'));
+          chmodSync(at('page.md'), was.mode);
+          assert.ok(statSync(at('page.md')).ctimeMs > was.ctimeMs, 'the change time moved');
+          also();
+        });
+      try {
+        share();
+        const r = moveTo(x.project, 'HEAD~1');
+        assert.ok(r.ok, r.err);
+        assert.equal(readFileSync(at('page.md'), 'utf8'), 'one\n');
+        ok(x.project, 'reset', '-q', '--hard');
+        share(() => writeFileSync(at('page.md'), 'mine, written just now\n'));
+        assert.equal(moveTo(x.project, 'HEAD~1').ok, false);
+        assert.equal(readFileSync(at('page.md'), 'utf8'), 'mine, written just now\n');
+      } finally {
+        setGitTrace(null);
+      }
     },
     { grant: false }
   ));
