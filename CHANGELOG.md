@@ -39,7 +39,7 @@ This is a new part, after it was agreed that none would come before a real proje
 
 **What it does not hold.** No program meters a live session: what was spent is the manager's count, never lower than an earlier plan said, and read by the decider where the plan says it can be read. The page (`./director view`) does not show the allowances yet; `./director mandate` and the report do. The design: `docs/DESIGN-0.18.0.md`.
 
-**Established locally** (`tests/v0.18.0.test.ts`). **Not yet shown:** a real decider reading an owner's words in Arabic, and a stage that asks once and then goes to its end.
+**Established locally** (`tests/v0.18.0.test.ts`; the whole suite: 1,236 passed, 42 skipped, none failed). **Not yet shown:** a real decider reading an owner's words in Arabic, and a stage that asks once and then goes to its end.
 
 ### v0.17.3 — the day after, 29 December 2026
 
