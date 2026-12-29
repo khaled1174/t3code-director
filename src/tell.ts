@@ -2,7 +2,7 @@
 // through the very function `watch` calls and read what the owner's notify program received ("the receiver is the oracle").
 import { spawnSync } from 'node:child_process';
 import { basename } from 'node:path';
-import { byMandate, Director, isHeld } from './director.ts';
+import { byMandate, Director, isHeld, OUTAGE_TELL_MS } from './director.ts';
 
 /** The program that tells the owner. Theirs if they gave one; on macOS a system notification; elsewhere none until they give one. */
 export function ownerCommand(cfg: any): string[] | null {
@@ -48,6 +48,11 @@ export function ownerText(d: Director, e: any): string {
       return `أُقفلت المرحلة ${e.stage} (${closed?.title ?? ''}) بفحوصها تحت التفويض، والعمل مستمر. تقدر تستخدم الآن: ${closed?.usable ?? ''}. ${rest ? `${rest}. ` : ''}${where}`;
     return `لا يمضي شيء دونك الآن. ${rest}. ${where}`;
   }
+  // v0.17.2: the relay itself: what it met, since when, and what helps.
+  if (e.type === 'relay_stuck')
+    return `${/T3/.test(String((e.detail ?? [])[0])) ? 'T3 لا يجيب' : 'المتابع لا يقدر يعمل'} منذ أكثر من ${Math.round(OUTAGE_TELL_MS / 60000)} دقائق، والعمل واقف: ${String((e.detail ?? [])[0] ?? '').slice(0, 160)}. افتح T3 على الجهاز، وإن كان معلّقًا فأعد تشغيله. يكمل المتابع وحده بعدها.`;
+  if (e.type === 'relay_back')
+    return `رجع الاتصال بعد ${e.minutes} دقيقة، والمتابع يعمل. إن انقطع تشغيل في هذه المدة يعرضه عليك المدير.`;
   if (e.reason === 'exit_check_process')
     return `فحص نهاية مرحلة ترك عملية ما زالت تعمل، فلا يُرسل شيء حتى تنتهي (${String((e.detail ?? [])[0] ?? '').slice(0, 120)}). المخرج في ./director report.`;
   if (e.reason === 'delivery_blocked')

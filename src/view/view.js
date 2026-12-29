@@ -58,6 +58,7 @@
       relayDeadIdle: 'المتابعة التلقائية ماتت دون توقف نظيف',
       relayOff: 'لا متابعة تلقائية تعمل؛ تبدأ مع أمر المدير التالي',
       relayOffRun: 'لا متابعة تلقائية تعمل: إن انتهى التشغيل فلن يوقظ أحدٌ المدير',
+      relayStuck: 'المتابعة التلقائية لا تصل إلى T3: افتحه، وإن كان معلّقًا فأعد تشغيله',
       relayOk: 'المتابعة التلقائية حيّة',
       relayOkSession: 'المتابعة التلقائية حيّة من جلسة المدير، وتنتهي معها',
       lastAct: 'آخر نشاط',
@@ -428,6 +429,7 @@
       ev_rehomed: 'ثُبّت مجلد المدير من جديد',
       ev_relay_died: 'وُجدت المتابعة التلقائية ميتة',
       ev_relay_error: 'خطأ في المتابعة التلقائية',
+      ev_relay_recovered: 'عادت المتابعة التلقائية تعمل',
       ev_relay_launchd: 'شُغّلت المتابعة التلقائية من النظام',
       ev_resumed: 'استأنف المالك الخطة',
       ev_review_rejected: 'رفض المحرك ردّ المراجع',
@@ -637,6 +639,7 @@
       relayDeadIdle: 'The relay died without a clean stop',
       relayOff: 'No relay is running; one starts with the manager’s next command',
       relayOffRun: 'No relay is running: when this run ends, nobody wakes the manager',
+      relayStuck: 'The relay cannot reach T3: open T3, and restart it if it hangs',
       relayOk: 'Relay alive',
       relayOkSession: 'Relay alive from the manager’s session, and it ends with it',
       lastAct: 'Last activity',
@@ -1007,6 +1010,7 @@
       ev_rehomed: 'The manager’s folder was settled again',
       ev_relay_died: 'The relay was found dead',
       ev_relay_error: 'An error in the relay',
+      ev_relay_recovered: 'The relay works again',
       ev_relay_launchd: 'The relay was started by the system',
       ev_resumed: 'The owner resumed the plan',
       ev_review_rejected: 'The engine refused the reviewer’s reply',
@@ -1508,7 +1512,7 @@
     const rows = [],
       planTo = p.plan ? href(p.slug, p.plan.key) : href(p.slug),
       name = many ? p.name : null;
-    if (blindRun(p)) rows.push({ id: `a:${p.slug}`, alert: true, tag: t('a_blind'), name, what: t(p.relay.state === 'dead' ? 'relayDead' : 'relayOffRun'), since: p.running[0].since, to: planTo, toText: t('openPlan') });
+    if (blindRun(p)) rows.push({ id: `a:${p.slug}`, alert: true, tag: t('a_blind'), name, what: t(p.relay.state === 'stuck' ? 'relayStuck' : p.relay.state === 'dead' ? 'relayDead' : 'relayOffRun'), since: p.running[0].since, to: planTo, toText: t('openPlan') });
     else if (stalled(p)) rows.push({ id: `i:${p.slug}`, alert: true, tag: t('a_idle'), name, what: `${t('idleNow')}: ${t('idleSub')}${p.relay.state !== 'alive' ? t('comma') + t('idleNoWake') : ''}`, since: p.idle.since, to: planTo, toText: t('openPlan') });
     for (const w of p.waits) rows.push({ id: `w:${p.slug}:${w.key}`, slug: p.slug, soft: !!w.soft, tag: t(w.soft ? 'rl_look' : 'needs'), name, what: tx(w.title), since: w.since, w, to: w.taskId && w.planKey ? href(p.slug, w.planKey, w.taskId) : w.planKey ? href(p.slug, w.planKey) : null, toText: w.taskId ? t('openTask') : t('openPlan') });
     return rows;
@@ -1529,7 +1533,9 @@
   function nowBox(p) {
     const r = p.running[0],
       line =
-        blindRun(p) || (p.relay.state === 'dead' && p.relay.needed)
+        p.relay.state === 'stuck'
+          ? h('div.warnline', { 'data-k': 'relay' }, icon('warn'), h('span', null, t('relayStuck')))
+          : blindRun(p) || (p.relay.state === 'dead' && p.relay.needed)
           ? h('div.warnline', { 'data-k': 'relay' }, icon('warn'), h('span', null, t(r ? (p.relay.state === 'dead' ? 'relayDead' : 'relayOffRun') : 'relayDeadIdle')))
           : p.relay.state === 'alive'
             ? h('div.okline', { 'data-k': 'relay' }, icon('pulse'), t(p.relay.by === 'launchd' ? 'relayOk' : 'relayOkSession'))

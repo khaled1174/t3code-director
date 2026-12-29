@@ -101,7 +101,7 @@ function scaffold(dir: string): string {
 }
 // v0.13.1 (A): what new and refresh place, and the order, are decided whole in src/furnish.ts before anything is written.
 const furnish = (dir: string) => placeAll(dir, PACKAGE);
-const VERSION = '0.17.1';
+const VERSION = '0.17.2';
 const relayFile = (state: string) => join(dirname(state), 'relay.json');
 /** D3 at submission: what stands in the way of delivery is shown with the summary, as warnings; approval refuses it. No network here. */
 function deliveryWarnings(d: Director, out: (s: string) => void = console.error) {
@@ -1311,6 +1311,9 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
     };
     const relayNote = () =>
       t3Note() +
+      (d.get('outage', 'main')
+        ? `\nالمتابع لا يقدر يعمل منذ ${d.get('outage', 'main').at} (${d.get('outage', 'main').n} محاولة): ${d.get('outage', 'main').error}. إن كان T3 لا يجيب فأعد تشغيله؛ يكمل المتابع وحده بعدها.`
+        : '') +
       (!unfinished(d) || process.env.DIRECTOR_NO_RELAY
         ? ''
         : `\nالمتابعة التلقائية: ${relayPid(state) ? relayBy(state, d) : relayOnFile(state) ? `قُتلت دون توقف نظيف (العملية ${relayOnFile(state)!.pid}${relayOnFile(state)!.startedAt ? ` التي بدأت ${relayOnFile(state)!.startedAt}` : ''})، فلم يوقظ أحد المدير ولم تُرسل إشعارات المالك منذ ذلك الحين؛ تبدأ متابعة جديدة مع أمر المدير التالي` : 'متوقفة (تبدأ من جديد مع أمر المدير التالي: collect أو dispatch أو verify أو retry أو resume أو accept أو resolve أو checks أو spend أو approve؛ report وbrief لا تبدآنها)'}`);
@@ -1797,6 +1800,10 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
             `WARNING: ${r.open.length} finding(s) of this stage were never put right, and no plan of the stage goes on under the mandate while they stand:\n${r.open.map(x => '- ' + x).join('\n')}\nShow them to the owner. If they give the mandate knowing of them, run it again with --knowing and their words`
           );
         console.log(mandateLines(d).join('\n'));
+        if (!d.ownerNotify().on)
+          console.error(
+            'NOTE: nothing reaches the owner outside T3: notifications are off for this project, so a stop waits until they open this session. Ask them now, as its own question; docs/notify-channels.md has the command for a phone (./director notify --on --command ... --owner-said "...", then ./director notify --test)'
+          );
         if (r.mandate.state === 'active')
           console.log(
             `   ما يمضي وحده: مهمة استنفدت إصلاحاتها تُوضع في قائمتك إن نجحت فحوصها ولم يكن في ملاحظتها خطر أمني أو على البيانات، وإلا تُحجز وحدها؛ والمرحلة التي لها فحوص نهاية تُقفل بها. يصلك إشعار واحد عند نهاية كل مرحلة أو حين لا يمضي شيء دونك. حدود الانتظار: ${EXIT_ROUNDS} جولات لفحوص نهاية المرحلة (أو ${EXIT_PLANS} خطط لم تقل واحدة منها إنها تنهيها) ثم سؤال لك؛ وتذكير المدير بعد ${REMIND_AT.map(k => k * 10).join(' و')} دقيقة، ومع الأخير تُبلَّغ أنت`
@@ -2052,6 +2059,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
         try {
           for (let i = 0; i < max && !stopped; i++) {
             const seen = d.changes();
+            let stuck = false;
             // A manager in its own turn collects for itself; a wake-up then would queue behind that turn and arrive stale. Wake only a sleeping one.
             try {
               await d.tick(
@@ -2072,8 +2080,14 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
                 if (++busy === 12) d.event('relay_error', { error: 'instance busy for 12 cycles in a row' });
               } else {
                 busy = 0;
-                d.event('relay_error', { error: String(e.message).slice(0, 300) });
+                try {
+                  d.relayStuck(String(e.message).slice(0, 300));
+                } catch (x: any) {
+                  if (x?.upgraded) throw x; // as an upgrade met anywhere else in this loop
+                  console.error(`director: the failure could not be recorded: ${x.message}`);
+                }
                 console.error(e.message);
+                stuck = true;
               }
               if (String(e.message) === 'instance busy') {
                 if (i + 1 < max && !stopped) await pause();
@@ -2082,6 +2096,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
             }
             busy = 0;
             try {
+              if (!stuck) d.relayWorks();
               tellOwner(d);
             } catch (e: any) {
               if (e?.upgraded) {

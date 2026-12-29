@@ -142,6 +142,8 @@ export type Approval =
 /** An approval as its event keeps it: the owner's words, or the mandate's decision; never one in the other's place. */
 const approvalSaid = (by: Approval) =>
   by.via === 'mandate' ? { decision: by.decision } : by.said ? { ownerSaid: by.said.slice(0, 500) } : {};
+/** v0.17.2: how long the relay may fail at its step before the owner is told. */
+export const OUTAGE_TELL_MS = 5 * 60000;
 /** v0.17.1: the runs of one task that may end with no report, under a mandate, before they count against the plan's limit. */
 export const LOST_RUNS = 2;
 /** v0.14.0: T3's access modes. `full-access` runs every command and edit without asking: no isolation at all. */
@@ -2257,6 +2259,7 @@ export class Director {
     const spec = this.normalize(input);
     const hash = digest(spec);
     this.messagesFit(spec, spec.tasks);
+    this.namesHold(spec, spec.tasks);
     this.answersHold(spec.tasks);
     this.tx(() => {
       this.notDeciding();
@@ -2375,6 +2378,10 @@ export class Director {
     );
     const hash = digest(spec);
     this.messagesFit(
+      spec,
+      spec.tasks.filter((t: TaskSpec) => !ids.has(t.id))
+    );
+    this.namesHold(
       spec,
       spec.tasks.filter((t: TaskSpec) => !ids.has(t.id))
     );
@@ -5257,7 +5264,15 @@ export class Director {
     // turned notifying on: its notice is checked when it is handed over and sent only while its need stands. Every other kind keeps 0.5.0's rule.
     return this.all('inbox').filter(
       e =>
-        ['needs_owner', 'awaiting_owner', 'plan_complete', 'manager_idle', 'letter'].includes(e.type) &&
+        [
+          'needs_owner',
+          'awaiting_owner',
+          'plan_complete',
+          'manager_idle',
+          'letter',
+          'relay_stuck',
+          'relay_back'
+        ].includes(e.type) &&
         !(e.nth && !e.last) && // v0.16.0: under a mandate the manager is reminded first
         !later.includes(e.reason) &&
         !e.ownerNotified &&
@@ -5269,6 +5284,43 @@ export class Director {
           ['runs_short', 'delivery_blocked'].includes(e.reason) ||
           (!!e.mandate && ['needs_owner', 'letter'].includes(e.type))) // v0.15.0: the same: mandateOver says when its need is over
     );
+  }
+  /**
+   * v0.17.2: the relay could not do its step (T3 does not answer, or something else stands in the way), once a cycle for as long as it lasts.
+   * One event at its start and one at its end; and when it lasts, the owner is told, for nobody else can be: the manager is behind T3 too.
+   * (T3 was silent for three and a half hours in the first week of the mandate: 128 events on record, and no word to anyone.)
+   */
+  relayStuck(error: string) {
+    this.tx(() => {
+      const o = this.get('outage', 'main') ?? { at: this.stamp(), n: 0, told: null },
+        next = { ...o, n: o.n + 1, error, last: this.stamp() };
+      if (!o.n || o.error !== error) this.event('relay_error', { error });
+      if (!o.told && this.now() - Date.parse(o.at) >= OUTAGE_TELL_MS) {
+        next.told = `outage:${o.at}`;
+        this.eventOnce(next.told, { type: 'relay_stuck', reason: null, since: o.at, detail: [error] });
+        this.put('inbox', next.told, { ...this.get('inbox', next.told), notification: 'suppressed' });
+      }
+      this.put('outage', 'main', next);
+    });
+  }
+  /** The relay did a whole step again. */
+  relayWorks() {
+    const o = this.get('outage', 'main');
+    if (!o) return;
+    this.tx(() => {
+      const minutes = Math.round((this.now() - Date.parse(o.at)) / 60000);
+      this.put('outage', 'main', null);
+      this.event('relay_recovered', { since: o.at, minutes, tries: o.n, error: o.error });
+      if (!o.told) return;
+      const told = this.get('inbox', o.told),
+        id = `${o.told}:over`;
+      // Told of a stop that is over before the word went out: neither is sent.
+      if (!told?.ownerNotified) this.put('inbox', o.told, { ...told, ownerNotified: 'ended' });
+      else {
+        this.eventOnce(id, { type: 'relay_back', reason: null, since: o.at, minutes });
+        this.put('inbox', id, { ...this.get('inbox', id), notification: 'suppressed' });
+      }
+    });
   }
   // v0.12.4 (B): a receipt: the notice was sent (or tried) before this write; an upgrade that began since does not refuse its record.
   markOwnerNotified(eventId: string, result: 'sent' | 'failed' | 'no_command') {
@@ -6308,7 +6360,7 @@ export class Director {
         ...this.neverDelivered(x),
         ...(size > T3_MESSAGE_MAX - 4000 // what the settled criteria add
           ? [
-              `the plan is too long for the decider to read whole (about ${size} characters, and T3 takes ${T3_MESSAGE_MAX}): split it`
+              `the plan is too long for the decider to read whole (about ${size} characters, and T3 takes ${T3_MESSAGE_MAX}): split it, or put a long program of its checks in a file of its own and run that file${this.programs(tasks)}`
             ]
           : [])
       ])
@@ -6369,6 +6421,19 @@ export class Director {
     ]);
     return out;
   }
+  /** The checks that carry a long program in their text, for whoever has to shorten the plan. */
+  private programs(tasks: any[]): string {
+    const long = tasks
+      .flatMap((t: any) => t.checks.map((c: any) => ({ at: `${t.id}: ${clip(c.id, 60)}`, n: c.argv.join(' ').length })))
+      .filter(c => c.n > M.ARG_SHOWN)
+      .sort((a, b) => b.n - a.n);
+    return long.length
+      ? ` (the longest: ${long
+          .slice(0, 3)
+          .map(c => `${c.at}, ${c.n} characters`)
+          .join('; ')})`
+      : '';
+  }
   private decisionPrompt(
     x: { hash: string; spec: any; added: string[] | null },
     attemptId: string,
@@ -6381,7 +6446,20 @@ export class Director {
       open = stage ? this.openFindings(stage.id) : { list: [], more: 0 },
       fixes = this.fixesNamed(x),
       passed = x.added ? [] : this.passedOver(x.hash),
-      mine = (t: any) => !x.added || x.added.includes(t.id);
+      mine = (t: any) => !x.added || x.added.includes(t.id),
+      // v0.17.2: the owner approved the exit checks with the main plan, so the decider needs to know them and not to judge them: a program
+      // written out in one of them is shown by its beginning and its hash, and a check of a task that is the same command names it.
+      // (The first main plan of a large project held 233,000 characters of programs: no plan could be decided, and its owner had approved it.)
+      approved = new Map(
+        (main?.stages ?? []).flatMap(s =>
+          (s.exitChecks ?? []).map(c => [digest(c.argv), `exit check ${c.id} of stage ${s.id}`] as const)
+        )
+      ),
+      short = (c: any) => ({ ...c, argv: c.argv.map(M.shownArg) }),
+      same = (c: any) =>
+        approved.has(digest(c.argv)) && c.argv.some((a: string) => a.length > M.ARG_SHOWN)
+          ? { ...short(c), sameAs: `${approved.get(digest(c.argv))}, which the owner approved with the main plan` }
+          : c;
     return M.renderDecision({
       marker: `[DIRECTOR:${x.hash}:${M.DECISION}:${attemptId}]`,
       contract: {
@@ -6395,18 +6473,26 @@ export class Director {
           title: main.title,
           source: main.source,
           departures: main.departures,
-          stages: main.stages.map(({ closed, ...s }) => ({ ...s, closed: !!closed }))
+          stages: main.stages.map(({ closed, exitChecks, ...s }) => ({
+            ...s,
+            ...(exitChecks ? { exitChecks: exitChecks.map(c => c.id) } : {}),
+            closed: !!closed
+          }))
         },
         stage: stage && {
           id: stage.id,
           title: stage.title,
           usable: stage.usable,
           exit: stage.exit,
-          ...(stage.exitChecks ? { exitChecks: stage.exitChecks } : {}),
+          ...(stage.exitChecks ? { exitChecks: stage.exitChecks.map(short) } : {}),
           ...(x.spec.stage?.ends ? { ends: true } : {}),
           closes: x.spec.stage?.closes ?? null
         },
-        plan: { ...rest, tasks: tasks.filter(mine), ...(skillTexts ? { skillTexts } : {}) },
+        plan: {
+          ...rest,
+          tasks: tasks.filter(mine).map((t: any) => ({ ...t, checks: t.checks.map(same) })),
+          ...(skillTexts ? { skillTexts } : {})
+        },
         ...(x.added
           ? { addsTo: tasks.filter((t: any) => !mine(t)).map((t: any) => ({ id: t.id, goal: clip(t.goal, 600) })) }
           : {}),
@@ -7630,21 +7716,44 @@ export class Director {
   }
   /** The law, `checked`: a file a task is to make and Git ignores would be checked here and never be on the branch. Not where the plan lets the task write the rules. */
   private neverDelivered(x: { spec: any; added: string[] | null }): string[] {
-    const rules = matcher(x.spec.tasks.flatMap((t: any) => t.files ?? []));
-    if (rules('.gitignore')) return [];
+    // v0.17.2: a plan that also changes .gitignore may let them in, except under a name the engine takes for a built folder whatever Git says.
+    const rules = matcher(x.spec.tasks.flatMap((t: any) => t.files ?? [])),
+      lets = rules('.gitignore');
     return x.spec.tasks
       .filter((t: any) => !x.added || x.added.includes(t.id))
       .flatMap((t: any) => {
-        const lost = G.ignoredHere(this.binding().root, this.expected(t), true);
-        return lost.length
-          ? [
-              `${t.id} is to change ${upTo(
-                lost.map(l => `${l.path} (ignored by ${l.rule})`),
-                5
-              )}, and Git ignores it, so it would pass its checks here and never be on the branch: leave it out of \`files\` when it is not to be delivered, or give it a place Git sees`
-            ]
-          : [];
+        const lost = G.ignoredHere(this.binding().root, this.expected(t), true).filter(
+          l => !lets || (unlisted(l.path) && !secretName(l.path))
+        );
+        return lost.length && lets
+          ? [this.builtName(t.id, lost)]
+          : lost.length
+            ? [
+                `${t.id} is to change ${upTo(
+                  lost.map(l => `${l.path} (ignored by ${l.rule})`),
+                  5
+                )}, and Git ignores it, so it would pass its checks here and never be on the branch: leave it out of \`files\` when it is not to be delivered, or give it a place Git sees`
+              ]
+            : [];
       });
+  }
+  private builtName(id: string, lost: { path: string; rule: string }[]) {
+    return `${id} is to write ${upTo(
+      lost.map(l => `${l.path} (ignored by ${l.rule})`),
+      5
+    )}: Git ignores it, and the director takes a folder of that name for something built, whatever .gitignore says later in the plan. Its work would not be in the commit. Give the source folder another name (never dist, build, coverage or .cache)`;
+  }
+  /** v0.17.2: refused when the plan is made, whoever approves it: found at the commit, it stopped a plan whose owner had to change .git/info/exclude. */
+  private namesHold(spec: any, tasks: any[]) {
+    if (!spec.delivery) return;
+    const bad = tasks.flatMap((t: any) => {
+      // One that is there already may be named to be moved away: only a new one is work that would be lost.
+      const lost = G.ignoredHere(this.binding().root, this.expected(t), true).filter(
+        l => unlisted(l.path) && !secretName(l.path) && !existsSync(join(this.binding().root, l.path))
+      );
+      return lost.length ? [this.builtName(t.id, lost)] : [];
+    });
+    if (bad.length) throw new Error(`plan refused: ${bad.join('. ')}. Nothing was recorded`);
   }
   /** The law, `checked`: what judges the stage's end is protected like what judges a task; what code can only guess goes to the decider. */
   private exitUnprotected(s: Stage, spec: any): { broken: string[]; unsure: string[] } {

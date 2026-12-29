@@ -120,6 +120,7 @@ EOF
 
 The manager may wait for a run within its turn, or end its turn. In the second case it needs someone to wake it, and that is the relay's job: a small process with no model that collects the evidence and sends the manager a message at each decision (evidence ready, checks failed, the reviewer's verdict, an agent asking the owner, completion).
 
+- **When it cannot work, you are told** (0.17.2): if T3 does not answer it for five minutes you get one notification, and one more when it is back. Turn notifications on for each project (`./director notify --on`), or nothing reaches you outside T3.
 - **It runs on its own.** Any command the manager runs on an approved, unfinished plan makes sure one relay is running; if it has died, the next command restarts it. It stops when the plan is complete. Under a mandate it runs until every stage is closed, also between two plans (0.16.0): idle, it asks T3 nothing.
 - **It does not wake a manager that is already active.** If the manager's session is in a running turn, the event waits: the manager will collect it with `collect`, and a message sent now would queue behind its turn and arrive late. That is why waiting within the turn and the relay work safely together.
 - `./director report` shows its status, and `./director watch --stop` stops it. Its log is in `instance/relay.log`.

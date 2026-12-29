@@ -467,7 +467,8 @@ function readBase(d: Reader, file: string) {
     toldOf,
     blind,
     accessKnown,
-    relay: relayOf(file)
+    relay: relayOf(file),
+    outage: !!d.get('outage')
   };
 }
 const base = (p: Project) => cached(p, 'base', d => readBase(d, p.file));
@@ -2047,7 +2048,7 @@ function summary(p: Project, now: number): any {
       checking,
       relay: b.relay
         ? {
-            state: b.relay.alive ? 'alive' : 'dead',
+            state: !b.relay.alive ? 'dead' : b.outage ? 'stuck' : 'alive', // v0.17.2: alive, and T3 does not answer it
             pid: b.relay.pid,
             by: b.relay.by,
             startedAt: b.relay.startedAt,
@@ -2405,7 +2406,7 @@ const OWNER_EVENTS = [
     'retry_requested',
     'main_plan_prepared'
   ],
-  RELAY_EVENTS = ['relay_died', 'relay_launchd', 'relay_error'],
+  RELAY_EVENTS = ['relay_died', 'relay_launchd', 'relay_error', 'relay_recovered'],
   ENGINE_EVENTS = [
     'delivery_branch_created',
     'delivery_committed',
