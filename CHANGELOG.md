@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.17.3, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.18.0, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,20 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.18.0 — one permission, once, 29 December 2026
+
+**What was seen.** A stage of one project ends with one live trial: a real agent, signed in as the owner, at most eleven sessions of their subscription. It cost four questions in a day, and a fifth was coming: may it run (answered after 6 hours 52 minutes), write the permission in the coordinator's session (1 hour 51 minutes), approve the plan, approve the plan that replaces it after the program asked for one folder more, approve the draft in the middle. Each was right by the law. The law had no place for "allowed, up to there".
+
+1. **An allowance.** `./director mandate --allow --owner-said "…" [--at-most "11 live sessions"] [--stage ID|all]` records what the owner permits beforehand for a stage. A plan draws on it with `uses`; code holds that it exists, is of this stage, and that what was spent and what the plan may take stay under the number; the decider reads the owner's words, whole, and passes `reversible` and `as_agreed` for what they plainly cover and no wider. It never covers publishing, paying, passwords and keys as such, deleting outside the project, or merging. It answers a question that waited, stays when the mandate is given again, and ends with its stage, its mandate or the owner's word.
+2. **A plan that could not be carried out is replaced without the owner.** `./director abandon --replace --reason "…"`, under a mandate only, for a plan that something outside the work stopped. What the stopped task left in the project is kept first, as a commit beside the branch, and the next plan starts clean; left there, it would have held that plan for the owner. Refused when any task failed a check or a review, waits for the owner, for an allowance or for a missing agent, and the third time in a stage. The decider is shown the plan that was closed, and fails one that aims at less, or drops a check that did not cause the stop.
+3. **Everything a stage needs of the owner is asked once, before it.** The manager's guides say what to look for and to ask it with a bound for each line; when a stage closes, its next move says so. A trial that needs a permission nobody gave is written down as not checked and goes to the owner's own trial.
+
+This is a new part, after it was agreed that none would come before a real project had ended a stage. Two projects have since closed four, and what stopped them most was this.
+
+**What it does not hold.** No program meters a live session: what was spent is the manager's count, never lower than an earlier plan said, and read by the decider where the plan says it can be read. The page (`./director view`) does not show the allowances yet; `./director mandate` and the report do. The design: `docs/DESIGN-0.18.0.md`.
+
+**Established locally** (`tests/v0.18.0.test.ts`). **Not yet shown:** a real decider reading an owner's words in Arabic, and a stage that asks once and then goes to its end.
 
 ### v0.17.3 — the day after, 29 December 2026
 

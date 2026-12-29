@@ -95,6 +95,8 @@ export type Plan = {
   delivery?: { mode: 'branch' | 'pr'; base?: string; branch?: string; remote?: string; draft?: boolean };
   /** v0.13.14: the stage of the main plan this plan belongs to, and which part of the stage's exit condition it meets. */
   stage?: { id: string; closes: string };
+  /** v0.18.0: what the owner permitted beforehand under the mandate and this plan draws on. */
+  uses?: M.Use[];
 };
 /** Who does the work under the coordinator: the owner's words for it, and optionally the exact target to hand to the delegation tool. */
 export type TeamSpec = { text: string; target?: Record<string, unknown> };
@@ -1168,6 +1170,10 @@ export function describePlan(spec: any, hash: string, on?: G.Stand): string {
         ]
       : [])
   ];
+  if (spec.uses?.length)
+    lines.push(
+      `Draws on what the owner allowed: ${spec.uses.map((u: M.Use) => `${u.allowance}${u.most === undefined ? '' : ` (up to ${u.most} more, ${u.spent ?? 0} spent before)`}`).join(', ')}`
+    );
   const warnings: string[] = [],
     shownSkills = new Set<string>();
   if (spec.readiness) {
@@ -1842,6 +1848,7 @@ export class Director {
     if (input.protectedMode !== undefined && !['observe', 'enforce'].includes(input.protectedMode))
       throw new Error('invalid protectedMode');
     if (input.reviewNotes !== undefined) text(input.reviewNotes, 'reviewNotes');
+    if (input.uses !== undefined) input = { ...input, uses: M.normalizeUses(input.uses) };
     if (input.stage !== undefined) {
       const g: any = input.stage;
       if (
@@ -3935,6 +3942,14 @@ export class Director {
       return false;
     }
   }
+  /** v0.18.0: the project as a blocked run left it, kept, so that what is there can be told from what comes later; null when it cannot be read. */
+  private lookedAt(workspace: string): string | null {
+    try {
+      return this.remember(this.source(workspace)).hash;
+    } catch {
+      return null;
+    }
+  }
   completeAttempt(a: any, obs: Observation) {
     if (this.get('inbox', a.id)) return;
     let t = this.task(a.taskId);
@@ -3966,6 +3981,7 @@ export class Director {
         reason: r.reason ?? 'external',
         retryAt: retryTime(r.retryAt),
         quiescent: true,
+        ...(a.kind === 'execute' && this.alone() ? { stoppedAt: this.lookedAt(a.workspace) } : {}),
         // v0.11.0: the worker stopped on its own question. Kept until the next execute send, so the manager's retry is written as an answer.
         ...(a.kind === 'execute' && r.reason !== 'quota'
           ? { pendingQuestion: { attemptId: a.id, reason: clip(r.reason ?? 'external', 1000) } }
@@ -5169,7 +5185,8 @@ export class Director {
   }
   /** Close a plan that cannot continue, keeping its history, so a new plan can be approved in the same database. */
   // v0.17.0: what the plan committed stays the start of the next one. `dropWork`: the owner said that it is not wanted either.
-  abandon(reason: string, ownerSaid?: string, o: { dropWork?: boolean } = {}) {
+  // v0.18.0 `replace`: the manager closes a plan that could not be carried out, to submit another in its place under the mandate.
+  abandon(reason: string, ownerSaid?: string, o: { dropWork?: boolean; replace?: boolean; kept?: string | null } = {}) {
     this.tx(() => {
       text(reason, 'reason');
       if (o.dropWork && !ownerSaid?.trim())
@@ -5185,6 +5202,10 @@ export class Director {
         throw new Error('work still in flight; resolve unsettled runs first');
       const open = this.currentTasks().filter(t => !CLOSED.includes(t.state));
       if (!open.length) throw new Error('nothing to abandon');
+      if (o.replace) {
+        const no = o.dropWork ? 'the next plan starts from what this one did' : this.replaceRefused();
+        if (no) throw new Error(this.notTheirs(no));
+      }
       // v0.15.0: a plan that is the owner's question is not made to go away without them.
       const question = [plan.hash, this.amendment()?.hash].find(h => h && this.openQuestion(h));
       if (question && !ownerSaid?.trim())
@@ -5221,6 +5242,9 @@ export class Director {
         reason,
         ...(ownerSaid?.trim() ? { ownerSaid: ownerSaid.trim().slice(0, 500) } : {}),
         ...(o.dropWork ? { dropWork: true } : {}),
+        ...(o.replace
+          ? { replaced: { stage: plan.spec.stage.id, mandate: this.mandate()!.id, kept: o.kept ?? null } }
+          : {}),
         tasks: open.map(t => t.id)
       });
     });
@@ -5710,6 +5734,9 @@ export class Director {
       return held && !this.all('attempt').some(a => UNSETTLED.includes(a.state) && a.planHash === plan.hash)
         ? `Your move: this needs recovery or a decision; \`./director report\` names the exit. Before any send: ${this.runsSaid(runs!)}`
         : "Your move: this needs recovery or a decision. `./director report` names the exit. A worker's question that the plan answers is yours to answer (CONSTRAINTS.md, point 10): `./director retry`, then dispatch the answer on the form in prompts/direction-answer.md. What goes to the owner is one concrete question with the evidence." +
+            (this.replaceRefused() === null
+              ? ' If the plan itself cannot be carried out as written, the mandate lets you close it and submit one with the same aim in its place, without asking: `./director abandon --replace --reason "<what cannot be done, and what shows it>"`.'
+              : '') +
             guideSaid('stops');
     // A run in flight: nothing else is sent until it is collected (the engine refuses a second run). Its task, if stopped, is the owner's.
     const open = this.all('attempt').find(a => UNSETTLED.includes(a.state) && a.planHash === plan.hash);
@@ -6189,6 +6216,8 @@ export class Director {
         const old = this.mandate(),
           now = this.decisionTarget()?.hash;
         if (this.mainPlan()?.hash !== main!.hash) refuse('the main plan changed while this command ran');
+        // v0.18.0: given again while it stood, for the same main plan: what the owner permitted under it stays permitted.
+        if (this.liveMandate()?.mainPlan === rec.mainPlan && old?.allows?.length) rec.allows = old.allows;
         this.put('mandate', 'main', rec);
         this.event(o.shadow ? 'mandate_shadow' : 'mandate_granted', {
           mandate: rec.id,
@@ -6208,6 +6237,252 @@ export class Director {
         open: open.filter(x => !rec.known?.includes(x.review)).map(x => x.said)
       };
     });
+  }
+  // --- v0.18.0: what the owner permits once, and a plan that could not be carried out (docs/DESIGN-0.18.0.md)
+  /** The allowances that hold for this stage now. */
+  allowances(stage?: string): M.Allowed[] {
+    const m = this.liveMandate(),
+      open = (this.mainPlan()?.stages ?? []).filter(s => !s.closed).map(s => s.id);
+    return (m?.allows ?? []).filter(
+      a =>
+        !a.withdrawn && (a.stage === 'all' ? open.length > 0 : open.includes(a.stage) && (!stage || a.stage === stage))
+    );
+  }
+  /** The owner's words, recorded whole: what plans of a stage may do though the law stops at it, and up to what number. */
+  allowMandate(said: string, o: { stage?: string; atMost?: string } = {}): M.Allowed {
+    if (typeof said !== 'string' || !said.trim())
+      throw new Error("an allowance is the owner's to give: pass the owner's words with --owner-said");
+    if (said.trim().length > 2000)
+      throw new Error(
+        `an allowance is judged by the owner's words, so they are never cut: these are ${said.trim().length} characters, and 2,000 is the most. Nothing was recorded`
+      );
+    const atMost = o.atMost === undefined ? undefined : M.readAtMost(o.atMost);
+    return this.tx(() => {
+      const m = this.liveMandate(),
+        main = this.mainPlan();
+      if (!m || !main) throw new Error('no mandate is in force, and an allowance is part of one. Nothing was recorded');
+      const stage = o.stage ?? currentStage(main)?.id;
+      if (stage !== 'all' && !main.stages.some(s => s.id === stage && !s.closed))
+        throw new Error(
+          `there is no open stage ${stage} in the main plan (open: ${
+            main.stages
+              .filter(s => !s.closed)
+              .map(s => s.id)
+              .join(', ') || 'none'
+          }; or all). Nothing was recorded`
+        );
+      this.notDeciding();
+      if (this.allowances().length >= M.ALLOWS)
+        throw new Error(
+          `${M.ALLOWS} allowances are open already: the owner withdraws one first (./director mandate --withdraw)`
+        );
+      const a: M.Allowed = {
+        id: `A${(m.allows ?? []).length + 1}`,
+        said: said.trim(),
+        stage: stage!,
+        ...(atMost ? { atMost } : {}),
+        at: this.stamp()
+      };
+      this.put('mandate', 'main', { ...m, allows: [...(m.allows ?? []), a] });
+      this.event('mandate_allows', {
+        mandate: m.id,
+        allowance: a.id,
+        stage: a.stage,
+        atMost: a.atMost ?? null,
+        ownerSaid: a.said
+      });
+      // It answers the question that waits, if one does: the changed plan is judged like any other, and not asked about once more.
+      const x = this.decisionTarget(),
+        d = x && this.standing(x.hash),
+        want = x && this.get('decision-wanted', x.hash);
+      if (d?.outcome === 'owner' && !d.owner && !d.shadow) this.put('decision', d.id, { ...d, reopened: a.id });
+      if (want?.held) this.put('decision-wanted', x!.hash, { ...want, held: false });
+      return a;
+    });
+  }
+  /** The owner takes one allowance back. A plan that works under it is stopped by taking the mandate back: half a stop would look like one. */
+  withdrawAllowance(id: string, said: string): M.Allowed {
+    if (typeof said !== 'string' || !said.trim())
+      throw new Error("an allowance is the owner's to take back: pass the owner's words with --owner-said");
+    return this.tx(() => {
+      const m = this.liveMandate(),
+        a = m?.allows?.find(x => x.id === id && !x.withdrawn);
+      if (!m || !a) throw new Error(`no allowance ${id} is open. Nothing was changed`);
+      const p = this.get('plan');
+      if (
+        p &&
+        this.get('control')?.approved === p.hash &&
+        p.spec.uses?.some((u: M.Use) => u.allowance === id) &&
+        this.currentTasks().some(t => !CLOSED.includes(t.state))
+      )
+        throw new Error(
+          `the plan in force works under ${id}. To stop it now the owner takes the whole mandate back (./director mandate --revoke --owner-said "<their words>") or pauses the work (./director pause); ${id} can be withdrawn when that plan is closed. Nothing was changed`
+        );
+      const out: M.Allowed = { ...a, withdrawn: { at: this.stamp(), said: said.trim().slice(0, 500) } };
+      this.put('mandate', 'main', { ...m, allows: m.allows!.map(x => (x.id === id ? out : x)) });
+      this.event('mandate_allow_withdrawn', { mandate: m.id, allowance: id, ownerSaid: out.withdrawn!.said });
+      return out;
+    });
+  }
+  /** The approved plans before this one that drew on an allowance, oldest first; a plan that was added to counts once, as it stands. */
+  private drewOn(id: string, x: { hash: string; base?: string | null }): { hash: string; spec: any; use: M.Use }[] {
+    const all = this.db
+        .prepare(`SELECT id, value FROM records WHERE kind='plan-history' ORDER BY rowid`)
+        .all()
+        .map((r: any) => ({ hash: String(r.id), spec: JSON.parse(String(r.value)) })),
+      added = new Set(all.map(p => p.spec.amends)),
+      ok = this.approvals();
+    return all.flatMap(p => {
+      const use = p.spec.uses?.find((u: M.Use) => u.allowance === id);
+      return use && !added.has(p.hash) && ![x.hash, x.base].includes(p.hash) && this.lastApproval(p.hash, ok)
+        ? [{ ...p, use }]
+        : [];
+    });
+  }
+  /** What code can say of the allowances a plan draws on: they are there, for this stage, and their number is not passed. */
+  private usesWrong(x: { hash: string; spec: any; base?: string | null }, stage: string | undefined): string[] {
+    const open = this.allowances(stage),
+      out: string[] = [];
+    for (const u of (x.spec.uses ?? []) as M.Use[]) {
+      const a = open.find(y => y.id === u.allowance);
+      if (!a) {
+        out.push(
+          `the plan draws on ${u.allowance}, and no such allowance is open for this stage (open: ${open.map(y => y.id).join(', ') || 'none'})`
+        );
+        continue;
+      }
+      if (!a.atMost) continue;
+      if (u.most === undefined || u.spent === undefined || !u.read) {
+        out.push(
+          `${a.id} allows at most ${a.atMost.n} ${a.atMost.of}: say in "uses" the "most" this plan can take, what was "spent" before it (0 is an answer) and where that can be "read"`
+        );
+        continue;
+      }
+      const before = Math.max(0, ...this.drewOn(a.id, x).map(p => p.use.spent ?? 0));
+      if (u.spent < before)
+        out.push(
+          `the plan says that ${u.spent} ${a.atMost.of} were spent under ${a.id}, and an earlier plan already said ${before}`
+        );
+      if (u.spent + u.most > a.atMost.n)
+        out.push(
+          `${u.spent} spent and up to ${u.most} more is over the ${a.atMost.n} ${a.atMost.of} the owner allowed (${a.id}): lower "most", or the owner allows more`
+        );
+    }
+    return out;
+  }
+  /** What the decider reads of the allowances this plan draws on. */
+  private allowedShown(x: { hash: string; spec: any; base?: string | null }) {
+    const uses: M.Use[] = x.spec.uses ?? [],
+      open = this.allowances();
+    if (!uses.length) return {};
+    return {
+      allowed: {
+        never: M.NEVER_ALLOWED,
+        list: uses.flatMap(u => {
+          const a = open.find(y => y.id === u.allowance);
+          return a
+            ? [
+                {
+                  id: a.id,
+                  ownerSaid: a.said,
+                  stage: a.stage,
+                  ...(a.atMost ? { atMost: a.atMost } : {}),
+                  thisPlan: u,
+                  earlierPlans: this.drewOn(a.id, x)
+                    .slice(-5)
+                    .map(p => ({
+                      title: p.spec.title,
+                      ...p.use,
+                      tasks: this.all('task')
+                        .filter(t => t.planHash === p.hash)
+                        .map(t => ({ id: t.id, state: t.state, reported: clip(t.workerResult?.summary ?? '', 600) }))
+                    }))
+                }
+              ]
+            : [];
+        })
+      }
+    };
+  }
+  /** The plan that the manager closed to replace, when the one that waits now takes its place; null otherwise. */
+  private replacedPlan(): any {
+    const e = this.db
+      .prepare(
+        `SELECT value FROM records WHERE kind='event' AND (value LIKE '%"type":"plan_abandoned"%' OR value LIKE '%"type":"plan_approved"%') ORDER BY rowid DESC LIMIT 1`
+      )
+      .get();
+    const x = e && JSON.parse(String((e as any).value));
+    return x?.type === 'plan_abandoned' && x.replaced ? x : null;
+  }
+  /**
+   * Why the manager may not close the plan in force and submit another in its place without the owner, or null. Only a plan of the current
+   * stage that something outside the work stopped, with no finding, no failed check and no question of the owner's in it: everything else
+   * that ends a plan early is an answer to the owner's question, and closing it here would be a way round their limits.
+   */
+  replaceRefused(): string | null {
+    const m = this.alone(),
+      p = this.get('plan'),
+      main = this.mainPlan(),
+      stage = main ? currentStage(main) : null;
+    // The agent said itself that it cannot go on, and why; not an allowance that comes back, a team that is missing or a run nobody can read.
+    const stoppedOutside = (t: any) =>
+      t.state === 'blocked_external' &&
+      t.quiescent &&
+      !!t.pendingQuestion &&
+      !t.retryAt &&
+      !['quota', 'team_unavailable'].includes(t.reason);
+    if (!m) return 'no mandate is in force';
+    if (!p || this.get('control')?.approved !== p.hash) return 'no approved plan is in force';
+    if (!stage || p.spec.stage?.id !== stage.id) return 'the plan is not of the current stage';
+    const open = this.currentTasks().filter(t => !CLOSED.includes(t.state)),
+      other = open.filter(
+        t => !(t.state === 'ready' || stoppedOutside(t)) || t.lastFail || t.repairs > 0 || this.holdsMandate(t)
+      );
+    if (other.length)
+      return `${other.map(t => `${t.id} (${t.state})`).join(', ')}: work that failed a check or a review, or waits for the owner, is theirs to close`;
+    if (!open.some(stoppedOutside)) return 'nothing outside the work stopped it';
+    const n = this.replaced(stage.id, m.id);
+    return n >= M.REPLACES
+      ? `${n} plans of stage ${stage.id} were replaced under this mandate already, and the next time is the owner's to look at`
+      : null;
+  }
+  /**
+   * The manager closes the plan in force to submit one in its place. What its stopped task left in the project is kept first, as the work of a
+   * held task is: a commit beside the branch, and the files as the branch has them. (Left there, it held the next plan for the owner.)
+   */
+  replacePlan(reason: string): Promise<{ kept: string | null }> {
+    return this.lease(async () => {
+      text(reason, 'reason');
+      const no = this.replaceRefused();
+      if (no) throw new Error(this.notTheirs(no));
+      const cwd = this.binding().root,
+        rec = this.deliveryRecord(),
+        t = rec?.state === 'active' && rec.dirtyBy ? this.currentTasks().find(t => t.id === rec.dirtyBy) : null;
+      let kept: string | null = null;
+      if (t && !CLOSED.includes(t.state)) {
+        if (this.busy()) throw new Error('work still in flight; resolve unsettled runs first');
+        if (
+          !this.putAside(
+            { ...t, sourceHash: t.stoppedAt ?? t.sourceHash },
+            cwd,
+            `${t.id} belongs to a plan that is being replaced`
+          )
+        )
+          throw new Error(
+            `the plan was not closed: ${(this.deliveryRecord()?.blocked?.detail ?? ['the work it left could not be kept']).join('; ')}`
+          );
+        kept = this.deliveryRecord()?.aside?.[t.id]?.commit ?? null;
+      }
+      this.abandon(reason, undefined, { replace: true, kept });
+      return { kept };
+    });
+  }
+  private notTheirs = (no: string) =>
+    `this plan is not the manager's to replace: ${no}. The owner decides: abandon --reason … --owner-said "<their words>". Nothing was changed`;
+  private replaced(stage: string, grant: string): number {
+    return this.all('event').filter(
+      e => e.type === 'plan_abandoned' && e.replaced?.stage === stage && e.replaced.mandate === grant
+    ).length;
   }
   revokeMandate(said: string): Mandate {
     if (typeof said !== 'string' || !said.trim())
@@ -6245,7 +6520,7 @@ export class Director {
   standing(hash: string): any {
     const d = this.lastDecision(hash),
       m = this.mandate();
-    if (!d || (d.shadow && m?.state !== 'shadow')) return null;
+    if (!d || d.reopened || (d.shadow && m?.state !== 'shadow')) return null; // reopened: v0.18.0, the owner allowed what it stopped at
     const empty = d.noJudgement || (d.outcome === 'owner' && !M.failedOf(d.criteria).length);
     return empty && d.grant !== m?.id ? null : d;
   }
@@ -6358,7 +6633,7 @@ export class Director {
    * The law, as far as code can hold it. A criterion the decider also judges is here only when code found it broken. Reads the repository
    * and, for a pull request, its remote; so never inside a transaction.
    */
-  private law(x: { hash: string; spec: any; added: string[] | null }): M.Verdicts {
+  private law(x: { hash: string; spec: any; added: string[] | null; base?: string | null }): M.Verdicts {
     const m = this.mandate()!,
       main = this.mainPlan(),
       stage = main ? currentStage(main) : null,
@@ -6389,7 +6664,8 @@ export class Director {
         amendment: !!x.added,
         repo: m.delivery.mode === 'pr' ? this.repoOf(m.delivery.remote) : undefined
       }),
-      ...repo.map(p => `delivery cannot start from this repository: ${p}`)
+      ...repo.map(p => `delivery cannot start from this repository: ${p}`),
+      ...this.usesWrong(x, stage?.id)
     ]);
     const tasks = x.added ? x.spec.tasks.filter((t: any) => x.added!.includes(t.id)) : x.spec.tasks,
       work = M.uncheckedWork(x.spec, tasks, this.binding().root, matcher, !!x.added, [
@@ -6487,7 +6763,7 @@ export class Director {
       : '';
   }
   private decisionPrompt(
-    x: { hash: string; spec: any; added: string[] | null },
+    x: { hash: string; spec: any; added: string[] | null; base?: string | null },
     attemptId: string,
     settled: M.Verdicts
   ) {
@@ -6499,6 +6775,8 @@ export class Director {
       fixes = this.fixesNamed(x),
       passed = x.added ? [] : this.passedOver(x.hash),
       mine = (t: any) => !x.added || x.added.includes(t.id),
+      gone = x.added ? null : this.replacedPlan(), // v0.18.0
+      was = gone && this.get('plan-history', gone.hash),
       // v0.17.2: the owner approved the exit checks with the main plan, so the decider needs to know them and not to judge them: a program
       // written out in one of them is shown by its beginning and its hash, and a check of a task that is the same command names it.
       // (The first main plan of a large project held 233,000 characters of programs: no plan could be decided, and its owner had approved it.)
@@ -6558,6 +6836,23 @@ export class Director {
             }
           : {}),
         ...(fixes.length ? { ownerFixes: { note: M.FIXES_NOTE, list: fixes } } : {}),
+        ...this.allowedShown(x),
+        ...(was
+          ? {
+              replaces: {
+                title: was.title,
+                approvedBy: this.approvedBy(gone.hash),
+                why: gone.reason,
+                ...(gone.replaced.kept ? { workKept: `git show ${gone.replaced.kept}` } : {}),
+                tasks: was.tasks.map((t: any) => ({
+                  id: t.id,
+                  goal: clip(t.goal, 1500),
+                  criteria: t.criteria.map((c: string) => clip(c, 400)),
+                  wasOpen: gone.tasks.includes(t.id)
+                }))
+              }
+            }
+          : {}),
         openFindings: open.list,
         ...(open.more ? { openFindingsMore: open.more } : {}),
         settled: Object.fromEntries(Object.entries(settled).map(([k, v]) => [k, v!.evidence])),
@@ -7090,7 +7385,12 @@ export class Director {
     if (e.approves)
       return this.get('control')?.approved !== this.get('plan')?.hash || !this.chain().includes(e.approves);
     if (e.reason === 'decision_unsettled') return !UNSETTLED.includes(this.get('attempt', e.attemptId)?.state);
-    if (e.decides) return this.decisionTarget()?.hash !== e.decides || !this.liveMandate();
+    if (e.decides)
+      return (
+        this.decisionTarget()?.hash !== e.decides ||
+        !this.liveMandate() ||
+        (e.reason === 'mandate_decision' && !!this.lastDecision(e.decides)?.reopened) // v0.18.0: the owner allowed what it stopped at
+      );
     // v0.16.0
     if (e.type === 'letter') return this.letterOver(e);
     if (e.toPlan) return !this.liveMandate() || this.get('plan')?.hash !== e.toPlan || !!this.decisionTarget();
@@ -7166,6 +7466,7 @@ export class Director {
       ...(m.why ? { why: m.why } : {}),
       machineIsolated: !!m.machineIsolated,
       delivery: M.boundSaid(m.delivery),
+      ...(this.allowances().length ? { allows: this.allowances() } : {}),
       plans: by.filter(e => !e.amends).length,
       additions: by.filter(e => e.amends).length,
       lastDecision: d
@@ -8323,7 +8624,7 @@ export class Director {
     return false;
   }
   /** The work of a task that waits for the owner leaves the project: a commit on a ref of its own first, then the files as the branch has them. False when delivery is now blocked. */
-  private putAside(t: any, cwd: string): boolean {
+  private putAside(t: any, cwd: string, stays = `${t.id} waits for the owner`): boolean {
     let rec = this.deliveryRecord();
     if (rec.dirtyBy !== t.id || rec.aside?.[t.id]?.state === 'returning') return true;
     const put = (v: any, more: any = {}) =>
@@ -8340,7 +8641,7 @@ export class Director {
         const odd = look();
         return odd.length
           ? [
-              `${t.id} waits for the owner, and files changed in the project since the director last looked at its work, so it cannot tell whose they are and nothing was moved: ${upTo(odd, 20)}`,
+              `${stays}, and files changed in the project since the director last looked at its work, so it cannot tell whose they are and nothing was moved: ${upTo(odd, 20)}`,
               `${THEIRS}. (A rule added to .gitignore goes to .git/info/exclude instead)`
             ]
           : null;
@@ -8363,7 +8664,7 @@ export class Director {
       if (secret.length)
         return block(
           [
-            `${t.id} waits for the owner and its changes include secret-looking files, which the director never commits, not even beside the branch: ${upTo(secret, 20)}. Move them out of the project, or name them in .git/info/exclude (not in .gitignore, which is a file of the project), then ./director deliver`
+            `${stays}, and its changes include secret-looking files, which the director never commits, not even beside the branch: ${upTo(secret, 20)}. Move them out of the project, or name them in .git/info/exclude (not in .gitignore, which is a file of the project), then ./director deliver`
           ],
           'secret'
         );
@@ -8372,7 +8673,7 @@ export class Director {
       const c = G.keepAside(
         cwd,
         G.asideRef(rec.root, t.id),
-        `${t.id}: work that waits for the owner, not verified and not accepted\n\nDirector-Plan: ${t.planHash.slice(0, 12)}\nDirector-Held: ${t.id}\n`
+        `${t.id}: work kept beside the branch, not verified and not accepted\n\nDirector-Plan: ${t.planHash.slice(0, 12)}\nDirector-Held: ${t.id}\n`
       );
       if (!('commit' in c))
         return block([
@@ -8534,7 +8835,11 @@ export class Director {
     if (e?.reason === 'stage_closed') {
       const c = this.mainPlan()?.stages.find(s => s.id === e.stage)?.closed;
       return lead(
-        `stage ${e.stage} is closed (${c?.via === 'mandate' ? `by the director, under the mandate: ${clip(c.evidence, 300)}` : 'by the owner'}).`
+        `stage ${e.stage} is closed (${c?.via === 'mandate' ? `by the director, under the mandate: ${clip(c.evidence, 300)}` : 'by the owner'}).${
+          this.mainPlan()?.stages.some(s => !s.closed)
+            ? ' Before the first plan of the next stage, read what that stage needs of the owner, and ask all of it in one question (guides/start.md, "What the stages need of the owner").'
+            : ''
+        }`
       );
     }
     if (isHeld(t))

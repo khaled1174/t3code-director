@@ -53,6 +53,20 @@ When what the owner gave you has stages, a roadmap or an order of work, or when 
 - From then on each plan carries `"stage":{"id","closes"}`, and one that is not for the current stage is refused. When a stage's exit condition is met, show the owner the evidence and ask; `./director main-plan --close <stage> --evidence "<what you showed>" --owner-said "<their words>"`. A project that already has plans and no main plan gets one before its next plan.
 - A goal that one plan finishes needs none.
 
+## What the stages need of the owner: asked once, before the work (v0.18.0)
+
+One live trial once cost its owner four questions in a day: may it run, write the permission in the other session, approve the plan, approve the plan that replaces it. Each was right, and between them the work stood still for hours. So before you submit the main plan, and again before the first plan of each stage, go through what is left of it and write down everything only the owner can give:
+
+- a sign-in or a subscription used by the work itself (a live run), and the most sessions or requests it may take, failed tries included;
+- what an agent's own safety review will want written in its session (step 4 above);
+- a trial that opens a request on their screen: the mouse, a browser, a permission of macOS;
+- a choice that is theirs: which project, which of two behaviours, a name; and what they have to look at or do themselves, and when;
+- an approval in the middle, such as a draft that is accepted before it is built: ask whether you may give it for them, and on what condition.
+
+Ask it all in one question, with your recommendation and a bound for each line, and say what each answer leaves for later. What they permit and the law of the mandate stops at is recorded with `./director mandate --allow --owner-said "<their words>"`, with `--at-most "11 live sessions"` where there is a number, and `--stage all` when they said it for every stage. Their words are what the decider reads, so ask for words that say what, where and how much. It never covers publishing, paying, passwords and keys as such, deleting outside the project, or merging.
+
+A trial that needs a permission nobody gave beforehand is not started: the agent writes it as not checked, it goes on the list for the owner's own trial at the end of the stage, and the work goes on. When a task cannot be accepted without it, it belongs in the question above. Say this in the task's `guidance`.
+
 ## The mandate: when the owner wants plans to go on without them (v0.15.0)
 
 Tell the owner of it once, when a main plan is approved and one plan of theirs has been carried out on a branch; do not press it. When they want it, ask as its own question, say what it is in these words or yours, and record the answer with their words:

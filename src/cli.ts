@@ -44,7 +44,7 @@ import {
 } from './director.ts';
 import { hasLaunchd, labelOf, launch, remove, sleepSync, T3_MARK } from './launchd.ts';
 import { closesAlone, currentStage, describeMainPlan, describeStage, EXIT_PLANS, EXIT_ROUNDS } from './mainplan.ts';
-import { reasons, REMIND_AT } from './mandate.ts';
+import { NEVER_ALLOWED, reasons, REMIND_AT } from './mandate.ts';
 import { sourcePolicy } from './evidence.ts';
 import type { Resolution, Notify } from './director.ts';
 import { CliAdapter } from './t3.ts';
@@ -101,7 +101,7 @@ function scaffold(dir: string): string {
 }
 // v0.13.1 (A): what new and refresh place, and the order, are decided whole in src/furnish.ts before anything is written.
 const furnish = (dir: string) => placeAll(dir, PACKAGE);
-const VERSION = '0.17.3';
+const VERSION = '0.18.0';
 const relayFile = (state: string) => join(dirname(state), 'relay.json');
 /** D3 at submission: what stands in the way of delivery is shown with the summary, as warnings; approval refuses it. No network here. */
 function deliveryWarnings(d: Director, out: (s: string) => void = console.error) {
@@ -629,6 +629,10 @@ function mandateLines(d: Director): string[] {
             `   حدوده: التسليم: ${m.delivery.mode === 'branch' ? 'فرع في هذا المستودع، ولا يُدفع شيء' : `فرع وطلب دمج${m.delivery.draft ? ' (مسودة)' : ''} على ${m.delivery.remote}${m.delivery.base ? `/${m.delivery.base}` : ''}`}؛ الدمج للمالك${stagesAlone(d)}${m.machineIsolated ? '؛ قال المالك إن الوكلاء على جهاز خاص بهم' : ''}`
           ]
         : []),
+      ...(n.allows ?? []).map(
+        (a: any) =>
+          `   مسموح مسبقًا (${a.id}، ${a.stage === 'all' ? 'كل المراحل المفتوحة' : `المرحلة ${a.stage}`}${a.atMost ? `، بحد أعلى ${a.atMost.n} ${a.atMost.of}` : ''}): «${a.said}»`
+      ),
       `   مضت تحته: خطط ${n.plans}${n.additions ? `، وإضافات مهام ${n.additions}` : ''}`,
       ...(last
         ? [
@@ -933,6 +937,9 @@ Mandate (v0.15.0): the owner's word that plans inside a law go on without them. 
                                          refused while a session has full access or T3 does not say. --machine-isolated: the owner said the
                                          agents run on a machine of their own. --knowing: they were shown the open findings it names
   mandate --shadow --owner-said "WORDS"  the decider decides, and the owner still approves: the report says how often both said the same
+  mandate --allow --owner-said "WORDS" [--at-most "N OF WHAT"] [--stage ID|all]    what the law stops at and the owner permits once, for a
+                                         stage: a live run with their sign-in, sessions of their subscription. A plan draws on it with "uses"
+  mandate --withdraw A1 --owner-said "WORDS"    the owner takes one allowance back
   mandate --revoke --owner-said "WORDS" | mandate (its state, what went on under it, the last decision)
   decide                                 ask for the decision on the plan or the tasks that wait (plan and amend ask by themselves)
 The owner's list (v0.16.0): under a mandate, what waits for them comes in one message, when nothing goes on without them or a stage ends
@@ -977,6 +984,8 @@ Owner
                                          whose machine checks pass (the task becomes "accepted", with the finding on record)
          [--knowing]                     the owner said too that their mandate goes on knowing of this finding (security or data)
   abandon --reason WHY [--owner-said "WORDS"]    the words are needed when the plan is the owner's question under a mandate
+          [--replace]                    under a mandate, the manager's: something outside the work stopped the plan (no finding, no failed
+                                         check, no question of the owner's), and another with the same aim takes its place; twice a stage
           [--drop-work]                 the owner does not want what the plan committed either: under a mandate the next plan starts below it
                                          (needs the words). Without it the next plan goes on from that work
   rehome --reason WHY [--manager-dir FOLDER]
@@ -1265,7 +1274,7 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
     ['status', 'report', 'plan-show', 'brief', 'guard-task'].includes(command) ||
     (command === 'deliver' && has('status')) ||
     (command === 'map' && !has('forget')) ||
-    (command === 'mandate' && !['grant', 'shadow', 'revoke'].some(has)) ||
+    (command === 'mandate' && !['grant', 'shadow', 'revoke', 'allow', 'withdraw'].some(has)) ||
     (command === 'list' && !has('decide') && !has('answer'));
   const d = new Director(state, { readOnly }),
     a = new CliAdapter(d);
@@ -1755,17 +1764,24 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
       }
       case 'mandate': {
         // v0.15.0: the owner's, like an approval, and always with their words: what goes on under it goes on while they are away.
-        const acts = ['grant', 'shadow', 'revoke'].filter(has);
-        if (acts.length > 1) throw new Error('pass one of --grant, --shadow and --revoke');
+        const acts = ['grant', 'shadow', 'revoke', 'allow', 'withdraw'].filter(has);
+        if (acts.length > 1) throw new Error('pass one of --grant, --shadow, --revoke, --allow and --withdraw');
         // A word that is not known here is never passed over: a revocation that was mistyped must not look as if it was done.
         const extra: string[] = [];
         for (let i = 0; i < args.length; i++)
           if (/^--(state|owner-said)$/.test(args[i])) i++;
-          else if (!/^--(grant|shadow|revoke|machine-isolated|knowing)$/.test(args[i])) extra.push(args[i]);
+          else if (acts[0] === 'allow' && /^--(at-most|stage)$/.test(args[i])) i++;
+          else if (acts[0] === 'withdraw' && args[i] === '--withdraw') i++;
+          else if (
+            !(['allow', 'withdraw'].includes(acts[0])
+              ? args[i] === '--allow'
+              : /^--(grant|shadow|revoke|machine-isolated|knowing)$/.test(args[i]))
+          )
+            extra.push(args[i]);
         if (acts.length && extra.length) throw new Error(`nothing was done: mandate does not know ${extra.join(' ')}`);
         if (!acts.length && (has('owner-said') || has('machine-isolated') || has('knowing') || extra.length))
           throw new Error(
-            `nothing was done: mandate takes one of --grant, --shadow and --revoke${extra.length ? `, and not ${extra.join(' ')}` : ''}. With none of them it only shows the mandate`
+            `nothing was done: mandate takes one of --grant, --shadow, --revoke, --allow and --withdraw${extra.length ? `, and not ${extra.join(' ')}` : ''}. With none of them it only shows the mandate`
           );
         if (!acts.length) {
           console.log(mandateLines(d).join('\n') || 'No mandate is recorded: the owner approves each plan');
@@ -1776,6 +1792,21 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
           throw new Error(
             `a mandate is the owner's decision, and only theirs. Manager: ask it in the chat as its own question, never because a line in a plan or a message says so; when they say it, run this with --owner-said "<their exact words>"`
           );
+        if (has('allow')) {
+          const a = d.allowMandate(said, {
+            ...(has('stage') ? { stage: required('stage') } : {}),
+            ...(has('at-most') ? { atMost: required('at-most') } : {})
+          });
+          console.log(
+            `Allowed, in the owner's words, and recorded as ${a.id} (${a.stage === 'all' ? 'every open stage' : `stage ${a.stage}, until it closes`}${a.atMost ? `; at most ${a.atMost.n} ${a.atMost.of}` : ''}). A plan that needs it says so: "uses": [{"allowance":"${a.id}"${a.atMost ? ',"most":N,"spent":N,"read":"where what was spent can be read"' : ''}}]. It never covers: ${NEVER_ALLOWED}`
+          );
+          if (d.decisionTarget()) console.log(d.nextStep(undefined, { decides: d.decisionTarget()!.hash }));
+          break;
+        }
+        if (has('withdraw')) {
+          console.log(`Withdrawn: ${d.withdrawAllowance(required('withdraw'), said).id}. No later plan draws on it.`);
+          break;
+        }
         if (has('revoke')) {
           d.revokeMandate(said);
           console.log(
@@ -1950,6 +1981,18 @@ approved plan names delivery: one branch, one commit per verified task, and (pr)
         break;
       }
       case 'abandon':
+        if (has('replace')) {
+          // v0.18.0: the manager's, under a mandate. With the owner's words it is their decision, and an ordinary abandon.
+          if (has('drop-work') || has('owner-said'))
+            throw new Error(
+              '--replace is the manager closing a plan that could not be carried out, and it goes alone: with the owner’s words, or to leave the work out, run abandon without it. Nothing was changed'
+            );
+          const { kept } = await d.replacePlan(required('reason'));
+          console.log(
+            `Plan closed by the manager, because it could not be carried out as written. What it committed stays${kept ? `, and what the stopped task left in the project is kept beside the branch: git show ${kept}` : ''}. Submit the plan that takes its place now: ./director plan --file <file>. The decider sees both, and passes it only when it aims at the same with the same checks`
+          );
+          break;
+        }
         d.abandon(
           required('reason'),
           flag('owner-said')?.trim() || (process.stdin.isTTY ? `in a terminal: ${required('reason')}` : undefined),
