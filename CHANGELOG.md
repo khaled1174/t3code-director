@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.18.0, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.18.1, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,14 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.18.1 — the win hunt, 30 December 2026
+
+**A form the owner asked for, as it is.** `prompts/win-hunt.md` in the manager folder holds two messages from a public post the owner gave: the first tells an agent that a friend found a win of ten times in the app and sends it hunting, the second says after each round that the one the friend meant is still to be found. They are sent word for word. The rest of the form says how the hunt goes here: `./director` makes the branch and the pull request, not the agents; each win is one plan, titled `10WH (10x Win Hunt): …`, so the label is the first line of the description; before and after are measured by a check the director runs itself, in turns and in bad conditions; the relay takes the place of the hourly look; and the hunt has an end.
+
+The friend is made up, and the form says so to the manager: the sentence stays in the direction, and is written nowhere as a fact. A push to find something is also a push to invent something, so a number counts only when it comes back in the engine's own run.
+
+Words only: no code of the engine changed. **Not yet shown:** a hunt on a real app.
 
 ### v0.18.0 — one permission, once, 29 December 2026
 

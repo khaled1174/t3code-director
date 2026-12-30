@@ -902,7 +902,7 @@ test('T1: each direction template gives its form in order and an example the eng
   assert.match(goal, /pull request/);
 });
 
-test('T1: new and refresh copy the six templates into the manager folder; a changed one is kept as .before-refresh', () => {
+test('T1: new and refresh copy the seven templates into the manager folder; a changed one is kept as .before-refresh', () => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'pd-c0110-'))),
     m = join(dir, 'm'),
     cli = join(ROOT, 'src', 'cli.ts');
@@ -918,7 +918,8 @@ test('T1: new and refresh copy the six templates into the manager folder; a chan
       'direction-repair.md',
       'direction-review.md',
       'goal.md',
-      'skill.md'
+      'skill.md',
+      'win-hunt.md'
     ],
     pkg = (n: string) => readFileSync(join(ROOT, 'templates', 'manager', 'prompts', n), 'utf8');
   try {
@@ -1083,18 +1084,18 @@ test('docs: the run skill and AGENTS.md point the loop at the forms and say the 
 });
 
 test('release: 0.12.4 is printed and installed', () => {
-  assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version, '0.18.0');
+  assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version, '0.18.1');
   const help = spawnSync(
     process.execPath,
     ['--experimental-strip-types', '--no-warnings', join(ROOT, 'src', 'cli.ts'), 'help'],
     { encoding: 'utf8' }
   );
-  assert.match(help.stdout, /^Project Director v0\.18\.0 /);
-  const sh = readFileSync(join(ROOT, 'docs', 'install', 'install-0.18.0.sh'), 'utf8');
-  assert.match(sh, /^TARGET="0\.18\.0"$/m);
+  assert.match(help.stdout, /^Project Director v0\.18\.1 /);
+  const sh = readFileSync(join(ROOT, 'docs', 'install', 'install-0.18.1.sh'), 'utf8');
+  assert.match(sh, /^TARGET="0\.18\.1"$/m);
   assert.match(
     sh,
-    /^usage\(\) \{ printf '%s\\n' "usage: bash install-0\.18\.0\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]"/m
+    /^usage\(\) \{ printf '%s\\n' "usage: bash install-0\.18\.1\.sh PACKAGE_FOLDER \[MANAGER_FOLDER \.\.\.\]"/m
   );
   for (const old of [
     'install-0.13.2.sh',
