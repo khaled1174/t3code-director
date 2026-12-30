@@ -33,7 +33,7 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 
 The friend is made up, and the form says so to the manager: the sentence stays in the direction, and is written nowhere as a fact. A push to find something is also a push to invent something, so a number counts only when it comes back in the engine's own run.
 
-Words only: no code of the engine changed. **Not yet shown:** a hunt on a real app.
+Words only: no code of the engine changed. **Established locally** (`tests/v0.18.1.test.ts`; the whole suite: 1,239 passed, 42 skipped, none failed). **Not yet shown:** a hunt on a real app.
 
 ### v0.18.0 — one permission, once, 29 December 2026
 
