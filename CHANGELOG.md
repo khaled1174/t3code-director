@@ -1,6 +1,6 @@
 # What has been proven, version by version
 
-Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.18.1, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
+Each version's findings, what changed, and the evidence behind it. The newest versions start at v0.18.2, after the first three entries. Install and use: the [README](README.md); the full reference: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## The first live trials
 
@@ -26,6 +26,14 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 4. **A file added under a protected path passed.** The comparison covered only the files present at the start. Now it covers everything that matches the protected paths, before and after.
 
 **Evidence:** 105 local tests and TypeScript, including the four cases through the real CLI against a `t3` written for the test; 300 property sequences, to which were added: a history longer than what is read, an owner who claims non-arrival without reading, a run stuck in an unknown status, and a planted file that the check accepts; and seven deliberate mutants, all killed. **Not run on live T3.** Two assumptions about T3 were not verified live: that `runCount` increases with every run, and that `thread show --messages N` returns the last N messages in order and that the user's message carries `runId`. If T3 contradicts either one, the result is an extra refusal (the owner uses `--unverified`), not a duplicate dispatch.
+
+### v0.18.2 — the win hunt ends, 31 December 2026
+
+**The hunt had no firm end.** The second message says "keep hunting", and the form sent it after every round. The number of rounds was a question to the owner with three recommended, the end stood in the last lines of the form, and the coordinator, which sees only what it is sent, was told no bound at all.
+
+Two rounds at most now, one for each message, and each message is sent once, still word for word. Under it go five lines for the coordinator: which round this is, one pass, report and end the run, do not begin another. At most three wins are built in a round; the rest stay in the ranking as found and not built. The second round begins only when a win of the first came back in the engine's own run. The stage's `exit` in the main plan holds the bound, so that the decider can refuse a plan beyond it.
+
+Words only: the engine counts no rounds. What holds the bound is the manager, the lines the coordinator gets, and the decider under a mandate.
 
 ### v0.18.1 — the win hunt, 30 December 2026
 
