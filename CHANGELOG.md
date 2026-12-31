@@ -33,7 +33,7 @@ An independent review of v0.2.0 established four cases in a T3 simulation. Each 
 
 Two rounds at most now, one for each message, and each message is sent once, still word for word. Under it go five lines for the coordinator: which round this is, one pass, report and end the run, do not begin another. At most three wins are built in a round; the rest stay in the ranking as found and not built. The second round begins only when a win of the first came back in the engine's own run. The stage's `exit` in the main plan holds the bound, so that the decider can refuse a plan beyond it.
 
-Words only: the engine counts no rounds. What holds the bound is the manager, the lines the coordinator gets, and the decider under a mandate.
+Words only: the engine counts no rounds. What holds the bound is the manager, the lines the coordinator gets, and the decider under a mandate. **Established locally** (`tests/v0.18.2.test.ts`; the whole suite: 1,243 passed, 42 skipped, none failed). **Not yet shown:** a hunt on a real app that stops by itself.
 
 ### v0.18.1 — the win hunt, 30 December 2026
 
